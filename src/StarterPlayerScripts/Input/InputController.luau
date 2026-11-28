@@ -263,8 +263,8 @@ local function step(_dt: number)
 		if hum and not char:GetAttribute("ServerOwned") and Config.Net.AuthorityOption == "Hybrid" then
 			local st = char:GetAttribute("BodyState") or "Erguido"
 			local m = move
-			if not BodyStates.canMove(st) then
-				m = Vector3.zero
+			if not BodyStates.canMove(st) and st ~= "Aire" then
+				m = Vector3.zero -- en el aire se mantiene el control de un salto normal
 			end
 			if char:GetAttribute("Zone") == "Hielo" then
 				iceDir = iceDir:Lerp(m, Config.Stadiums.Hazards.IceTraction)

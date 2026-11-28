@@ -85,7 +85,6 @@ Config.Body = {
 	AirMinTime = 0.15, -- [PROTO]
 
 	JumpPower = 42, -- [PROTO] con gravedad 130 ≈ 6,8 studs de salto
-	HipHeight = 1.35, -- [DERIVADO] piernas cortas
 	Height = 6.6, -- [DERIVADO] balón 2,4 m ≈ 1,3 × altura del Blandito
 
 	Stamina = {
@@ -247,8 +246,9 @@ Config.Positions = {
 	Ancla = { count = 1, label = "Portero-Ancla", icon = "⚓" }, -- único que abraza el balón en su área
 	Muelle = { count = 1, label = "Muelle", icon = "🌀" }, -- carga la catapulta un 20 % más rápido
 	Corredor = { count = 2, label = "Corredor", icon = "⚡" }, -- llevan el balón y placan
-	-- Rotación en el descanso [PROTO P-09]: Ancla → Corredor → Muelle → Ancla ...
-	Rotation = { Ancla = "Corredor", Corredor = "Muelle", Muelle = "Ancla" },
+	-- Rotación en el descanso [PROTO P-09]: cada jugador pasa al siguiente puesto de la plantilla
+	-- (Ancla → Muelle → Corredor → Corredor → Ancla), así todos prueban todos los puestos.
+	RotationOrder = { "Ancla", "Muelle", "Corredor", "Corredor" },
 }
 
 ---------------------------------------------------------------------------

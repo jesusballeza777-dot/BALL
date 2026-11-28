@@ -113,6 +113,23 @@ function Body.setState(actor, newState: string): boolean
 	return true
 end
 
+--[[
+	Empuje desde el servidor (ola, cañón, látigo, embestida...). En el suelo, el controlador del
+	Humanoid frenaría el impulso en pocos fotogramas; por eso se eleva un poco al Blandito y se
+	suspende su intención de movimiento durante el empuje: así el impulso se conserva.
+]]
+function Body.push(actor, velocity: Vector3, duration: number, minUp: number?)
+	local up = minUp or 8
+	local v = if velocity.Y < up then Vector3.new(velocity.X, up, velocity.Z) else velocity
+	ctx.Ownership.claimFor(actor, "push", duration + 0.25)
+	actor.pushUntil = now() + duration
+	actor.root.AssemblyLinearVelocity = v
+end
+
+function Body.isPushed(actor): boolean
+	return (actor.pushUntil or 0) > now()
+end
+
 function Body.stumble(actor, reason: string, pushDir: Vector3?, by)
 	local st = actor.state
 	if st == "Caido" or st == "Levantandose" or st == "Aire" then
@@ -127,8 +144,8 @@ function Body.stumble(actor, reason: string, pushDir: Vector3?, by)
 		return
 	end
 	if pushDir and pushDir.Magnitude > 0 then
-		ctx.Ownership.claimFor(actor, "stumble", Config.Body.StumbleDuration + 0.15)
-		actor.root.AssemblyLinearVelocity += Geometry.flatUnit(pushDir) * 14
+		local v = actor.root.AssemblyLinearVelocity
+		Body.push(actor, Vector3.new(v.X, 0, v.Z) * 0.4 + Geometry.flatUnit(pushDir) * 14, 0.3, 6)
 	end
 	ctx.Bus.fire("Stumble", { actor = actor, reason = reason, by = by })
 end
@@ -280,8 +297,7 @@ function Body.requestJump(actor)
 	local hit = Body.groundHit(actor)
 	local under = hit and ctx.Actors.fromPart(hit.Instance)
 	if under and ctx.Actors.teammates(under, actor) then
-		ctx.Ownership.claimFor(actor, "escalon", 0.8)
-		actor.root.AssemblyLinearVelocity = Vector3.new(actor.vel and actor.vel.X or 0, Config.Body.JumpPower * 1.5, actor.vel and actor.vel.Z or 0)
+		Body.push(actor, Vector3.new(actor.vel and actor.vel.X or 0, Config.Body.JumpPower * 1.5, actor.vel and actor.vel.Z or 0), 0.35)
 		ctx.Bus.fire("Technique", { actor = actor, technique = "EscalonHumano" })
 	end
 end
@@ -442,7 +458,12 @@ end
 function Body.speedFor(actor): number
 	local B = Config.Body
 	local st = actor.state
-	if actor.frozen or not BodyStates.canMove(st) or actor.catapultRole == "launcher" then
+	if actor.frozen or actor.catapultRole == "launcher" then
+		return 0
+	end
+	-- Control en el aire en un salto normal (no en vuelo de catapulta ni de látigo).
+	local airControl = st == "Aire" and not actor.flight
+	if not BodyStates.canMove(st) and not airControl then
 		return 0
 	end
 	local effect = HandMatrix.effect(ctx.Grab.comboOf(actor))
@@ -482,7 +503,7 @@ local function applyMovement(actor, t: number)
 			actor.iceDir = (actor.iceDir or Vector3.zero):Lerp(move, Config.Stadiums.Hazards.IceTraction)
 			move = actor.iceDir
 		end
-		if speed <= 0 then
+		if speed <= 0 or Body.isPushed(actor) then
 			move = Vector3.zero
 		end
 		hum:Move(move, false)
@@ -495,7 +516,12 @@ end
 
 -- Antitrampas (opción Hybrid): el cliente no puede moverse más rápido de lo legal.
 local function validateMovement(actor, t: number)
-	if actor.isBot or actor.serverOwned or Config.Net.AuthorityOption ~= "Hybrid" then
+	if actor.serverOwned then
+		actor.lastServerOwnedAt = t
+	end
+	-- Tras un empuje del servidor (ola, cañón, látigo...) el impulso sigue un momento: no es trampa.
+	local recentlyPushed = t - (actor.lastServerOwnedAt or -10) < 1.5
+	if actor.isBot or actor.serverOwned or recentlyPushed or actor.state == "Aire" or Config.Net.AuthorityOption ~= "Hybrid" then
 		actor.validPos = actor.root.Position
 		actor.validAt = t
 		return

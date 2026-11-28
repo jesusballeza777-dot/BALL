@@ -488,9 +488,8 @@ function Grab.release(hand, opts)
 		if thrown and wasClimbing then
 			-- Escalar o impulsarse (Estructura + Estructura).
 			Grab.release(otherHand, { silent = true })
-			ctx.Ownership.claimFor(actor, "impulso", 0.8)
 			local f = Geometry.flatUnit(dir)
-			actor.root.AssemblyLinearVelocity = Vector3.new(0, Config.Hands.ClimbBoostUp, 0) + f * Config.Hands.ClimbBoostForward
+			ctx.Body.push(actor, Vector3.new(0, Config.Hands.ClimbBoostUp, 0) + f * Config.Hands.ClimbBoostForward, 0.6)
 			ctx.Body.setState(actor, "Aire")
 		end
 	end

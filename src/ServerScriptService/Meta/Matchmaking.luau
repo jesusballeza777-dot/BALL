@@ -199,7 +199,8 @@ local function formLocal()
 			end
 		end
 		if #list > 0 then
-			local fillAt = if RunService:IsStudio() or #Players:GetPlayers() <= 1 then Config.Matchmaking.StudioBotFillAt else nil
+			-- DOC 04 §4.5: bots a los 45 s. Solo en Studio se acorta para poder probar.
+			local fillAt = if RunService:IsStudio() then Config.Matchmaking.StudioBotFillAt else nil
 			local res, status = MatchmakingLogic.tryForm(list, mode, now, Config, fillAt)
 			if res then
 				local teams = { A = {}, B = {} }

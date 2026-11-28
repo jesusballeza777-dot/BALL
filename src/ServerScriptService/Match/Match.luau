@@ -23,6 +23,10 @@ local ctx, Config, Geometry, MSM, MatchClock, FoulRules, CatapultLogic, Scoring,
 
 local matchesFolder: Folder
 
+-- Puestos de la plantilla (DOC 04 §4.1); se toma de Config.Positions.RotationOrder en init.
+local SLOT_ORDER = { "Ancla", "Muelle", "Corredor", "Corredor" }
+Match.SlotOrder = SLOT_ORDER
+
 function Match.init(c)
 	ctx = c
 	Config = c.Config
@@ -35,6 +39,8 @@ function Match.init(c)
 	CommentaryDirector = require(c.Shared.Logic.CommentaryDirector)
 	CommentaryLines = require(c.Shared.Content.CommentaryLines)
 	MatchmakingLogic = require(c.Shared.Logic.MatchmakingLogic)
+	SLOT_ORDER = table.clone(Config.Positions.RotationOrder)
+	Match.SlotOrder = SLOT_ORDER
 	matchesFolder = Instance.new("Folder")
 	matchesFolder.Name = "TB_Matches"
 	matchesFolder.Parent = ReplicatedStorage
@@ -44,8 +50,6 @@ local function now()
 	return os.clock()
 end
 
-local SLOT_ORDER = { "Ancla", "Muelle", "Corredor", "Corredor" }
-Match.SlotOrder = SLOT_ORDER
 
 --[[
 	opts = {
@@ -1008,10 +1012,9 @@ local function stepHazards(self, _t: number)
 			for _, a in self:actors() do
 				local lp = self:localPos(a.root.Position)
 				if math.abs(lp.Z) > hzW - 10 and not a.frozen then
-					ctx.Ownership.claimFor(a, "ola", 0.9)
 					local sgn = if lp.Z > 0 then -1 else 1
-					a.root.AssemblyLinearVelocity = Vector3.new(a.root.AssemblyLinearVelocity.X, 16, sgn * Config.Stadiums.Hazards.WavePush)
 					ctx.Body.stumble(a, "ola")
+					ctx.Body.push(a, Vector3.new(a.root.AssemblyLinearVelocity.X, 16, sgn * Config.Stadiums.Hazards.WavePush), 0.8)
 				end
 			end
 			local blp = self:localPos(self.ball.part.Position)
@@ -1042,9 +1045,8 @@ local function stepHazards(self, _t: number)
 			end
 			for _, a in self:actors() do
 				if not a.frozen and inStream(self:localPos(a.root.Position)) then
-					ctx.Ownership.claimFor(a, "canon", 1.0)
-					a.root.AssemblyLinearVelocity = push
 					ctx.Body.stumble(a, "canon")
+					ctx.Body.push(a, push, 0.9)
 				end
 			end
 			if not self.ball.holder and inStream(self:localPos(self.ball.part.Position)) then
@@ -1065,8 +1067,7 @@ local function stepAreas(self, dt: number)
 			self.areaTime[a] = (self.areaTime[a] or 0) + dt
 			if self.areaTime[a] > Config.Match.OwnAreaMaxTime then
 				local dir = Vector3.new(-self.arena.goals[a.team].dir, 0, 0)
-				ctx.Ownership.claimFor(a, "area", 0.4)
-				a.root.AssemblyLinearVelocity = dir * Config.Match.AreaRepelSpeed + Vector3.new(0, 6, 0)
+				ctx.Body.push(a, dir * Config.Match.AreaRepelSpeed, 0.4)
 				if a.player and not self.areaWarned then
 					self:sendTo(a.player, "notice", { key = "area_aviso" })
 				end

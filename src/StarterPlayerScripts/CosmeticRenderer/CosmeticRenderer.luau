@@ -22,9 +22,6 @@ local State, Config, ArtKit, BlanditoRig, CosmeticRules, Catalog
 local built: { [Model]: any } = {}
 local activeParticles = 0
 
-local BASE_ENVELOPE_MIN = Vector3.new(-2.1, 0, -1.45)
-local BASE_ENVELOPE_MAX = Vector3.new(2.1, 6.3, 1.45)
-
 function CosmeticRenderer.init(state)
 	State = state
 	Config = state.Config
@@ -120,37 +117,9 @@ local function newBuilder(model: Model, folder: Folder?, rec, scale: Vector3?)
 	return b
 end
 
--- Escala por eje para que un accesorio no sobresalga más de 0,3 studs de la silueta (DOC 12 §12.2).
+-- Escala para que un accesorio no sobresalga más de 0,3 studs de la silueta (DOC 12 §12.2).
 local function protrusionScale(rec): Vector3
-	local allowed = Config.Cosmetics.MaxProtrusion
-	local sx, sy, sz = 1, 1, 1
-	for _, r in rec do
-		local def = BlanditoRig.Parts[r.part]
-		if def then
-			local anchor = def.pos
-			local center = anchor + r.offset.Position
-			local half = r.size / 2
-			-- Caja envolvente aproximada de la pieza girada.
-			local ext = (r.offset.Rotation * CFrame.new(half)).Position
-			local e = Vector3.new(math.max(math.abs(ext.X), half.X), math.max(math.abs(ext.Y), half.Y), math.max(math.abs(ext.Z), half.Z))
-			local function axisScale(c: number, h: number, a: number, lo: number, hi: number): number
-				local k = 1
-				local maxEdge = c + h
-				local minEdge = c - h
-				if maxEdge > hi + allowed and maxEdge - a > 1e-3 then
-					k = math.min(k, math.max(0.1, (hi + allowed - a) / (maxEdge - a)))
-				end
-				if minEdge < lo - allowed and a - minEdge > 1e-3 then
-					k = math.min(k, math.max(0.1, (a - (lo - allowed)) / (a - minEdge)))
-				end
-				return k
-			end
-			sx = math.min(sx, axisScale(center.X, e.X, anchor.X, BASE_ENVELOPE_MIN.X, BASE_ENVELOPE_MAX.X))
-			sy = math.min(sy, axisScale(center.Y, e.Y, anchor.Y, BASE_ENVELOPE_MIN.Y, BASE_ENVELOPE_MAX.Y))
-			sz = math.min(sz, axisScale(center.Z, e.Z, anchor.Z, BASE_ENVELOPE_MIN.Z, BASE_ENVELOPE_MAX.Z))
-		end
-	end
-	return Vector3.new(sx, sy, sz)
+	return Vector3.one * CosmeticRules.protrusionScale(rec, BlanditoRig.Parts, Config.Cosmetics.MaxProtrusion)
 end
 CosmeticRenderer.protrusionScale = protrusionScale
 

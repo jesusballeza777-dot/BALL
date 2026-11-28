@@ -144,8 +144,7 @@ function Chain.whip(actor, edges, dir: Vector3)
 		f = Geometry.flatUnit(actor.root.CFrame.LookVector)
 	end
 	local speed = Config.Chain.WhipBaseSpeed + Config.Chain.WhipPerMember * math.max(n - 2, 0)
-	ctx.Ownership.claimFor(far, "latigo", 1.2)
-	far.root.AssemblyLinearVelocity = f * speed + Vector3.new(0, Config.Chain.WhipUp, 0)
+	ctx.Body.push(far, f * speed + Vector3.new(0, Config.Chain.WhipUp, 0), 1.0)
 	ctx.Body.setState(far, "Aire")
 	far.minVy = 0
 	ctx.Bus.fire("Whip", { actor = actor, target = far, size = n })

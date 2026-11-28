@@ -36,6 +36,7 @@ local function scan(dir: string)
 	end
 end
 scan(ROOT)
+scan("src/StarterPlayerScripts")
 
 local function childPath(dir: string, name: string): (string?, string?)
 	local file = dir .. "/" .. name .. ".luau"
@@ -166,6 +167,16 @@ end
 function H.shared(rel: string)
 	local parts = string.split(rel, "/")
 	local node = makeNode(ROOT, "dir", "src/ReplicatedStorage")
+	for _, p in parts do
+		node = node[p]
+	end
+	return requireNode(node)
+end
+
+-- Carga un módulo del cliente por ruta relativa ("CosmeticRenderer/ArtKit"); solo módulos sin servicios.
+function H.client(rel: string)
+	local parts = string.split(rel, "/")
+	local node = makeNode("src/StarterPlayerScripts", "dir", "src")
 	for _, p in parts do
 		node = node[p]
 	end

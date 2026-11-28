@@ -83,9 +83,9 @@ function Tackle.request(actor)
 	ctx.Ownership.claimFor(actor, "tackle", Config.Tackle.DiveWindow + 0.3)
 	ctx.Grab.releaseAll(actor, { silent = true })
 	if kind == "Carrera" then
-		actor.root.AssemblyLinearVelocity = look * Config.Tackle.LungeSpeed + Vector3.new(0, 4, 0)
+		ctx.Body.push(actor, look * Config.Tackle.LungeSpeed, Config.Tackle.Window + 0.1, 6)
 	else
-		actor.root.AssemblyLinearVelocity = look * Config.Tackle.DiveSpeed + Vector3.new(0, Config.Tackle.DiveUp, 0)
+		ctx.Body.push(actor, look * Config.Tackle.DiveSpeed + Vector3.new(0, Config.Tackle.DiveUp, 0), Config.Tackle.DiveWindow + 0.1)
 	end
 	actor.tackle = {
 		kind = kind,
