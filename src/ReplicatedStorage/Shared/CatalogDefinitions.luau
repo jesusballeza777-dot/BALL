@@ -1,0 +1,581 @@
+--[[
+	CatalogDefinitions — Catálogo inicial (DOC 12 §12.10). Solo datos.
+
+	Común a todo el catálogo: compatible con la malla base del Blandito. Impacto deportivo: NINGUNO.
+	Sin masa ni colisión y con los mismos tiempos para todos (DOC 12 §12.10, §12.13, QA-05).
+	Exclusividad: P = permanente, T = temporada, L = logro, E = evento.
+
+	Las filas reproducen las tablas del documento tal cual (nombre, rareza, diseño, obtención, excl.)
+	y `parseAcquisition` convierte el texto "Obtención/Precio" en reglas estructuradas.
+	Esquema de cada elemento (DOC 12 §12.12):
+	  {itemId, slot, rarity, assetRefs, animDuration, acquisition, exclusivity, season}
+	Ampliación: añadir un artículo = una fila de datos más un recurso (DOC 12 §12.12).
+]]
+
+local Catalog = {}
+
+local RARITY = {
+	["Común"] = "Comun",
+	["Poco común"] = "PocoComun",
+	["Raro"] = "Raro",
+	["Épico"] = "Epico",
+	["Legendario"] = "Legendario",
+	["Ed. especial"] = "EdicionEspecial",
+}
+
+Catalog.RarityOrder = { "Comun", "PocoComun", "Raro", "Epico", "Legendario", "EdicionEspecial" }
+Catalog.RarityLabels = {
+	Comun = "Común",
+	PocoComun = "Poco común",
+	Raro = "Raro",
+	Epico = "Épico",
+	Legendario = "Legendario",
+	EdicionEspecial = "Edición especial",
+}
+-- DOC 12 §12.4: la rareza refleja elaboración visual.
+Catalog.RarityMeaning = {
+	Comun = "Recolor con patrón",
+	PocoComun = "Tela nueva",
+	Raro = "Detalle 3D",
+	Epico = "Con animación",
+	Legendario = "Animación, efecto y sonido",
+	EdicionEspecial = "Solo se gana y nunca se vende",
+}
+Catalog.RarityColors = {
+	Comun = Color3.fromRGB(170, 170, 170),
+	PocoComun = Color3.fromRGB(92, 184, 92),
+	Raro = Color3.fromRGB(66, 139, 202),
+	Epico = Color3.fromRGB(155, 89, 182),
+	Legendario = Color3.fromRGB(240, 173, 78),
+	EdicionEspecial = Color3.fromRGB(217, 83, 79),
+}
+
+-- Ranuras (DOC 12 §12.2) + subranuras documentadas en DOC11_PENDIENTES (patron, rostro_acc).
+Catalog.Slots = {
+	"cuerpo",
+	"patron",
+	"rostro",
+	"rostro_acc",
+	"cabeza",
+	"cuello",
+	"espalda",
+	"munecas",
+	"cintura",
+	"efecto",
+	"entrada",
+	"presentacion",
+	"pose",
+	"celebracion",
+	"gesto",
+	"victoria",
+	"derrota",
+}
+Catalog.AccessorySlots = { "cabeza", "cuello", "espalda", "munecas", "cintura", "rostro_acc" }
+Catalog.AnimationSlots = { "entrada", "presentacion", "pose", "celebracion", "gesto", "victoria", "derrota" }
+
+-- Logros con nombre (texto de "Obtención" que no es nivel/precio/partidos).
+local ACHIEVEMENTS = {
+	["Top Seda"] = "division_Seda",
+	["Top Terciopelo"] = "division_Terciopelo",
+	["Cadena Bronce"] = "tecnica_Cadena_Bronce",
+	["Catapulta Plata"] = "tecnica_Catapulta_Plata",
+	["Ganar un torneo"] = "torneo",
+	["Capitán 4 semanas"] = "capitan_4_semanas",
+	["Club en el top 10"] = "club_top10",
+	["Primer Trapogol"] = "primer_trapogol",
+	["Ganar una remontada"] = "remontada",
+	["10 partidos sin faltas"] = "sin_faltas_10",
+	["Club campeón"] = "club_campeon",
+}
+Catalog.AchievementLabels = {
+	division_Seda = "Llegar a Seda",
+	division_Terciopelo = "Llegar a Terciopelo",
+	tecnica_Cadena_Bronce = "Cadena en Bronce",
+	tecnica_Catapulta_Plata = "Catapulta en Plata",
+	torneo = "Ganar un torneo",
+	capitan_4_semanas = "Ser Capitán de club 4 semanas",
+	club_top10 = "Tu club en el top 10 de la jornada",
+	primer_trapogol = "Marcar tu primer Trapogol",
+	remontada = "Ganar una remontada",
+	sin_faltas_10 = "10 partidos seguidos sin faltas",
+	club_campeon = "Tu club, campeón",
+	victorias_50 = "50 victorias",
+	partidos_1000 = "1.000 partidos",
+}
+
+-- Convierte el texto de "Obtención/Precio" en una regla estructurada.
+function Catalog.parseAcquisition(text: string)
+	local price = string.match(text, "^(%d+) R%$$")
+	if price then
+		return { kind = "precio", value = tonumber(price), text = text }
+	end
+	if text == "Inicial" then
+		return { kind = "inicial", text = text }
+	end
+	local lvl = string.match(text, "^Nivel (%d+)$")
+	if lvl then
+		return { kind = "nivel", value = tonumber(lvl), text = text }
+	end
+	local matches = string.match(text, "^([%d%.]+) partidos$")
+	if matches then
+		local n = tonumber((string.gsub(matches, "%.", "")))
+		return { kind = "partidos", value = n, text = text }
+	end
+	local wins = string.match(text, "^(%d+) victorias$")
+	if wins then
+		return { kind = "victorias", value = tonumber(wins), text = text }
+	end
+	if text == "Pase gratis T1" then
+		return { kind = "pase", value = 1, track = "free", text = text }
+	end
+	if text == "Pase T1" or text == "Pase T1 premium" then
+		return { kind = "pase", value = 1, track = "premium", text = text } -- P-15
+	end
+	if text == "Jugar la T1" then
+		return { kind = "temporada", value = 1, text = text }
+	end
+	local event = string.match(text, "^Evento (.+)$")
+	if event then
+		return { kind = "evento", value = event, text = text }
+	end
+	if text == "Unirse a un club" then
+		return { kind = "club", value = "unirse", text = text }
+	end
+	if text == "Kit de club" then
+		return { kind = "kitclub", text = text }
+	end
+	if text == "Completar el tutorial" then
+		return { kind = "tutorial", text = text }
+	end
+	if ACHIEVEMENTS[text] then
+		return { kind = "logro", value = ACHIEVEMENTS[text], text = text }
+	end
+	error("Obtención no reconocida en el catálogo: " .. text)
+end
+
+local items: { any } = {}
+local byId: { [string]: any } = {}
+
+local function slugify(s: string): string
+	local map = {
+		["á"] = "a",
+		["é"] = "e",
+		["í"] = "i",
+		["ó"] = "o",
+		["ú"] = "u",
+		["ñ"] = "n",
+		["Á"] = "a",
+		["É"] = "e",
+		["Í"] = "i",
+		["Ó"] = "o",
+		["Ú"] = "u",
+		["Ñ"] = "n",
+		["«"] = "",
+		["»"] = "",
+	}
+	for k, v in map do
+		s = string.gsub(s, k, v)
+	end
+	s = string.lower(s)
+	s = string.gsub(s, "[^%w]+", "_")
+	s = string.gsub(s, "^_+", "")
+	s = string.gsub(s, "_+$", "")
+	return s
+end
+Catalog.slugify = slugify
+
+local PREFIX = {
+	cuerpo = "cuerpo",
+	patron = "patron",
+	accesorio = "acc",
+	expresion = "cara",
+	animacion = "anim",
+	celebracion = "cele",
+	efecto = "efx",
+}
+
+local function add(category: string, slot: string, name: string, rarity: string, design: string, acq: string, excl: string, animDuration: number?)
+	local id = PREFIX[category] .. "_" .. slugify(name)
+	assert(byId[id] == nil, "itemId duplicado: " .. id)
+	local r = RARITY[rarity]
+	assert(r, "Rareza desconocida: " .. rarity)
+	local acquisition = Catalog.parseAcquisition(acq)
+	local item = {
+		itemId = id,
+		name = name,
+		category = category,
+		slot = slot,
+		rarity = r,
+		design = design,
+		assetRefs = { kit = id }, -- recurso visual procedural (StarterPlayerScripts/CosmeticRenderer)
+		animDuration = animDuration,
+		acquisition = acquisition,
+		exclusivity = excl,
+		season = if excl == "T" or excl == "E" or acquisition.kind == "temporada" then 1 else nil,
+		collection = nil,
+	}
+	table.insert(items, item)
+	byId[id] = item
+	return item
+end
+
+---------------------------------------------------------------------------
+-- A. Diseños corporales (20) — ranura cuerpo
+---------------------------------------------------------------------------
+add("cuerpo", "cuerpo", "Lona de Entreno", "Común", "Lona beige, costura roja", "Inicial", "P")
+add("cuerpo", "cuerpo", "Calcetín Rayado", "Común", "Punto con rayas", "Nivel 3", "P")
+add("cuerpo", "cuerpo", "Saco de Patatas", "Común", "Arpillera con sello", "10 partidos", "P")
+add("cuerpo", "cuerpo", "Toalla de Playa", "Común", "Rizo con flecos", "75 R$", "P")
+add("cuerpo", "cuerpo", "Pana Otoñal", "Poco común", "Pana con coderas", "Nivel 10", "P")
+add("cuerpo", "cuerpo", "Vaquero Remendado", "Poco común", "Denim con 4 remiendos", "149 R$", "P")
+add("cuerpo", "cuerpo", "Punto de Abuela", "Poco común", "Ganchillo de cuadros", "149 R$", "P")
+add("cuerpo", "cuerpo", "Lona de Circo", "Raro", "Rayas rojas y blancas, flecos dorados", "249 R$", "P")
+add("cuerpo", "cuerpo", "Neopreno Surfero", "Raro", "Neopreno con cremallera", "249 R$", "P")
+add("cuerpo", "cuerpo", "Fieltro Arcade", "Raro", "Píxeles bordados", "249 R$", "P")
+add("cuerpo", "cuerpo", "Edredón Nórdico", "Raro", "Acolchado en rombos", "Pase gratis T1", "T")
+add("cuerpo", "cuerpo", "Retal de Campeón", "Raro", "Parches de rivales", "50 victorias", "L")
+add("cuerpo", "cuerpo", "Terciopelo de Gala", "Épico", "Granate con botones dorados", "399 R$", "P")
+add("cuerpo", "cuerpo", "Peluche Monstruo", "Épico", "Pelo largo, cuernos, cola", "399 R$", "P")
+add("cuerpo", "cuerpo", "Tapiz Medieval", "Épico", "Escudos tejidos", "399 R$", "P")
+add("cuerpo", "cuerpo", "Traje Espacial Acolchado", "Épico", "Nailon plateado con parches", "399 R$", "P")
+add("cuerpo", "cuerpo", "Hilo Luminoso", "Legendario", "Costuras emisivas tenues", "699 R$", "P")
+add("cuerpo", "cuerpo", "Manta de Veterano", "Legendario", "1.000 puntadas de colores", "1.000 partidos", "L")
+add("cuerpo", "cuerpo", "Remiendo de Fundador", "Ed. especial", "Parche «T1»", "Jugar la T1", "E")
+add("cuerpo", "cuerpo", "Bordado de Oro de Liga", "Ed. especial", "Costuras doradas", "Top Seda", "L")
+
+---------------------------------------------------------------------------
+-- B. Patrones (15) — zonas no reservadas
+---------------------------------------------------------------------------
+add("patron", "patron", "Vichy", "Común", "Cuadro pequeño", "Inicial", "P")
+add("patron", "patron", "Lunares Grandes", "Común", "3 tamaños", "Nivel 2", "P")
+add("patron", "patron", "Zigzag", "Común", "Dos tonos", "75 R$", "P")
+add("patron", "patron", "Escocés", "Poco común", "Tartán", "Nivel 15", "P")
+add("patron", "patron", "Pata de Gallo", "Poco común", "Clásico", "149 R$", "P")
+add("patron", "patron", "Argyle", "Poco común", "Rombos cruzados", "149 R$", "P")
+add("patron", "patron", "Estrellas Cosidas", "Poco común", "Apliques", "Cadena Bronce", "L")
+add("patron", "patron", "Ondas de Playa", "Raro", "Olas serigrafiadas", "Pase T1", "T")
+add("patron", "patron", "Copos", "Raro", "Copos de fieltro", "Evento Nieve", "E")
+add("patron", "patron", "Camuflaje de Retales", "Raro", "Retales de un solo tono", "249 R$", "P")
+add("patron", "patron", "Constelación", "Épico", "Constelaciones", "399 R$", "P")
+add("patron", "patron", "Llamas de Fieltro", "Épico", "Llamas en capas", "399 R$", "P")
+add("patron", "patron", "Pixel 8-bit", "Raro", "Píxeles", "249 R$", "P")
+add("patron", "patron", "Patrón de Mi Club", "Poco común", "Patrón del club", "Unirse a un club", "P")
+add("patron", "patron", "Tablero de Trapogol", "Legendario", "Balones que brillan al marcar", "699 R$", "P")
+
+---------------------------------------------------------------------------
+-- C. Accesorios (20) — sin colisión
+---------------------------------------------------------------------------
+local SLOT = {
+	Cabeza = "cabeza",
+	Cuello = "cuello",
+	Espalda = "espalda",
+	["Muñecas"] = "munecas",
+	Cintura = "cintura",
+	Rostro = "rostro_acc", -- P-14: comparte "Rostro" con las expresiones → capa de accesorio
+}
+local function acc(name, slotLabel, rarity, design, acq, excl)
+	return add("accesorio", SLOT[slotLabel], name, rarity, design, acq, excl)
+end
+acc("Gorro con Pompón", "Cabeza", "Común", "Pompón que bota", "Inicial", "P")
+acc("Gorra de Visera", "Cabeza", "Común", "Tela con botón", "75 R$", "P")
+acc("Diadema de Sudor", "Cabeza", "Común", "Rizo a rayas", "Nivel 4", "P")
+acc("Bufanda de Club", "Cuello", "Poco común", "Colores del club", "Unirse a un club", "P")
+acc("Mochila Mini", "Espalda", "Poco común", "Lona con chapa", "149 R$", "P")
+acc("Muñequeras", "Muñecas", "Común", "Rizo", "Nivel 6", "P")
+acc("Cinturón de Botones", "Cintura", "Poco común", "6 botones", "149 R$", "P")
+acc("Antenas de Limpiapipas", "Cabeza", "Raro", "Espirales", "249 R$", "P")
+acc("Corona de Cartón", "Cabeza", "Raro", "Cartón con pegatinas", "Ganar un torneo", "L")
+acc("Casco Vikingo de Fieltro", "Cabeza", "Raro", "Cuernos blandos", "249 R$", "P")
+acc("Gafas de Bucear", "Rostro", "Poco común", "Goma con tubo", "Pase gratis T1", "T")
+acc("Orejeras", "Cabeza", "Poco común", "Pelo sintético", "Evento Nieve", "E")
+acc("Pajarita", "Cuello", "Común", "Cuadros", "75 R$", "P")
+acc("Brazalete de Capitán", "Muñecas", "Raro", "«C» bordada", "Capitán 4 semanas", "L")
+acc("Silbato Colgante", "Cuello", "Poco común", "De juguete", "Completar el tutorial", "P")
+acc("Hélice de Gorro", "Cabeza", "Raro", "Gira al correr", "249 R$", "P")
+acc("Flor de Playa", "Cabeza", "Común", "Flor de tela", "Pase T1", "T")
+acc("Escudo de Almohada", "Espalda", "Épico", "Cojín con blasón", "399 R$", "P")
+acc("Casco de Burbuja", "Cabeza", "Épico", "Burbuja blanda", "399 R$", "P")
+acc("Medalla de Jornada", "Cuello", "Raro", "Medalla de fieltro", "Club en el top 10", "L")
+
+---------------------------------------------------------------------------
+-- D. Expresiones (15) — ranura rostro
+---------------------------------------------------------------------------
+local function face(name, rarity, design, acq, excl)
+	return add("expresion", "rostro", name, rarity, design, acq, excl)
+end
+face("Sonrisa Cosida", "Común", "Puntada en U", "Inicial", "P")
+face("Botones Curiosos", "Común", "Ojos desiguales", "Inicial", "P")
+face("Ceño de Capitán", "Común", "Cejas inclinadas", "Nivel 5", "P")
+face("Lengua Fuera", "Común", "Fieltro", "75 R$", "P")
+face("Guiño", "Poco común", "Ojo en X", "149 R$", "P")
+face("Bigote de Hilo", "Poco común", "Lana rizada", "149 R$", "P")
+face("Boca de Cremallera", "Poco común", "Semiabierta", "Nivel 20", "P")
+face("Ojos de Espiral", "Raro", "Giran al caer", "249 R$", "P")
+face("Estrellas en los Ojos", "Raro", "Lentejuelas", "Primer Trapogol", "L")
+face("Sorpresa «O»", "Común", "Boca redonda", "75 R$", "P")
+face("Pícaro", "Poco común", "Media sonrisa", "149 R$", "P")
+face("Lágrima de Alegría", "Raro", "Cuenta azul", "Ganar una remontada", "L")
+face("Mirada de Campeón", "Épico", "Ojos dorados", "Top Terciopelo", "L")
+face("Dormilón", "Poco común", "Burbuja de tela", "149 R$", "P")
+face("Cara de Monstruo", "Épico", "Colmillos y 3 ojos", "399 R$", "P")
+
+---------------------------------------------------------------------------
+-- E. Animaciones (15) — duración fija, fuera del juego activo
+---------------------------------------------------------------------------
+local ANIM_SLOT = {
+	Entrada = "entrada",
+	["Presentación"] = "presentacion",
+	Pose = "pose",
+	Victoria = "victoria",
+	Derrota = "derrota",
+	Gesto = "gesto",
+}
+local ANIM_DURATION = {
+	entrada = 2.0, -- "Trote y saludo, 2,0 s"
+	presentacion = 2.0, -- "presentación de 2 s" (DOC 12 §12.6)
+	pose = 2.0,
+	victoria = 3.0,
+	derrota = 3.0,
+	gesto = 1.0, -- "Choque de Manoplas: 1,0 s"
+}
+local function anim(name, typeLabel, rarity, design, acq, excl)
+	local slot = ANIM_SLOT[typeLabel]
+	return add("animacion", slot, name, rarity, design, acq, excl, ANIM_DURATION[slot])
+end
+anim("Túnel Clásico", "Entrada", "Común", "Trote y saludo, 2,0 s", "Inicial", "P")
+anim("Rodar al Campo", "Entrada", "Raro", "Rueda, 2,0 s", "249 R$", "P")
+anim("Lanzado por la Afición", "Entrada", "Épico", "Lanzado por los peluches, 2,0 s", "399 R$", "P")
+anim("Desenrollarse", "Entrada", "Legendario", "Sale de un rollo de tela", "699 R$", "P")
+anim("Brazos Cruzados", "Presentación", "Común", "Pose firme", "Inicial", "P")
+anim("Flexión de Relleno", "Presentación", "Poco común", "Músculo que se desinfla", "149 R$", "P")
+anim("Reverencia", "Presentación", "Poco común", "Inclinación", "Nivel 12", "P")
+anim("Estiramiento", "Pose", "Común", "Brazos de goma", "Nivel 8", "P")
+anim("Calentar Manos", "Pose", "Poco común", "Se frota las manoplas", "149 R$", "P")
+anim("Saltitos", "Pose", "Común", "Bota en el sitio", "75 R$", "P")
+anim("Baile de Victoria", "Victoria", "Raro", "De lado a lado", "249 R$", "P")
+anim("Lanzar al Capitán", "Victoria", "Épico", "Manteo grupal", "Kit de club", "P")
+anim("Desinflarse", "Derrota", "Común", "Con dignidad", "Inicial", "P")
+anim("Aplauso Deportivo", "Derrota", "Poco común", "Aplaude al rival", "10 partidos sin faltas", "L")
+anim("Choque de Manoplas", "Gesto", "Común", "1,0 s", "Inicial", "P")
+
+---------------------------------------------------------------------------
+-- F. Celebraciones de gol (10) — 3,0 s fijos
+---------------------------------------------------------------------------
+local function cele(name, rarity, design, acq, excl)
+	return add("celebracion", "celebracion", name, rarity, design, acq, excl, 3.0)
+end
+cele("Brazos al Cielo", "Común", "Salto", "Inicial", "P")
+cele("Avioncito", "Común", "Brazos abiertos", "Nivel 7", "P")
+cele("Gusano", "Poco común", "Ondear en el suelo", "149 R$", "P")
+cele("Cosido Rápido", "Poco común", "Cose el balón", "Catapulta Plata", "L")
+cele("Castillo de Arena", "Raro", "Lo construye y lo pisa", "Pase T1", "T")
+cele("Muñeco de Nieve", "Raro", "Se apila", "Evento Nieve", "E")
+cele("Desmayo Teatral", "Raro", "Cae rígido", "249 R$", "P")
+cele("Concierto de Calcetín", "Épico", "Guitarra de calcetín", "399 R$", "P")
+cele("Ola de Peluches", "Épico", "Hace la ola con la grada", "399 R$", "P")
+cele("Coreografía de Club", "Legendario", "4 jugadores sincronizados", "Kit de club", "P")
+
+---------------------------------------------------------------------------
+-- G. Efectos (10) — solo en entrada, gol y celebración
+---------------------------------------------------------------------------
+local function efx(name, rarity, design, acq, excl)
+	return add("efecto", "efecto", name, rarity, design, acq, excl)
+end
+efx("Confeti de Retales", "Común", "Confeti de tela", "Inicial", "P")
+efx("Pelusa", "Común", "Nube de pelusa", "Nivel 9", "P")
+efx("Burbujas", "Poco común", "Burbujas", "149 R$", "P")
+efx("Botones Saltarines", "Poco común", "Botones que rebotan", "149 R$", "P")
+efx("Copos Cosidos", "Raro", "Copos de fieltro", "Evento Nieve", "E")
+efx("Arena Dorada", "Raro", "Remolino", "Pase T1", "T")
+efx("Estela de Hilo", "Raro", "Escribe el nombre al entrar", "249 R$", "P")
+efx("Fuegos de Fieltro", "Épico", "Fuegos de tela", "399 R$", "P")
+efx("Constelación del Club", "Épico", "Estrellas que forman el escudo", "399 R$", "P")
+efx("Lluvia de Trofeos", "Legendario", "Mini trofeos", "Club campeón", "L")
+
+---------------------------------------------------------------------------
+-- H. Colecciones (5) — paleta y siluetas propias, sin recoloreados
+-- La asignación de piezas a colecciones es [PROTO] (P-16).
+---------------------------------------------------------------------------
+Catalog.Collections = {
+	{
+		id = "clasica_liga",
+		name = "Clásica de Liga",
+		theme = "Años 70",
+		items = { "cuerpo_terciopelo_de_gala", "acc_pajarita", "cara_ceno_de_capitan", "anim_reverencia", "cele_brazos_al_cielo", "cuerpo_calcetin_rayado", "acc_gorra_de_visera" },
+	},
+	{
+		id = "monstruos_tela",
+		name = "Monstruos de Tela",
+		theme = "Monstruos de peluche",
+		items = { "cuerpo_peluche_monstruo", "cara_cara_de_monstruo", "acc_antenas_de_limpiapipas", "cele_gusano", "efx_burbujas", "patron_llamas_de_fieltro" },
+	},
+	{
+		id = "retales_espacio",
+		name = "Retales del Espacio",
+		theme = "Espacio acolchado",
+		items = { "cuerpo_traje_espacial_acolchado", "acc_casco_de_burbuja", "efx_constelacion_del_club", "anim_rodar_al_campo", "patron_constelacion" },
+	},
+	{
+		id = "torneo_almohadas",
+		name = "Torneo de Almohadas",
+		theme = "Medieval",
+		items = { "cuerpo_tapiz_medieval", "acc_casco_vikingo_de_fieltro", "acc_escudo_de_almohada", "cele_desmayo_teatral" },
+	},
+	{
+		id = "verano_hinchable",
+		name = "Verano Hinchable",
+		theme = "Temporada 1",
+		items = { "cuerpo_neopreno_surfero", "cuerpo_toalla_de_playa", "acc_gafas_de_bucear", "acc_flor_de_playa", "patron_ondas_de_playa", "cele_castillo_de_arena", "efx_arena_dorada" },
+	},
+}
+
+---------------------------------------------------------------------------
+-- I. Conjuntos (5) — 999 R$, un 25 % menos que por separado (ver P-17)
+---------------------------------------------------------------------------
+Catalog.Bundles = {
+	{
+		id = "set_capitan_clasico",
+		name = "Capitán Clásico",
+		items = { "cuerpo_terciopelo_de_gala", "acc_pajarita", "cara_ceno_de_capitan", "anim_reverencia", "cele_brazos_al_cielo" },
+		acquisition = { kind = "precio", value = 999, text = "999 R$" },
+	},
+	{
+		id = "set_rugido_de_trapo",
+		name = "Rugido de Trapo",
+		items = { "cuerpo_peluche_monstruo", "cara_cara_de_monstruo", "acc_antenas_de_limpiapipas", "cele_gusano", "efx_burbujas" },
+		acquisition = { kind = "precio", value = 999, text = "999 R$" },
+	},
+	{
+		id = "set_astronauta_blandito",
+		name = "Astronauta Blandito",
+		items = { "cuerpo_traje_espacial_acolchado", "acc_casco_de_burbuja", "efx_constelacion_del_club", "anim_rodar_al_campo" },
+		acquisition = { kind = "precio", value = 999, text = "999 R$" },
+	},
+	{
+		id = "set_caballero_de_almohada",
+		name = "Caballero de Almohada",
+		items = { "cuerpo_tapiz_medieval", "acc_casco_vikingo_de_fieltro", "acc_escudo_de_almohada", "cele_desmayo_teatral" },
+		acquisition = { kind = "precio", value = 999, text = "999 R$" },
+	},
+	{
+		id = "set_socorrista",
+		name = "Socorrista",
+		items = { "cuerpo_neopreno_surfero", "acc_gafas_de_bucear", "acc_flor_de_playa", "cele_castillo_de_arena", "efx_arena_dorada" },
+		acquisition = { kind = "pase", value = 1, track = "premium", text = "Pase T1 premium" },
+	},
+}
+
+-- Asignar colección a cada pieza.
+for _, col in Catalog.Collections do
+	for _, id in col.items do
+		local it = byId[id]
+		assert(it, "Colección " .. col.id .. " referencia un artículo inexistente: " .. id)
+		it.collection = col.id
+	end
+end
+for _, b in Catalog.Bundles do
+	for _, id in b.items do
+		assert(byId[id], "Conjunto " .. b.id .. " referencia un artículo inexistente: " .. id)
+	end
+end
+
+Catalog.Items = items
+Catalog.ById = byId
+
+function Catalog.get(itemId: string)
+	return byId[itemId]
+end
+
+function Catalog.bySlot(slot: string)
+	local out = {}
+	for _, it in items do
+		if it.slot == slot then
+			table.insert(out, it)
+		end
+	end
+	return out
+end
+
+function Catalog.starterItems(): { string }
+	local out = {}
+	for _, it in items do
+		if it.acquisition.kind == "inicial" then
+			table.insert(out, it.itemId)
+		end
+	end
+	return out
+end
+
+-- Equipamiento por defecto (DOC 12: torso frontal y manoplas siempre del equipo).
+Catalog.DefaultEquipped = {
+	cuerpo = "cuerpo_lona_de_entreno",
+	patron = "patron_vichy",
+	rostro = "cara_sonrisa_cosida",
+	cabeza = "acc_gorro_con_pompon",
+	entrada = "anim_tunel_clasico",
+	presentacion = "anim_brazos_cruzados",
+	celebracion = "cele_brazos_al_cielo",
+	gesto = "anim_choque_de_manoplas",
+	derrota = "anim_desinflarse",
+	efecto = "efx_confeti_de_retales",
+}
+
+-- ¿Se puede comprar con Robux?
+function Catalog.isPurchasable(item): boolean
+	return item.acquisition.kind == "precio"
+end
+
+-- ¿Se obtiene gratis jugando? (DOC 12 §12.11)
+function Catalog.isFreeToEarn(item): boolean
+	local k = item.acquisition.kind
+	if k == "precio" or k == "kitclub" then
+		return false
+	end
+	if k == "pase" and item.acquisition.track == "premium" then
+		return false
+	end
+	return true
+end
+
+-- Texto "cómo conseguirlo" (DOC 12 §12.9).
+function Catalog.howToGet(item): string
+	local a = item.acquisition
+	if a.kind == "inicial" then
+		return "Lo tienes desde el principio"
+	elseif a.kind == "nivel" then
+		return "Alcanza el nivel " .. a.value
+	elseif a.kind == "partidos" then
+		return "Juega " .. a.value .. " partidos"
+	elseif a.kind == "victorias" then
+		return "Gana " .. a.value .. " partidos"
+	elseif a.kind == "precio" then
+		return a.value .. " R$ en la Tienda"
+	elseif a.kind == "pase" then
+		return if a.track == "free" then "Pase de Temporada 1 (vía gratuita)" else "Pase de Temporada 1 (vía premium)"
+	elseif a.kind == "temporada" then
+		return "Juega un partido durante la Temporada " .. a.value
+	elseif a.kind == "evento" then
+		return "Participa en el Evento " .. a.value
+	elseif a.kind == "club" then
+		return "Únete a un club"
+	elseif a.kind == "kitclub" then
+		return "Kit de club (" .. 799 .. " R$)"
+	elseif a.kind == "tutorial" then
+		return "Completa el tutorial"
+	elseif a.kind == "logro" then
+		return Catalog.AchievementLabels[a.value] or a.text
+	end
+	return a.text or "?"
+end
+
+-- Insignias de perfil (DOC 12 §12.3/§12.6): "Técnica en Oro: parche exclusivo", "Club campeón: emblema conmemorativo".
+Catalog.Badges = {}
+for _, tech in { "Catapulta", "Muralla", "Cadena", "Tortuga", "EscalonHumano", "Latigo", "PlacajeDoble", "Rescate", "PaseManoAMano" } do
+	table.insert(Catalog.Badges, { id = "parche_" .. tech, name = "Parche de " .. tech .. " (Oro)", source = "tecnica_" .. tech .. "_Oro" })
+end
+table.insert(Catalog.Badges, { id = "emblema_club_campeon", name = "Emblema de club campeón", source = "club_campeon" })
+table.insert(Catalog.Badges, { id = "insignia_terciopelo", name = "Equipación competitiva", source = "division_Terciopelo" })
+table.insert(Catalog.Badges, { id = "insignia_veterano", name = "Veterano (1.000 partidos)", source = "partidos_1000" })
+table.insert(Catalog.Badges, { id = "insignia_fundador", name = "Fundador T1", source = "temporada_1" })
+
+return Catalog

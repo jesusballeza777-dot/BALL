@@ -1,0 +1,8 @@
+# Rojo / Roblox
+*.rbxl
+*.rbxlx.lock
+*.rbxm
+sourcemap.json
+# Herramientas
+/target
+.DS_Store

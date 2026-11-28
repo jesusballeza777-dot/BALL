@@ -1,0 +1,36 @@
+--[[
+	Ejecutor de pruebas: `lune run tests/run.luau` desde la raíz del repositorio.
+	Cubre los módulos puros de src/ReplicatedStorage/Shared (reglas, catálogo, QA-01…QA-06).
+]]
+
+local process = require("@lune/process")
+local H = require("./harness")
+
+local specs = {
+	"./specs/physics_rules.spec",
+	"./specs/match_flow.spec",
+	"./specs/meta.spec",
+}
+
+print("TRAPOBALL · pruebas de lógica (Lune)")
+for _, path in specs do
+	local ok, err = pcall(function()
+		local spec = require(path)
+		spec(H)
+	end)
+	if not ok then
+		print("\n✗ Error cargando " .. path .. ": " .. tostring(err))
+		H.results().failed += 1
+		table.insert(H.results().failures, path .. ": " .. tostring(err))
+	end
+end
+
+local r = H.results()
+print(string.format("\n%d correctas, %d fallidas", r.passed, r.failed))
+if r.failed > 0 then
+	print("\nFallos:")
+	for _, f in r.failures do
+		print("  - " .. f)
+	end
+	process.exit(1)
+end
