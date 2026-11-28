@@ -1,0 +1,367 @@
+--[[
+	RagdollVisual — capa 2 del personaje: "extremidades blandas, que son visuales" (DOC 02 §2.6).
+
+	El servidor decide raíz, manos y estado; cada cliente anima localmente todas las extremidades
+	a partir de lo replicado (velocidad, BodyState, manos, catapulta, muralla). Movimiento torpe y
+	blando (interpolación con retardo) que transmite «muñeco de trapo» sin afectar a la física.
+	Cuando el Blandito está Caído, manda el ragdoll físico del servidor (no se toca nada).
+	También reproduce las animaciones del catálogo (entrada, presentación, pose, celebración,
+	gesto, victoria y derrota) con duración fija.
+]]
+
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local RagdollVisual = {}
+
+local State, Animations, CosmeticRules
+local rigs: { [Model]: any } = {}
+local A = CFrame.Angles
+local rad, sin, cos, pi = math.rad, math.sin, math.cos, math.pi
+local DOWN = Vector3.new(0, -1, 0)
+
+function RagdollVisual.init(state)
+	State = state
+	Animations = require(script.Parent.Animations)
+	CosmeticRules = require(state.Shared.Logic.CosmeticRules)
+end
+
+local JOINTS = {
+	"Root", "Waist", "Neck",
+	"LeftShoulder", "LeftElbow", "LeftWrist", "RightShoulder", "RightElbow", "RightWrist",
+	"LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle",
+}
+
+local function rigFor(model: Model)
+	local r = rigs[model]
+	if r then
+		return r
+	end
+	local motors = {}
+	for _, name in JOINTS do
+		local m = model:FindFirstChild(name, true)
+		if m and m:IsA("Motor6D") then
+			motors[name] = m
+		end
+	end
+	if not motors.LeftShoulder then
+		return nil
+	end
+	r = { model = model, motors = motors, current = {}, phase = math.random() * 10, anim = nil, idle = 0, lastGestureAt = 0 }
+	rigs[model] = r
+	model.AncestryChanged:Connect(function()
+		if not model:IsDescendantOf(Workspace) then
+			rigs[model] = nil
+		end
+	end)
+	return r
+end
+
+-- Reproduce una animación del catálogo en un modelo (local).
+function RagdollVisual.play(model: Model, id: string?, dur: number?, loop: boolean?)
+	local r = rigFor(model)
+	if not r or not id or not Animations.Defs[id] then
+		return
+	end
+	r.anim = { id = id, start = os.clock(), dur = dur or 2, loop = loop == true }
+end
+
+function RagdollVisual.stop(model: Model)
+	local r = rigs[model]
+	if r then
+		r.anim = nil
+	end
+end
+
+-- Animación equipada en una ranura (lee el atributo Cosmetics replicado).
+function RagdollVisual.equipped(model: Model, slot: string): string?
+	local eq = CosmeticRules.decode(model:GetAttribute("Cosmetics"))
+	return eq[slot]
+end
+
+function RagdollVisual.playSlot(model: Model, slot: string, loop: boolean?)
+	local id = RagdollVisual.equipped(model, slot)
+	local dur = Animations.Durations[slot] or 2
+	if id then
+		RagdollVisual.play(model, id, dur, loop)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Pose procedural
+---------------------------------------------------------------------------
+local function aimShoulder(model: Model, side: string, target: Vector3): CFrame?
+	local torso = model:FindFirstChild("UpperTorso") :: BasePart?
+	local motor = model:FindFirstChild(side .. "Shoulder", true) :: Motor6D?
+	if not torso or not motor then
+		return nil
+	end
+	local jointWorld = torso.CFrame * motor.C0
+	local dir = jointWorld:VectorToObjectSpace(target - jointWorld.Position)
+	if dir.Magnitude < 0.1 then
+		return nil
+	end
+	return CFrame.fromRotationBetweenVectors(DOWN, dir.Unit)
+end
+
+local function targetPosition(model: Model, side: string): Vector3?
+	local ov = model:FindFirstChild("Hand" .. side .. "Target") :: ObjectValue?
+	local v = ov and ov.Value
+	if not v then
+		return nil
+	end
+	if v:IsA("BasePart") then
+		return v.Position
+	elseif v:IsA("Model") then
+		local t = v:FindFirstChild("UpperTorso") :: BasePart?
+		return t and t.Position
+	end
+	return nil
+end
+
+local function locomotion(r, model: Model, dt: number, t: number)
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return {}
+	end
+	local v = root.AssemblyLinearVelocity
+	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+	local st = model:GetAttribute("BodyState") or "Erguido"
+	local sprint = model:GetAttribute("Sprint") == true
+	r.phase += dt * (2 + speed * 0.62)
+	local ph = r.phase
+	local amp = math.clamp(speed / 22, 0, 1)
+	local pose = {}
+
+	if st == "Aire" then
+		pose.LeftShoulder = A(pi * 0.8 + sin(ph * 2) * 0.4, 0, -0.5)
+		pose.RightShoulder = A(pi * 0.8 - sin(ph * 2) * 0.4, 0, 0.5)
+		pose.LeftHip = A(sin(ph * 1.5) * 0.8, 0, 0)
+		pose.RightHip = A(-sin(ph * 1.5) * 0.8, 0, 0)
+		pose.LeftKnee = A(-0.6, 0, 0)
+		pose.RightKnee = A(-0.6, 0, 0)
+	elseif st == "Tambaleo" then
+		-- Molinillo de brazos y cintura que se bambolea.
+		pose.LeftShoulder = A(sin(t * 14) * 1.6, 0, -0.8)
+		pose.RightShoulder = A(cos(t * 14) * 1.6, 0, 0.8)
+		pose.Waist = A(sin(t * 9) * 0.25, 0, cos(t * 7) * 0.3)
+		pose.Neck = A(0, sin(t * 11) * 0.4, 0)
+	elseif st == "Levantandose" then
+		pose.Waist = A(-0.5, 0, 0)
+		pose.LeftKnee = A(-1, 0, 0)
+		pose.RightKnee = A(-1, 0, 0)
+		pose.Root = CFrame.new(0, -0.5, 0)
+	elseif st == "Agarrado" then
+		pose.Waist = A(sin(t * 20) * 0.12, sin(t * 17) * 0.2, 0)
+		pose.LeftShoulder = A(0.6 + sin(t * 18) * 0.4, 0, -0.6)
+		pose.RightShoulder = A(0.6 - sin(t * 18) * 0.4, 0, 0.6)
+		pose.LeftHip = A(sin(ph) * 0.4 * amp, 0, 0)
+		pose.RightHip = A(-sin(ph) * 0.4 * amp, 0, 0)
+	else
+		-- Andar/correr torpe: piernas cortas que dan muchos pasos y brazos que oscilan.
+		local s = sin(ph)
+		local legAmp = 0.15 + 0.75 * amp
+		pose.LeftHip = A(s * legAmp, 0, 0)
+		pose.RightHip = A(-s * legAmp, 0, 0)
+		pose.LeftKnee = A(-math.max(0, -s) * legAmp * 1.1, 0, 0)
+		pose.RightKnee = A(-math.max(0, s) * legAmp * 1.1, 0, 0)
+		pose.LeftShoulder = A(-s * 0.7 * amp, 0, -0.18 - 0.1 * amp)
+		pose.RightShoulder = A(s * 0.7 * amp, 0, 0.18 + 0.1 * amp)
+		pose.LeftElbow = A(0.3 * amp, 0, 0)
+		pose.RightElbow = A(0.3 * amp, 0, 0)
+		local lean = if sprint then -0.28 else -0.12 * amp
+		pose.Waist = A(lean + sin(t * 2) * 0.03, s * 0.15 * amp, 0)
+		pose.Neck = A(-lean * 0.6, -s * 0.1 * amp, sin(t * 1.3) * 0.04)
+		pose.Root = CFrame.new(0, math.abs(cos(ph)) * 0.25 * amp + sin(t * 2.2) * 0.03, 0)
+	end
+
+	-- Manos: alcanzar, sujetar, abrazar.
+	local carry = model:GetAttribute("Carry") or ""
+	if carry == "Both" then
+		pose.LeftShoulder = A(rad(85), 0, rad(18))
+		pose.RightShoulder = A(rad(85), 0, -rad(18))
+		pose.LeftElbow = A(rad(35), 0, 0)
+		pose.RightElbow = A(rad(35), 0, 0)
+	else
+		for _, side in { "Left", "Right" } do
+			local key = if side == "Left" then "L" else "R"
+			local hs = model:GetAttribute("Hand" .. key)
+			if hs == "Buscando" then
+				pose[side .. "Shoulder"] = A(rad(85), 0, if side == "Left" then -0.1 else 0.1)
+				pose[side .. "Elbow"] = A(0.1, 0, 0)
+			elseif hs == "Sujetando" then
+				local tp = targetPosition(model, key)
+				local aim = tp and aimShoulder(model, side, tp)
+				if aim then
+					pose[side .. "Shoulder"] = aim
+					pose[side .. "Elbow"] = A(0.15, 0, 0)
+				end
+			elseif hs == "Lanzando" then
+				pose[side .. "Shoulder"] = A(rad(140), 0, 0)
+			end
+		end
+	end
+
+	-- Catapulta: lanzador con los brazos arriba; proyectil hecho una bola.
+	local cat = model:GetAttribute("CatapultPhase")
+	if cat == "Propuesta" or cat == "Carga" then
+		local tremble = if cat == "Carga" then sin(t * 40) * 0.05 else 0
+		pose.LeftShoulder = A(pi * 0.92 + tremble, 0, -0.15)
+		pose.RightShoulder = A(pi * 0.92 - tremble, 0, 0.15)
+		pose.LeftKnee = A(-0.5, 0, 0)
+		pose.RightKnee = A(-0.5, 0, 0)
+		pose.Root = CFrame.new(0, -0.35, 0)
+	elseif cat == "Proyectil" then
+		pose.LeftHip = A(rad(110), 0, 0)
+		pose.RightHip = A(rad(110), 0, 0)
+		pose.LeftKnee = A(-rad(120), 0, 0)
+		pose.RightKnee = A(-rad(120), 0, 0)
+		pose.LeftShoulder = A(rad(100), 0, rad(30))
+		pose.RightShoulder = A(rad(100), 0, -rad(30))
+		pose.Waist = A(-0.5, 0, 0)
+	end
+	if model:GetAttribute("Wall") then
+		pose.LeftShoulder = A(rad(10), 0, -rad(80))
+		pose.RightShoulder = A(rad(10), 0, rad(80))
+		pose.LeftHip = A(0, 0, -0.25)
+		pose.RightHip = A(0, 0, 0.25)
+		pose.Root = CFrame.new(0, -0.3, 0)
+	end
+	return pose
+end
+
+local function updateRig(r, dt: number, t: number)
+	local model = r.model
+	local st = model:GetAttribute("BodyState")
+	if st == "Caido" then
+		r.anim = nil
+		return -- manda el ragdoll físico
+	end
+	local pose = locomotion(r, model, dt, t)
+
+	-- Animación del catálogo (anula las articulaciones que define).
+	if r.anim then
+		local elapsed = os.clock() - r.anim.start
+		if elapsed > r.anim.dur and not r.anim.loop then
+			r.anim = nil
+		else
+			local tt = if r.anim.loop then elapsed % r.anim.dur else elapsed
+			local ap = Animations.pose(r.anim.id, tt, r.anim.dur)
+			if ap then
+				for k, v in ap do
+					pose[k] = v
+				end
+			end
+		end
+	end
+
+	-- Extremidades blandas: interpolación con retardo.
+	local alpha = 1 - math.exp(-dt * 16)
+	for name, motor in r.motors do
+		local target = pose[name] or CFrame.identity
+		local cur = r.current[name] or CFrame.identity
+		local nextCf = cur:Lerp(target, alpha)
+		r.current[name] = nextCf
+		motor.Transform = nextCf
+	end
+end
+
+function RagdollVisual.start()
+	local function scan()
+		local folder = State.actorsFolder()
+		if not folder then
+			return
+		end
+		for _, m in folder:GetChildren() do
+			if m:IsA("Model") and not rigs[m] then
+				local r = rigFor(m)
+				if r then
+					-- Gestos: pequeño movimiento acompañando a la burbuja (DOC 04 §4.7).
+					m:GetAttributeChangedSignal("GestureAt"):Connect(function()
+						local g = m:GetAttribute("Gesture")
+						if g == "Bien" or g == "Celebrar" then
+							RagdollVisual.playSlot(m, "gesto")
+						elseif g then
+							RagdollVisual.play(m, "gesto_" .. g, 1.0)
+						end
+					end)
+				end
+			end
+		end
+	end
+	task.spawn(function()
+		while true do
+			scan()
+			task.wait(0.5)
+		end
+	end)
+
+	local cam = Workspace.CurrentCamera
+	RunService:BindToRenderStep("TB_RagdollVisual", Enum.RenderPriority.Character.Value, function(dt)
+		local t = os.clock()
+		local camPos = cam.CFrame.Position
+		for model, r in rigs do
+			local root = model.PrimaryPart
+			if root and (root.Position - camPos).Magnitude < 260 then
+				-- Pose de vestuario tras unos segundos quieto (DOC 12 E «Pose»).
+				local v = root.AssemblyLinearVelocity
+				if v.Magnitude < 1 and (model:GetAttribute("MatchId") or "") == "" and model:GetAttribute("BodyState") == "Erguido" then
+					r.idle += dt
+					if r.idle > 4 and not r.anim then
+						RagdollVisual.playSlot(model, "pose", true)
+					end
+				else
+					r.idle = 0
+					if r.anim and r.anim.loop then
+						r.anim = nil
+					end
+				end
+				updateRig(r, dt, t)
+			end
+		end
+	end)
+
+	-- Eventos del partido → animaciones del catálogo.
+	State.MatchEvent:Connect(function(kind, payload)
+		if kind == "goal" and payload.scorerId and payload.scorerId ~= 0 and not payload.ownGoal then
+			local m = State.actorModel(payload.scorerId)
+			if m then
+				RagdollVisual.playSlot(m, "celebracion")
+			end
+		elseif kind == "presentation" then
+			for _, card in payload.cards or {} do
+				local m = State.actorModel(card.id)
+				if m then
+					RagdollVisual.playSlot(m, "entrada")
+					task.delay(2.0, function()
+						if m.Parent then
+							RagdollVisual.playSlot(m, "presentacion", true)
+						end
+					end)
+				end
+			end
+		elseif kind == "kickoff" then
+			for model in rigs do
+				if model:GetAttribute("MatchId") == State.matchId() then
+					RagdollVisual.stop(model)
+				end
+			end
+		elseif kind == "final" then
+			local winner = payload.winner
+			for model in rigs do
+				if model:GetAttribute("MatchId") == State.matchId() then
+					local team = model:GetAttribute("Team")
+					if winner == nil then
+						RagdollVisual.playSlot(model, "pose", true)
+					elseif team == winner then
+						RagdollVisual.playSlot(model, "victoria", true)
+					else
+						RagdollVisual.playSlot(model, "derrota")
+					end
+				end
+			end
+		end
+	end)
+end
+
+return RagdollVisual

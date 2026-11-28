@@ -36,6 +36,40 @@ function PlayerData.init(c)
 		memoryMode = true
 		warn("[PlayerData] DataStore no disponible: modo memoria")
 	end
+
+	-- Ajustes de accesibilidad y preferencias (DOC 05). Solo claves y valores conocidos.
+	local VALID = {
+		language = { auto = true, es = true, en = true, pt = true },
+		camera = { alta = true, lateral = true },
+	}
+	c.Requests.register("setSetting", function(player, key, value)
+		local default = PlayerSchema.DefaultSettings[key]
+		if default == nil then
+			return c.Requests.fail("clave")
+		end
+		if VALID[key] then
+			if not VALID[key][value] then
+				return c.Requests.fail("valor")
+			end
+		elseif type(default) == "boolean" then
+			if type(value) ~= "boolean" then
+				return c.Requests.fail("valor")
+			end
+		elseif type(default) == "number" then
+			if type(value) ~= "number" or value ~= value then
+				return c.Requests.fail("valor")
+			end
+			if key == "uiScale" then
+				value = math.clamp(value, Config.UI.ScaleMin, Config.UI.ScaleMax)
+			else
+				value = math.clamp(value, 0, 1)
+			end
+		end
+		PlayerData.update(player, function(d)
+			d.settings[key] = value
+		end)
+		return c.Requests.ok()
+	end)
 end
 
 local function key(player: Player): string

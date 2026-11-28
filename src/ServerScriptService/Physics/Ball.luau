@@ -66,6 +66,7 @@ function Ball.new(match, parent: Instance, worldPos: Vector3, opts: any?)
 	part.CFrame = CFrame.new(worldPos)
 	part:SetAttribute("TB_Ball", true)
 	part:SetAttribute("Kind", o.name or "Balon")
+	game:GetService("CollectionService"):AddTag(part, "TB_BallClient")
 	part:SetAttribute("Holder", 0)
 	part:SetAttribute("Mode", "")
 	part.Parent = parent

@@ -11,9 +11,7 @@
 	La geometría de este módulo es la misma para todos: ningún cosmético la modifica (QA-05).
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared.Config)
+local Config = require(script.Parent.Config)
 
 local BlanditoRig = {}
 

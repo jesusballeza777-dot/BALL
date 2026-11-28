@@ -56,7 +56,7 @@ local ctx: { [string]: any } = { Config = Config, Net = Net, Shared = Shared }
 local ORDER = {
 	{ "Requests", Meta.Requests },
 	{ "Bus", Physics.Bus },
-	{ "BlanditoRig", Physics.BlanditoRig },
+	{ "BlanditoRig", Shared.BlanditoRig },
 	{ "Actors", Physics.Actors },
 	{ "Ownership", Physics.Ownership },
 	{ "Intents", Physics.Intents },
