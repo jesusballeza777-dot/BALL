@@ -3,6 +3,7 @@
 #   build/TRAPOBALL.rbxlx        → lugar único (vestuario + partidos): ábrelo en Studio y pulsa Play
 #   build/TRAPOBALL_Lobby.rbxlx  → lugar Vestuario (producción)
 #   build/TRAPOBALL_Match.rbxlx  → lugar Partido (producción, servidores reservados)
+#   preview/trapoball_preview.html → vista previa jugable en el navegador (sin Roblox Studio)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 echo "== Sintaxis Luau"; lune run scripts/check_syntax.luau
@@ -10,6 +11,10 @@ echo "== Referencias entre módulos"; python3 scripts/check_refs.py
 echo "== Rutas de Config (Vol. II §0.2)"; lune run scripts/check_config.luau
 echo "== Lint (selene)"; selene src
 echo "== Pruebas (lune)"; lune run tests/run.luau | tail -1
+echo "== Vista previa en el navegador"
+lune run scripts/export_preview.luau
+python3 scripts/build_preview.py
+if command -v node >/dev/null 2>&1; then node preview/tools/simtest.js | tail -2; fi
 echo "== Rojo"
 mkdir -p build
 rojo build default.project.json -o build/TRAPOBALL.rbxlx

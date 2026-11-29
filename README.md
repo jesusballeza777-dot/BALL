@@ -8,10 +8,17 @@ servidor, liga con MMR, clubes y torneos. Implementación de la *Biblia de Dise�
 **Volumen I** (DOC 01–12, estructura del DOC 10) y **Volumen II** (ampliaciones, PH-01…PH-77 y la
 **Fe de erratas E-01…E-15, que prevalece sobre el Vol. I**).
 
-~32.500 líneas de Luau · 85 módulos · **197 pruebas automáticas** · 3 lugares de Roblox construidos.
+~32.500 líneas de Luau · 85 módulos · **198 pruebas automáticas** · 3 lugares de Roblox construidos.
 Todas las medidas en **studs** (1 stud = 28 cm, E-01). Todos los valores viven en `Shared/Config.luau`.
 
 ---
+
+## Verlo ya, sin Roblox Studio
+
+Abre **`preview/trapoball_preview.html`** en cualquier navegador: es una vista previa **jugable** (3D, teclado y ratón,
+o táctil en móvil) con los mismos valores de `Config`, las reglas del Vol. II, los bots de `BotBrain` y los
+comentaristas reales. Es una simulación simplificada, no sustituye a Studio. Detalles y límites en
+[`preview/README.md`](preview/README.md).
 
 ## Probarlo en 1 minuto
 
@@ -91,7 +98,7 @@ aplicadas están en [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md); lo que sigue
 ## Verificación
 
 ```bash
-./scripts/build.sh          # sintaxis, referencias, rutas de Config, Selene, 197 pruebas y los 3 lugares
+./scripts/build.sh          # sintaxis, referencias, rutas de Config, Selene, 198 pruebas, vista previa y los 3 lugares
 lune run tests/run.luau     # solo las pruebas
 lune run scripts/inspect_place.luau build/TRAPOBALL.rbxlx   # estructura del lugar construido
 ```

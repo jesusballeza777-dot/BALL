@@ -73,6 +73,7 @@
 | P-43 | PROTO | Variantes de color de Retales: la paleta no está definida. | 6 variantes (Mostaza, Morado, Plata, Granate, Coral, Menta) que tiñen el color principal. | Paleta definitiva de arte. |
 | P-44 | INTERP | El ajuste de PL «±6» con redondeo hacia abajo daba −7 en el extremo. | Redondeo simétrico: nunca pasa de ±6 (probado). | — |
 | P-45 | PROTO | Puntuaciones de las jugadas (§6.12.2) con el mismo valor. | A igualdad gana la más reciente. | Confirmar. |
+| P-47 | CONTRADICCIÓN | La vista previa en el navegador reveló que los bots no evitaban quedarse más de 3 s en su área, así que cometían la sexta falta (permanencia en el área) pese a que §4.15 pide bots sin faltas. | `BotBrain.leaveOwnArea` y su uso en `Bots.think`: pasado el 55 % de los 3 s, el bot sale del área. Probado en `match_flow.spec`. | — |
 | P-46 | HUECO | CaptureService (guardar/compartir clip) depende de la API vigente de Roblox. | Botones solo si el servicio existe; si no, la jugada se ve igual y se registra `replay_viewed`. | Verificar la API antes del lanzamiento (DOC 11 §11.3). |
 
 ## 4. Pendientes del Vol. I resueltos por el Vol. II

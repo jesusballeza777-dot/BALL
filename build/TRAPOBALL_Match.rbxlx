@@ -5263,6 +5263,27 @@ function BotBrain.decide(view, cfg)
 	return { kind = "move", point = ball.pos:Lerp(view.theirGoal, 0.3) + Vector3.new(0, 0, side * 10) }
 end
 
+--[[
+	Sin faltas (§4.15, regla 12 / D-17): un defensor que no es el portero no puede pasar más de 3 s seguidos
+	en su área. Pasado el 55 % de ese tiempo, el bot sale hacia un punto de fuera del área (5 studs más allá
+	del borde). Devuelve el punto de salida o nil si no hace falta. `dir` es el de Match.arena.goals[equipo].
+]]
+function BotBrain.leaveOwnArea(
+	position: string,
+	areaTime: number,
+	lp: Vector3,
+	goalX: number,
+	dir: number,
+	cfg
+): Vector3?
+	if position == "Ancla" or areaTime <= cfg.Match.OwnAreaMaxTime * 0.55 then
+		return nil
+	end
+	local F = cfg.Field
+	local zMax = F.Width / 2 - 6
+	return Vector3.new(goalX - dir * (F.AreaDepth + 5), 0, math.clamp(lp.Z, -zMax, zMax))
+end
+
 -- Carga de «Lanzar» para un pase de `d` studs (PH-44) y para una catapulta de `range` studs (PH-51).
 function BotBrain.passCharge(d: number, cfg): number
 	local H = cfg.Hands
@@ -10941,6 +10962,22 @@ local function think(bot, match, t: number)
 					return
 				end
 			end
+		end
+	end
+	-- Sin faltas (§4.15): salir del área antes de los 3 s de la regla 12 (un defensor que no es el portero).
+	if not bot.catapultRole then
+		local g = match.arena.goals[bot.team]
+		local exit = BotBrain.leaveOwnArea(
+			bot.position,
+			match.areaTime[bot] or 0,
+			match:localPos(bot.root.Position),
+			g.x,
+			g.dir,
+			Config
+		)
+		if exit then
+			brain.goal = { kind = "move", point = exit, sprint = true }
+			return
 		end
 	end
 	local goal = BotBrain.decide(buildView(bot, match), Config)

@@ -1,0 +1,197 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// TRAPOBALL · vista previa en el navegador
+// Datos: Config REAL del juego (v2.0.0), exportada por scripts/export_preview.luau.
+// El motor de aquí es una simulación simplificada de las reglas del Vol. II; la física
+// definitiva es la de Roblox. Todo valor de diseño sale de DATA.config.
+// ═══════════════════════════════════════════════════════════════════════════
+const DATA = window.TB_DATA;
+const C = DATA.config;
+const STR = DATA.strings;
+const F = C.Field;
+const HL = F.Length / 2; // 56
+const HW = F.Width / 2; // 32
+const GW = F.GoalWidth / 2; // 10
+const BR = C.Ball.Diameter / 2; // 4
+const GRAV = C.Physics.Gravity;
+const RAD = Math.PI / 180;
+const TWO_PI = Math.PI * 2;
+const BRAND = C.UI.Brand;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const hyp = (x, z) => Math.sqrt(x * x + z * z);
+const angDiff = (a, b) => {
+	let d = (b - a) % TWO_PI;
+	if (d > Math.PI) d -= TWO_PI;
+	if (d < -Math.PI) d += TWO_PI;
+	return d;
+};
+function mkRng(seed) {
+	let a = seed >>> 0;
+	return () => {
+		a = (a + 0x6d2b79f5) | 0;
+		let t = Math.imul(a ^ (a >>> 15), 1 | a);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+function T(key, params) {
+	let s = STR[key];
+	if (s === undefined) s = key;
+	if (params) s = s.replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? params[k] : '{' + k + '}'));
+	return s;
+}
+const fmtTime = (s) => {
+	s = Math.max(0, Math.floor(s));
+	return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+};
+
+// ── Vectores 2D en el plano del campo (x = largo, z = ancho) ───────────────
+const V = {
+	sub: (a, b) => ({ x: a.x - b.x, z: a.z - b.z }),
+	add: (a, b) => ({ x: a.x + b.x, z: a.z + b.z }),
+	mul: (a, k) => ({ x: a.x * k, z: a.z * k }),
+	len: (a) => hyp(a.x, a.z),
+	dist: (a, b) => hyp(a.x - b.x, a.z - b.z),
+	dot: (a, b) => a.x * b.x + a.z * b.z,
+	unit: (a) => {
+		const l = hyp(a.x, a.z);
+		return l < 1e-6 ? { x: 0, z: 0 } : { x: a.x / l, z: a.z / l };
+	},
+};
+
+// ── Director de comentaristas (port de Logic/CommentaryDirector.luau) ─────
+const FAMILY = {
+	Trapogol: 'Trapogol', Gol: 'Gol', GolDeOro: 'Gol', Club: 'Gol', Propia: 'Propia',
+	Catapulta: 'Catapulta', CatapultaFallida: 'Catapulta', Latigo: 'Catapulta', Muralla: 'Catapulta',
+	MurallaRota: 'Catapulta', Cadena: 'Catapulta', Rescate: 'Catapulta', PlacajeDoble: 'Catapulta',
+	Remontada: 'Catapulta', Falta: 'Falta', Expulsion: 'Falta', Caida: 'Caida', PlacajeFallido: 'Caida',
+	Relleno: 'Relleno', Inicio: 'Momento', RectaFinal: 'Momento', Tiros: 'Momento', Torneo: 'Momento',
+	FinalVictoria: 'Momento', FinalEmpate: 'Momento', FinalAjustado: 'Momento',
+};
+const heardMatches = []; // ids oídos en los últimos partidos (no se repiten mientras haya alternativas)
+class Director {
+	constructor(rng) {
+		this.cfg = C.Commentary;
+		this.rng = rng;
+		this.used = new Set();
+		this.usedList = [];
+		this.count = 0;
+		this.lastSpoken = -1e9;
+		this.current = null;
+		this.pending = null;
+		this.donUntil = -1e9;
+		this.blocked = new Set(heardMatches.flat());
+	}
+	priority(cat) {
+		const fam = FAMILY[cat] || cat;
+		if (fam === 'Momento') return 4;
+		return this.cfg.Priority[fam] || 0;
+	}
+	pick(cat, vars) {
+		const pool = DATA.commentary[cat];
+		if (!pool || !pool.length) return null;
+		const usable = pool.filter((l) => !this.used.has(l.id) && (Array.isArray(l.needs) ? l.needs : Object.keys(l.needs || {})).every((k) => vars && vars[k]));
+		if (!usable.length) return null;
+		const fresh = usable.filter((l) => !this.blocked.has(l.id));
+		const from = fresh.length ? fresh : usable;
+		return from[Math.floor(this.rng() * from.length)];
+	}
+	offer(cat, now, opts) {
+		const cfg = this.cfg;
+		if (this.count >= cfg.MaxPerMatch) return null;
+		if (now < this.donUntil) return null;
+		const fam = FAMILY[cat] || cat;
+		const prio = this.priority(cat);
+		if (fam === 'Relleno' && now - this.lastSpoken < cfg.FillerAfter) return null;
+		const exempt = cfg.CooldownExempt[fam] === true;
+		const cooled = now - this.lastSpoken >= cfg.Cooldown;
+		const canInterrupt = this.current && prio > this.current.prio && now - this.current.start >= cfg.InterruptAfter;
+		const busy = this.current && this.current.endsAt && now < this.current.endsAt;
+		if ((exempt && (!busy || canInterrupt)) || (cooled && (!busy || canInterrupt))) return this._speak(cat, now, opts);
+		if (!this.pending || prio > this.priority(this.pending.cat)) this.pending = { cat, t: now, opts };
+		return null;
+	}
+	update(now) {
+		const cfg = this.cfg;
+		if (this.current && this.current.endsAt && now >= this.current.endsAt) this.current = null;
+		if (!this.pending) return null;
+		if (now - this.pending.t > cfg.PendingTTL) { this.pending = null; return null; }
+		if (now < this.donUntil || this.count >= cfg.MaxPerMatch) return null;
+		if (now - this.lastSpoken >= cfg.Cooldown && !this.current) {
+			const p = this.pending;
+			this.pending = null;
+			return this._speak(p.cat, now, p.opts);
+		}
+		return null;
+	}
+	_speak(cat, now, opts) {
+		const line = this.pick(cat, opts && opts.vars);
+		if (!line) return null;
+		this.used.add(line.id);
+		this.usedList.push(line.id);
+		this.count++;
+		this.lastSpoken = now;
+		this.current = { cat, start: now, prio: this.priority(cat), endsAt: now + ((opts && opts.duration) || 2.5) };
+		return { line, vars: (opts && opts.vars) || {} };
+	}
+	finish() {
+		heardMatches.push(this.usedList);
+		while (heardMatches.length > this.cfg.NoRepeatMatches) heardMatches.shift();
+	}
+}
+
+// ── Audio sintetizado (sin recursos externos; arranca tras la primera pulsación) ─
+const Sound = {
+	ctx: null,
+	on: true,
+	init() {
+		if (this.ctx) return;
+		try {
+			const AC = window.AudioContext || window.webkitAudioContext;
+			if (AC) this.ctx = new AC();
+		} catch (e) { this.ctx = null; }
+	},
+	tone(freq, dur, type = 'sine', vol = 0.12, slide = 0, delay = 0) {
+		if (!this.on || !this.ctx) return;
+		try {
+			const t0 = this.ctx.currentTime + delay;
+			const o = this.ctx.createOscillator();
+			const g = this.ctx.createGain();
+			o.type = type;
+			o.frequency.setValueAtTime(freq, t0);
+			if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
+			g.gain.setValueAtTime(vol, t0);
+			g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+			o.connect(g).connect(this.ctx.destination);
+			o.start(t0);
+			o.stop(t0 + dur + 0.02);
+		} catch (e) { /* sin audio */ }
+	},
+	noise(dur, vol = 0.08, delay = 0) {
+		if (!this.on || !this.ctx) return;
+		try {
+			const n = Math.floor(this.ctx.sampleRate * dur);
+			const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+			const d = buf.getChannelData(0);
+			for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+			const s = this.ctx.createBufferSource();
+			const g = this.ctx.createGain();
+			g.gain.value = vol;
+			s.buffer = buf;
+			s.connect(g).connect(this.ctx.destination);
+			s.start(this.ctx.currentTime + delay);
+		} catch (e) { /* sin audio */ }
+	},
+	whistle() { this.tone(1900, 0.18, 'sine', 0.1); this.tone(2100, 0.25, 'sine', 0.1, 0, 0.2); },
+	longWhistle() { this.tone(1800, 0.7, 'sine', 0.1, 150); },
+	goal() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.12, 0, i * 0.12)); this.noise(1.2, 0.06); },
+	trapogol() { [392, 523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.22, 'square', 0.07, 0, i * 0.09)); this.noise(1.6, 0.08); },
+	boing() { this.tone(180, 0.35, 'sine', 0.16, 420); },
+	thud() { this.tone(110, 0.16, 'sine', 0.18, -60); this.noise(0.08, 0.05); },
+	grab() { this.tone(640, 0.05, 'triangle', 0.06); },
+	throw() { this.tone(300, 0.18, 'sawtooth', 0.04, 500); },
+	click() { this.tone(820, 0.05, 'triangle', 0.07); },
+	tick() { this.tone(1000, 0.06, 'square', 0.04); },
+	bounce() { this.tone(150, 0.1, 'sine', 0.1, -50); },
+};

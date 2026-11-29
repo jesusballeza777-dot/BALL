@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Ensambla preview/trapoball_preview.html (un solo archivo) y, con --sim, preview/_sim.js para probar el simulador en Node.
+   Los datos (preview/data.json) los genera `lune run scripts/export_preview.luau` a partir de la Config real."""
+import json, sys, pathlib
+root = pathlib.Path(__file__).resolve().parent.parent / 'preview'
+data = json.load(open(root / 'data.json', encoding='utf-8'))
+order = ['01_core.js', '02_sim.js', '03_sim_actions.js', '04_bots.js', '05_render.js', '06_ui.js']
+sim_only = '--sim' in sys.argv
+parts = [f for f in order if (root / 'src' / f).exists() and (not sim_only or int(f[:2]) <= 4)]
+code = '\n'.join((root / 'src' / f).read_text(encoding='utf-8') for f in parts)
+if sim_only:
+    out = 'const window = { TB_DATA: ' + json.dumps(data, ensure_ascii=False) + ' };\n' + code + '\nmodule.exports = { Sim, C, DATA, BotBrain, Director };\n'
+    (root / '_sim.js').write_text(out, encoding='utf-8')
+    print('preview/_sim.js', len(out) // 1024, 'KB')
+else:
+    tpl = (root / 'template.html').read_text(encoding='utf-8')
+    js = "(function(){\n'use strict';\n" + code + "\n})();"
+    html = tpl.replace('/*__DATA__*/', 'window.TB_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';').replace('/*__GAME__*/', js.replace('</script>', '<\\/script>'))
+    (root / 'trapoball_preview.html').write_text(html, encoding='utf-8')
+    print('preview/trapoball_preview.html', len(html) // 1024, 'KB')

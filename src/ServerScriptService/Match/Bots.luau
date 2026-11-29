@@ -290,6 +290,22 @@ local function think(bot, match, t: number)
 			end
 		end
 	end
+	-- Sin faltas (§4.15): salir del área antes de los 3 s de la regla 12 (un defensor que no es el portero).
+	if not bot.catapultRole then
+		local g = match.arena.goals[bot.team]
+		local exit = BotBrain.leaveOwnArea(
+			bot.position,
+			match.areaTime[bot] or 0,
+			match:localPos(bot.root.Position),
+			g.x,
+			g.dir,
+			Config
+		)
+		if exit then
+			brain.goal = { kind = "move", point = exit, sprint = true }
+			return
+		end
+	end
 	local goal = BotBrain.decide(buildView(bot, match), Config)
 	if goal.target then
 		goal.actor = findActor(match, goal.target)

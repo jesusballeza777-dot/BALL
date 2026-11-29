@@ -502,6 +502,17 @@ return function(H)
 				expect(BotBrain.legalTackle(target, ball, V3.new(8, 0, 0), true, Config)).toBeTruthy() -- de frente
 			end
 		)
+		it("sin faltas: sale del área antes de los 3 s (regla 12), salvo el portero", function()
+			local lp = V3.new(-50, 0, 4)
+			expect(BotBrain.leaveOwnArea("Corredor", 1.0, lp, -56, -1, Config)).toBe(nil)
+			local exit = BotBrain.leaveOwnArea("Corredor", 1.7, lp, -56, -1, Config)
+			expect(exit ~= nil).toBeTruthy()
+			-- El punto de salida queda fuera del área (más allá de 14 studs de la línea de gol).
+			expect(math.abs(exit.X - -56) > Config.Field.AreaDepth).toBeTruthy()
+			expect(BotBrain.leaveOwnArea("Ancla", 9, lp, -56, -1, Config)).toBe(nil)
+			local right = BotBrain.leaveOwnArea("Muelle", 2.0, V3.new(50, 0, 0), 56, 1, Config)
+			expect(math.abs(right.X - 56) > Config.Field.AreaDepth).toBeTruthy()
+		end)
 		it("pizarra: un solo perseguidor del balón suelto, nunca el portero", function()
 			local team = {
 				{ id = 1, pos = V3.new(1, 0, 0), position = "Ancla" },
