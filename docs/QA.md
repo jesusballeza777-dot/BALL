@@ -1,68 +1,64 @@
-# QA · Cómo se verifica cada criterio del Volumen I
+# QA · Cómo se verifica cada criterio (Volumen II, DOC 08)
 
-Leyenda de estado:
-- ✅ **Automatizado**: prueba en `tests/` que pasa en cada build (`lune run tests/run.luau`).
-- 🟡 **Implementado, verificar en Studio**: el código existe y está revisado, pero el criterio depende
-  del motor de Roblox (física, red, dispositivo) y solo se puede medir en Studio o en un móvil.
-- ⚪ **Requiere jugadores/datos reales** (compuertas C0–C5 de DOC 08).
+Leyenda:
+- ✅ **Automatizado**: prueba en `tests/` que pasa en cada build (`lune run tests/run.luau`, 197 pruebas).
+- 🟡 **Implementado, verificar en Studio**: depende del motor (física, red, dispositivo).
+- ⚪ **Requiere jugadores o datos reales** (compuertas C0–C5).
 
-## Casos de QA (DOC 08)
+Todas las distancias en studs (E-01). Studio: *Test → Clients and Servers* con 8 clientes y, en
+*Network Simulation*, 150 ms de latencia y 2 % de pérdida, para los casos de red.
 
-| ID | Caso | Inaceptable | Estado | Cómo |
+| ID | Área | Caso | Estado | Cómo |
 |---|---|---|---|---|
-| QA-01 | Distancia de agarre falseada | Agarre a más de 3 m | ✅ | 1.000 intentos manipulados (lejanos, NaN, infinito, radio falso) → 0 aceptados a más de 3 m. El servidor busca el objetivo con **sus** posiciones; la pista del cliente solo desempata. |
-| QA-02 | Gol en el límite a 150 ms | Decisión distinta según el cliente | ✅ + 🟡 | El gol lo decide solo el servidor (`Match:checkGoal`); pruebas de «balón entero cruza el plano» y determinismo en 1.000 evaluaciones. Probar en Studio con 8 clientes a 150 ms. |
-| QA-03 | Desconexión | 3v4 durante más de 10 s | ✅ + 🟡 | Bot en 5 s y vuelta en 60 s (`MatchmakingLogic.disconnectAction`, probado). Probar desconectando un cliente en Studio. |
-| QA-04 | Compra con fallo de red | Cobro doble | ✅ | `ReceiptLedger`: lectura atómica del historial + recibo guardado en el perfil; fallos de lectura/escritura simulados → nunca se concede dos veces. |
-| QA-05 | Legendario equipado | Hitbox o tiempos distintos | ✅ | Toda pieza cosmética: `CanCollide/CanQuery/CanTouch = false`, `Massless = true` (probado sobre `Part` reales). Ningún artículo define parámetros físicos. El rig físico es idéntico para todos y el servidor nunca lee cosméticos. Animaciones de duración fija. |
-| QA-06 | Menor de 13 años | Se le ofrece un anuncio | ✅ | Todas las combinaciones con `AreAdsAllowed ≠ true` → no; si no se puede consultar la política → no (fallar cerrado). Función desactivada por defecto. |
-| QA-07 | 8 jugadores en móvil | Menos de 25 FPS | 🟡 | Presupuesto aplicado: ragdoll ligero (6 constraints por caído), < 300 partículas, piezas simples, animación solo a < 260 studs. Medir en un móvil de 2022. |
+| QA-01 | Seguridad | 1.000 agarres manipulados | ✅ | 0 aceptados a más de 6 studs (lejanos, NaN, infinito, radio falso). El servidor usa **sus** posiciones (`Grab`). |
+| QA-02 | Red | Balón en el límite de la portería | ✅ + 🟡 | Solo el servidor decide el gol (balón entero cruza el plano). Probar con 8 clientes a 150 ms. |
+| QA-03 | Partido | Desconexión | ✅ + 🟡 | Bot en 5 s y hueco guardado 60 s (`MatchmakingLogic.disconnectAction`). |
+| QA-04 | Economía | Corte de red en una compra | ✅ | `ReceiptLedger`: nunca se concede ni se cobra dos veces. |
+| QA-05 | Cosméticos | Física con y sin cosméticos | ✅ | Piezas `Massless` sin colisión/consulta/toque; ningún artículo define física. |
+| QA-06 | Seguridad | Cuenta sin anuncios permitidos | ✅ | `AdsPolicy` falla cerrado; función desactivada por defecto. |
+| QA-07 | Rendimiento | 8 jugadores en un móvil de 2022 | 🟡 | Presupuesto: 14 articulaciones fijas, ≤ 40 constraints dinámicos, < 300 partículas. Medir en el dispositivo. |
+| QA-08 | Manos | Balón en una mano y compañero en la otra | ✅ | Matriz fila 7: las dos activas (`HandMatrix`). |
+| QA-09 | Manos | Sujetar a un rival 3 s | ✅ | Suelta sola a los 2,0 s (`Effects.Sujetar.maxTime`, `Grab`). |
+| QA-10 | Reglas | Sujeción doble 1,6 s | ✅ | Falta a partir de 1,5 s, una sola vez. |
+| QA-11 | Balón | Empujones y placaje simple al portador | ✅ | El empujón no quita el balón; la carrera sí salvo abrazado; el doble siempre. |
+| QA-12 | Reglas | Placaje a un jugador sin balón | ✅ | Legal a 20 studs del balón, falta a 22 (límite 21). |
+| QA-13 | Física | Placajes repetidos a quien se levanta | ✅ | Sin derribo en Levantándose ni en la protección de 0,5 s. |
+| QA-14 | Catapulta | Cancelar a 0,29 s y a 0,31 s | ✅ | Cancela a 0,29; no a 0,31. |
+| QA-15 | Catapulta | Placaje al lanzador durante la carga | 🟡 | `Catapult` interrumpe y los dos caen (motor). |
+| QA-16 | Reglas | Catapulta con balón desde campo propio y rival | ✅ | 1 punto y 2 puntos (Trapogol solo desde campo rival). |
+| QA-17 | Formaciones | Muralla 5 s; muralla en el área propia | ✅ | Se suelta a los 4 s; falta en el área propia. |
+| QA-18 | Formaciones | Cinco intentan enlazarse | ✅ | El quinto no entra (`ChainLogic.wouldExceed`). |
+| QA-19 | Balón | Balón encajado | ✅ + 🟡 | Bote neutral a los 3 s (`Config.Ball.StuckTime`, `Ball`). |
+| QA-20 | Balón | Balón por encima de la pared | ✅ + 🟡 | Vuelve 10 studs hacia dentro (`OutOfBoundsInset`). |
+| QA-21 | Estadios | 20 disparos de ola y de cañón | 🟡 | Simétricos en los dos campos y con aviso (`Config.Stadiums`, `Match`). |
+| QA-22 | Partido | Muchas faltas y goles seguidos | ✅ | El reloj detenido no supera 30 s en total. |
+| QA-23 | Partido | Empate en Casual y en Ranked | ✅ | Casual: gol de oro y empate; Ranked y Torneo: tiros 1v1. |
+| QA-24 | Reglas | Tres faltas de un jugador | ✅ | 20 s fuera y su cuenta vuelve a cero. |
+| QA-25 | Red | 8 clientes a 150 ms y 2 % de pérdida | 🟡 | Autoridad híbrida (`Config.Net.AuthorityOption`), correcciones registradas. |
+| QA-26 | Red | Un cliente a 300 ms | 🟡 | Las decisiones las toma siempre el servidor. |
+| QA-27 | Móvil | Minimizar y volver | 🟡 | El bot toma el control por inactividad y lo devuelve al volver. |
+| QA-28 | Móvil | Distribución en 5 pantallas | 🟡 | `MobileControls` escala en tablet (×1,15) y respeta 44 px mínimos. |
+| QA-29 | Mando | Todos los menús | 🟡 | `GuiService.SelectedObject`, LB/RB en el Vestidor, Start = menú. |
+| QA-30 | Bots | 200 partidos de bots | ✅ | Simulación de 200 partidos: 0 bloqueos, 0 faltas y goles. |
+| QA-31 | Seguridad | Velocidad imposible | ✅ + 🟡 | Corrección y registro; a la tercera, expulsión (`ModerationLogic`). |
+| QA-32 | Seguridad | Fuerza de catapulta falsificada | ✅ | El servidor calcula la velocidad; un alcance imposible se detecta (`CatapultLogic.rangeOf`). |
+| QA-33 | Seguridad | 1.000 mensajes por segundo | 🟡 | Límites R-01…R-20 por petición (`Requests`, `Intents`). Medir el latido en Studio. |
+| QA-34 | Seguridad | Equipar algo que no se posee | ✅ | Rechazado (`CosmeticRules.canEquip`). |
+| QA-35 | Sanciones | 3 abandonos de Ranked en 24 h | ✅ | Aviso, 30 min y 24 h (`MatchmakingLogic.registerAbandon`). |
+| QA-36 | Sanciones | Grupo que pierde a propósito | ⚪ | Se registra en la telemetría para revisión. |
+| QA-37 | Moderación | Club con una palabra prohibida | ✅ + 🟡 | Forma validada; filtrado con `TextService` en el servidor; denuncia → cambio forzado y luego disolución. |
+| QA-38 | Moderación | Emblema con un índice inválido | ✅ | Rechazado, también con campos extra. |
+| QA-39 | Moderación | Vías de texto libre | ✅ | No existen: chat desactivado, gestos con lista cerrada. |
+| QA-40 | Emparejamiento | 500 tickets simulados | ✅ | Todos encuentran partido y nadie espera más de 46 s en Casual. |
+| QA-41 | Persistencia | Cierre del servidor a mitad de partido | 🟡 | El resultado solo se escribe en `Rewards.applyMatch` (idempotente por partido). |
+| QA-42 | Persistencia | DataStore caído | 🟡 | Perfil temporal sin sobrescribir el real; «Progreso pendiente» en resultados. |
+| QA-43 | Pase | Comprar el premium en el nivel 20 | ✅ | Entrega inmediata de las 10 recompensas premium alcanzadas. |
+| QA-44 | Economía | Precio mostrado = cobrado | ✅ + 🟡 | Los precios se piden en tiempo real (`shopPrices`) por clave de producto; tramos coherentes. |
 
-## Contratos (DOC 06 §6.3)
+## Otras verificaciones automáticas
 
-| Módulo | Validación en el servidor | Aceptación | Estado |
-|---|---|---|---|
-| Grab | Distancia ≤ 2,4 m, cono, resistencia y 2 manos rivales como máximo | 0 agarres a más de 3 m en 1.000 intentos | ✅ |
-| Ball | Gol por cruce del plano | 0 goles falsos | ✅ (lógica) + 🟡 (red) |
-| Rules | Determinista y registrado | Se detectan las 5 faltas | ✅ (fantasma, espalda, sujeción doble, muralla en área propia, sujetar caído) |
-| MatchState | Solo el servidor transiciona | 100 % de cobertura del diagrama | ✅ (18/18 aristas; transiciones ilegales lanzan error) |
-| CosmeticInventory | Propiedad y compatibilidad | DOC 12 §12.12 | ✅ (no propio, ranura incompatible, máx. 3 accesorios, codificación segura) |
-| Config | Solo lectura en el cliente | Cambios mediante DOC 11 | ✅ (tabla congelada; probado) |
-
-## Historias de usuario (DOC 10)
-
-| ID | Historia | Criterio | Estado |
-|---|---|---|---|
-| US-01 | Agarro con cada mano por separado | Dos objetos a la vez; QA-01 | ✅ matriz completa de las dos manos probada · 🟡 sensación en Studio |
-| US-02 | Abrazo el balón | −20 %; solo cae con placaje en carrera o doble | ✅ |
-| US-03 | Catapulto a un compañero | Cancelable en ≤ 0,3 s; interrumpible | ✅ |
-| US-04 | El gol es igual para todos | QA-02 | ✅ + 🟡 |
-| US-05 | Aprendo en 90 s sin leer | 80 % llega al partido | 🟡 tutorial con iconos, red de seguridad que nunca se atasca; medir el embudo (`tutorial_step`) ⚪ |
-| US-06 | Juego con bots creíbles | Respetan la posición; cola ≤ 45 s | ✅ bots a los 45 s (probado) · 🟡 comportamiento |
-| US-07 | Los cosméticos no tienen efecto físico | QA-05 | ✅ |
-| US-08 | Edito el emblema por piezas | Solo combinatorio; nombre filtrado | ✅ (rechaza datos extra y dibujo libre) · nombre filtrado con `TextService` en el servidor |
-
-## Definition of Done (DOC 10)
-
-| Criterio | Estado |
-|---|---|
-| Funciona con 8 clientes a 150 ms | 🟡 Studio → *Test → Clients and Servers* (8) + simulación de red 150 ms / 2 % |
-| Supera los casos de QA | ✅ QA-01, 04, 05, 06 · 🟡 QA-02, 03, 07 |
-| Ninguna decisión se toma en el cliente | ✅ por diseño: el cliente envía intenciones (`Intent`, `Action`) y peticiones validadas (`Meta`) |
-| Tiene telemetría | ✅ todos los eventos de DOC 08 (`Telemetry.luau`) |
-| Cumple el presupuesto en móvil | 🟡 medir |
-| Respeta el contrato §6.3 | ✅ tabla anterior |
-| No hay regresiones | ✅ `scripts/build.sh` (sintaxis, referencias, lint, 149 pruebas, build) |
-
-## Otras pruebas automáticas
-
-- Catálogo completo de DOC 12 (20/15/20/15/15/10/10, 5 colecciones, 5 conjuntos), precios coherentes con la rareza, ediciones especiales nunca a la venta, objeto gratuito en cada ranura principal.
-- Regla de 0,3 studs en los 20 accesorios; cada artículo tiene arte y animación; poses válidas.
-- Reloj (dos mitades de 2:30, parada máxima de 30 s, minuto de oro), comentaristas (enfriamiento 8 s, máx. 12, prioridad, sin repetir en 3 partidos, ES/EN/PT), emparejamiento (ventana cada 10 s, bots a los 45 s, Ranked 90 s, grupos juntos, abandonos), liga (ascenso, protección, bots sin puntos), maestría, tienda (70 %, retorno ≤ 12 semanas), pase (20 + 20).
-
-## Compuertas de producto (DOC 08) — ⚪
-
-C0–C5 necesitan jugadores reales. El juego ya emite la telemetría necesaria: `session_start`,
-`tutorial_step`, `first_grab`, `first_tackle`, `first_pass`, `first_catapult`, `first_goal`,
-`match_end`, `second_match_start`, `club_join`, `club_invite_sent`, `technique_tier`, `purchase`,
-`rewarded_ad`, `capture_shared`, `misprediction_rate`, `server_hb`.
+- PH-01…PH-77 dentro de sus rangos; Config de solo lectura; ninguna ruta de Config rota (`check_config`).
+- Diagrama de MatchState al 100 % (con Tiros), 11 estados del cuerpo, matriz de 16 filas.
+- Comentaristas: prioridad, 8 s, 12 por partido, rellenos tras 25 s, Don Relleno primero, sin repetir en 3 partidos.
+- Liga: Elo, K 48/32/20/16, PL ±6, subdivisiones, protección, colocación, cierre de temporada, liga de clubes.
+- Catálogo E-10, conjuntos E-11, arte y animación para cada artículo, regla de 0,3 studs con el rig nuevo.

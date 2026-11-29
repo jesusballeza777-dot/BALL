@@ -1,114 +1,120 @@
-# TRAPOBALL · Volumen I
+# TRAPOBALL · Volúmenes I y II
 
 > «Soy un muñeco torpe, pero con mi equipo hacemos la jugada imposible.»
 
 Deporte físico **4v4** de **5 minutos** para Roblox con muñecos de trapo (**Blanditos**), **dos manos
 independientes**, catapulta y cadenas, un **balón gigante** que se lleva con el cuerpo, autoridad del
-servidor y liga de clubes. Implementación del **Volumen I** de la *Biblia de Diseño Integral*
-(documentos 01–12), siguiendo el handoff del DOC 10 al pie de la letra.
+servidor, liga con MMR, clubes y torneos. Implementación de la *Biblia de Diseño Integral*:
+**Volumen I** (DOC 01–12, estructura del DOC 10) y **Volumen II** (ampliaciones, PH-01…PH-77 y la
+**Fe de erratas E-01…E-15, que prevalece sobre el Vol. I**).
 
-~21.000 líneas de Luau · 76 módulos + 2 scripts de arranque · 149 pruebas automáticas · 3 lugares de Roblox construidos.
+~32.500 líneas de Luau · 85 módulos · **197 pruebas automáticas** · 3 lugares de Roblox construidos.
+Todas las medidas en **studs** (1 stud = 28 cm, E-01). Todos los valores viven en `Shared/Config.luau`.
 
 ---
 
 ## Probarlo en 1 minuto
 
 1. Abre **`build/TRAPOBALL.rbxlx`** en Roblox Studio (lugar único: vestuario + partidos).
-2. Pulsa **Play**. La primera vez empieza el **tutorial de los primeros cinco minutos** (Don Relleno
-   te lanza un cojín, llevas el balón a una cesta, un bot te catapulta, túnel y partido contra bots).
-3. Después, en el vestuario: elige **Casual / Ranked / Entreno** y pulsa **JUGAR**. En Studio la cola se
-   rellena con bots a los 3 s (en producción, a los 45 s como dice DOC 04).
+2. Pulsa **Play**. La primera vez empieza el **tutorial** con **Don Relleno** (oso de pana de 9 studs):
+   coges un cojín, llevas el balón a una cesta, un bot te catapulta, túnel y partido contra bots.
+3. En el **Vestuario** (sala de 24, patio de prácticas con dianas, carril de cadena y muñecos):
+   elige **Casual / Ranked / Entreno**, ordena tus 3 posiciones preferidas y pulsa **JUGAR**
+   (o siéntate en el banquillo). En Studio la cola se rellena con bots a los 3 s (en producción, a los 45 s).
 
 Opcional:
 - *Game Settings → Security → Enable Studio Access to API Services* para guardar datos de verdad
-  (si no, el juego usa memoria y avisa en la consola; no se rompe nada).
-- Para saltar el tutorial al probar: `Config.Dev.StudioSkipTutorial = true`.
-- Prueba de la **Definition of Done**: *Test → Clients and Servers* con **8 clientes** y, en
-  *Network Simulation*, **150 ms** de latencia y **2 %** de pérdida.
+  (si no, el juego usa memoria; nunca sobrescribe un perfil real).
+- Saltar el tutorial al probar: `Config.Dev.StudioSkipTutorial = true`.
+- Prueba de red: *Test → Clients and Servers* con **8 clientes** y **150 ms / 2 %** en *Network Simulation*.
 
-Con Rojo (para editar el código y verlo en vivo en Studio): `rojo serve` y conecta el plugin de Rojo.
+Con Rojo: `rojo serve` y conecta el plugin.
 
-## Controles (DOC 05)
+## Controles (DOC 05 §5.8, E-07)
 
 | Acción | PC | Móvil | Mando |
 |---|---|---|---|
-| Mover | WASD | Joystick | Stick izquierdo |
-| Mano izquierda / derecha (mantener) | Clic izquierdo / derecho | Botones I / D (72 px) | LT / RT |
-| Placaje (en una cadena: muralla) | Shift | 💥 | B |
+| Mover | WASD | Joystick (sprint al empujar > 85 %) | Stick izquierdo |
+| Sprint | **Shift** | Automático > 85 % | Clic del stick / empuje total |
+| Mano izquierda / derecha | Clic izquierdo / derecho (agarre fijo opcional) | Botones I / D de 72 px (agarre fijo por defecto) | LT / RT |
+| Lanzar (pase, catapulta) | **E** (mantener = cargar) | Botón Lanzar | X |
+| Placaje | **F** | 💥 | B |
 | Salto / levantarse | Espacio | ⤒ | A |
-| Lanzar | Soltar la mano moviéndote | Deslizar el botón de la mano | Soltar el gatillo con el stick |
-| Gestos (sustituyen al chat) | G (+ 1–8) | 💬 | Cruceta |
-| Girar cámara | Q / E · rueda = zoom | Arrastrar a la derecha | Stick derecho |
+| Gestos (sustituyen al chat) | G (+ 1–8); mantener mirando al balón = marcarlo | 💬 | Cruceta |
+| Marcador / menú | Tab / Esc (menú ≡ con **Desatascar**) | ≡ | Select / Start |
 
-El **sprint es por inercia**: corre unos 0,6 s en la misma dirección. Un giro de más de 120° a toda
-velocidad te hace tambalear. Las dos manos sobre el **mismo compañero** = **catapulta** (carga 0,4–1,2 s
-con el arco visible). Balón en una mano + compañero con la otra = **pase de mano a mano**.
+Todas las teclas se pueden reasignar en **Ajustes** (aviso de conflicto). Dos manos en el **mismo
+compañero** = **catapulta** (alcance 15–50 studs según la carga, Muelle hasta 55; ángulo según la cámara,
+25°–60°). Balón en una mano y compañero en la otra = **pase de mano a mano**. Mano sobre un rival
+mientras llevas el balón = **Apartar**.
 
 ## Qué incluye
 
 **Partido (DOC 02 y 04)**
-- Cuerpo con los 7 estados del diagrama, inercia, levantarse (botón / 1,2 s / 0,4 s con ayuda), resistencia en la «costura del brazalete».
-- Dos manos con la **matriz completa** (llevar de lado, abrazo, remolcar, forcejeo, colgarse, pase de mano a mano, anclarse, cadena, muralla activa, ancla de cadena, escalar).
-- Placajes: empujón, en carrera (ventana 0,25 s), en plancha y **doble**.
-- Catapulta (propuesta cancelable en 0,3 s, carga, vuelo, interrupción, rebote en colchoneta) y **Trapogol** (2 puntos a ≤ 15 m).
-- Cadena de 2–4, **muralla** (4 s, 1,5× de drenaje, rota por placaje doble) y **látigo**.
-- Reglamento completo: 2 × 2:30, paradas hasta 30 s, saque a 8 m, las **5 faltas**, tiro libre a 10 m, banquillo de 20 s, minuto de oro, **gol de oro** y **tiros 1v1**, área de 3 s, desconexión con bot en 5 s y vuelta en 60 s.
-- **Bots** por posición (Ancla, Muelle, Corredores) que usan técnicas y evitan faltas.
-- Estadios **Playa** (ola cada 30 s, mar de gelatina), **Nieve** (pista de hielo fija, iglús de goma) y **Tejado** (cañón de aire cada 20 s), construidos con el módulo base de 60×36.
-- **Calcetines comentaristas** (Rayas y Rombo) en ES/EN/PT con sus reglas (prioridad, 8 s, 12 por partido, sin repetir en 3 partidos) y **Don Relleno**.
-- **Repeticiones** locales sin coste de red (gol y repetición final de 10 s).
+- Blandito de 6 studs con 16 partes y 14 articulaciones, lastre bajo, **11 estados**, protección de 0,5 s al levantarse.
+- **Matriz de dos manos de 16 filas**, pases cargados, catapulta por alcance con niveles (básica, con balón, rebote, triple), cadena de 2–4, **muralla automática** (< 4 studs/s, 4 s, 3 s de enfriamiento) y **látigo** (1,5× sprint).
+- **Reglamento de 18 reglas**: campo de 112 × 64 con paredes hinchables, 2 × 2:30 con paradas de hasta 30 s, **Recta final** (sin cambios de reglas), **6 faltas** (incluida la permanencia en el área), **ventaja de 2 s**, tiro libre al borde del área, expulsión de 20 s a la tercera falta, gol de oro de 60 s y **tiros 1v1** solo en Ranked y torneos.
+- Posiciones Portero-Ancla, Muelle y 2 Corredores; **propuesta de cambio en el descanso** (5 s).
+- **Bots por utilidad** con 4 niveles (Pelusa, Botón, Hilo, Aguja) que nunca hacen faltas.
+- Estadios **Playa**, **Nieve** y **Tejado** con elementos simétricos y anunciados.
+- **Rayas y Rombo** (120 líneas en ES/EN/PT, elegidas en cada cliente) y **Don Relleno** con consejos basados en datos.
+- **Repeticiones** de 12 s a 30 Hz en el cliente, Jugada del partido con «Guardar clip / Compartir».
 
 **Meta (DOC 04, 06, 07, 12)**
-- Persistencia con bloqueo de sesión y migraciones (Jugador v1).
-- **Catálogo completo de DOC 12** (105 artículos + 5 colecciones + 5 conjuntos), con **arte procedural** para cada pieza y **animaciones** de duración fija. Vestidor con vista 3D, comparar, 6 conjuntos y favoritos.
-- **Clubes** (rangos, nombre filtrado, emblema combinatorio 40/12/16/10, invitaciones sin chat) y **liga** individual y de clubes.
-- **Tienda sin presión** (70 % permanente, rotación con calendario público y retorno ≤ 12 semanas), **pase de temporada** de 40 niveles, kit de club, compras **idempotentes**.
-- Emparejamiento Casual/Ranked/Entreno con **grupos**, local o entre servidores (MemoryStore + servidor reservado).
-- Telemetría con todos los eventos de DOC 08.
+- Perfil v1 con migración desde el Vol. I, sesión bloqueada y guardado inmediato de resultados.
+- **Liga** con MMR Elo oculto (K 48/32/20, Seda 16), PL +20/−16 ±6, subdivisiones III/II/I, 5 de colocación, protección de 3, Ranked desde nivel 10 y 20 partidas; **liga de clubes** (10/15 puntos, máx. 150 por jornada).
+- **Clubes** Abierto / Solicitud / Cerrado con permisos, nivel y puntadas, emblema combinatorio e invitaciones seguras.
+- **Torneos**: Copa de Fin de Semana de 8 equipos con cuadro en vivo.
+- **Retales**, **retos diarios acumulables** (hasta 7, 300 XP + 50 Retales), **pase de 40 × 600 XP** (impares gratis), conjuntos con la regla del 75 %, **precios en tiempo real**, variantes de color.
+- Catálogo de 127 artículos (105 iniciales + 22 del pase T1) con arte procedural y animaciones.
+- Telemetría con el catálogo de eventos de DOC 08 §8.6 y sanciones de DOC 06 §6.13.
 
 ## Estructura (DOC 10)
 
 ```
 src/
   ServerScriptService/        Main.server.luau + {Match, Physics, Meta}
-  ReplicatedStorage/Shared/   Config, Types, CatalogDefinitions, BlanditoRig, Net
+  ReplicatedStorage/Shared/   Config (v2.0.0), Types, CatalogDefinitions, BlanditoRig, Net
                               Logic/ (reglas puras y probadas) · Content/ (textos) · Util/
   StarterPlayerScripts/       Main.client.luau + {Input, Camera, UI, RagdollVisual, CosmeticRenderer, Audio}
 default.project.json          Lugar único (Studio / pruebas)
 lobby.project.json            Lugar «Vestuario» (producción)
 match.project.json            Lugar «Partido» (producción, servidores reservados)
-tests/                        Pruebas en Lune (QA-01…QA-06, diagrama, catálogo, arte…)
-docs/                         DOC11_PENDIENTES · QA · TRAZABILIDAD
+tests/                        Pruebas en Lune (QA-01…QA-44 automatizables, diagrama, catálogo, arte…)
+docs/                         DECISION_LOG · VOL2_IMPACTO · QA · TRAZABILIDAD · DOC11_PENDIENTES
 ```
 
-Contrato respetado: las **fuentes de verdad** son DOC 04 (reglas), DOC 02 + `Config.luau` (física) y DOC 12
-(catálogo). **El código no cambia reglas ni identidad**: todo lo que el documento no fija o contradice está en
-[`docs/DOC11_PENDIENTES.md`](docs/DOC11_PENDIENTES.md) con su línea de `Config` para cerrarlo.
+Contrato: el código **no cambia reglas ni identidad**. La Fe de erratas y las decisiones del Vol. II
+aplicadas están en [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md); lo que sigue abierto, en
+[`docs/DOC11_PENDIENTES.md`](docs/DOC11_PENDIENTES.md).
 
 ## Verificación
 
 ```bash
-./scripts/build.sh          # todo: sintaxis, referencias entre módulos, lint, 149 pruebas y los 3 lugares
+./scripts/build.sh          # sintaxis, referencias, rutas de Config, Selene, 197 pruebas y los 3 lugares
 lune run tests/run.luau     # solo las pruebas
 lune run scripts/inspect_place.luau build/TRAPOBALL.rbxlx   # estructura del lugar construido
 ```
 
-Herramientas: [Rojo](https://rojo.space) 7.x, [Lune](https://lune-org.github.io/docs) 0.11, [Selene](https://github.com/Kampfkarren/selene) (con `roblox_lite.yml`).
+Herramientas: [Rojo](https://rojo.space) 7.x, [Lune](https://lune-org.github.io/docs) 0.11, [Selene](https://github.com/Kampfkarren/selene) (con `roblox_lite.yml`), StyLua.
 
 ## Estado honesto
 
-- **Verificado aquí**: toda la lógica de reglas (149 pruebas), la sintaxis de todo el código, que cada llamada
-  entre módulos existe, el lint y la estructura de los lugares construidos.
-- **No verificado aquí**: este entorno no ejecuta Roblox Studio, así que la **sensación física** (ragdoll,
-  agarres entre jugadores, catapulta) y el **rendimiento en móvil** hay que medirlos en Studio. Es exactamente la
-  **prueba técnica de las semanas 1–2** del DOC 06: `Config.Net.AuthorityOption` permite comparar las opciones
-  **Hybrid (B, por defecto)**, **C** y **SA** sin tocar el resto del código.
-- Los sonidos usan los incluidos en Roblox como provisionales (paso 14 «Arte»).
+- **Verificado aquí**: toda la lógica de reglas y meta (197 pruebas, incluida una simulación de 200
+  partidos de bots y otra de 500 tickets de emparejamiento), la sintaxis, que cada llamada entre módulos y
+  cada ruta de Config existen, el lint y los lugares construidos.
+- **No verificado aquí**: este entorno no ejecuta Roblox Studio. La **sensación física**, la red con 8
+  clientes y el **rendimiento en móvil** se miden en Studio y en dispositivos (ver `docs/QA.md`).
+  `Config.Net.AuthorityOption` permite comparar las opciones de autoridad del DOC 06.
+- Los sonidos y las voces usan recursos incluidos en Roblox como provisionales.
 
 ## Antes de publicar
 
 1. Crear los lugares Vestuario y Partido y poner sus IDs en `Config.Places`.
-2. Crear 8 Developer Products (uno por precio) y poner sus IDs en `Config.Shop.Products`.
-3. Revisar `Config.Stadiums.Tejado.enabled` (lanzamiento = Playa y Nieve; Tejado llega en el Mes 1, DOC 07). Las compras simuladas (`Config.Dev.StudioFreePurchases`) solo actúan dentro de Studio.
-4. Activar `Config.Ads.Enabled` solo al cumplir los requisitos (creador +13 con DNI y 2.000 visitantes/mes) y tras decidir P-18.
-5. Prueba técnica de Server Authority: en Studio, `Workspace.AuthorityMode = Server` y `Config.Net.AuthorityOption = "SA"`; comparar con "Hybrid" y "C" según los criterios de DOC 06 §6.1.
+2. Crear los Developer Products de cada tramo de precio (`Config.Shop.Tiers`) y poner sus IDs en
+   `Config.Shop.Products`; el pase en `Config.Shop.PassProduct` y el kit de club en `Config.Shop.ClubKitProduct`.
+   La tienda muestra el precio real de cada producto (el que se cobra).
+3. Revisar `Config.Stadiums.Tejado.enabled` (DOC 07 lo publica en el Mes 1).
+4. Activar `Config.Ads.Enabled` solo al cumplir los requisitos de Roblox para anuncios.
+5. Verificar en la documentación vigente de Roblox las API marcadas `[DEV verificar]` (voz, CaptureService,
+   PolicyService), como pide el DOC 11 §11.3.

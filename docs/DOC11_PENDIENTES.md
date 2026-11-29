@@ -7,6 +7,13 @@
 > **dónde se cambia** (casi siempre una línea de `Config.luau`). Nada de esto altera los pilares ni
 > el canon; son huecos que el equipo de diseño debe cerrar.
 
+> **Volumen II.** Muchos de estos puntos quedaron resueltos por la Fe de erratas del Vol. II (E-01…E-15) y
+> por las decisiones D-13…D-42, aplicadas a petición del propietario. La tabla de lo resuelto y las
+> decisiones nuevas tomadas al implementar el Vol. II (P-40…P-46) están en **`docs/DECISION_LOG.md`**.
+> Resueltos: P-01 (E-01), P-03 (E-04), P-05 (E-07), P-15 (E-13), P-17 (E-11), P-19 (E-10), P-32 (E-02 +
+> P-40), minuto de oro (E-08) y rotación de posiciones (E-09). Las cifras en metros de este archivo son
+> del Vol. I; el código ya trabaja en studs.
+
 Etiquetas: **[INTERP]** interpretación de un texto ambiguo · **[HUECO]** el documento no lo define ·
 **[CONTRADICCIÓN]** dos partes del documento no casan · **[PROTO]** valor técnico provisional.
 

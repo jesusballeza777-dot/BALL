@@ -89,3 +89,49 @@ Verificada automáticamente con `scripts/inspect_place.luau`.
 | 12.10 Catálogo inicial | `CatalogDefinitions.luau` (filas idénticas a las tablas) + `ArtKit.luau` + `Animations.luau` |
 | 12.12 Arquitectura del inventario | `{itemId, slot, rarity, assetRefs, animDuration, acquisition, exclusivity, season}` |
 | 12.13 Reglas | QA-05 automatizado |
+
+---
+
+# Volumen II · Trazabilidad de las ampliaciones
+
+La Fe de erratas E-01…E-15 y las decisiones D-13…D-42 están en `docs/DECISION_LOG.md`; el resumen por
+documento, en `docs/VOL2_IMPACTO.md`.
+
+| Sección del Vol. II | Implementación |
+|---|---|
+| §0.2 Todo en Config / PH-01…PH-77 | `Shared/Config.luau` (v2.0.0, `Config.PH` + `Config.ph(id)`), `scripts/check_config.luau` |
+| DOC 01 §1.9 Vestuario (D-34) | `Meta/Lobby.luau` (sala, patio, taquillas, tablón, rincón de Don Relleno) |
+| DOC 02 §2.9 Unidades (E-01) | `Config.Units` |
+| DOC 02 §2.10 Cuerpo (E-02, D-18) | `Shared/BlanditoRig.luau`, `Config.Body`, `Config.BodyParts` |
+| DOC 02 §2.11 Estados (11) y protección (D-19) | `Logic/BodyStates.luau`, `Physics/Body.luau`, `RagdollVisual/RagdollVisual.luau` |
+| DOC 02 §2.12 Matriz de 16 filas (D-14, D-20) | `Logic/HandMatrix.luau`, `Logic/GrabValidator.luau`, `Physics/Grab.luau` |
+| DOC 02 §2.13 Lanzar, pase y catapulta por alcance | `Physics/Throw.luau`, `Physics/Catapult.luau`, `Logic/CatapultLogic.luau` |
+| DOC 02 §2.14 Cadena, muralla automática, látigo | `Logic/ChainLogic.luau`, `Physics/Chain.luau` |
+| DOC 03 §3.5 Don Relleno | `Tutorial.buildDonRelleno`, `Scoring.adviceFor`, `Lobby.donAdvice` |
+| DOC 03 §3.6–3.8 Rayas y Rombo (D-21, D-22, D-36) | `Content/CommentaryLines.luau` (C-001…C-120), `ClientState` + `Logic/CommentaryDirector.luau`, `AudioController.speak` |
+| DOC 03 §3.9 Estadios (D-40) | `Config.Stadiums`, `Match/ArenaBuilder.luau`, peligros en `Match/Match.luau` |
+| DOC 04 §4.8–4.9 Campo y reglamento de 18 reglas (D-16, D-17, D-23…D-25, D-41, D-42) | `Match/Match.luau`, `Logic/{FoulRules, MatchClock, MatchStateMachine, TackleRules}` |
+| DOC 04 §4.10–4.11 Posiciones (E-09, D-15) | `Config.Positions`, `MatchmakingLogic.assignPositions`, propuesta del descanso en `Match` y HUD |
+| DOC 04 §4.12 Liga y emparejamiento (D-29…D-31) | `Logic/{LeagueLogic, MatchmakingLogic}`, `Meta/{League, Matchmaking}` |
+| DOC 04 §4.13 Torneos | `Logic/TournamentLogic.luau`, `Meta/Tournament.luau`, `MetaScreens.torneos` |
+| DOC 04 §4.14 Clubes (D-32) | `Meta/Club.luau`, `MetaScreens.club` |
+| DOC 04 §4.15 Bots (D-33) | `Logic/BotBrain.luau`, `Match/Bots.luau` |
+| DOC 04 §4.16 Gestos y moderación | `Logic/ModerationLogic.luau`, `MatchService.gesture`, rueda en `MatchScreens` |
+| DOC 05 §5.8 Controles (E-07, D-26) | `Input/InputController.luau`, `Input/MobileControls.luau` |
+| DOC 05 §5.9 Cámara | `Camera/CameraController.luau` |
+| DOC 05 §5.10 Ajustes | `Config.Settings`, `PlayerSchema.sanitizeSetting` (R-15), `MetaScreens.ajustes` |
+| DOC 05 P-05…P-16 Pantallas | `UI/Screens/{HUD, MatchScreens, Menu, Vestidor, MetaScreens}` |
+| DOC 05 §5.11–5.12 Audio | `Config.Audio`, `Audio/AudioController.luau` |
+| DOC 06 §6.7 Contrato de red R-01…R-20, E-01…E-09 | `Config.Net`, `Meta/Requests.luau`, `Physics/Intents.luau` |
+| DOC 06 §6.8 Perfil v1 y migración | `Logic/PlayerSchema.luau`, `Meta/PlayerData.luau` |
+| DOC 06 §6.9 MemoryStore | `Meta/Matchmaking.luau`, `Meta/Tournament.luau`, `Meta/Club.luau` |
+| DOC 06 §6.12 Repeticiones (D-35) | `RagdollVisual/Replay.luau`, `Scoring.playScore` |
+| DOC 06 §6.13 Sanciones | `Config.Sanctions`, `MatchmakingLogic.registerAbandon`, `ModerationLogic` |
+| DOC 07 §7.5 Retales (D-28) | `Config.Retales`, `Logic/EconomyLogic.luau`, `Meta/Shop.luau` |
+| DOC 07 §7.6 Progresión (D-29) | `Logic/Progression.luau` |
+| DOC 07 §7.7 Retos | `Logic/ChallengeLogic.luau`, `Meta/Rewards.luau`, `MetaScreens.retos` |
+| DOC 07 §7.10–7.13 Tienda, precios reales (D-27, D-37) | `Meta/Shop.luau` (`shopPrices`), `EconomyLogic.bundleQuote` |
+| DOC 07 §7.12 Pase (E-13, D-38) | `Config.Pass`, `Progression.passTrack/passClaimable`, `Catalog.PassT1` |
+| DOC 08 §8.6 Analítica | `Meta/Telemetry.luau` |
+| DOC 08 QA-01…QA-44 | `tests/specs/*`, `docs/QA.md` |
+| DOC 12 §12.19 Conjuntos (E-11) y recuento (E-10) | `CatalogDefinitions.luau` |
