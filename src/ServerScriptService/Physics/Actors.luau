@@ -142,7 +142,14 @@ end
 
 function Actors.teleport(actor, floorCFrame: CFrame)
 	local st = actor.state
-	if st == "Caido" or st == "Levantandose" or st == "Arrastrado" or st == "Lanzado" or st == "Colgado" or st == "Aire" then
+	if
+		st == "Caido"
+		or st == "Levantandose"
+		or st == "Arrastrado"
+		or st == "Lanzado"
+		or st == "Colgado"
+		or st == "Aire"
+	then
 		ctx.Body.forceUpright(actor)
 	end
 	ctx.Grab.releaseAll(actor, { silent = true })

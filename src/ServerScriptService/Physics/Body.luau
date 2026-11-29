@@ -297,7 +297,10 @@ function Body.knockDown(actor, opts)
 	actor.getupPressed = nil
 	actor.fallenGroup = false
 	actor.stats.falls = (actor.stats.falls or 0) + 1
-	ctx.Bus.fire("Fall", { actor = actor, reason = opts.reason or "impacto", by = opts.by, tackleKind = opts.tackleKind })
+	ctx.Bus.fire(
+		"Fall",
+		{ actor = actor, reason = opts.reason or "impacto", by = opts.by, tackleKind = opts.tackleKind }
+	)
 end
 
 local function uprightCFrame(actor): CFrame
@@ -402,9 +405,14 @@ function Body.requestJump(actor)
 	-- Ayuda para subir: un compañero quieto justo delante permite alcanzar su cabeza [PROTO].
 	local look = Geometry.flatUnit(actor.root.CFrame.LookVector)
 	for _, other in ctx.Actors.all() do
-		if other ~= actor and other.match == actor.match and not other.removed
+		if
+			other ~= actor
+			and other.match == actor.match
+			and not other.removed
 			and (ctx.Actors.teammates(other, actor) or actor.match == nil)
-			and (other.speed or 0) < 2 and BodyStates.canJump(other.state) then
+			and (other.speed or 0) < 2
+			and BodyStates.canJump(other.state)
+		then
 			local d = other.root.Position - actor.root.Position
 			local flat = Vector3.new(d.X, 0, d.Z)
 			if flat.Magnitude < 3.2 and flat.Magnitude > 0.1 and look:Dot(flat.Unit) > 0.6 then
@@ -649,7 +657,13 @@ local function validateMovement(actor, t: number)
 	end
 	-- Tras un empuje del servidor (ola, cañón, látigo...) el impulso sigue un momento: no es trampa.
 	local recentlyPushed = t - (actor.lastServerOwnedAt or -10) < 1.5
-	if actor.isBot or actor.serverOwned or recentlyPushed or BodyStates.isAirborne(actor.state) or Config.Net.AuthorityOption ~= "Hybrid" then
+	if
+		actor.isBot
+		or actor.serverOwned
+		or recentlyPushed
+		or BodyStates.isAirborne(actor.state)
+		or Config.Net.AuthorityOption ~= "Hybrid"
+	then
 		actor.validPos = actor.root.Position
 		actor.validAt = t
 		return
@@ -715,11 +729,20 @@ function Body.applyImpact(actor, speed: number, dir: Vector3, by)
 		actor.stumbleOnLanding = true
 		return "stumble"
 	end
-	local res = BodyStates.classifyImpact(speed, B.StumbleThreshold, B.FallThreshold, Body.stability(actor), Body.isProtected(actor))
+	local res = BodyStates.classifyImpact(
+		speed,
+		B.StumbleThreshold,
+		B.FallThreshold,
+		Body.stability(actor),
+		Body.isProtected(actor)
+	)
 	if res == "push" then
 		Body.push(actor, Geometry.flatUnit(dir) * math.min(speed, 14), 0.2, 4)
 	elseif res == "fall" then
-		Body.knockDown(actor, { reason = "impacto", by = by, impulse = Geometry.flatUnit(dir) * speed * 0.5 + Vector3.new(0, 10, 0) })
+		Body.knockDown(
+			actor,
+			{ reason = "impacto", by = by, impulse = Geometry.flatUnit(dir) * speed * 0.5 + Vector3.new(0, 10, 0) }
+		)
 	elseif res == "stumble" then
 		Body.stumble(actor, "impacto", dir, by)
 	end
@@ -741,8 +764,14 @@ local function detectImpacts(t: number)
 			local a = group[i]
 			for j = i + 1, #group do
 				local b = group[j]
-				if BodyStates.isDown(a.state) or BodyStates.isDown(b.state) or a.frozen or b.frozen
-					or BodyStates.isOut(a.state) or BodyStates.isOut(b.state) then
+				if
+					BodyStates.isDown(a.state)
+					or BodyStates.isDown(b.state)
+					or a.frozen
+					or b.frozen
+					or BodyStates.isOut(a.state)
+					or BodyStates.isOut(b.state)
+				then
 					continue
 				end
 				local d = b.root.Position - a.root.Position

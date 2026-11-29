@@ -149,8 +149,14 @@ function MatchService.init(c)
 		local a = h.actor
 		local ball = h.ball
 		local m = a and a.match
-		if m and a.position == "Ancla" and ball.thrownBy and ctx.Actors.rivals(ball.thrownBy, a)
-			and os.clock() - (ball.thrownAt or 0) < 3 and m:isInOwnArea(a) then
+		if
+			m
+			and a.position == "Ancla"
+			and ball.thrownBy
+			and ctx.Actors.rivals(ball.thrownBy, a)
+			and os.clock() - (ball.thrownAt or 0) < 3
+			and m:isInOwnArea(a)
+		then
 			a.stats.saves = (a.stats.saves or 0) + 1
 		end
 	end)
@@ -165,7 +171,11 @@ function MatchService.init(c)
 				return
 			end
 			conn:Disconnect()
-			if os.clock() - t0 <= Config.Hands.PassWindow and h.actor ~= thrower and ctx.Actors.teammates(h.actor, thrower) then
+			if
+				os.clock() - t0 <= Config.Hands.PassWindow
+				and h.actor ~= thrower
+				and ctx.Actors.teammates(h.actor, thrower)
+			then
 				thrower.stats.passes = (thrower.stats.passes or 0) + 1
 				ctx.Bus.fire("Pass", { from = thrower, to = h.actor, kind = "lanzado", counted = true })
 			end
@@ -374,7 +384,10 @@ function MatchService.gesture(actor, name: string)
 	local ok, state, sanction = ModerationLogic.gesture(store[key], t, Config)
 	store[key] = state
 	if sanction and actor.player then
-		ctx.Requests.notify(actor.player, "notice", { key = "gestos_silenciados", seconds = if sanction == "silencio_30s" then Config.Gestures.SilenceDuration else -1 })
+		ctx.Requests.notify(actor.player, "notice", {
+			key = "gestos_silenciados",
+			seconds = if sanction == "silencio_30s" then Config.Gestures.SilenceDuration else -1,
+		})
 		ctx.Telemetry.event(actor.player, "gesture_silenced", { sanction = sanction })
 	end
 	if not ok then

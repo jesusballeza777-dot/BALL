@@ -296,7 +296,10 @@ end
 function PlayerData.recordMovementBan(player: Player)
 	PlayerData.update(player, function(d)
 		d.moderation.movementStrikes = (d.moderation.movementStrikes or 0) + 1
-		d.moderation.rankedBanUntil = math.max(d.moderation.rankedBanUntil or 0, os.time() + Config.Sanctions.ImpossibleMovement.rankedBanDays * 86400)
+		d.moderation.rankedBanUntil = math.max(
+			d.moderation.rankedBanUntil or 0,
+			os.time() + Config.Sanctions.ImpossibleMovement.rankedBanDays * 86400
+		)
 	end)
 end
 

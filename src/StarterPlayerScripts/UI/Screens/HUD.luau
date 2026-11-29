@@ -54,21 +54,44 @@ local function drawPattern(holder: Frame, team: string)
 	local tc = State.teamColors(team)
 	if tc.pattern == "Rayas" then
 		for i = 0, 2 do
-			T.new("Frame", { BackgroundColor3 = T.C.white, BackgroundTransparency = 0.15, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 5), Position = UDim2.new(0, 0, 0.22 + i * 0.24, 0), Parent = holder })
+			T.new("Frame", {
+				BackgroundColor3 = T.C.white,
+				BackgroundTransparency = 0.15,
+				BorderSizePixel = 0,
+				Size = UDim2.new(1, 0, 0, 5),
+				Position = UDim2.new(0, 0, 0.22 + i * 0.24, 0),
+				Parent = holder,
+			})
 		end
 	else
 		for i = 0, 3 do
-			local d = T.new("Frame", { BackgroundColor3 = T.C.white, BackgroundTransparency = 0.1, Size = UDim2.fromOffset(9, 9), Position = UDim2.new(0, 4 + (i % 2) * 16, 0.16 + math.floor(i / 2) * 0.42, 0), Parent = holder })
+			local d = T.new("Frame", {
+				BackgroundColor3 = T.C.white,
+				BackgroundTransparency = 0.1,
+				Size = UDim2.fromOffset(9, 9),
+				Position = UDim2.new(0, 4 + (i % 2) * 16, 0.16 + math.floor(i / 2) * 0.42, 0),
+				Parent = holder,
+			})
 			T.corner(d, 5)
 		end
 	end
 end
 
 local function teamBox(parent: Instance, team: string, order: number)
-	local box = T.new("Frame", { BackgroundColor3 = State.teamColors(team).color, Size = UDim2.fromOffset(160, 56), LayoutOrder = order, Parent = parent })
+	local box = T.new("Frame", {
+		BackgroundColor3 = State.teamColors(team).color,
+		Size = UDim2.fromOffset(160, 56),
+		LayoutOrder = order,
+		Parent = parent,
+	})
 	T.corner(box, 14)
 	T.stroke(box, T.C.white, 2, 0.2)
-	local pattern = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 34, 1, 0), Position = UDim2.fromOffset(if team == "A" then 6 else 120, 0), Parent = box })
+	local pattern = T.new("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 34, 1, 0),
+		Position = UDim2.fromOffset(if team == "A" then 6 else 120, 0),
+		Parent = box,
+	})
 	drawPattern(pattern, team)
 	local name = T.title(box, State.t("equipo_" .. team), 16, {
 		TextColor3 = T.C.white,
@@ -85,14 +108,36 @@ local function teamBox(parent: Instance, team: string, order: number)
 	})
 	score.TextStrokeTransparency = 0.5
 	-- 4 iconos de posición bajo el marcador del equipo.
-	local icons = T.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.fromOffset(160, 26), Parent = box })
+	local icons = T.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 4),
+		Size = UDim2.fromOffset(160, 26),
+		Parent = box,
+	})
 	T.list(icons, true, 4, Enum.HorizontalAlignment.Center)
 	local slots = {}
 	for i = 1, Config.UI.ScoreboardIconsPerTeam do
-		local chip = T.new("Frame", { BackgroundColor3 = T.C.ink, BackgroundTransparency = 0.2, Size = UDim2.fromOffset(34, 24), LayoutOrder = i, Parent = icons })
+		local chip = T.new("Frame", {
+			BackgroundColor3 = T.C.ink,
+			BackgroundTransparency = 0.2,
+			Size = UDim2.fromOffset(34, 24),
+			LayoutOrder = i,
+			Parent = icons,
+		})
 		T.corner(chip, 8)
-		local ic = T.label(chip, "", 15, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = T.C.white })
-		local cross = T.label(chip, "✖", 20, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = FOUL_RED, Visible = false })
+		local ic = T.label(
+			chip,
+			"",
+			15,
+			{ Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = T.C.white }
+		)
+		local cross = T.label(chip, "✖", 20, {
+			Size = UDim2.fromScale(1, 1),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextColor3 = FOUL_RED,
+			Visible = false,
+		})
 		slots[i] = { frame = chip, icon = ic, cross = cross }
 	end
 	refs["team" .. team] = { box = box, pattern = pattern, score = score, slots = slots }
@@ -113,88 +158,241 @@ end
 -- Construcción
 ---------------------------------------------------------------------------
 function HUD.build(parent: Instance)
-	root = T.new("Frame", { Name = "HUD", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = parent })
+	root = T.new(
+		"Frame",
+		{ Name = "HUD", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = parent }
+	)
 
 	-- Marcador y reloj.
-	local board = T.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(500, 90), Parent = root })
+	local board = T.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.fromOffset(500, 90),
+		Parent = root,
+	})
 	T.list(board, true, 8, Enum.HorizontalAlignment.Center)
 	local _, scoreA = teamBox(board, "A", 1)
-	local clockBox = T.new("Frame", { BackgroundColor3 = T.C.ink, Size = UDim2.fromOffset(150, 56), LayoutOrder = 2, Parent = board })
+	local clockBox = T.new(
+		"Frame",
+		{ BackgroundColor3 = T.C.ink, Size = UDim2.fromOffset(150, 56), LayoutOrder = 2, Parent = board }
+	)
 	T.corner(clockBox, 14)
-	local clock = T.title(clockBox, "0:00", 30, { TextColor3 = T.C.white, Size = UDim2.new(1, 0, 0, 32), Position = UDim2.fromOffset(0, 2), TextXAlignment = Enum.TextXAlignment.Center })
-	local half = T.label(clockBox, "", 13, { TextColor3 = T.C.gold, Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 36), TextXAlignment = Enum.TextXAlignment.Center, Font = T.Font.bold })
+	local clock = T.title(clockBox, "0:00", 30, {
+		TextColor3 = T.C.white,
+		Size = UDim2.new(1, 0, 0, 32),
+		Position = UDim2.fromOffset(0, 2),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	local half = T.label(clockBox, "", 13, {
+		TextColor3 = T.C.gold,
+		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.fromOffset(0, 36),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Font = T.Font.bold,
+	})
 	local _, scoreB = teamBox(board, "B", 3)
 	refs.scoreA, refs.scoreB, refs.clock, refs.half, refs.clockBox = scoreA, scoreB, clock, half, clockBox
 
 	-- Banner central (estado, gol, falta, cuenta atrás).
-	local banner = T.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(560, 96), BackgroundColor3 = T.C.red, Visible = false, Parent = root })
+	local banner = T.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.3),
+		Size = UDim2.fromOffset(560, 96),
+		BackgroundColor3 = T.C.red,
+		Visible = false,
+		Parent = root,
+	})
 	T.corner(banner, 22)
 	T.stroke(banner, T.C.white, 4)
-	local bannerText = T.title(banner, "", 44, { TextColor3 = T.C.white, Size = UDim2.fromScale(1, 0.62), TextXAlignment = Enum.TextXAlignment.Center })
-	local bannerSub = T.label(banner, "", 18, { TextColor3 = T.C.white, Size = UDim2.new(1, 0, 0.38, 0), Position = UDim2.fromScale(0, 0.6), TextXAlignment = Enum.TextXAlignment.Center, Font = T.Font.bold })
+	local bannerText = T.title(
+		banner,
+		"",
+		44,
+		{ TextColor3 = T.C.white, Size = UDim2.fromScale(1, 0.62), TextXAlignment = Enum.TextXAlignment.Center }
+	)
+	local bannerSub = T.label(banner, "", 18, {
+		TextColor3 = T.C.white,
+		Size = UDim2.new(1, 0, 0.38, 0),
+		Position = UDim2.fromScale(0, 0.6),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Font = T.Font.bold,
+	})
 	local bannerScale = T.new("UIScale", { Parent = banner })
 	refs.banner, refs.bannerText, refs.bannerSub, refs.bannerScale = banner, bannerText, bannerSub, bannerScale
 
 	-- Tarjeta de falta (1,5 s; la tercera es roja y lleva el contador de 20 s).
-	local card = T.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 110), Size = UDim2.fromOffset(300, 92), BackgroundColor3 = FOUL_YELLOW, Visible = false, Parent = root })
+	local card = T.new("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -20, 0, 110),
+		Size = UDim2.fromOffset(300, 92),
+		BackgroundColor3 = FOUL_YELLOW,
+		Visible = false,
+		Parent = root,
+	})
 	T.corner(card, 14)
 	T.stroke(card, T.C.white, 3)
-	refs.cardTitle = T.title(card, "", 22, { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 28), TextColor3 = T.C.ink })
-	refs.cardSub = T.label(card, "", 15, { Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 0, 44), TextColor3 = T.C.ink, Font = T.Font.bold })
+	refs.cardTitle = T.title(
+		card,
+		"",
+		22,
+		{ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 28), TextColor3 = T.C.ink }
+	)
+	refs.cardSub = T.label(card, "", 15, {
+		Position = UDim2.fromOffset(14, 40),
+		Size = UDim2.new(1, -28, 0, 44),
+		TextColor3 = T.C.ink,
+		Font = T.Font.bold,
+	})
 	refs.card = card
 
 	-- Avisos breves (nunca tapan el balón: arriba, bajo el marcador).
-	local notice = T.chip(root, "", T.C.ink, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 108), Visible = false, TextSize = 18, Size = UDim2.fromOffset(0, 34) })
+	local notice = T.chip(root, "", T.C.ink, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 108),
+		Visible = false,
+		TextSize = 18,
+		Size = UDim2.fromOffset(0, 34),
+	})
 	refs.notice = notice
 
 	-- Progreso de técnica (2 s).
-	local tech = T.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -120), Size = UDim2.fromOffset(280, 58), BackgroundColor3 = T.C.ink, BackgroundTransparency = 0.15, Visible = false, Parent = root })
+	local tech = T.new("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 20, 1, -120),
+		Size = UDim2.fromOffset(280, 58),
+		BackgroundColor3 = T.C.ink,
+		BackgroundTransparency = 0.15,
+		Visible = false,
+		Parent = root,
+	})
 	T.corner(tech, 12)
-	refs.techLabel = T.label(tech, "", 16, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 22), TextColor3 = T.C.white, Font = T.Font.bold })
+	refs.techLabel = T.label(tech, "", 16, {
+		Position = UDim2.fromOffset(12, 6),
+		Size = UDim2.new(1, -24, 0, 22),
+		TextColor3 = T.C.white,
+		Font = T.Font.bold,
+	})
 	local _, techFill = T.bar(tech, T.C.gold, { Position = UDim2.fromOffset(12, 34), Size = UDim2.new(1, -24, 0, 12) })
 	refs.tech, refs.techFill = tech, techFill
 
 	-- Manos (abajo, centro).
-	local hands = T.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(260, 78), Parent = root })
+	local hands = T.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -18),
+		Size = UDim2.fromOffset(260, 78),
+		Parent = root,
+	})
 	T.list(hands, true, 20, Enum.HorizontalAlignment.Center)
 	for _, side in { "L", "R" } do
-		local f = T.new("Frame", { BackgroundColor3 = T.C.cream, Size = UDim2.fromOffset(110, 74), LayoutOrder = if side == "L" then 1 else 2, Parent = hands })
+		local f = T.new("Frame", {
+			BackgroundColor3 = T.C.cream,
+			Size = UDim2.fromOffset(110, 74),
+			LayoutOrder = if side == "L" then 1 else 2,
+			Parent = hands,
+		})
 		T.corner(f, 18)
 		local st = T.stroke(f, T.C.ink, 3)
-		local icon = T.label(f, HAND_ICON.Libre, 30, { Size = UDim2.new(1, 0, 0, 38), TextXAlignment = Enum.TextXAlignment.Center })
-		local lbl = T.label(f, State.t(if side == "L" then "mano_I" else "mano_D"), 13, { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 30), TextXAlignment = Enum.TextXAlignment.Center, Font = T.Font.bold })
+		local icon = T.label(
+			f,
+			HAND_ICON.Libre,
+			30,
+			{ Size = UDim2.new(1, 0, 0, 38), TextXAlignment = Enum.TextXAlignment.Center }
+		)
+		local lbl = T.label(f, State.t(if side == "L" then "mano_I" else "mano_D"), 13, {
+			Position = UDim2.fromOffset(0, 40),
+			Size = UDim2.new(1, 0, 0, 30),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Font = T.Font.bold,
+		})
 		refs["hand" .. side] = { frame = f, stroke = st, icon = icon, label = lbl }
 	end
 
 	-- Flecha del balón + distancia en studs.
-	local arrowHolder = T.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(70, 80), Visible = false, Parent = root })
-	local arrow = T.label(arrowHolder, "➤", 46, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(56, 56), TextColor3 = T.C.gold, TextXAlignment = Enum.TextXAlignment.Center })
+	local arrowHolder = T.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(70, 80),
+		Visible = false,
+		Parent = root,
+	})
+	local arrow = T.label(arrowHolder, "➤", 46, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.4),
+		Size = UDim2.fromOffset(56, 56),
+		TextColor3 = T.C.gold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
 	arrow.TextStrokeTransparency = 0.2
-	local dist = T.label(arrowHolder, "", 14, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(70, 18), TextColor3 = T.C.white, TextXAlignment = Enum.TextXAlignment.Center, Font = T.Font.bold })
+	local dist = T.label(arrowHolder, "", 14, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.fromOffset(70, 18),
+		TextColor3 = T.C.white,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Font = T.Font.bold,
+	})
 	dist.TextStrokeTransparency = 0.3
 	refs.arrowHolder, refs.arrow, refs.arrowDist = arrowHolder, arrow, dist
 
 	-- Banquillo / expulsión.
-	local sinbin = T.chip(root, "", FOUL_RED, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 148), Visible = false, TextSize = 20, Size = UDim2.fromOffset(0, 36) })
+	local sinbin = T.chip(root, "", FOUL_RED, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 148),
+		Visible = false,
+		TextSize = 20,
+		Size = UDim2.fromOffset(0, 36),
+	})
 	refs.sinbin = sinbin
 
 	-- Aviso de repetición (4 s, se puede saltar).
-	local replay = T.new("Frame", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(20, 110), Size = UDim2.fromOffset(330, 50), BackgroundColor3 = T.C.red, Visible = false, Parent = root })
+	local replay = T.new("Frame", {
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(20, 110),
+		Size = UDim2.fromOffset(330, 50),
+		BackgroundColor3 = T.C.red,
+		Visible = false,
+		Parent = root,
+	})
 	T.corner(replay, 12)
-	T.label(replay, "⏪ " .. State.t("repeticion_titulo"), 20, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -140, 1, 0), TextColor3 = T.C.white, Font = T.Font.bold })
-	T.button(replay, State.t("saltar") .. " ⏭", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(120, 38), TextSize = 16, BackgroundColor3 = T.C.ink }, function()
+	T.label(replay, "⏪ " .. State.t("repeticion_titulo"), 20, {
+		Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.new(1, -140, 1, 0),
+		TextColor3 = T.C.white,
+		Font = T.Font.bold,
+	})
+	T.button(replay, State.t("saltar") .. " ⏭", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -6, 0.5, 0),
+		Size = UDim2.fromOffset(120, 38),
+		TextSize = 16,
+		BackgroundColor3 = T.C.ink,
+	}, function()
 		State.action("skipReplay")
 		refs.replay.Visible = false
 	end)
 	refs.replay = replay
 
 	-- Botón ≡ del menú en partido (también con Esc / Start).
-	refs.menuButton = T.button(root, "≡", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(54, 46), TextSize = 26, BackgroundColor3 = T.C.ink }, function()
+	refs.menuButton = T.button(root, "≡", {
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(16, 16),
+		Size = UDim2.fromOffset(54, 46),
+		TextSize = 26,
+		BackgroundColor3 = T.C.ink,
+	}, function()
 		HUD.toggleMenu()
 	end)
 
 	-- Salir del entreno.
-	local exit = T.button(root, "⟵ " .. State.t("al_lobby"), { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(80, 16), Size = UDim2.fromOffset(190, 46), Visible = false, TextSize = 18 }, function()
+	local exit = T.button(root, "⟵ " .. State.t("al_lobby"), {
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(80, 16),
+		Size = UDim2.fromOffset(190, 46),
+		Visible = false,
+		TextSize = 18,
+	}, function()
 		State.request("leaveMatch")
 	end)
 	refs.exit = exit
@@ -248,8 +446,16 @@ local function foulCard(payload)
 	local tc = if red then T.C.white else T.C.ink
 	refs.cardTitle.TextColor3 = tc
 	refs.cardSub.TextColor3 = tc
-	refs.cardTitle.Text = (if red then "🟥 " else "🟨 ") .. State.t("falta_" .. payload.kind) .. string.format("  (%d/%d)", math.min(payload.count or 1, Config.Match.FoulsForSinBin), Config.Match.FoulsForSinBin)
-	local sub = (payload.offenderName or "") .. " · " .. State.t("tiro_libre", { team = State.t("equipo_" .. (payload.awardedTo or "A")) })
+	refs.cardTitle.Text = (if red then "🟥 " else "🟨 ")
+		.. State.t("falta_" .. payload.kind)
+		.. string.format(
+			"  (%d/%d)",
+			math.min(payload.count or 1, Config.Match.FoulsForSinBin),
+			Config.Match.FoulsForSinBin
+		)
+	local sub = (payload.offenderName or "")
+		.. " · "
+		.. State.t("tiro_libre", { team = State.t("equipo_" .. (payload.awardedTo or "A")) })
 	if red then
 		sub = (payload.offenderName or "") .. " · 🪑 " .. State.t("expulsado_s", { s = Config.Match.SinBinDuration })
 	elseif payload.advantage then
@@ -273,7 +479,13 @@ local function techniqueProgress(technique: string)
 	local local_ = { uses = (rec and rec.uses or 0) + 1, usesRanked = rec and rec.usesRanked or 0 }
 	local p, nextTier = MasteryLogic.progress(local_, Config)
 	local left = MasteryLogic.usesLeft(local_, Config)
-	refs.techLabel.Text = "✔ " .. State.t("tec_" .. technique) .. (if nextTier then "  →  " .. State.t("tier_" .. nextTier) .. " (" .. left .. ")" else "  · " .. State.t("tier_Oro"))
+	refs.techLabel.Text = "✔ "
+		.. State.t("tec_" .. technique)
+		.. (
+			if nextTier
+				then "  →  " .. State.t("tier_" .. nextTier) .. " (" .. left .. ")"
+				else "  · " .. State.t("tier_Oro")
+		)
 	refs.techFill.Size = UDim2.fromScale(math.clamp(p, 0, 1), 1)
 	refs.tech.Visible = true
 	task.delay(Config.UI.TechniqueProgressDuration, function()
@@ -287,12 +499,22 @@ end
 -- Marcador completo (Tab / Select)
 ---------------------------------------------------------------------------
 function HUD.buildScoreboard(parent: Instance)
-	local sb = T.panel(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(720, 360), Visible = false })
+	local sb = T.panel(parent, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(720, 360),
+		Visible = false,
+	})
 	T.pad(sb, 16)
 	T.title(sb, State.t("marcador"), 24, { Size = UDim2.new(1, 0, 0, 30), TextColor3 = T.C.red })
 	local cols = {}
 	for i, team in { "A", "B" } do
-		local col = T.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new((i - 1) * 0.5, if i == 2 then 8 else 0, 0, 40), Size = UDim2.new(0.5, -8, 1, -40), Parent = sb })
+		local col = T.new("Frame", {
+			BackgroundTransparency = 1,
+			Position = UDim2.new((i - 1) * 0.5, if i == 2 then 8 else 0, 0, 40),
+			Size = UDim2.new(0.5, -8, 1, -40),
+			Parent = sb,
+		})
 		T.list(col, false, 6)
 		cols[team] = col
 	end
@@ -308,18 +530,41 @@ local function fillScoreboard()
 			end
 		end
 		local tc = State.teamColors(team)
-		local head = T.new("Frame", { BackgroundColor3 = tc.color, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 0, Parent = col })
+		local head = T.new(
+			"Frame",
+			{ BackgroundColor3 = tc.color, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 0, Parent = col }
+		)
 		T.corner(head, 8)
-		T.title(head, State.t("equipo_" .. team) .. " · " .. (if tc.pattern == "Rayas" then "≡" else "⦁⦁"), 18, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), TextColor3 = T.C.white })
+		T.title(
+			head,
+			State.t("equipo_" .. team) .. " · " .. (if tc.pattern == "Rayas" then "≡" else "⦁⦁"),
+			18,
+			{ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), TextColor3 = T.C.white }
+		)
 		local n = 0
 		for _, m in (folder and folder:GetChildren() or {}) do
 			if m:IsA("Model") and m:GetAttribute("Team") == team then
 				n += 1
-				local row = T.new("Frame", { BackgroundColor3 = if m == State.character() then Color3.fromRGB(255, 240, 200) else T.C.cream, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = n, Parent = col })
+				local row = T.new("Frame", {
+					BackgroundColor3 = if m == State.character() then Color3.fromRGB(255, 240, 200) else T.C.cream,
+					Size = UDim2.new(1, 0, 0, 36),
+					LayoutOrder = n,
+					Parent = col,
+				})
 				T.corner(row, 8)
 				local bot = if m:GetAttribute("IsBot") or m:GetAttribute("Absent") then " 🔘" else ""
 				local out = (m:GetAttribute("SinBinUntil") or 0) > Workspace:GetServerTimeNow()
-				T.label(row, posIcon(m:GetAttribute("Position")) .. "  " .. m.Name .. bot .. (if out then "  ✖" else ""), 17, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), Font = T.Font.bold, TextColor3 = if m:GetAttribute("IsBot") then T.C.muted else T.C.ink })
+				T.label(
+					row,
+					posIcon(m:GetAttribute("Position")) .. "  " .. m.Name .. bot .. (if out then "  ✖" else ""),
+					17,
+					{
+						Position = UDim2.fromOffset(10, 0),
+						Size = UDim2.new(1, -20, 1, 0),
+						Font = T.Font.bold,
+						TextColor3 = if m:GetAttribute("IsBot") then T.C.muted else T.C.ink,
+					}
+				)
 			end
 		end
 	end
@@ -339,24 +584,52 @@ end
 -- Menú en partido (≡): Desatascar, silenciar gestos, ajustes, salir
 ---------------------------------------------------------------------------
 function HUD.buildMenu(parent: Instance)
-	local m = T.panel(parent, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(16, 70), Size = UDim2.fromOffset(300, 260), Visible = false })
+	local m = T.panel(parent, {
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(16, 70),
+		Size = UDim2.fromOffset(300, 260),
+		Visible = false,
+	})
 	T.pad(m, 12)
 	T.list(m, false, 8)
 	T.title(m, State.t("menu"), 20, { Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 0 })
-	T.button(m, "🧶 " .. State.t("desatascar"), { Size = UDim2.new(1, 0, 0, 46), TextSize = 18, LayoutOrder = 1 }, function()
-		State.action("unstuck") -- R-06: reaparece en su línea de portería tras 3 s
-		m.Visible = false
-	end)
+	T.button(
+		m,
+		"🧶 " .. State.t("desatascar"),
+		{ Size = UDim2.new(1, 0, 0, 46), TextSize = 18, LayoutOrder = 1 },
+		function()
+			State.action("unstuck") -- R-06: reaparece en su línea de portería tras 3 s
+			m.Visible = false
+		end
+	)
 	local mute
-	mute = T.button(m, "🔇 " .. State.t("silenciar_gestos"), { Size = UDim2.new(1, 0, 0, 46), TextSize = 16, LayoutOrder = 2, BackgroundColor3 = T.C.ink }, function()
-		mutedGestures = not mutedGestures
-		mute.Text = (if mutedGestures then "🔈 " else "🔇 ") .. State.t("silenciar_gestos") .. (if mutedGestures then " ✔" else "")
-	end)
-	T.button(m, "⚙ " .. State.t("ajustes"), { Size = UDim2.new(1, 0, 0, 46), TextSize = 16, LayoutOrder = 3, BackgroundColor3 = T.C.blue }, function()
-		m.Visible = false
-		Screens.open("Ajustes")
-	end)
-	T.button(m, "⟵ " .. State.t("al_lobby"), { Size = UDim2.new(1, 0, 0, 46), TextSize = 16, LayoutOrder = 4, BackgroundColor3 = T.C.locked, TextColor3 = T.C.ink }, function()
+	mute = T.button(
+		m,
+		"🔇 " .. State.t("silenciar_gestos"),
+		{ Size = UDim2.new(1, 0, 0, 46), TextSize = 16, LayoutOrder = 2, BackgroundColor3 = T.C.ink },
+		function()
+			mutedGestures = not mutedGestures
+			mute.Text = (if mutedGestures then "🔈 " else "🔇 ")
+				.. State.t("silenciar_gestos")
+				.. (if mutedGestures then " ✔" else "")
+		end
+	)
+	T.button(
+		m,
+		"⚙ " .. State.t("ajustes"),
+		{ Size = UDim2.new(1, 0, 0, 46), TextSize = 16, LayoutOrder = 3, BackgroundColor3 = T.C.blue },
+		function()
+			m.Visible = false
+			Screens.open("Ajustes")
+		end
+	)
+	T.button(m, "⟵ " .. State.t("al_lobby"), {
+		Size = UDim2.new(1, 0, 0, 46),
+		TextSize = 16,
+		LayoutOrder = 4,
+		BackgroundColor3 = T.C.locked,
+		TextColor3 = T.C.ink,
+	}, function()
 		m.Visible = false
 		State.request("leaveMatch")
 	end)
@@ -381,15 +654,37 @@ end
 -- Propuesta de cambio de posición en el descanso (E-09: 5 s para aceptar o rechazar)
 ---------------------------------------------------------------------------
 function HUD.buildProposal(parent: Instance)
-	local p = T.panel(parent, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 200), Size = UDim2.fromOffset(440, 130), Visible = false })
+	local p = T.panel(parent, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 200),
+		Size = UDim2.fromOffset(440, 130),
+		Visible = false,
+	})
 	T.pad(p, 14)
 	refs.propText = T.title(p, "", 20, { Size = UDim2.new(1, 0, 0, 52), TextWrapped = true })
-	refs.propTimer = T.label(p, "", 14, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(40, 20), TextColor3 = T.C.muted })
-	T.button(p, "✔ " .. State.t("aceptar"), { Position = UDim2.new(0, 0, 1, -48), Size = UDim2.new(0.48, 0, 0, 46), TextSize = 18, BackgroundColor3 = T.C.green }, function()
+	refs.propTimer = T.label(p, "", 14, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.fromOffset(40, 20),
+		TextColor3 = T.C.muted,
+	})
+	T.button(p, "✔ " .. State.t("aceptar"), {
+		Position = UDim2.new(0, 0, 1, -48),
+		Size = UDim2.new(0.48, 0, 0, 46),
+		TextSize = 18,
+		BackgroundColor3 = T.C.green,
+	}, function()
 		State.action("halftimeAnswer", true)
 		p.Visible = false
 	end)
-	T.button(p, "✖ " .. State.t("rechazar"), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, -48), Size = UDim2.new(0.48, 0, 0, 46), TextSize = 18, BackgroundColor3 = T.C.locked, TextColor3 = T.C.ink }, function()
+	T.button(p, "✖ " .. State.t("rechazar"), {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 1, -48),
+		Size = UDim2.new(0.48, 0, 0, 46),
+		TextSize = 18,
+		BackgroundColor3 = T.C.locked,
+		TextColor3 = T.C.ink,
+	}, function()
 		State.action("halftimeAnswer", false)
 		p.Visible = false
 	end)
@@ -400,7 +695,9 @@ local proposalToken = 0
 local function showProposal(payload)
 	proposalToken += 1
 	local my = proposalToken
-	refs.propText.Text = posIcon(payload.position) .. " " .. State.t("propuesta_posicion", { pos = State.t("pos_" .. payload.position), name = payload.with or "" })
+	refs.propText.Text = posIcon(payload.position)
+		.. " "
+		.. State.t("propuesta_posicion", { pos = State.t("pos_" .. payload.position), name = payload.with or "" })
 	refs.proposal.Visible = true
 	local secs = payload.seconds or Config.Positions.HalftimeProposalTime
 	task.spawn(function()
@@ -430,8 +727,20 @@ local function markBall(payload)
 	part.Size = Vector3.one
 	part.Position = payload.position or Vector3.zero
 	part.Parent = Workspace
-	local bb = T.new("BillboardGui", { Size = UDim2.fromOffset(90, 90), AlwaysOnTop = true, LightInfluence = 0, StudsOffset = Vector3.new(0, 7, 0), Adornee = part, Parent = part })
-	local l = T.label(bb, "⬇\n" .. State.t("marcar_balon"), 26, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = T.C.gold, Font = T.Font.bold })
+	local bb = T.new("BillboardGui", {
+		Size = UDim2.fromOffset(90, 90),
+		AlwaysOnTop = true,
+		LightInfluence = 0,
+		StudsOffset = Vector3.new(0, 7, 0),
+		Adornee = part,
+		Parent = part,
+	})
+	local l = T.label(bb, "⬇\n" .. State.t("marcar_balon"), 26, {
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = T.C.gold,
+		Font = T.Font.bold,
+	})
 	l.TextStrokeTransparency = 0.1
 	task.delay(payload.duration or Config.Gestures.MarkBallDuration, function()
 		part:Destroy()
@@ -448,10 +757,32 @@ local function ensureBillboard(model: Model)
 	end
 	local bb = billboards[model]
 	if not bb or not bb.Parent then
-		bb = T.new("BillboardGui", { Name = "TB_Tag", Size = UDim2.fromOffset(170, 74), StudsOffset = Vector3.new(0, 3.1, 0), AlwaysOnTop = true, MaxDistance = 160, Adornee = head, LightInfluence = 0, ResetOnSpawn = false, Parent = State.player:WaitForChild("PlayerGui") })
-		local tag = T.chip(bb, "", T.C.ink, { Name = "Tag", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), TextSize = 14 })
+		bb = T.new("BillboardGui", {
+			Name = "TB_Tag",
+			Size = UDim2.fromOffset(170, 74),
+			StudsOffset = Vector3.new(0, 3.1, 0),
+			AlwaysOnTop = true,
+			MaxDistance = 160,
+			Adornee = head,
+			LightInfluence = 0,
+			ResetOnSpawn = false,
+			Parent = State.player:WaitForChild("PlayerGui"),
+		})
+		local tag = T.chip(
+			bb,
+			"",
+			T.C.ink,
+			{ Name = "Tag", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), TextSize = 14 }
+		)
 		tag.BackgroundTransparency = 0.25
-		local bubble = T.chip(bb, "", T.C.white, { Name = "Bubble", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -28), TextSize = 18, TextColor3 = T.C.ink, Visible = false })
+		local bubble = T.chip(bb, "", T.C.white, {
+			Name = "Bubble",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -28),
+			TextSize = 18,
+			TextColor3 = T.C.ink,
+			Visible = false,
+		})
 		T.stroke(bubble, T.C.ink, 2)
 		billboards[model] = bb
 		model:GetAttributeChangedSignal("GestureAt"):Connect(function()
@@ -518,7 +849,11 @@ local function catapultArc(char: Model)
 		local folder = State.actorsFolder()
 		if folder then
 			for _, m in folder:GetChildren() do
-				if m:GetAttribute("CatapultStart") and m:FindFirstChild("HandRTarget") and (m.HandRTarget :: ObjectValue).Value == char then
+				if
+					m:GetAttribute("CatapultStart")
+					and m:FindFirstChild("HandRTarget")
+					and (m.HandRTarget :: ObjectValue).Value == char
+				then
 					launcher = m
 				end
 			end
@@ -554,8 +889,14 @@ local function updateHands(char: Model)
 		local r = refs["hand" .. side]
 		local st = char:GetAttribute("Hand" .. side) or "Libre"
 		local kind = char:GetAttribute("Hand" .. side .. "Kind") or "Libre"
-		r.icon.Text = if st == "Buscando" then "🫳" elseif st == "Sujetando" then (HAND_ICON[kind] or "✊") elseif st == "Lanzando" then "💨" else HAND_ICON.Libre
-		r.label.Text = State.t(if side == "L" then "mano_I" else "mano_D") .. "\n" .. State.t("agarre_" .. (if st == "Sujetando" then kind else "Libre"))
+		r.icon.Text = if st == "Buscando"
+			then "🫳"
+			elseif st == "Sujetando" then (HAND_ICON[kind] or "✊")
+			elseif st == "Lanzando" then "💨"
+			else HAND_ICON.Libre
+		r.label.Text = State.t(if side == "L" then "mano_I" else "mano_D")
+			.. "\n"
+			.. State.t("agarre_" .. (if st == "Sujetando" then kind else "Libre"))
 		r.stroke.Color = if st == "Sujetando" then T.C.green elseif st == "Buscando" then T.C.gold else T.C.ink
 		r.frame.BackgroundColor3 = if st == "Sujetando" then Color3.fromRGB(225, 245, 225) else T.C.cream
 	end
@@ -654,17 +995,23 @@ local function update()
 	local state = folder:GetAttribute("State")
 	local recta = folder:GetAttribute("RectaFinal") == true
 	if state == "Tiros" then
-		refs.clock.Text = string.format("%d – %d", folder:GetAttribute("ShootoutA") or 0, folder:GetAttribute("ShootoutB") or 0)
+		refs.clock.Text =
+			string.format("%d – %d", folder:GetAttribute("ShootoutA") or 0, folder:GetAttribute("ShootoutB") or 0)
 		refs.half.Text = State.t("estado_Tiros")
 	elseif state == "GolDeOro" then
 		refs.clock.Text = if noClock then "∞" else MatchClock.format(clockT)
 		refs.half.Text = "✨ " .. State.t("gol_de_oro")
 	else
 		refs.clock.Text = if noClock then "∞" else MatchClock.format(clockT)
-		refs.half.Text = if recta then "⏱ " .. State.t("recta_final") else State.t("mitad", { n = folder:GetAttribute("Half") or 1 })
+		refs.half.Text = if recta
+			then "⏱ " .. State.t("recta_final")
+			else State.t("mitad", { n = folder:GetAttribute("Half") or 1 })
 	end
 	-- Ámbar en la Recta final y en el gol de oro (solo el reloj; las reglas no cambian, E-08).
-	refs.clockBox.BackgroundColor3 = if recta or state == "GolDeOro" then AMBER elseif state == "Tiros" then T.C.blue else T.C.ink
+	refs.clockBox.BackgroundColor3 = if recta or state == "GolDeOro"
+		then AMBER
+		elseif state == "Tiros" then T.C.blue
+		else T.C.ink
 	refs.exit.Visible = folder:GetAttribute("Mode") == "Entreno"
 
 	updateHands(char)
@@ -699,14 +1046,33 @@ local function ensureSeam(char: Model)
 	if seamGui then
 		seamGui:Destroy()
 	end
-	seamGui = T.new("BillboardGui", { Name = "TB_Costura", Size = UDim2.fromOffset(84, 18), StudsOffset = Vector3.new(-0.9, 0.3, 0), AlwaysOnTop = true, Adornee = arm, LightInfluence = 0, ResetOnSpawn = false, Parent = State.player:WaitForChild("PlayerGui") })
-	local holder = T.new("Frame", { BackgroundColor3 = T.C.ink, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), Parent = seamGui })
+	seamGui = T.new("BillboardGui", {
+		Name = "TB_Costura",
+		Size = UDim2.fromOffset(84, 18),
+		StudsOffset = Vector3.new(-0.9, 0.3, 0),
+		AlwaysOnTop = true,
+		Adornee = arm,
+		LightInfluence = 0,
+		ResetOnSpawn = false,
+		Parent = State.player:WaitForChild("PlayerGui"),
+	})
+	local holder = T.new(
+		"Frame",
+		{ BackgroundColor3 = T.C.ink, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), Parent = seamGui }
+	)
 	T.corner(holder, 9)
 	T.list(holder, true, 2, Enum.HorizontalAlignment.Center)
 	T.pad(holder, 4)
 	table.clear(seamStitches)
 	for i = 1, 10 do
-		local s = T.new("Frame", { BackgroundColor3 = T.C.gold, BorderSizePixel = 0, Size = UDim2.fromOffset(5, 10), Rotation = 20, LayoutOrder = i, Parent = holder })
+		local s = T.new("Frame", {
+			BackgroundColor3 = T.C.gold,
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(5, 10),
+			Rotation = 20,
+			LayoutOrder = i,
+			Parent = holder,
+		})
 		table.insert(seamStitches, s)
 	end
 end
@@ -777,7 +1143,12 @@ function HUD.start()
 			local teamName = State.t("equipo_" .. payload.team)
 			local color = State.teamColors(payload.team).color
 			if payload.trapogol then
-				HUD.banner(State.t("trapogol"), (payload.scorerName or "") .. " · +" .. Config.Match.TrapogolPoints, Color3.fromRGB(150, 80, 200), 3)
+				HUD.banner(
+					State.t("trapogol"),
+					(payload.scorerName or "") .. " · +" .. Config.Match.TrapogolPoints,
+					Color3.fromRGB(150, 80, 200),
+					3
+				)
 			elseif payload.ownGoal then
 				HUD.banner(State.t("estado_Gol"), State.t("gol_propia") .. " · " .. teamName, color, 3)
 			else
@@ -786,19 +1157,44 @@ function HUD.start()
 		elseif kind == "foul" then
 			foulCard(payload)
 		elseif kind == "halftime" then
-			HUD.banner(State.t("estado_Descanso"), string.format("%d s", payload.duration or Config.Match.HalftimeDuration), T.C.ink, 2.5)
+			HUD.banner(
+				State.t("estado_Descanso"),
+				string.format("%d s", payload.duration or Config.Match.HalftimeDuration),
+				T.C.ink,
+				2.5
+			)
 		elseif kind == "positionProposal" then
 			showProposal(payload)
 		elseif kind == "rectaFinal" then
 			HUD.banner("⏱ " .. State.t("recta_final"), "0:30", AMBER, 1.8)
 		elseif kind == "goldenGoal" then
-			HUD.banner("✨ " .. State.t("gol_de_oro"), (payload.duration or Config.Match.GoldenGoalDuration) .. " s", AMBER, 2.5)
+			HUD.banner(
+				"✨ " .. State.t("gol_de_oro"),
+				(payload.duration or Config.Match.GoldenGoalDuration) .. " s",
+				AMBER,
+				2.5
+			)
 		elseif kind == "shootout" then
-			HUD.banner(State.t("estado_Tiros"), State.t("equipo_" .. payload.team) .. " · " .. (payload.seconds or Config.Match.ShootoutTime) .. " s", State.teamColors(payload.team).color, 1.6)
+			HUD.banner(
+				State.t("estado_Tiros"),
+				State.t("equipo_" .. payload.team) .. " · " .. (payload.seconds or Config.Match.ShootoutTime) .. " s",
+				State.teamColors(payload.team).color,
+				1.6
+			)
 		elseif kind == "shootoutResult" then
-			HUD.notice((if payload.scored then "⚽ " else "✖ ") .. State.t("equipo_" .. payload.team) .. string.format("  %d – %d", payload.scores.A, payload.scores.B), 2)
+			HUD.notice(
+				(if payload.scored then "⚽ " else "✖ ")
+					.. State.t("equipo_" .. payload.team)
+					.. string.format("  %d – %d", payload.scores.A, payload.scores.B),
+				2
+			)
 		elseif kind == "final" then
-			HUD.banner(State.t("estado_Final"), string.format("%d – %d", payload.scoreA, payload.scoreB), T.C.red, 2.4)
+			HUD.banner(
+				State.t("estado_Final"),
+				string.format("%d – %d", payload.scoreA, payload.scoreB),
+				T.C.red,
+				2.4
+			)
 			refs.replay.Visible = false
 		elseif kind == "replay" then
 			refs.replay.Visible = true
@@ -812,7 +1208,10 @@ function HUD.start()
 			params.key = nil
 			HUD.notice(State.t(payload.key, params))
 		elseif kind == "hazardWarn" then
-			HUD.notice(if payload.kind == "ola" then "🌊 " .. State.t("aviso_ola") else "💨 " .. State.t("aviso_canon"), 2)
+			HUD.notice(
+				if payload.kind == "ola" then "🌊 " .. State.t("aviso_ola") else "💨 " .. State.t("aviso_canon"),
+				2
+			)
 		elseif kind == "technique" then
 			techniqueProgress(payload.technique)
 		end

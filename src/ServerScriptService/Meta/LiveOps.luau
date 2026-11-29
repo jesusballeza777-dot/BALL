@@ -29,7 +29,10 @@ function LiveOps.init(c)
 		local out = {}
 		for name, e in Config.LiveOps.Events do
 			local start, finish = LiveOps.window(name, LiveOps.yearOf(os.time()))
-			table.insert(out, { name = name, label = e.label, start = start, finish = finish, active = LiveOps.eventActive(name) })
+			table.insert(
+				out,
+				{ name = name, label = e.label, start = start, finish = finish, active = LiveOps.eventActive(name) }
+			)
 		end
 		return c.Requests.ok({ events = out, season = Config.Pass.Season, calendar = Config.LiveOps.Calendar })
 	end)

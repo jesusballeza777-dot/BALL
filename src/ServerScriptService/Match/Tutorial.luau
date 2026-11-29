@@ -100,34 +100,220 @@ end
 ---------------------------------------------------------------------------
 -- Construcción del recorrido
 ---------------------------------------------------------------------------
+--[[
+	Don Relleno (DOC 03 §3.5, Vol. II): oso marrón de pana, un ojo de botón negro y otro azul, distinto;
+	gorra de entrenador, chándal de punto, silbato colgado y un parche en la barriga con la «R» de la
+	tienda. Mide 9 studs (Config.DonRelleno.Height): más grande que un Blandito, se distingue en cualquier
+	escena. Las medidas están pensadas para 9 studs y se escalan si cambia la altura.
+]]
 local function buildDonRelleno(parent: Instance, pos: Vector3, look: Vector3)
 	local P = ctx.ArenaBuilder.part
+	local Brand = Config.UI.Brand
+	local k = Config.DonRelleno.Height / 9
 	local model = Instance.new("Model")
 	model.Name = "DonRelleno"
 	model:SetAttribute("DonRelleno", true)
-	local brown = Color3.fromRGB(150, 100, 60)
-	local light = Color3.fromRGB(214, 170, 120)
+	local pana = Color3.fromRGB(140, 92, 54) -- pana marrón
+	local panaClara = Color3.fromRGB(205, 160, 110)
+	local chandal = Brand.AzulVaquero
 	local cf = CFrame.lookAt(pos, pos + look)
-	local function at(offset: Vector3)
-		return cf * CFrame.new(offset)
+	local function at(x: number, y: number, z: number)
+		return cf * CFrame.new(x * k, y * k, z * k)
+	end
+	local function sz(x: number, y: number?, z: number?)
+		return Vector3.new(x, y or x, z or x) * k
 	end
 	local fabric = Enum.Material.Fabric
-	P(model, { name = "Cuerpo", shape = Enum.PartType.Ball, size = Vector3.one * 6, cframe = at(Vector3.new(0, 3, 0)), color = brown, material = fabric, collide = true })
-	P(model, { name = "Barriga", shape = Enum.PartType.Ball, size = Vector3.one * 4, cframe = at(Vector3.new(0, 2.8, -1.4)), color = light, material = fabric, collide = false })
-	P(model, { name = "Cabeza", shape = Enum.PartType.Ball, size = Vector3.one * 4.6, cframe = at(Vector3.new(0, 7.4, 0)), color = brown, material = fabric, collide = false })
-	P(model, { name = "Hocico", shape = Enum.PartType.Ball, size = Vector3.one * 1.8, cframe = at(Vector3.new(0, 6.9, -2.1)), color = light, material = fabric, collide = false })
-	P(model, { name = "Nariz", shape = Enum.PartType.Ball, size = Vector3.one * 0.7, cframe = at(Vector3.new(0, 7.2, -2.9)), color = Color3.fromRGB(40, 30, 30), collide = false })
+	-- Patas.
 	for _, sx in { -1, 1 } do
-		P(model, { name = "Oreja", shape = Enum.PartType.Ball, size = Vector3.one * 1.6, cframe = at(Vector3.new(sx * 1.9, 9.3, 0)), color = brown, material = fabric, collide = false })
+		P(model, {
+			name = "Pata",
+			shape = Enum.PartType.Ball,
+			size = sz(1.9, 1.3, 2.2),
+			cframe = at(sx * 1.3, 0.65, -0.3),
+			color = pana,
+			material = fabric,
+			collide = false,
+		})
+		P(model, {
+			name = "Pernera",
+			shape = Enum.PartType.Cylinder,
+			size = sz(1.3, 1.7, 1.7),
+			cframe = at(sx * 1.3, 1.5, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			color = chandal,
+			material = fabric,
+			collide = false,
+		})
 	end
-	-- Un ojo de botón distinto (DOC 03).
-	P(model, { name = "OjoBoton", shape = Enum.PartType.Cylinder, size = Vector3.new(0.25, 0.8, 0.8), cframe = at(Vector3.new(-0.9, 8, -2.1)) * CFrame.Angles(0, math.rad(90), 0), color = Color3.fromRGB(25, 25, 30), collide = false })
-	P(model, { name = "OjoBotonDistinto", shape = Enum.PartType.Cylinder, size = Vector3.new(0.25, 1.15, 1.15), cframe = at(Vector3.new(0.95, 8.05, -2.05)) * CFrame.Angles(0, math.rad(90), 0), color = Color3.fromRGB(200, 40, 50), collide = false })
-	-- Silbato.
-	P(model, { name = "Silbato", shape = Enum.PartType.Cylinder, size = Vector3.new(1.1, 0.6, 0.6), cframe = at(Vector3.new(0.6, 4.9, -2.9)), color = Color3.fromRGB(250, 210, 60), collide = false })
+	-- Cuerpo con el chándal de punto (rayas blancas en los costados).
+	P(model, {
+		name = "Cuerpo",
+		shape = Enum.PartType.Ball,
+		size = sz(4.6, 4.4, 4.0),
+		cframe = at(0, 3.6, 0),
+		color = chandal,
+		material = fabric,
+		collide = true,
+	})
 	for _, sx in { -1, 1 } do
-		P(model, { name = "Brazo", shape = Enum.PartType.Ball, size = Vector3.new(1.8, 1.8, 1.8), cframe = at(Vector3.new(sx * 3.2, 3.6, -0.6)), color = brown, material = fabric, collide = false })
-		P(model, { name = "Pata", shape = Enum.PartType.Ball, size = Vector3.new(2.2, 1.6, 2.4), cframe = at(Vector3.new(sx * 1.6, 0.6, -0.5)), color = brown, material = fabric, collide = false })
+		P(model, {
+			name = "RayaChandal",
+			size = sz(0.18, 3.2, 0.5),
+			cframe = at(sx * 2.2, 3.6, 0),
+			color = Brand.CremaHilo,
+			material = fabric,
+			collide = false,
+		})
+	end
+	-- Parche de la barriga con la «R» de la tienda.
+	local patch = P(model, {
+		name = "ParcheR",
+		shape = Enum.PartType.Cylinder,
+		size = sz(0.2, 1.6, 1.6),
+		cframe = at(0, 3.3, -1.95) * CFrame.Angles(0, math.rad(90), 0),
+		color = Brand.CremaHilo,
+		material = fabric,
+		collide = false,
+	})
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Left
+	gui.CanvasSize = Vector2.new(200, 200)
+	gui.LightInfluence = 1
+	local r = Instance.new("TextLabel")
+	r.BackgroundTransparency = 1
+	r.Size = UDim2.fromScale(1, 1)
+	r.Text = "R"
+	r.Font = Enum.Font.FredokaOne
+	r.TextScaled = true
+	r.TextColor3 = Brand.RojoTrapo
+	r.Parent = gui
+	gui.Parent = patch
+	-- Cabeza de pana con hocico, nariz y orejas.
+	P(model, {
+		name = "Cabeza",
+		shape = Enum.PartType.Ball,
+		size = sz(3.4),
+		cframe = at(0, 6.9, 0),
+		color = pana,
+		material = fabric,
+		collide = false,
+	})
+	P(model, {
+		name = "Hocico",
+		shape = Enum.PartType.Ball,
+		size = sz(1.5, 1.2, 1.3),
+		cframe = at(0, 6.5, -1.5),
+		color = panaClara,
+		material = fabric,
+		collide = false,
+	})
+	P(model, {
+		name = "Nariz",
+		shape = Enum.PartType.Ball,
+		size = sz(0.55),
+		cframe = at(0, 6.75, -2.15),
+		color = Color3.fromRGB(40, 30, 30),
+		collide = false,
+	})
+	for _, sx in { -1, 1 } do
+		P(model, {
+			name = "Oreja",
+			shape = Enum.PartType.Ball,
+			size = sz(1.2, 1.2, 0.6),
+			cframe = at(sx * 1.45, 8.1, 0.1),
+			color = pana,
+			material = fabric,
+			collide = false,
+		})
+		P(model, {
+			name = "Remiendo",
+			size = sz(0.5, 0.5, 0.08),
+			cframe = at(sx * 1.2, 6.6 + sx * 0.4, -1.2) * CFrame.Angles(0, 0, math.rad(20 * sx)),
+			color = panaClara,
+			material = fabric,
+			collide = false,
+		})
+	end
+	-- Un ojo de botón negro y otro azul, distinto (más grande).
+	P(model, {
+		name = "OjoBotonNegro",
+		shape = Enum.PartType.Cylinder,
+		size = sz(0.2, 0.6, 0.6),
+		cframe = at(-0.65, 7.35, -1.55) * CFrame.Angles(0, math.rad(90), 0),
+		color = Color3.fromRGB(25, 25, 30),
+		collide = false,
+	})
+	P(model, {
+		name = "OjoBotonAzul",
+		shape = Enum.PartType.Cylinder,
+		size = sz(0.2, 0.85, 0.85),
+		cframe = at(0.7, 7.4, -1.5) * CFrame.Angles(0, math.rad(90), 0),
+		color = Color3.fromRGB(60, 130, 220),
+		collide = false,
+	})
+	-- Gorra de entrenador (copa + visera); la parte más alta queda a 9 studs.
+	P(model, {
+		name = "Gorra",
+		shape = Enum.PartType.Ball,
+		size = sz(3.2, 1.5, 3.2),
+		cframe = at(0, 8.25, 0),
+		color = Brand.RojoTrapo,
+		material = fabric,
+		collide = false,
+	})
+	P(model, {
+		name = "Visera",
+		size = sz(2.0, 0.15, 1.2),
+		cframe = at(0, 7.85, -1.75),
+		color = Brand.RojoTrapo,
+		material = fabric,
+		collide = false,
+	})
+	P(model, {
+		name = "BotonGorra",
+		shape = Enum.PartType.Ball,
+		size = sz(0.3),
+		cframe = at(0, 8.85, 0),
+		color = Brand.AmarilloBoton,
+		collide = false,
+	})
+	-- Silbato colgado del cuello.
+	P(model, {
+		name = "Cordon",
+		size = sz(0.08, 1.4, 0.08),
+		cframe = at(0.45, 4.9, -1.85) * CFrame.Angles(0, 0, math.rad(-15)),
+		color = Color3.fromRGB(30, 30, 30),
+		collide = false,
+	})
+	P(model, {
+		name = "Silbato",
+		shape = Enum.PartType.Cylinder,
+		size = sz(0.8, 0.45, 0.45),
+		cframe = at(0.65, 4.2, -2.0),
+		color = Brand.AmarilloBoton,
+		material = Enum.Material.Metal,
+		collide = false,
+	})
+	-- Brazos con mangas del chándal y zarpas de pana.
+	for _, sx in { -1, 1 } do
+		P(model, {
+			name = "Manga",
+			shape = Enum.PartType.Ball,
+			size = sz(1.5, 2.4, 1.5),
+			cframe = at(sx * 2.6, 4.0, -0.3) * CFrame.Angles(0, 0, math.rad(-20 * sx)),
+			color = chandal,
+			material = fabric,
+			collide = false,
+		})
+		P(model, {
+			name = "Zarpa",
+			shape = Enum.PartType.Ball,
+			size = sz(1.2),
+			cframe = at(sx * 3.0, 2.9, -0.5),
+			color = pana,
+			material = fabric,
+			collide = false,
+		})
 	end
 	model.Parent = parent
 	return model
@@ -143,10 +329,24 @@ local function buildCourse(origin: Vector3, id: string)
 	local floorCol = Color3.fromRGB(214, 190, 150)
 	local wallCol = Color3.fromRGB(176, 38, 47)
 	local function floor(center: Vector3, size: Vector3, color: Color3?)
-		P(model, { name = "Suelo", size = Vector3.new(size.X, 2, size.Z), cframe = CFrame.new(origin + center - Vector3.new(0, 1, 0)), color = color or floorCol, material = wood, group = "TB_Floor", floor = true })
+		P(model, {
+			name = "Suelo",
+			size = Vector3.new(size.X, 2, size.Z),
+			cframe = CFrame.new(origin + center - Vector3.new(0, 1, 0)),
+			color = color or floorCol,
+			material = wood,
+			group = "TB_Floor",
+			floor = true,
+		})
 	end
 	local function wall(center: Vector3, size: Vector3, color: Color3?)
-		P(model, { name = "Pared", size = size, cframe = CFrame.new(origin + center + Vector3.new(0, size.Y / 2, 0)), color = color or wallCol, material = Enum.Material.Fabric })
+		P(model, {
+			name = "Pared",
+			size = size,
+			cframe = CFrame.new(origin + center + Vector3.new(0, size.Y / 2, 0)),
+			color = color or wallCol,
+			material = Enum.Material.Fabric,
+		})
 	end
 	-- Vestuario (40×30)
 	floor(Vector3.new(0, 0, 0), Vector3.new(40, 0, 30))
@@ -154,33 +354,84 @@ local function buildCourse(origin: Vector3, id: string)
 	wall(Vector3.new(-20.5, 0, 0), Vector3.new(1, 12, 30))
 	wall(Vector3.new(20.5, 0, 0), Vector3.new(1, 12, 30))
 	for i = -3, 3 do
-		P(model, { name = "Taquilla", size = Vector3.new(4, 9, 2), cframe = CFrame.new(origin + Vector3.new(i * 5, 4.5, 14)), color = Color3.fromHSV((i + 3) / 7, 0.35, 0.95), material = Enum.Material.SmoothPlastic })
+		P(model, {
+			name = "Taquilla",
+			size = Vector3.new(4, 9, 2),
+			cframe = CFrame.new(origin + Vector3.new(i * 5, 4.5, 14)),
+			color = Color3.fromHSV((i + 3) / 7, 0.35, 0.95),
+			material = Enum.Material.SmoothPlastic,
+		})
 	end
 	-- Pasillo del balón (14 de ancho)
 	floor(Vector3.new(0, 0, -45), Vector3.new(16, 0, 60))
 	wall(Vector3.new(-8.5, 0, -45), Vector3.new(1, 10, 60))
 	wall(Vector3.new(8.5, 0, -45), Vector3.new(1, 10, 60))
 	local basket = origin + Vector3.new(0, 0, -70)
-	P(model, { name = "Cesta", shape = Enum.PartType.Cylinder, size = Vector3.new(0.6, 14, 14), cframe = CFrame.new(basket + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), color = Color3.fromRGB(240, 200, 90), material = Enum.Material.Fabric, collide = false })
+	P(model, {
+		name = "Cesta",
+		shape = Enum.PartType.Cylinder,
+		size = Vector3.new(0.6, 14, 14),
+		cframe = CFrame.new(basket + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		color = Color3.fromRGB(240, 200, 90),
+		material = Enum.Material.Fabric,
+		collide = false,
+	})
 	for k = 0, 9 do
 		local a = k / 10 * math.pi * 2
-		P(model, { name = "CestaBorde", size = Vector3.new(1.2, 3, 4.6), cframe = CFrame.new(basket + Vector3.new(math.cos(a) * 7.2, 1.5, math.sin(a) * 7.2)) * CFrame.Angles(0, -a, 0), color = Color3.fromRGB(200, 150, 70), material = Enum.Material.Fabric })
+		P(model, {
+			name = "CestaBorde",
+			size = Vector3.new(1.2, 3, 4.6),
+			cframe = CFrame.new(basket + Vector3.new(math.cos(a) * 7.2, 1.5, math.sin(a) * 7.2))
+				* CFrame.Angles(0, -a, 0),
+			color = Color3.fromRGB(200, 150, 70),
+			material = Enum.Material.Fabric,
+		})
 	end
 	-- Mini catapulta (40×40) con colchoneta
 	floor(Vector3.new(0, 0, -100), Vector3.new(40, 0, 40))
 	wall(Vector3.new(-20.5, 0, -100), Vector3.new(1, 10, 40))
 	wall(Vector3.new(20.5, 0, -100), Vector3.new(1, 10, 40))
 	local matCenter = origin + Vector3.new(0, 0.6, -116)
-	P(model, { name = "Colchoneta", size = Vector3.new(18, 1.2, 12), cframe = CFrame.new(matCenter), color = Color3.fromRGB(120, 200, 255), material = Enum.Material.SmoothPlastic, group = "TB_Floor", floor = true, physics = PhysicalProperties.new(0.5, 0.3, 0.9, 1, 100) })
+	P(model, {
+		name = "Colchoneta",
+		size = Vector3.new(18, 1.2, 12),
+		cframe = CFrame.new(matCenter),
+		color = Color3.fromRGB(120, 200, 255),
+		material = Enum.Material.SmoothPlastic,
+		group = "TB_Floor",
+		floor = true,
+		physics = PhysicalProperties.new(0.5, 0.3, 0.9, 1, 100),
+	})
 	-- Túnel
 	floor(Vector3.new(0, 0, -145), Vector3.new(14, 0, 40), Color3.fromRGB(90, 70, 60))
 	wall(Vector3.new(-7.5, 0, -145), Vector3.new(1, 11, 40), Color3.fromRGB(60, 40, 40))
 	wall(Vector3.new(7.5, 0, -145), Vector3.new(1, 11, 40), Color3.fromRGB(60, 40, 40))
-	P(model, { name = "TechoTunel", size = Vector3.new(16, 1, 40), cframe = CFrame.new(origin + Vector3.new(0, 11.5, -145)), color = Color3.fromRGB(60, 40, 40), material = Enum.Material.Fabric })
+	P(model, {
+		name = "TechoTunel",
+		size = Vector3.new(16, 1, 40),
+		cframe = CFrame.new(origin + Vector3.new(0, 11.5, -145)),
+		color = Color3.fromRGB(60, 40, 40),
+		material = Enum.Material.Fabric,
+	})
 	for k = 0, 5 do
-		P(model, { name = "Luz", size = Vector3.new(2, 0.3, 2), cframe = CFrame.new(origin + Vector3.new(0, 11, -130 - k * 6)), color = Color3.fromRGB(255, 230, 160), material = Enum.Material.Neon, collide = false, query = false })
+		P(model, {
+			name = "Luz",
+			size = Vector3.new(2, 0.3, 2),
+			cframe = CFrame.new(origin + Vector3.new(0, 11, -130 - k * 6)),
+			color = Color3.fromRGB(255, 230, 160),
+			material = Enum.Material.Neon,
+			collide = false,
+			query = false,
+		})
 	end
-	P(model, { name = "Puerta", size = Vector3.new(14, 11, 1), cframe = CFrame.new(origin + Vector3.new(0, 5.5, -165.5)), color = Color3.fromRGB(255, 255, 255), material = Enum.Material.Neon, transparency = 0.3 })
+	P(model, {
+		name = "Puerta",
+		size = Vector3.new(14, 11, 1),
+		cframe = CFrame.new(origin + Vector3.new(0, 5.5, -165.5)),
+		color = Color3.fromRGB(255, 255, 255),
+		material = Enum.Material.Neon,
+		transparency = 0.3,
+	})
 	buildDonRelleno(model, origin + Vector3.new(0, 0, -8), Vector3.new(0, 0, 1))
 	model.Parent = Workspace
 	return model, basket, matCenter
@@ -234,7 +485,8 @@ function Tutorial.start(player: Player)
 			return
 		end
 		local from = origin + Vector3.new(0, 7, -6)
-		local cushion = ctx.Ball.new(nil, model, from, { diameter = 2.4, name = "Cojin", color = Color3.fromRGB(255, 150, 170) })
+		local cushion =
+			ctx.Ball.new(nil, model, from, { diameter = 2.4, name = "Cojin", color = Color3.fromRGB(255, 150, 170) })
 		s.cushion = cushion
 		actor.tutorialBalls = { cushion }
 		local target = actor.root.Position + actor.root.CFrame.LookVector * 3 + Vector3.new(1.2, 0.5, 0)
@@ -340,7 +592,8 @@ function Tutorial.ownGoal(s)
 	ball.lastTouchAt = os.clock()
 	ball.thrownBy = nil
 	local dist = (target - from).Magnitude
-	ball.part.AssemblyLinearVelocity = Geometry.ballisticVelocity(from, target, math.clamp(dist / 55, 0.8, 2.2), Workspace.Gravity)
+	ball.part.AssemblyLinearVelocity =
+		Geometry.ballisticVelocity(from, target, math.clamp(dist / 55, 0.8, 2.2), Workspace.Gravity)
 	-- Rebote cómico: el balón ignora a todos durante el vuelo.
 	ball.part.CollisionGroup = "TB_BallHeld"
 	task.delay(math.clamp(dist / 55, 0.8, 2.2) + 0.4, function()

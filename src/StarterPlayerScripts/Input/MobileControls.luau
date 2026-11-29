@@ -15,14 +15,14 @@ local Workspace = game:GetService("Workspace")
 
 local MobileControls = {}
 
-local State, Input, CameraController
+local State, Input
 local gui: ScreenGui
 local sprintRing: UIStroke
 
-function MobileControls.init(state, input, camera)
+-- La cámara la consulta InputController (inclinación para la catapulta); aquí no hace falta.
+function MobileControls.init(state, input, _camera)
 	State = state
 	Input = input
-	CameraController = camera
 end
 
 -- Tablet: pantalla grande con táctil (DOC 05 §5.8).
@@ -211,7 +211,8 @@ function MobileControls.build(parent: Instance)
 	end)
 
 	UserInputService.LastInputTypeChanged:Connect(function(t)
-		gui.Enabled = t == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled)
+		gui.Enabled = t == Enum.UserInputType.Touch
+			or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled)
 	end)
 	return gui
 end

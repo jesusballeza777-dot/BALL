@@ -172,7 +172,9 @@ function Shop.catalogView(player: Player?)
 	end
 	local bundles = {}
 	for _, b in Catalog.Bundles do
-		local quote = if b.acquisition.kind == "precio" then EconomyLogic.bundleQuote(b, Catalog, ownedSet, Config) else nil
+		local quote = if b.acquisition.kind == "precio"
+			then EconomyLogic.bundleQuote(b, Catalog, ownedSet, Config)
+			else nil
 		table.insert(bundles, {
 			id = b.id,
 			name = b.name,
@@ -285,7 +287,13 @@ function Shop.buy(player: Player, offer: any)
 		if Shop.isSimulated() then
 			-- Studio: simula el flujo completo con un recibo ficticio (misma ruta idempotente).
 			local fake = "studio_" .. player.UserId .. "_" .. offer .. "_" .. os.time()
-			local decision = Shop.processReceipt({ PlayerId = player.UserId, ProductId = 0, PurchaseId = fake, CurrencySpent = 0, _product = key })
+			local decision = Shop.processReceipt({
+				PlayerId = player.UserId,
+				ProductId = 0,
+				PurchaseId = fake,
+				CurrencySpent = 0,
+				_product = key,
+			})
 			return R.ok({ simulated = true, decision = decision.Name })
 		end
 		return R.fail("producto_no_configurado")
@@ -349,11 +357,19 @@ function Shop.processReceipt(receipt)
 		ReceiptLedger.applyOnce(d, purchaseId, function(profile)
 			if intent and intent.product == key then
 				grantOffer(player, intent.offer, intent.missing)
-				ctx.Telemetry.event(player, "purchase", { offer = intent.offer, product = key, robux = receipt.CurrencySpent })
+				ctx.Telemetry.event(
+					player,
+					"purchase",
+					{ offer = intent.offer, product = key, robux = receipt.CurrencySpent }
+				)
 			else
 				-- Sin intención (p. ej. reinicio del servidor): crédito canjeable, nunca se pierde.
 				profile.shop.credits[key] = (profile.shop.credits[key] or 0) + 1
-				ctx.Telemetry.event(player, "purchase", { offer = "credito", product = key, robux = receipt.CurrencySpent })
+				ctx.Telemetry.event(
+					player,
+					"purchase",
+					{ offer = "credito", product = key, robux = receipt.CurrencySpent }
+				)
 			end
 		end)
 		ctx.PlayerData.update(player, function() end)
@@ -552,8 +568,8 @@ function Shop.offerAd(player: Player)
 	end
 	local shown = pcall(function()
 		local AdService = game:GetService("AdService")
-		local reward = Instance.new("AdReward" :: any)
-		;(AdService :: any):ShowRewardedVideoAdAsync(player, reward)
+		local reward = Instance.new("AdReward" :: any);
+		(AdService :: any):ShowRewardedVideoAdAsync(player, reward)
 	end)
 	if shown then
 		ctx.Cosmetics.grant(player, Config.Ads.RewardItem, "anuncio")

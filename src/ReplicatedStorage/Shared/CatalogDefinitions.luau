@@ -206,7 +206,16 @@ local PREFIX = {
 	efecto = "efx",
 }
 
-local function add(category: string, slot: string, name: string, rarity: string, design: string, acq: string, excl: string, animDuration: number?)
+local function add(
+	category: string,
+	slot: string,
+	name: string,
+	rarity: string,
+	design: string,
+	acq: string,
+	excl: string,
+	animDuration: number?
+)
 	local id = PREFIX[category] .. "_" .. slugify(name)
 	assert(byId[id] == nil, "itemId duplicado: " .. id)
 	local r = RARITY[rarity]
@@ -451,7 +460,15 @@ Catalog.Collections = {
 		silhouettes = "Cuellos de pico, coderas, bigotes de hilo",
 		materials = "Punto grueso, pana, terciopelo",
 		availability = "Permanente",
-		items = { "cuerpo_calcetin_rayado", "cuerpo_pana_otonal", "cuerpo_terciopelo_de_gala", "acc_pajarita", "cara_bigote_de_hilo", "acc_gorra_de_visera", "anim_reverencia" },
+		items = {
+			"cuerpo_calcetin_rayado",
+			"cuerpo_pana_otonal",
+			"cuerpo_terciopelo_de_gala",
+			"acc_pajarita",
+			"cara_bigote_de_hilo",
+			"acc_gorra_de_visera",
+			"anim_reverencia",
+		},
 	},
 	{
 		id = "monstruos_tela",
@@ -462,7 +479,14 @@ Catalog.Collections = {
 		silhouettes = "Cuernos blandos, colas, pelo largo, dientes de fieltro",
 		materials = "Peluche de pelo largo, fieltro",
 		availability = "Permanente",
-		items = { "cuerpo_peluche_monstruo", "cara_cara_de_monstruo", "acc_antenas_de_limpiapipas", "patron_llamas_de_fieltro", "cele_gusano", "efx_burbujas" },
+		items = {
+			"cuerpo_peluche_monstruo",
+			"cara_cara_de_monstruo",
+			"acc_antenas_de_limpiapipas",
+			"patron_llamas_de_fieltro",
+			"cele_gusano",
+			"efx_burbujas",
+		},
 	},
 	{
 		id = "retales_espacio",
@@ -473,7 +497,14 @@ Catalog.Collections = {
 		silhouettes = "Cascos de burbuja, mochilas de cohete acolchadas",
 		materials = "Nailon acolchado brillante, costuras emisivas",
 		availability = "Permanente",
-		items = { "cuerpo_traje_espacial_acolchado", "acc_casco_de_burbuja", "patron_constelacion", "efx_constelacion_del_club", "cuerpo_hilo_luminoso", "anim_rodar_al_campo" },
+		items = {
+			"cuerpo_traje_espacial_acolchado",
+			"acc_casco_de_burbuja",
+			"patron_constelacion",
+			"efx_constelacion_del_club",
+			"cuerpo_hilo_luminoso",
+			"anim_rodar_al_campo",
+		},
 	},
 	{
 		id = "torneo_almohadas",
@@ -484,7 +515,13 @@ Catalog.Collections = {
 		silhouettes = "Yelmos de cojín, escudos de almohada, capas de funda",
 		materials = "Tapicería, damasco, borlas",
 		availability = "Permanente",
-		items = { "cuerpo_tapiz_medieval", "acc_casco_vikingo_de_fieltro", "acc_escudo_de_almohada", "cele_desmayo_teatral", "acc_corona_de_carton" },
+		items = {
+			"cuerpo_tapiz_medieval",
+			"acc_casco_vikingo_de_fieltro",
+			"acc_escudo_de_almohada",
+			"cele_desmayo_teatral",
+			"acc_corona_de_carton",
+		},
 	},
 	{
 		id = "verano_hinchable",
@@ -495,7 +532,15 @@ Catalog.Collections = {
 		silhouettes = "Flotadores, sombrillas, gafas de bucear",
 		materials = "Rizo de toalla, neopreno, vinilo",
 		availability = "Temporada 1; vuelve un año después con la etiqueta «T1»",
-		items = { "cuerpo_toalla_de_playa", "cuerpo_neopreno_surfero", "patron_ondas_de_playa", "acc_gafas_de_bucear", "acc_flor_de_playa", "cele_castillo_de_arena", "efx_arena_dorada" },
+		items = {
+			"cuerpo_toalla_de_playa",
+			"cuerpo_neopreno_surfero",
+			"patron_ondas_de_playa",
+			"acc_gafas_de_bucear",
+			"acc_flor_de_playa",
+			"cele_castillo_de_arena",
+			"efx_arena_dorada",
+		},
 	},
 }
 
@@ -510,31 +555,59 @@ Catalog.Bundles = {
 	{
 		id = "set_capitan_clasico",
 		name = "Capitán Clásico",
-		items = { "cuerpo_terciopelo_de_gala", "acc_pajarita", "cara_bigote_de_hilo", "anim_flexion_de_relleno", "anim_baile_de_victoria" },
+		items = {
+			"cuerpo_terciopelo_de_gala",
+			"acc_pajarita",
+			"cara_bigote_de_hilo",
+			"anim_flexion_de_relleno",
+			"anim_baile_de_victoria",
+		},
 		acquisition = { kind = "precio", value = 759, text = "759 R$" }, -- piezas 1.021 R$ → −26 %
 	},
 	{
 		id = "set_rugido_de_trapo",
 		name = "Rugido de Trapo",
-		items = { "cuerpo_peluche_monstruo", "cara_cara_de_monstruo", "acc_antenas_de_limpiapipas", "cele_gusano", "efx_burbujas" },
+		items = {
+			"cuerpo_peluche_monstruo",
+			"cara_cara_de_monstruo",
+			"acc_antenas_de_limpiapipas",
+			"cele_gusano",
+			"efx_burbujas",
+		},
 		acquisition = { kind = "precio", value = 999, text = "999 R$" }, -- piezas 1.345 R$ → −26 %
 	},
 	{
 		id = "set_astronauta_blandito",
 		name = "Astronauta Blandito",
-		items = { "cuerpo_traje_espacial_acolchado", "acc_casco_de_burbuja", "efx_constelacion_del_club", "anim_rodar_al_campo" },
+		items = {
+			"cuerpo_traje_espacial_acolchado",
+			"acc_casco_de_burbuja",
+			"efx_constelacion_del_club",
+			"anim_rodar_al_campo",
+		},
 		acquisition = { kind = "precio", value = 999, text = "999 R$" }, -- piezas 1.446 R$ → −31 %
 	},
 	{
 		id = "set_caballero_de_almohada",
 		name = "Caballero de Almohada",
-		items = { "cuerpo_tapiz_medieval", "acc_casco_vikingo_de_fieltro", "acc_escudo_de_almohada", "cele_desmayo_teatral" },
+		items = {
+			"cuerpo_tapiz_medieval",
+			"acc_casco_vikingo_de_fieltro",
+			"acc_escudo_de_almohada",
+			"cele_desmayo_teatral",
+		},
 		acquisition = { kind = "precio", value = 969, text = "969 R$" }, -- piezas 1.296 R$ → −25 %
 	},
 	{
 		id = "set_socorrista",
 		name = "Socorrista",
-		items = { "cuerpo_neopreno_surfero", "acc_gafas_de_bucear", "acc_flor_de_playa", "cele_castillo_de_arena", "efx_arena_dorada" },
+		items = {
+			"cuerpo_neopreno_surfero",
+			"acc_gafas_de_bucear",
+			"acc_flor_de_playa",
+			"cele_castillo_de_arena",
+			"efx_arena_dorada",
+		},
 		acquisition = { kind = "pase", value = 1, level = 40, track = "premium", text = "Pase T1 premium (nivel 40)" },
 	},
 }
@@ -612,7 +685,12 @@ Catalog.PassT1 = {
 	[38] = { kind = "item", id = "cuerpo_neopreno_dorado" },
 	[39] = { kind = "item", id = "cuerpo_hinchable_de_pato" },
 	-- Neopreno Surfero completa el conjunto «Socorrista» + título «Socorrista de temporada».
-	[40] = { kind = "set", id = "set_socorrista", item = "cuerpo_neopreno_surfero", title = "titulo_socorrista_temporada" },
+	[40] = {
+		kind = "set",
+		id = "set_socorrista",
+		item = "cuerpo_neopreno_surfero",
+		title = "titulo_socorrista_temporada",
+	},
 }
 
 -- Asignar colección a cada pieza.
@@ -706,7 +784,9 @@ function Catalog.howToGet(item): string
 	elseif a.kind == "precio" then
 		return "En la Tienda" -- el precio real lo pide la interfaz a Roblox (DOC 07 §7.13)
 	elseif a.kind == "pase" then
-		local where = if a.track == "free" then "Pase de Temporada 1 (pista gratuita)" else "Pase de Temporada 1 (pista premium)"
+		local where = if a.track == "free"
+			then "Pase de Temporada 1 (pista gratuita)"
+			else "Pase de Temporada 1 (pista premium)"
 		return if a.level then where .. ", nivel " .. a.level else where
 	elseif a.kind == "temporada" then
 		return "Juega un partido durante la Temporada " .. a.value
@@ -749,21 +829,48 @@ Catalog.ClubBanners = {
 
 -- Insignias de perfil (DOC 12 §12.3/§12.6 Vol. I; §12.17 Vol. II): técnicas en Oro, divisiones, competición.
 Catalog.Badges = {}
-for _, tech in { "Catapulta", "Muralla", "Cadena", "Tortuga", "EscalonHumano", "Latigo", "PlacajeDoble", "Rescate", "PaseManoAMano" } do
-	table.insert(Catalog.Badges, { id = "parche_" .. tech, name = "Parche de " .. tech .. " (Oro)", source = "tecnica_" .. tech .. "_Oro" })
+for _, tech in
+	{
+		"Catapulta",
+		"Muralla",
+		"Cadena",
+		"Tortuga",
+		"EscalonHumano",
+		"Latigo",
+		"PlacajeDoble",
+		"Rescate",
+		"PaseManoAMano",
+	}
+do
+	table.insert(
+		Catalog.Badges,
+		{ id = "parche_" .. tech, name = "Parche de " .. tech .. " (Oro)", source = "tecnica_" .. tech .. "_Oro" }
+	)
 end
-table.insert(Catalog.Badges, { id = "emblema_club_campeon", name = "Emblema de club campeón", source = "club_campeon" })
-table.insert(Catalog.Badges, { id = "insignia_terciopelo", name = "Equipación competitiva", source = "division_Terciopelo" })
+table.insert(
+	Catalog.Badges,
+	{ id = "emblema_club_campeon", name = "Emblema de club campeón", source = "club_campeon" }
+)
+table.insert(
+	Catalog.Badges,
+	{ id = "insignia_terciopelo", name = "Equipación competitiva", source = "division_Terciopelo" }
+)
 table.insert(Catalog.Badges, { id = "insignia_veterano", name = "Veterano (1.000 partidos)", source = "partidos_1000" })
 table.insert(Catalog.Badges, { id = "insignia_fundador", name = "Fundador T1", source = "temporada_1" })
 table.insert(Catalog.Badges, { id = "insignia_triple_salto", name = "Triple Salto", source = "catapulta_triple" }) -- DOC 02 §2.13 nivel 4
-table.insert(Catalog.Badges, { id = "insignia_copa_finde", name = "Copa de Fin de Semana", source = "copa_finde_final" })
+table.insert(
+	Catalog.Badges,
+	{ id = "insignia_copa_finde", name = "Copa de Fin de Semana", source = "copa_finde_final" }
+)
 table.insert(Catalog.Badges, { id = "insignia_100_trapogoles", name = "100 Trapogoles", source = "trapogoles_100" })
 table.insert(Catalog.Badges, { id = "insignia_verano_1", name = "Verano 1", source = "pase_1_1" })
 table.insert(Catalog.Badges, { id = "insignia_socorrista", name = "Socorrista", source = "pase_1_21" })
 table.insert(Catalog.Badges, { id = "insignia_top100_seda", name = "Top 100 de Seda", source = "seda_top100" })
 for _, div in { "Algodon", "Lana", "Pana", "Terciopelo", "Seda" } do
-	table.insert(Catalog.Badges, { id = "insignia_division_" .. div, name = "División máxima: " .. div, source = "division_max_" .. div })
+	table.insert(
+		Catalog.Badges,
+		{ id = "insignia_division_" .. div, name = "División máxima: " .. div, source = "division_max_" .. div }
+	)
 end
 Catalog.BadgesById = {}
 for _, b in Catalog.Badges do

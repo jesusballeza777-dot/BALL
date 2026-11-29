@@ -33,7 +33,14 @@ end
 
 -- ¿Está `point` dentro del cono con origen `origin`, eje `axis`, semiapertura `halfAngleDeg` y alcance `range`?
 -- `radius` permite medir hasta la superficie de una esfera (el balón).
-function Geometry.inCone(origin: Vector3, axis: Vector3, point: Vector3, halfAngleDeg: number, range: number, radius: number?)
+function Geometry.inCone(
+	origin: Vector3,
+	axis: Vector3,
+	point: Vector3,
+	halfAngleDeg: number,
+	range: number,
+	radius: number?
+)
 	local r = radius or 0
 	local to = point - origin
 	local dist = to.Magnitude - r
@@ -53,17 +60,22 @@ end
 function Geometry.closestPointOnBox(cf: CFrame, size: Vector3, point: Vector3): Vector3
 	local localP = cf:PointToObjectSpace(point)
 	local h = size / 2
-	local clamped = Vector3.new(
-		math.clamp(localP.X, -h.X, h.X),
-		math.clamp(localP.Y, -h.Y, h.Y),
-		math.clamp(localP.Z, -h.Z, h.Z)
-	)
+	local clamped =
+		Vector3.new(math.clamp(localP.X, -h.X, h.X), math.clamp(localP.Y, -h.Y, h.Y), math.clamp(localP.Z, -h.Z, h.Z))
 	return cf:PointToWorldSpace(clamped)
 end
 
 -- Cruce de plano de portería: el balón ENTERO cruza (DOC 02 §2.5).
 -- `goalX` es la línea de gol (coordenada local), `dir` es +1 o -1 (hacia dentro de la portería).
-function Geometry.ballFullyCrossed(localPos: Vector3, radius: number, goalX: number, dir: number, halfWidth: number, height: number, floorY: number)
+function Geometry.ballFullyCrossed(
+	localPos: Vector3,
+	radius: number,
+	goalX: number,
+	dir: number,
+	halfWidth: number,
+	height: number,
+	floorY: number
+)
 	local depth = (localPos.X - goalX) * dir
 	if depth < radius then
 		return false

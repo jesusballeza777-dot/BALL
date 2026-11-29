@@ -148,7 +148,10 @@ function InputController.wantsSprint(): boolean
 	if touchMove.Magnitude >= Config.Controls.MobileSprintThreshold then
 		return true
 	end
-	if stickMove.Magnitude >= Config.Controls.GamepadSprintThreshold or (stickClickSprint and stickMove.Magnitude > 0.15) then
+	if
+		stickMove.Magnitude >= Config.Controls.GamepadSprintThreshold
+		or (stickClickSprint and stickMove.Magnitude > 0.15)
+	then
 		return true
 	end
 	if setting("alternarSprint") == true then
@@ -323,7 +326,10 @@ local function candidates(char: Model)
 	local folder = State.matchFolder()
 	local ballRef = folder and folder:FindFirstChild("Ball")
 	if ballRef and ballRef.Value then
-		table.insert(out, { inst = ballRef.Value, point = ballRef.Value.Position, radius = ballRef.Value.Size.X / 2, kind = "Balon" })
+		table.insert(
+			out,
+			{ inst = ballRef.Value, point = ballRef.Value.Position, radius = ballRef.Value.Size.X / 2, kind = "Balon" }
+		)
 	elseif not folder then
 		for _, p in CollectionService:GetTagged("TB_BallClient") do
 			table.insert(out, { inst = p, point = p.Position, radius = p.Size.X / 2, kind = "Balon" })
@@ -359,7 +365,11 @@ local function updateAssist(char: Model)
 		assistTargets[side] = nil
 		if searching or wantAuto then
 			local sign = if side == "R" then 1 else -1
-			local origin = (root.CFrame * CFrame.new(sign * Config.Hands.ShoulderOffset, Config.Hands.ShoulderHeight, -0.3)).Position
+			local origin = (root.CFrame * CFrame.new(
+				sign * Config.Hands.ShoulderOffset,
+				Config.Hands.ShoulderHeight,
+				-0.3
+			)).Position
 			local best, bestScore = nil, math.huge
 			for _, c in candidates(char) do
 				local ok = GrabValidator.validate({
@@ -406,7 +416,12 @@ local function step(_dt: number)
 	local char = State.character()
 	local move = InputController.worldMove()
 	local sprint = InputController.wantsSprint()
-	if gestureHeldAt and not gestureMarked and os.clock() - gestureHeldAt >= Config.Gestures.MarkBallHold and lookingAtBall() then
+	if
+		gestureHeldAt
+		and not gestureMarked
+		and os.clock() - gestureHeldAt >= Config.Gestures.MarkBallHold
+		and lookingAtBall()
+	then
 		gestureMarked = true
 		State.action("markBall") -- R-02: marca de 2 s visible para el equipo
 	end
@@ -516,7 +531,13 @@ function InputController.start()
 			InputController.throwPress()
 		elseif kc == keyFor("Jump") or isGamepadAction(kc, "Jump") then
 			InputController.jump()
-		elseif kc == keyFor("Gestures") or kc == Enum.KeyCode.DPadUp or kc == Enum.KeyCode.DPadDown or kc == Enum.KeyCode.DPadLeft or kc == Enum.KeyCode.DPadRight then
+		elseif
+			kc == keyFor("Gestures")
+			or kc == Enum.KeyCode.DPadUp
+			or kc == Enum.KeyCode.DPadDown
+			or kc == Enum.KeyCode.DPadLeft
+			or kc == Enum.KeyCode.DPadRight
+		then
 			InputController.gesturePress(kc)
 		elseif kc == keyFor("Scoreboard") or isGamepadAction(kc, "Scoreboard") then
 			if InputController.Scoreboard then
@@ -543,7 +564,13 @@ function InputController.start()
 			sprintHeld = false
 		elseif kc == keyFor("Throw") or isGamepadAction(kc, "Throw") then
 			InputController.throwRelease()
-		elseif kc == keyFor("Gestures") or kc == Enum.KeyCode.DPadUp or kc == Enum.KeyCode.DPadDown or kc == Enum.KeyCode.DPadLeft or kc == Enum.KeyCode.DPadRight then
+		elseif
+			kc == keyFor("Gestures")
+			or kc == Enum.KeyCode.DPadUp
+			or kc == Enum.KeyCode.DPadDown
+			or kc == Enum.KeyCode.DPadLeft
+			or kc == Enum.KeyCode.DPadRight
+		then
 			InputController.gestureRelease()
 		elseif kc == keyFor("Scoreboard") or isGamepadAction(kc, "Scoreboard") then
 			if InputController.Scoreboard then

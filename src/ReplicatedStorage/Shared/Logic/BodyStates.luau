@@ -64,12 +64,38 @@ BodyStates.DiagramEdges = {
 
 -- Aristas legales en tiempo de ejecución = tabla + extensiones necesarias (todas pasan por estados de la tabla).
 local LEGAL: { [string]: { [string]: boolean } } = {
-	Erguido = { Corriendo = true, Tambaleo = true, Caido = true, Aire = true, Lanzado = true, Agarrado = true, Colgado = true, Expulsado = true },
-	Corriendo = { Erguido = true, Tambaleo = true, Caido = true, Aire = true, Lanzado = true, Agarrado = true, Colgado = true, Expulsado = true },
+	Erguido = {
+		Corriendo = true,
+		Tambaleo = true,
+		Caido = true,
+		Aire = true,
+		Lanzado = true,
+		Agarrado = true,
+		Colgado = true,
+		Expulsado = true,
+	},
+	Corriendo = {
+		Erguido = true,
+		Tambaleo = true,
+		Caido = true,
+		Aire = true,
+		Lanzado = true,
+		Agarrado = true,
+		Colgado = true,
+		Expulsado = true,
+	},
 	Tambaleo = { Erguido = true, Caido = true, Agarrado = true, Lanzado = true, Expulsado = true },
 	Caido = { Levantandose = true, Arrastrado = true, Expulsado = true },
 	Levantandose = { Erguido = true, Expulsado = true },
-	Aire = { Erguido = true, Caido = true, Tambaleo = true, Agarrado = true, Colgado = true, Lanzado = true, Expulsado = true },
+	Aire = {
+		Erguido = true,
+		Caido = true,
+		Tambaleo = true,
+		Agarrado = true,
+		Colgado = true,
+		Lanzado = true,
+		Expulsado = true,
+	},
 	Lanzado = { Erguido = true, Caido = true, Tambaleo = true, Colgado = true, Aire = true, Expulsado = true },
 	Agarrado = { Erguido = true, Caido = true, Tambaleo = true, Aire = true, Lanzado = true, Expulsado = true },
 	Arrastrado = { Caido = true, Levantandose = true, Expulsado = true },
@@ -96,7 +122,8 @@ function BodyStates.canMove(state: string): boolean
 end
 
 -- Estados en los que puede usar las manos (el Lanzado tiene las manos activas: atrapa o se cuelga en el aire).
-local HANDS = { Erguido = true, Corriendo = true, Tambaleo = true, Agarrado = true, Aire = true, Lanzado = true, Colgado = true }
+local HANDS =
+	{ Erguido = true, Corriendo = true, Tambaleo = true, Agarrado = true, Aire = true, Lanzado = true, Colgado = true }
 function BodyStates.canUseHands(state: string): boolean
 	return HANDS[state] == true
 end
@@ -135,7 +162,13 @@ end
 	Con `protected` (protección tras levantarse) nunca derriba ni tambalea: solo empuja.
 	Devuelve "none" | "push" | "stumble" | "fall".
 ]]
-function BodyStates.classifyImpact(speed: number, stumbleThreshold: number, fallThreshold: number, mult: number?, protected: boolean?)
+function BodyStates.classifyImpact(
+	speed: number,
+	stumbleThreshold: number,
+	fallThreshold: number,
+	mult: number?,
+	protected: boolean?
+)
 	local k = mult or 1
 	local res = "none"
 	if speed >= fallThreshold * k then
@@ -152,7 +185,13 @@ end
 --[[
 	Giro brusco (PH-06): un giro de más de 120° con el sprint al 90 % o más provoca Tambaleo.
 ]]
-function BodyStates.isSharpTurn(speed: number, sprintSpeed: number, speedFrac: number, angleDeg: number, limitDeg: number): boolean
+function BodyStates.isSharpTurn(
+	speed: number,
+	sprintSpeed: number,
+	speedFrac: number,
+	angleDeg: number,
+	limitDeg: number
+): boolean
 	return speed >= sprintSpeed * speedFrac and angleDeg > limitDeg
 end
 
@@ -161,7 +200,13 @@ end
 	o 0,4 s si ayuda un compañero. `minDown` alarga la caída del placador (0,8 / 1,5 s) o el
 	aterrizaje duro (1,2 s).
 ]]
-function BodyStates.getUpReady(downFor: number, pressed: boolean, helpedFor: number?, cfg: { GetUpAuto: number, GetUpHelped: number, GetUpMinDown: number }, minDown: number?)
+function BodyStates.getUpReady(
+	downFor: number,
+	pressed: boolean,
+	helpedFor: number?,
+	cfg: { GetUpAuto: number, GetUpHelped: number, GetUpMinDown: number },
+	minDown: number?
+)
 	local floor = math.max(minDown or 0, 0)
 	if helpedFor and helpedFor >= cfg.GetUpHelped and downFor >= math.min(floor, cfg.GetUpHelped) then
 		return true, "ayuda"

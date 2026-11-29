@@ -261,7 +261,12 @@ function Tournament.start()
 		while true do
 			task.wait(5)
 			local cup = current
-			if cup and cup.state == "inscripcion" and #cup.solos > 0 and os.time() - cup.openedAt > Config.Tournaments.IncompleteGrace then
+			if
+				cup
+				and cup.state == "inscripcion"
+				and #cup.solos > 0
+				and os.time() - cup.openedAt > Config.Tournaments.IncompleteGrace
+			then
 				for _, p in cup.solos do
 					ctx.Requests.notify(p, "notice", { key = "torneo_completado_cola" })
 				end

@@ -38,9 +38,15 @@ check(SPS ~= nil, "StarterPlayer/StarterPlayerScripts")
 for _, f in { "Input", "Camera", "UI", "RagdollVisual", "CosmeticRenderer", "Audio" } do
 	check(SPS and SPS:FindFirstChild(f) ~= nil, "StarterPlayerScripts/" .. f)
 end
-check(SPS and SPS:FindFirstChild("Main") and SPS.Main.ClassName == "LocalScript", "StarterPlayerScripts/Main es LocalScript")
+check(
+	SPS and SPS:FindFirstChild("Main") and SPS.Main.ClassName == "LocalScript",
+	"StarterPlayerScripts/Main es LocalScript"
+)
 check(game:GetService("Players").CharacterAutoLoads == false, "Players.CharacterAutoLoads = false (Blanditos propios)")
-check(game:GetService("Workspace"):GetAttribute("TB_PlaceRole") ~= nil, "Workspace.TB_PlaceRole = " .. tostring(game:GetService("Workspace"):GetAttribute("TB_PlaceRole")))
+check(
+	game:GetService("Workspace"):GetAttribute("TB_PlaceRole") ~= nil,
+	"Workspace.TB_PlaceRole = " .. tostring(game:GetService("Workspace"):GetAttribute("TB_PlaceRole"))
+)
 check(game:GetService("TextChatService").CreateDefaultTextChannels == false, "Sin canales de chat por defecto")
 local scripts, modules = 0, 0
 for _, d in game:GetDescendants() do

@@ -80,7 +80,18 @@ export type Slot =
 	| "derrota"
 
 export type Acquisition = {
-	kind: "inicial" | "nivel" | "partidos" | "victorias" | "precio" | "pase" | "logro" | "evento" | "club" | "kitclub" | "tutorial" | "temporada",
+	kind: "inicial"
+		| "nivel"
+		| "partidos"
+		| "victorias"
+		| "precio"
+		| "pase"
+		| "logro"
+		| "evento"
+		| "club"
+		| "kitclub"
+		| "tutorial"
+		| "temporada",
 	value: any?,
 	track: ("free" | "premium")?,
 	text: string?,

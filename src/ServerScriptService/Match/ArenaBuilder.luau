@@ -182,8 +182,20 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 		local ax = gx - sgn * F.AreaDepth
 		line(model, origin, Vector3.new(gx, 0, 0), Vector3.new(0.6, 0.06, W - 1), skin.line)
 		line(model, origin, Vector3.new(ax, 0, 0), Vector3.new(0.5, 0.06, F.AreaWidth), skin.line)
-		line(model, origin, Vector3.new((gx + ax) / 2, 0, F.AreaWidth / 2), Vector3.new(F.AreaDepth, 0.06, 0.5), skin.line)
-		line(model, origin, Vector3.new((gx + ax) / 2, 0, -F.AreaWidth / 2), Vector3.new(F.AreaDepth, 0.06, 0.5), skin.line)
+		line(
+			model,
+			origin,
+			Vector3.new((gx + ax) / 2, 0, F.AreaWidth / 2),
+			Vector3.new(F.AreaDepth, 0.06, 0.5),
+			skin.line
+		)
+		line(
+			model,
+			origin,
+			Vector3.new((gx + ax) / 2, 0, -F.AreaWidth / 2),
+			Vector3.new(F.AreaDepth, 0.06, 0.5),
+			skin.line
+		)
 	end
 
 	-- Paredes hinchables de 6 studs (regla 1): el balón rebota y sigue en juego. Agarrables (anclas).
@@ -208,7 +220,9 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 			part(grab, {
 				name = "ParedFondo",
 				size = Vector3.new(1.5, WH, len),
-				cframe = CFrame.new(origin + Vector3.new(sx * (hx + 0.75), WH / 2, sz * (F.GoalWidth / 2 + F.PostThickness + len / 2))),
+				cframe = CFrame.new(
+					origin + Vector3.new(sx * (hx + 0.75), WH / 2, sz * (F.GoalWidth / 2 + F.PostThickness + len / 2))
+				),
 				color = skin.wall,
 				material = vinyl,
 				grab = true,
@@ -514,8 +528,12 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 			part(deco, {
 				name = "Ventanas",
 				size = Vector3.new(10, h * 0.6, 0.2),
-				cframe = CFrame.new(origin + Vector3.new(-hx + i * (L / 14) - 8, h * 0.45 - 30, sx * (hz + outer + 13))),
-				color = if i % 3 == 0 then Config.Stadiums.Tejado.colors.amber else Config.Stadiums.Tejado.colors.neonCyan,
+				cframe = CFrame.new(
+					origin + Vector3.new(-hx + i * (L / 14) - 8, h * 0.45 - 30, sx * (hz + outer + 13))
+				),
+				color = if i % 3 == 0
+					then Config.Stadiums.Tejado.colors.amber
+					else Config.Stadiums.Tejado.colors.neonCyan,
 				material = Enum.Material.Neon,
 				transparency = 0.35,
 				collide = false,
@@ -528,7 +546,9 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 				part(grab, {
 					name = if sz < 0 then "Antena" else "Chimenea",
 					size = if sz < 0 then Vector3.new(1, 9, 1) else Vector3.new(3, 7, 3),
-					cframe = CFrame.new(origin + Vector3.new(sx * (hx - 6), if sz < 0 then 4.5 else 3.5, sz * (hz - 3))),
+					cframe = CFrame.new(
+						origin + Vector3.new(sx * (hx - 6), if sz < 0 then 4.5 else 3.5, sz * (hz - 3))
+					),
 					color = if sz < 0 then Color3.fromRGB(180, 180, 190) else Color3.fromRGB(150, 70, 60),
 					material = Enum.Material.Metal,
 					grab = true,

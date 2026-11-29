@@ -1,6 +1,6 @@
 --[[
 	Ejecutor de pruebas: `lune run tests/run.luau` desde la raíz del repositorio.
-	Cubre los módulos puros de src/ReplicatedStorage/Shared (reglas, catálogo, QA-01…QA-06).
+	Cubre los módulos puros de src/ReplicatedStorage/Shared (reglas, catálogo y los QA-01…QA-44 automatizables).
 ]]
 
 local process = require("@lune/process")
@@ -10,6 +10,7 @@ local specs = {
 	"./specs/physics_rules.spec",
 	"./specs/match_flow.spec",
 	"./specs/meta.spec",
+	"./specs/vol2_meta.spec",
 	"./specs/art.spec",
 }
 

@@ -181,7 +181,12 @@ local function clampToWalls(focus: Vector3, camPos: Vector3, char: Model): Vecto
 	rayParams.FilterType = Enum.RaycastFilterType.Include
 	rayParams.FilterDescendantsInstances = { arena }
 	local hit = Workspace:Raycast(focus, camPos - focus, rayParams)
-	if hit and hit.Instance.Transparency < 0.9 and not hit.Instance:GetAttribute("TB_Floor") and hit.Instance.CanCollide then
+	if
+		hit
+		and hit.Instance.Transparency < 0.9
+		and not hit.Instance:GetAttribute("TB_Floor")
+		and hit.Instance.CanCollide
+	then
 		return hit.Position - (camPos - focus).Unit * 1.5
 	end
 	local _ = char
@@ -246,7 +251,9 @@ local function step(dt: number)
 			if toBall.Magnitude > 4 then
 				local ang = math.atan2(fwd:Cross(toBall.Unit).Y, fwd:Dot(toBall.Unit))
 				local limit = math.rad(Config.Camera.MaxAutoRotateDeg)
-				local desired = if math.abs(ang) > math.rad(35) then math.clamp(ang * 0.6, -limit, limit) else autoYaw * 0.98
+				local desired = if math.abs(ang) > math.rad(35)
+					then math.clamp(ang * 0.6, -limit, limit)
+					else autoYaw * 0.98
 				autoYaw += (desired - autoYaw) * math.min(1, dt * 1.5)
 				autoYaw = math.clamp(autoYaw, -limit, limit)
 			end
@@ -296,7 +303,10 @@ function CameraController.start()
 	UserInputService.InputChanged:Connect(function(input, processed)
 		local k = sensitivity() * (if aiming then Config.Camera.States.Apuntando.sensitivity else 1)
 		local inv = if State.settings.invertirY == true then -1 else 1
-		if input.UserInputType == Enum.UserInputType.MouseMovement and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+		if
+			input.UserInputType == Enum.UserInputType.MouseMovement
+			and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+		then
 			yaw -= input.Delta.X * 0.006 * k
 			if aiming then
 				pitch -= input.Delta.Y * 0.005 * k * inv
@@ -323,7 +333,9 @@ function CameraController.start()
 	-- PC: el ratón mueve la cámara (cursor bloqueado en el centro mientras no hay menús abiertos).
 	RunService.RenderStepped:Connect(function()
 		if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
-			local want = if State.uiOpen and State.uiOpen() then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
+			local want = if State.uiOpen and State.uiOpen()
+				then Enum.MouseBehavior.Default
+				else Enum.MouseBehavior.LockCenter
 			if UserInputService.MouseBehavior ~= want then
 				UserInputService.MouseBehavior = want
 			end

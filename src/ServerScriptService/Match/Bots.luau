@@ -21,8 +21,22 @@ local rayParams: RaycastParams
 local nameIndex = 0
 
 local NAMES = {
-	"Retalito", "Botón", "Dedal", "Ovillo", "Pespunte", "Hilván", "Calcetín", "Borla",
-	"Pompón", "Cremallera", "Corchete", "Lentejuela", "Remiendo", "Bies", "Festón", "Ojal",
+	"Retalito",
+	"Botón",
+	"Dedal",
+	"Ovillo",
+	"Pespunte",
+	"Hilván",
+	"Calcetín",
+	"Borla",
+	"Pompón",
+	"Cremallera",
+	"Corchete",
+	"Lentejuela",
+	"Remiendo",
+	"Bies",
+	"Festón",
+	"Ojal",
 }
 
 function Bots.init(c)
@@ -264,7 +278,12 @@ local function think(bot, match, t: number)
 				elseif g == "Aqui" and carrying then
 					brain.goal = { kind = "pass", actor = a }
 					return
-				elseif g == "Cadena" and (bot.root.Position - a.root.Position).Magnitude < 14 and not carrying and bot.position ~= "Ancla" then
+				elseif
+					g == "Cadena"
+					and (bot.root.Position - a.root.Position).Magnitude < 14
+					and not carrying
+					and bot.position ~= "Ancla"
+				then
 					brain.goal = { kind = "reach", actor = a }
 					return
 				end
@@ -357,7 +376,12 @@ local function act(bot, match, _dt: number, t: number)
 		ballchaseGrab(bot, ball, false)
 	elseif kind == "carry" then
 		steer(bot, match:world(goal.point), goal.sprint)
-		if goal.hug and handFree(bot, "L") and ctx.Grab.carriedBall(bot) and not (match:isInOwnArea(bot) and bot.position ~= "Ancla") then
+		if
+			goal.hug
+			and handFree(bot, "L")
+			and ctx.Grab.carriedBall(bot)
+			and not (match:isInOwnArea(bot) and bot.position ~= "Ancla")
+		then
 			press(bot, "L", true, ball.part)
 		end
 	elseif kind == "pass" or kind == "handPass" then
@@ -425,7 +449,12 @@ local function act(bot, match, _dt: number, t: number)
 		if s and not bot.brain.throwing and os.clock() - s.start >= Config.Catapult.CancelWindow then
 			local theirGoal = goalCenter(match, oppTeam(bot.team))
 			local range = Geometry.flat(theirGoal - bot.root.Position).Magnitude + 2
-			throwTo(bot, theirGoal - bot.root.Position, BotBrain.catapultCharge(range, bot.position, s.rate, Config), 45)
+			throwTo(
+				bot,
+				theirGoal - bot.root.Position,
+				BotBrain.catapultCharge(range, bot.position, s.rate, Config),
+				45
+			)
 		end
 	elseif kind == "ride" then
 		bot.intent.move = Vector3.zero

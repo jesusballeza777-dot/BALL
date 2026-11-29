@@ -7,6 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 echo "== Sintaxis Luau"; lune run scripts/check_syntax.luau
 echo "== Referencias entre módulos"; python3 scripts/check_refs.py
+echo "== Rutas de Config (Vol. II §0.2)"; lune run scripts/check_config.luau
 echo "== Lint (selene)"; selene src
 echo "== Pruebas (lune)"; lune run tests/run.luau | tail -1
 echo "== Rojo"

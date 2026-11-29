@@ -132,7 +132,13 @@ function ChainLogic.whipSpeed(sprintSpeed: number, cfg): number
 end
 
 -- Estado de la muralla para un instante (puro).
-function ChainLogic.wallShouldEnd(since: number, now: number, minStamina: number, chainSize: number, cfg): (boolean, string?)
+function ChainLogic.wallShouldEnd(
+	since: number,
+	now: number,
+	minStamina: number,
+	chainSize: number,
+	cfg
+): (boolean, string?)
 	if now - since >= cfg.Wall.MaxDuration then
 		return true, "tiempo"
 	end

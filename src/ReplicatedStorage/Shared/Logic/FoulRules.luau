@@ -20,7 +20,8 @@
 local FoulRules = {}
 FoulRules.__index = FoulRules
 
-FoulRules.Kinds = { "PlacajeFantasma", "PlacajeEspalda", "SujecionDoble", "MurallaAreaPropia", "SujetarCaido", "PermanenciaArea" }
+FoulRules.Kinds =
+	{ "PlacajeFantasma", "PlacajeEspalda", "SujecionDoble", "MurallaAreaPropia", "SujetarCaido", "PermanenciaArea" }
 local KIND_SET = {}
 for _, k in FoulRules.Kinds do
 	KIND_SET[k] = true
@@ -40,7 +41,14 @@ function FoulRules.new(cfg)
 end
 
 -- Registra una falta. Devuelve un resumen con la decisión. `advantage` = se aplicó la ley de la ventaja.
-function FoulRules:record(now: number, offenderId: any, offenderTeam: string, kind: string, position: Vector3?, advantage: boolean?)
+function FoulRules:record(
+	now: number,
+	offenderId: any,
+	offenderTeam: string,
+	kind: string,
+	position: Vector3?,
+	advantage: boolean?
+)
 	assert(KIND_SET[kind], "Falta desconocida: " .. tostring(kind))
 	local count = (self.counts[offenderId] or 0) + 1
 	self.counts[offenderId] = count

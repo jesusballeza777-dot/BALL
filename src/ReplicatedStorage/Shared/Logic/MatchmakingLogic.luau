@@ -40,16 +40,21 @@ local function units(tickets: { Ticket })
 	local byParty = {}
 	local list = {}
 	for _, t in tickets do
-		local key = if t.party and #t.party > 1 then table.concat((function()
-			local c = table.clone(t.party)
-			table.sort(c, function(a, b)
-				return tostring(a) < tostring(b)
-			end)
-			for i, v in c do
-				c[i] = tostring(v)
-			end
-			return c
-		end)(), ",") else tostring(t.id)
+		local key = if t.party and #t.party > 1
+			then table.concat(
+				(function()
+					local c = table.clone(t.party)
+					table.sort(c, function(a, b)
+						return tostring(a) < tostring(b)
+					end)
+					for i, v in c do
+						c[i] = tostring(v)
+					end
+					return c
+				end)(),
+				","
+			)
+			else tostring(t.id)
 		local u = byParty[key]
 		if not u then
 			u = { ids = {}, mmrSum = 0, ping = 0, joinedAt = math.huge }
@@ -114,7 +119,11 @@ function MatchmakingLogic.tryForm(tickets: { Ticket }, mode: string, now: number
 	local count = #anchor.ids
 	for i = 2, #us do
 		local u = us[i]
-		if count + #u.ids <= size and math.abs(u.mmr - anchor.mmr) <= mmrWin and u.ping <= math.max(pingWin, anchor.ping) then
+		if
+			count + #u.ids <= size
+			and math.abs(u.mmr - anchor.mmr) <= mmrWin
+			and u.ping <= math.max(pingWin, anchor.ping)
+		then
 			table.insert(chosen, u)
 			count += #u.ids
 		end

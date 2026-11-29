@@ -23,7 +23,15 @@ function Vestidor.init(state, theme, viewportMod, screens, animations)
 	CosmeticRules = require(state.Shared.Logic.CosmeticRules)
 end
 
-local ANIM_SLOTS = { entrada = true, presentacion = true, pose = true, celebracion = true, gesto = true, victoria = true, derrota = true }
+local ANIM_SLOTS = {
+	entrada = true,
+	presentacion = true,
+	pose = true,
+	celebracion = true,
+	gesto = true,
+	victoria = true,
+	derrota = true,
+}
 
 function Vestidor.open()
 	local profile = State.profile
@@ -41,7 +49,12 @@ function Vestidor.open()
 	T.list(tabs, false, 6)
 
 	-- Centro: vista 3D.
-	local center = T.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(200, 0), Size = UDim2.new(0.38, 0, 1, 0), Parent = body })
+	local center = T.new("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(200, 0),
+		Size = UDim2.new(0.38, 0, 1, 0),
+		Parent = body,
+	})
 	local stage = T.new("Frame", { BackgroundColor3 = T.C.paper, Size = UDim2.new(1, 0, 1, -120), Parent = center })
 	T.corner(stage, 16)
 	local vMain = Viewport.new(stage, UDim2.fromScale(1, 1))
@@ -60,36 +73,56 @@ function Vestidor.open()
 	end
 	refreshPreview()
 
-	local controls = T.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 0, 1, -112), Size = UDim2.new(1, 0, 0, 112), Parent = center })
+	local controls = T.new("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 0, 1, -112),
+		Size = UDim2.new(1, 0, 0, 112),
+		Parent = center,
+	})
 	T.list(controls, false, 6)
 	local row1 = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), Parent = controls })
 	T.list(row1, true, 6)
-	T.button(row1, "▶ " .. State.t("previsualizar"), { Size = UDim2.fromOffset(170, 40), TextSize = 15, BackgroundColor3 = T.C.blue }, function()
-		local slot = Catalog.Slots[slotIndex]
-		local id = preview[slot]
-		if id and ANIM_SLOTS[slot] then
-			vMain:play(id, Animations.Durations[slot] or 2, false)
-		end
-	end)
-	T.button(row1, "⇆ " .. State.t("comparar"), { Size = UDim2.fromOffset(150, 40), TextSize = 15, BackgroundColor3 = T.C.ink }, function()
-		compare = not compare
-		if compare then
-			stage.Size = UDim2.new(1, 0, 1, -120)
-			vMain.frame.Size = UDim2.fromScale(0.5, 1)
-			vCompare = Viewport.new(stage, UDim2.fromScale(0.5, 1), UDim2.fromScale(0.5, 0))
-			refreshPreview()
-		else
-			vMain.frame.Size = UDim2.fromScale(1, 1)
-			if vCompare then
-				vCompare:destroy()
-				vCompare = nil
+	T.button(
+		row1,
+		"▶ " .. State.t("previsualizar"),
+		{ Size = UDim2.fromOffset(170, 40), TextSize = 15, BackgroundColor3 = T.C.blue },
+		function()
+			local slot = Catalog.Slots[slotIndex]
+			local id = preview[slot]
+			if id and ANIM_SLOTS[slot] then
+				vMain:play(id, Animations.Durations[slot] or 2, false)
 			end
 		end
-	end)
-	T.button(row1, "🏟 " .. State.t("vista_partido"), { Size = UDim2.fromOffset(170, 40), TextSize = 14, BackgroundColor3 = T.C.ink }, function()
-		matchView = not matchView
-		refreshPreview()
-	end)
+	)
+	T.button(
+		row1,
+		"⇆ " .. State.t("comparar"),
+		{ Size = UDim2.fromOffset(150, 40), TextSize = 15, BackgroundColor3 = T.C.ink },
+		function()
+			compare = not compare
+			if compare then
+				stage.Size = UDim2.new(1, 0, 1, -120)
+				vMain.frame.Size = UDim2.fromScale(0.5, 1)
+				vCompare = Viewport.new(stage, UDim2.fromScale(0.5, 1), UDim2.fromScale(0.5, 0))
+				refreshPreview()
+			else
+				vMain.frame.Size = UDim2.fromScale(1, 1)
+				if vCompare then
+					vCompare:destroy()
+					vCompare = nil
+				end
+			end
+		end
+	)
+	T.button(
+		row1,
+		"🏟 " .. State.t("vista_partido"),
+		{ Size = UDim2.fromOffset(170, 40), TextSize = 14, BackgroundColor3 = T.C.ink },
+		function()
+			matchView = not matchView
+			refreshPreview()
+		end
+	)
 	-- Conjuntos (6).
 	local row2 = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), Parent = controls })
 	T.list(row2, true, 6)
@@ -97,31 +130,46 @@ function Vestidor.open()
 	local saveBtn
 	for i = 1, State.Config.Cosmetics.Outfits do
 		local has = profile.cosmetics.outfits[i] ~= nil
-		T.button(row2, tostring(i), { Size = UDim2.fromOffset(40, 40), TextSize = 18, BackgroundColor3 = if has then T.C.red else T.C.locked }, function()
-			if saveMode then
-				State.request("saveOutfit", i)
-				saveMode = false
-				saveBtn.BackgroundColor3 = T.C.ink
-				Screens.toast("✔ " .. State.t("aviso_guardado"))
-			else
-				local ok = State.request("applyOutfit", i)
-				if ok then
-					task.delay(0.3, function()
-						preview = table.clone(State.profile.cosmetics.equipped)
-						refreshPreview()
-					end)
+		T.button(
+			row2,
+			tostring(i),
+			{ Size = UDim2.fromOffset(40, 40), TextSize = 18, BackgroundColor3 = if has then T.C.red else T.C.locked },
+			function()
+				if saveMode then
+					State.request("saveOutfit", i)
+					saveMode = false
+					saveBtn.BackgroundColor3 = T.C.ink
+					Screens.toast("✔ " .. State.t("aviso_guardado"))
+				else
+					local ok = State.request("applyOutfit", i)
+					if ok then
+						task.delay(0.3, function()
+							preview = table.clone(State.profile.cosmetics.equipped)
+							refreshPreview()
+						end)
+					end
 				end
 			end
-		end)
+		)
 	end
-	saveBtn = T.button(row2, "💾", { Size = UDim2.fromOffset(48, 40), TextSize = 18, BackgroundColor3 = T.C.ink }, function()
-		saveMode = not saveMode
-		saveBtn.BackgroundColor3 = if saveMode then T.C.gold else T.C.ink
-	end)
+	saveBtn = T.button(
+		row2,
+		"💾",
+		{ Size = UDim2.fromOffset(48, 40), TextSize = 18, BackgroundColor3 = T.C.ink },
+		function()
+			saveMode = not saveMode
+			saveBtn.BackgroundColor3 = if saveMode then T.C.gold else T.C.ink
+		end
+	)
 	T.label(controls, "🔒 " .. State.t("sin_ventaja"), 13, { TextColor3 = T.C.muted, Size = UDim2.new(1, 0, 0, 18) })
 
 	-- Derecha: objetos de la ranura + ficha.
-	local right = T.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0.38, 210, 0, 0), Size = UDim2.new(0.62, -214, 1, 0), Parent = body })
+	local right = T.new("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0.38, 210, 0, 0),
+		Size = UDim2.new(0.62, -214, 1, 0),
+		Parent = body,
+	})
 	-- Filtros (P-10).
 	local filter = "todo"
 	local filterRow = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), Parent = right })
@@ -129,7 +177,12 @@ function Vestidor.open()
 	local filterButtons = {}
 	local renderSlotRef
 	for i, f in { "todo", "obtenido", "comprable", "logro", "temporada" } do
-		filterButtons[f] = T.button(filterRow, if f == "todo" then State.t("todos") else State.t("filtro_" .. f), { Size = UDim2.fromOffset(104, 32), TextSize = 13, LayoutOrder = i, BackgroundColor3 = if f == filter then T.C.red else T.C.ink }, function()
+		filterButtons[f] = T.button(filterRow, if f == "todo" then State.t("todos") else State.t("filtro_" .. f), {
+			Size = UDim2.fromOffset(104, 32),
+			TextSize = 13,
+			LayoutOrder = i,
+			BackgroundColor3 = if f == filter then T.C.red else T.C.ink,
+		}, function()
 			filter = f
 			for k, b in filterButtons do
 				b.BackgroundColor3 = if k == filter then T.C.red else T.C.ink
@@ -171,25 +224,61 @@ function Vestidor.open()
 		if not item then
 			return
 		end
-		T.title(card, item.name, 22, { Size = UDim2.new(1, -150, 0, 26), TextColor3 = Catalog.RarityColors[item.rarity] })
-		T.label(card, Catalog.RarityLabels[item.rarity] .. " · " .. Catalog.RarityMeaning[item.rarity] .. "\n" .. item.design, 14, { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, -150, 0, 40) })
+		T.title(
+			card,
+			item.name,
+			22,
+			{ Size = UDim2.new(1, -150, 0, 26), TextColor3 = Catalog.RarityColors[item.rarity] }
+		)
+		T.label(
+			card,
+			Catalog.RarityLabels[item.rarity] .. " · " .. Catalog.RarityMeaning[item.rarity] .. "\n" .. item.design,
+			14,
+			{ Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, -150, 0, 40) }
+		)
 		local variant = State.profile.cosmetics.colorVariants and State.profile.cosmetics.colorVariants[item.itemId]
-		T.label(card, "📍 " .. State.t("como_conseguirlo") .. ": " .. Catalog.howToGet(item) .. (if variant then "   🎨 " .. variant else ""), 14, { Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, -150, 0, 40), Font = T.Font.bold })
+		T.label(
+			card,
+			"📍 "
+				.. State.t("como_conseguirlo")
+				.. ": "
+				.. Catalog.howToGet(item)
+				.. (if variant then "   🎨 " .. variant else ""),
+			14,
+			{ Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, -150, 0, 40), Font = T.Font.bold }
+		)
 		local slot = item.slot
 		local isEquipped = State.profile.cosmetics.equipped[slot] == item.itemId
 		if owned(item.itemId) then
-			T.button(card, if isEquipped then State.t("quitar") else State.t("equipar"), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(140, 46), TextSize = 18, BackgroundColor3 = if isEquipped then T.C.ink else T.C.green }, function()
+			T.button(card, if isEquipped then State.t("quitar") else State.t("equipar"), {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, 0, 0, 0),
+				Size = UDim2.fromOffset(140, 46),
+				TextSize = 18,
+				BackgroundColor3 = if isEquipped then T.C.ink else T.C.green,
+			}, function()
 				local ok, err = State.request("equip", slot, if isEquipped then "" else item.itemId)
 				if not ok then
 					Screens.toast(State.t("aviso_error", { why = tostring(err) }), T.C.red)
 				end
 			end)
 			local fav = table.find(State.profile.cosmetics.favorites, item.itemId) ~= nil
-			T.button(card, if fav then "★" else "☆", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 54), Size = UDim2.fromOffset(140, 40), TextSize = 22, BackgroundColor3 = T.C.gold }, function()
+			T.button(card, if fav then "★" else "☆", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, 0, 0, 54),
+				Size = UDim2.fromOffset(140, 40),
+				TextSize = 22,
+				BackgroundColor3 = T.C.gold,
+			}, function()
 				State.request("toggleFavorite", item.itemId)
 			end)
 		else
-			T.chip(card, "🔒 " .. State.t("bloqueado"), T.C.locked, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 8) })
+			T.chip(
+				card,
+				"🔒 " .. State.t("bloqueado"),
+				T.C.locked,
+				{ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 8) }
+			)
 		end
 	end
 
@@ -215,13 +304,34 @@ function Vestidor.open()
 		end)
 		for i, item in items do
 			local own = owned(item.itemId)
-			local b = T.new("TextButton", { AutoButtonColor = true, Text = "", BackgroundColor3 = if own then T.C.paper else T.C.locked, LayoutOrder = i, Parent = grid })
+			local b = T.new("TextButton", {
+				AutoButtonColor = true,
+				Text = "",
+				BackgroundColor3 = if own then T.C.paper else T.C.locked,
+				LayoutOrder = i,
+				Parent = grid,
+			})
 			T.corner(b, 12)
 			local equipped = State.profile.cosmetics.equipped[slot] == item.itemId
 			T.stroke(b, if equipped then T.C.green else Catalog.RarityColors[item.rarity], if equipped then 4 else 2)
-			T.new("Frame", { BackgroundColor3 = Catalog.RarityColors[item.rarity], BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 8), Parent = b })
-			T.label(b, (if own then "" else "🔒 ") .. item.name, 14, { Position = UDim2.fromOffset(6, 12), Size = UDim2.new(1, -12, 0, 44), Font = T.Font.bold, TextXAlignment = Enum.TextXAlignment.Center })
-			T.label(b, if table.find(State.profile.cosmetics.favorites, item.itemId) then "★" else "", 16, { Position = UDim2.new(1, -24, 1, -26), Size = UDim2.fromOffset(20, 22), TextColor3 = T.C.gold })
+			T.new("Frame", {
+				BackgroundColor3 = Catalog.RarityColors[item.rarity],
+				BorderSizePixel = 0,
+				Size = UDim2.new(1, 0, 0, 8),
+				Parent = b,
+			})
+			T.label(b, (if own then "" else "🔒 ") .. item.name, 14, {
+				Position = UDim2.fromOffset(6, 12),
+				Size = UDim2.new(1, -12, 0, 44),
+				Font = T.Font.bold,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			})
+			T.label(
+				b,
+				if table.find(State.profile.cosmetics.favorites, item.itemId) then "★" else "",
+				16,
+				{ Position = UDim2.new(1, -24, 1, -26), Size = UDim2.fromOffset(20, 22), TextColor3 = T.C.gold }
+			)
 			b.Activated:Connect(function()
 				selectedItem = item.itemId
 				if not own then
@@ -249,9 +359,14 @@ function Vestidor.open()
 		renderSlot()
 	end
 	for i, slot in Catalog.Slots do
-		local b = T.button(tabs, State.t("slot_" .. slot), { Size = UDim2.new(1, -10, 0, 38), TextSize = 16, LayoutOrder = i, BackgroundColor3 = T.C.ink }, function()
-			selectTab(i)
-		end)
+		local b = T.button(
+			tabs,
+			State.t("slot_" .. slot),
+			{ Size = UDim2.new(1, -10, 0, 38), TextSize = 16, LayoutOrder = i, BackgroundColor3 = T.C.ink },
+			function()
+				selectTab(i)
+			end
+		)
 		tabButtons[i] = b
 	end
 	selectTab(1)

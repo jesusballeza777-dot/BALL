@@ -49,12 +49,32 @@ end
 ---------------------------------------------------------------------------
 -- partScale: escala por parte para los diseños del arte, dibujados para el cuerpo del Vol. I.
 local function newBuilder(model: Model, folder: Folder?, rec, scale: Vector3?, partScale: { [string]: number }?)
-	local b = { model = model, folder = folder, rec = rec, scale = scale or Vector3.one, partScale = partScale, spinners = {}, bobbers = {}, pulses = {}, glows = {} }
+	local b = {
+		model = model,
+		folder = folder,
+		rec = rec,
+		scale = scale or Vector3.one,
+		partScale = partScale,
+		spinners = {},
+		bobbers = {},
+		pulses = {},
+		glows = {},
+	}
 
-	function b:_make(partName: string, shape: Enum.PartType?, size: Vector3, offset: CFrame, color: Color3, material: string?): BasePart
+	function b:_make(
+		partName: string,
+		shape: Enum.PartType?,
+		size: Vector3,
+		offset: CFrame,
+		color: Color3,
+		material: string?
+	): BasePart
 		local ps = if self.partScale then (self.partScale[partName] or self.partScale.default or 1) else 1
 		if self.rec then
-			table.insert(self.rec, { part = partName, size = size * ps, offset = CFrame.new(offset.Position * ps) * offset.Rotation })
+			table.insert(
+				self.rec,
+				{ part = partName, size = size * ps, offset = CFrame.new(offset.Position * ps) * offset.Rotation }
+			)
 			return Instance.new("Part") -- no se usa (medición)
 		end
 		local anchor = self.model:FindFirstChild(partName) :: BasePart
@@ -64,7 +84,8 @@ local function newBuilder(model: Model, folder: Folder?, rec, scale: Vector3?, p
 		if shape then
 			p.Shape = shape
 		end
-		p.Size = Vector3.new(math.max(size.X * sc.X, 0.05), math.max(size.Y * sc.Y, 0.05), math.max(size.Z * sc.Z, 0.05))
+		p.Size =
+			Vector3.new(math.max(size.X * sc.X, 0.05), math.max(size.Y * sc.Y, 0.05), math.max(size.Z * sc.Z, 0.05))
 		p.Color = color
 		p.Material = mat(material)
 		p.TopSurface = Enum.SurfaceType.Smooth
@@ -148,7 +169,13 @@ local function teamInfo(model: Model)
 		return tc
 	end
 	-- Sin equipo (vestuario): tonos neutros del club Trapoball.
-	return { key = "", pattern = "Rayas", color = Color3.fromRGB(176, 38, 47), dark = Color3.fromRGB(110, 20, 28), light = Color3.fromRGB(240, 170, 170) }
+	return {
+		key = "",
+		pattern = "Rayas",
+		color = Color3.fromRGB(176, 38, 47),
+		dark = Color3.fromRGB(110, 20, 28),
+		light = Color3.fromRGB(240, 170, 170),
+	}
 end
 
 -- Vol. II (DOC 03 §3.4): Tomate con rayas blancas horizontales y Cielo con lunares blancos.
@@ -206,7 +233,12 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 	b:ball("Head", Vector3.one * headD, CFrame.new(), main, fabric)
 	b:box("UpperTorso", ut * puff, CFrame.new(), main, fabric)
 	b:box("LowerTorso", lt * puff, CFrame.new(), main:Lerp(Color3.new(0, 0, 0), 0.1), fabric)
-	b:box("LowerTorso", Vector3.new(lt.X * puff + 0.05, 0.1, lt.Z * puff + 0.05), CFrame.new(0, lt.Y * 0.42, 0), main:Lerp(Color3.new(0, 0, 0), 0.35)) -- costura de la cintura
+	b:box(
+		"LowerTorso",
+		Vector3.new(lt.X * puff + 0.05, 0.1, lt.Z * puff + 0.05),
+		CFrame.new(0, lt.Y * 0.42, 0),
+		main:Lerp(Color3.new(0, 0, 0), 0.35)
+	) -- costura de la cintura
 	for _, side in { "Left", "Right" } do
 		b:box(side .. "UpperArm", P[side .. "UpperArm"].size * puff, CFrame.new(), main, fabric)
 		b:box(side .. "LowerArm", P[side .. "LowerArm"].size * puff, CFrame.new(), main, fabric)
@@ -217,39 +249,78 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 		local mitt = P[side .. "Hand"].size.X
 		local sign = if side == "Left" then 1 else -1
 		b:ball(side .. "Hand", Vector3.one * mitt * puff, CFrame.new(), team.color, fabric)
-		b:ball(side .. "Hand", Vector3.one * mitt * 0.42, CFrame.new(sign * mitt * 0.35, mitt * 0.12, -mitt * 0.32), team.color, fabric) -- pulgar
+		b:ball(
+			side .. "Hand",
+			Vector3.one * mitt * 0.42,
+			CFrame.new(sign * mitt * 0.35, mitt * 0.12, -mitt * 0.32),
+			team.color,
+			fabric
+		) -- pulgar
 		if team.pattern == "Lunares" then
 			b:ball(side .. "Hand", Vector3.one * mitt * 0.27, CFrame.new(0, mitt * 0.08, mitt * 0.42), T_WHITE)
 		else
-			b:cyl(side .. "Hand", Vector3.new(0.14, mitt * 1.02, mitt * 1.02), CFrame.new(0, mitt * 0.12, 0) * CFrame.Angles(0, 0, math.rad(90)), T_WHITE)
+			b:cyl(
+				side .. "Hand",
+				Vector3.new(0.14, mitt * 1.02, mitt * 1.02),
+				CFrame.new(0, mitt * 0.12, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				T_WHITE
+			)
 		end
 	end
 	-- Torso frontal del equipo con su patrón (rayas blancas Tomate, lunares blancos Cielo).
 	local frontZ = -(ut.Z * puff) / 2 - 0.03
-	b:panel("UpperTorso", Vector3.new(ut.X * 0.9, ut.Y * 0.95, 0.06), CFrame.new(0, 0, frontZ), Enum.NormalId.Front, function(f)
-		ArtKit.paint(f, teamPaint(team))
-	end)
+	b:panel(
+		"UpperTorso",
+		Vector3.new(ut.X * 0.9, ut.Y * 0.95, 0.06),
+		CFrame.new(0, 0, frontZ),
+		Enum.NormalId.Front,
+		function(f)
+			ArtKit.paint(f, teamPaint(team))
+		end
+	)
 	-- Escudo del club «sobre el corazón» (izquierda del pecho) si el Blandito juega con su club.
 	if (model:GetAttribute("ClubId") or "") ~= "" then
-		b:cyl("UpperTorso", Vector3.new(0.08, 0.46, 0.46), CFrame.new(ut.X * 0.24, ut.Y * 0.2, frontZ - 0.05) * CFrame.Angles(0, math.rad(90), 0), Config.UI.Brand.CremaHilo)
-		b:cyl("UpperTorso", Vector3.new(0.09, 0.3, 0.3), CFrame.new(ut.X * 0.24, ut.Y * 0.2, frontZ - 0.07) * CFrame.Angles(0, math.rad(90), 0), team.dark)
+		b:cyl(
+			"UpperTorso",
+			Vector3.new(0.08, 0.46, 0.46),
+			CFrame.new(ut.X * 0.24, ut.Y * 0.2, frontZ - 0.05) * CFrame.Angles(0, math.rad(90), 0),
+			Config.UI.Brand.CremaHilo
+		)
+		b:cyl(
+			"UpperTorso",
+			Vector3.new(0.09, 0.3, 0.3),
+			CFrame.new(ut.X * 0.24, ut.Y * 0.2, frontZ - 0.07) * CFrame.Angles(0, math.rad(90), 0),
+			team.dark
+		)
 	end
 
 	if not highLeg then
 		-- Patrón en zonas no reservadas (espalda y muslos).
 		local patternSpec = ArtKit.Patterns[eq.patron or ""] or design.backPattern
 		if patternSpec then
-			local _, panelRoot = b:panel("UpperTorso", Vector3.new(ut.X * 0.9, ut.Y * 0.95, 0.06), CFrame.new(0, 0, -frontZ), Enum.NormalId.Back, function(f)
-				ArtKit.paint(f, patternSpec)
-			end)
+			local _, panelRoot = b:panel(
+				"UpperTorso",
+				Vector3.new(ut.X * 0.9, ut.Y * 0.95, 0.06),
+				CFrame.new(0, 0, -frontZ),
+				Enum.NormalId.Back,
+				function(f)
+					ArtKit.paint(f, patternSpec)
+				end
+			)
 			if patternSpec.glow and panelRoot then
 				table.insert(b.glows, panelRoot)
 			end
 			for _, side in { "Left", "Right" } do
 				local ul = P[side .. "UpperLeg"].size
-				b:panel(side .. "UpperLeg", Vector3.new(ul.X * 0.95, ul.Y * 0.7, 0.04), CFrame.new(0, 0, -(ul.Z * puff) / 2 - 0.02), Enum.NormalId.Front, function(f)
-					ArtKit.paint(f, patternSpec)
-				end)
+				b:panel(
+					side .. "UpperLeg",
+					Vector3.new(ul.X * 0.95, ul.Y * 0.7, 0.04),
+					CFrame.new(0, 0, -(ul.Z * puff) / 2 - 0.02),
+					Enum.NormalId.Front,
+					function(f)
+						ArtKit.paint(f, patternSpec)
+					end
+				)
 			end
 		end
 		if design.extras then
@@ -259,10 +330,16 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 
 	-- Rostro.
 	local faceFn = ArtKit.Faces[eq.rostro or ""] or ArtKit.Faces.cara_sonrisa_cosida
-	local _, faceRoot = b:panel("Head", Vector3.new(headD * 0.7, headD * 0.6, 0.04), CFrame.new(0, -headD * 0.02, -headD / 2), Enum.NormalId.Front, function(f)
-		f.BackgroundTransparency = 1
-		faceFn(f)
-	end)
+	local _, faceRoot = b:panel(
+		"Head",
+		Vector3.new(headD * 0.7, headD * 0.6, 0.04),
+		CFrame.new(0, -headD * 0.02, -headD / 2),
+		Enum.NormalId.Front,
+		function(f)
+			f.BackgroundTransparency = 1
+			faceFn(f)
+		end
+	)
 
 	-- Accesorios (máx. 3; en partido ajustados a ≤ 0,3 studs).
 	if not highLeg then
@@ -292,9 +369,20 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 	-- Botón cosido de los bots.
 	if isBot then
 		local bx, by = -ut.X * 0.3, ut.Y * 0.22
-		b:cyl("UpperTorso", Vector3.new(0.1, 0.55, 0.55), CFrame.new(bx, by, frontZ - 0.05) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(150, 110, 70), "Wood")
+		b:cyl(
+			"UpperTorso",
+			Vector3.new(0.1, 0.55, 0.55),
+			CFrame.new(bx, by, frontZ - 0.05) * CFrame.Angles(0, math.rad(90), 0),
+			Color3.fromRGB(150, 110, 70),
+			"Wood"
+		)
 		for _, d in { { -0.1, -0.1 }, { 0.1, -0.1 }, { -0.1, 0.1 }, { 0.1, 0.1 } } do
-			b:cyl("UpperTorso", Vector3.new(0.12, 0.08, 0.08), CFrame.new(bx + d[1], by + d[2], frontZ - 0.08) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(60, 40, 30))
+			b:cyl(
+				"UpperTorso",
+				Vector3.new(0.12, 0.08, 0.08),
+				CFrame.new(bx + d[1], by + d[2], frontZ - 0.08) * CFrame.Angles(0, math.rad(90), 0),
+				Color3.fromRGB(60, 40, 30)
+			)
 		end
 	end
 	for _, k in { "spinners", "bobbers", "pulses", "glows" } do
@@ -377,8 +465,13 @@ function CosmeticRenderer.burst(part: BasePart, def, offset: Vector3?)
 		table.insert(keys, ColorSequenceKeypoint.new((i - 1) / math.max(#def.colors - 1, 1), c))
 	end
 	pe.Color = ColorSequence.new(keys)
-	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, def.size), NumberSequenceKeypoint.new(1, def.size * 0.6) })
-	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.8, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	pe.Size =
+		NumberSequence.new({ NumberSequenceKeypoint.new(0, def.size), NumberSequenceKeypoint.new(1, def.size * 0.6) })
+	pe.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.8, 0.2),
+		NumberSequenceKeypoint.new(1, 1),
+	})
 	pe.Lifetime = NumberRange.new(1.2, 2.2)
 	pe.Speed = NumberRange.new(def.speed * 0.6, def.speed)
 	pe.SpreadAngle = Vector2.new(def.spread, def.spread)
@@ -439,7 +532,9 @@ local function decorateBall(part: BasePart)
 	end
 	decoratedBalls[part] = true
 	local d = part.Size.X
-	for i, rot in { CFrame.Angles(0, 0, math.rad(90)), CFrame.Angles(0, math.rad(90), 0), CFrame.Angles(math.rad(90), 0, 0) } do
+	for i, rot in
+		{ CFrame.Angles(0, 0, math.rad(90)), CFrame.Angles(0, math.rad(90), 0), CFrame.Angles(math.rad(90), 0, 0) }
+	do
 		local ring = Instance.new("Part")
 		ring.Shape = Enum.PartType.Cylinder
 		ring.Size = Vector3.new(0.25, d + 0.06, d + 0.06)
@@ -467,10 +562,25 @@ end
 -- Iluminación del estadio (local)
 ---------------------------------------------------------------------------
 local SKY = {
-	dia = { clock = 14.5, ambient = Color3.fromRGB(150, 140, 130), brightness = 2.4, fog = Color3.fromRGB(200, 225, 255) },
-	nublado = { clock = 13, ambient = Color3.fromRGB(170, 180, 200), brightness = 2, fog = Color3.fromRGB(225, 235, 245) },
+	dia = {
+		clock = 14.5,
+		ambient = Color3.fromRGB(150, 140, 130),
+		brightness = 2.4,
+		fog = Color3.fromRGB(200, 225, 255),
+	},
+	nublado = {
+		clock = 13,
+		ambient = Color3.fromRGB(170, 180, 200),
+		brightness = 2,
+		fog = Color3.fromRGB(225, 235, 245),
+	},
 	noche = { clock = 21.5, ambient = Color3.fromRGB(90, 80, 130), brightness = 1.4, fog = Color3.fromRGB(40, 30, 70) },
-	vestuario = { clock = 15, ambient = Color3.fromRGB(160, 130, 110), brightness = 2, fog = Color3.fromRGB(240, 220, 200) },
+	vestuario = {
+		clock = 15,
+		ambient = Color3.fromRGB(160, 130, 110),
+		brightness = 2,
+		fog = Color3.fromRGB(240, 220, 200),
+	},
 }
 local function applySky(name: string)
 	local s = SKY[name] or SKY.vestuario
@@ -537,7 +647,11 @@ function CosmeticRenderer.start()
 				if w then
 					w:SetAttribute("BaseY", w:GetAttribute("BaseY") or w.C0.Y)
 					local baseY = w:GetAttribute("BaseY")
-					w.C0 = CFrame.new(w.C0.X, baseY + math.abs(math.sin(t * 8)) * 0.12 * (if moving then 1 else 0.3), w.C0.Z) * w.C0.Rotation
+					w.C0 = CFrame.new(
+						w.C0.X,
+						baseY + math.abs(math.sin(t * 8)) * 0.12 * (if moving then 1 else 0.3),
+						w.C0.Z
+					) * w.C0.Rotation
 				end
 			end
 			for _, p in info.pulses do

@@ -283,7 +283,12 @@ function Rewards.applyMatch(player: Player, summary)
 	-- Retos acumulables (§7.7).
 	local completed
 	ctx.PlayerData.update(player, function(dd)
-		local nextState, done = ChallengeLogic.applyMatch(dd.challenges, summary.counters or {}, { rivalsAllBots = summary.rivalsAllBots }, Config)
+		local nextState, done = ChallengeLogic.applyMatch(
+			dd.challenges,
+			summary.counters or {},
+			{ rivalsAllBots = summary.rivalsAllBots },
+			Config
+		)
 		dd.challenges = nextState
 		completed = done
 		local rr = ChallengeLogic.reward(Config)

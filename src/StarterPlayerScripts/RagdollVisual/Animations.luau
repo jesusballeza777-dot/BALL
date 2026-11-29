@@ -42,11 +42,14 @@ local DEF = {}
 DEF.anim_tunel_clasico = function(t)
 	local s = t * 9
 	local wave = if t > 1.2 then sin((t - 1.2) * 14) * 0.5 else 0
-	return merge(arms(sin(s) * 0.6, -0.2, if t > 1.2 then pi * 0.85 else -sin(s) * 0.6, if t > 1.2 then 0.4 + wave else 0.2), {
-		LeftHip = A(-sin(s) * 0.5, 0, 0),
-		RightHip = A(sin(s) * 0.5, 0, 0),
-		Root = root(bounce(t, 4.5, 0.35)),
-	})
+	return merge(
+		arms(sin(s) * 0.6, -0.2, if t > 1.2 then pi * 0.85 else -sin(s) * 0.6, if t > 1.2 then 0.4 + wave else 0.2),
+		{
+			LeftHip = A(-sin(s) * 0.5, 0, 0),
+			RightHip = A(sin(s) * 0.5, 0, 0),
+			Root = root(bounce(t, 4.5, 0.35)),
+		}
+	)
 end
 DEF.anim_rodar_al_campo = function(t, dur)
 	local p = math.clamp(t / (dur * 0.8), 0, 1)
@@ -276,6 +279,95 @@ DEF.gesto_Aqui = function(t)
 end
 DEF.gesto_Perdon = function(_t)
 	return merge(arms(rad(60), rad(20), rad(60), -rad(20)), { Neck = A(-0.4, 0, 0), Waist = A(-0.2, 0, 0) })
+end
+
+---------------------------------------------------------------------------
+-- Pase T1 «Verano de Trapo» (Vol. II, E-10)
+---------------------------------------------------------------------------
+-- Gesto (1,0 s): surfea una ola imaginaria.
+DEF.anim_surfista = function(t)
+	local w = sin(t * 7)
+	return merge(arms(0, -rad(80) + w * 0.2, 0, rad(80) + w * 0.2), {
+		Root = root(-0.4 + bounce(t, 2, 0.3), 0, rad(70), w * 0.15),
+		Waist = A(-rad(15), 0, w * 0.15),
+		LeftHip = A(rad(30), 0, 0),
+		RightHip = A(-rad(20), 0, 0),
+		LeftKnee = A(-rad(40), 0, 0),
+		RightKnee = A(-rad(40), 0, 0),
+	})
+end
+-- Gesto (1,0 s): agita una toalla sobre la cabeza.
+DEF.anim_saludo_con_toalla = function(t)
+	return merge(arms(pi * 0.9, -0.2, pi * 0.95, 0.3 + sin(t * 16) * 0.5), {
+		RightElbow = A(rad(30) + sin(t * 16) * 0.3, 0, 0),
+		Neck = A(0, sin(t * 8) * 0.2, 0),
+	})
+end
+-- Entrada (2,0 s): llega flotando en una colchoneta.
+DEF.anim_llegada_en_colchoneta = function(t, dur)
+	local p = math.clamp(t / (dur * 0.85), 0, 1)
+	local float = sin(t * 4) * 0.15
+	return merge(arms(pi * 0.95, -0.5, pi * 0.95, 0.5), {
+		Root = root(-1.6 * (1 - p) + float, -rad(80) * (1 - p), 0, sin(t * 3) * 0.08),
+		LeftElbow = A(rad(110) * (1 - p), 0, 0),
+		RightElbow = A(rad(110) * (1 - p), 0, 0),
+		LeftHip = A(rad(10), 0, 0),
+		RightHip = A(rad(10), 0, 0),
+	})
+end
+-- Pose (bucle): tumbado con las manoplas tras la cabeza.
+DEF.anim_tomando_el_sol = function(t)
+	return merge(arms(pi * 0.95, -0.9, pi * 0.95, 0.9), {
+		Root = root(-1.8, -rad(80), 0, 0),
+		LeftElbow = A(rad(130), 0, 0),
+		RightElbow = A(rad(130), 0, 0),
+		RightHip = A(rad(25), 0, 0),
+		RightKnee = A(-rad(50), 0, 0),
+		Waist = A(sin(t * 1.5) * 0.04, 0, 0), -- respira
+	})
+end
+-- Presentación (2,0 s): posa en un marco de postal.
+DEF.anim_postal_de_verano = function(t)
+	local pop = math.min(t / 0.3, 1)
+	return merge(arms(pi * 0.6 * pop, -0.6, rad(40), rad(110) * pop), {
+		Root = root(bounce(t, 1, 0.15), 0, rad(15), 0),
+		Waist = A(0, 0, rad(10) * pop),
+		Neck = A(0, rad(15), rad(10)),
+		LeftHip = A(0, 0, -rad(10)),
+	})
+end
+-- Celebración (3,0 s): se tira de cabeza a la gelatina.
+DEF.cele_chapuzon = function(t, dur)
+	local p = math.clamp(t / dur, 0, 1)
+	local jump = if p < 0.45 then sin(p / 0.45 * pi) * 3.5 else -1.2 * math.min((p - 0.45) / 0.2, 1)
+	local dive = math.min(p / 0.4, 1)
+	return merge(arms(pi * dive, -0.15, pi * dive, 0.15), {
+		Root = root(jump, rad(120) * dive, 0, 0),
+		LeftHip = A(-rad(10), 0, 0),
+		RightHip = A(-rad(10), 0, 0),
+		Neck = A(rad(20) * dive, 0, 0),
+	})
+end
+-- Victoria (3,0 s): conga con flotadores.
+DEF.anim_fiesta_de_playa = function(t)
+	local step = sin(t * 8)
+	return merge(arms(rad(70), -0.3, rad(70), 0.3), {
+		Root = root(bounce(t, 4, 0.25), 0, step * 0.15, 0),
+		Waist = A(0, 0, step * 0.25),
+		LeftHip = A(if step > 0 then 0 else 0, 0, -math.max(step, 0) * 0.6),
+		RightHip = A(0, 0, math.max(-step, 0) * 0.6),
+		LeftElbow = A(rad(60), 0, 0),
+		RightElbow = A(rad(60), 0, 0),
+	})
+end
+-- Derrota (3,0 s): se hunde en la arena con dignidad.
+DEF.anim_enterrado_en_la_arena = function(t, dur)
+	local p = math.clamp(t / (dur * 0.8), 0, 1)
+	return merge(arms(rad(20) * (1 - p), -0.2, rad(20) * (1 - p), 0.2), {
+		Root = root(-3.2 * p, 0, 0, 0),
+		Neck = A(-rad(10) * p, 0, 0),
+		RightShoulder = A(if p > 0.85 then pi * 0.9 else 0, 0, 0.3), -- una manopla saluda al final
+	})
 end
 
 Animations.Defs = DEF

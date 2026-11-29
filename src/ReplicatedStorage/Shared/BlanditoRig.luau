@@ -27,19 +27,64 @@ local PARTS = {
 	HumanoidRootPart = { size = Vector3.new(2.0, 1.6, 1.0), pos = Vector3.new(0, 2.1, 0) },
 	LowerTorso = { size = sz(BP.LowerTorso), pos = Vector3.new(0, 2.1, 0), mass = BP.LowerTorso.mass },
 	UpperTorso = { size = sz(BP.UpperTorso), pos = Vector3.new(0, 3.1, 0), mass = BP.UpperTorso.mass },
-	Head = { size = Vector3.one * BP.Head.size, pos = Vector3.new(0, 6 - BP.Head.size / 2, 0), ball = true, mass = BP.Head.mass },
-	LeftUpperArm = { size = Vector3.new(0.45, BP.UpperArm.length, 0.45), pos = Vector3.new(-1.35, 3.0, 0), mass = BP.UpperArm.mass },
-	LeftLowerArm = { size = Vector3.new(0.42, BP.LowerArm.length, 0.42), pos = Vector3.new(-1.35, 2.15, 0), mass = BP.LowerArm.mass },
+	Head = {
+		size = Vector3.one * BP.Head.size,
+		pos = Vector3.new(0, 6 - BP.Head.size / 2, 0),
+		ball = true,
+		mass = BP.Head.mass,
+	},
+	LeftUpperArm = {
+		size = Vector3.new(0.45, BP.UpperArm.length, 0.45),
+		pos = Vector3.new(-1.35, 3.0, 0),
+		mass = BP.UpperArm.mass,
+	},
+	LeftLowerArm = {
+		size = Vector3.new(0.42, BP.LowerArm.length, 0.42),
+		pos = Vector3.new(-1.35, 2.15, 0),
+		mass = BP.LowerArm.mass,
+	},
 	LeftHand = { size = Vector3.one * BP.Mitt.size, pos = Vector3.new(-1.35, 1.4, 0), ball = true, mass = BP.Mitt.mass },
-	RightUpperArm = { size = Vector3.new(0.45, BP.UpperArm.length, 0.45), pos = Vector3.new(1.35, 3.0, 0), mass = BP.UpperArm.mass },
-	RightLowerArm = { size = Vector3.new(0.42, BP.LowerArm.length, 0.42), pos = Vector3.new(1.35, 2.15, 0), mass = BP.LowerArm.mass },
+	RightUpperArm = {
+		size = Vector3.new(0.45, BP.UpperArm.length, 0.45),
+		pos = Vector3.new(1.35, 3.0, 0),
+		mass = BP.UpperArm.mass,
+	},
+	RightLowerArm = {
+		size = Vector3.new(0.42, BP.LowerArm.length, 0.42),
+		pos = Vector3.new(1.35, 2.15, 0),
+		mass = BP.LowerArm.mass,
+	},
 	RightHand = { size = Vector3.one * BP.Mitt.size, pos = Vector3.new(1.35, 1.4, 0), ball = true, mass = BP.Mitt.mass },
-	LeftUpperLeg = { size = Vector3.new(0.65, BP.UpperLeg.length, 0.65), pos = Vector3.new(-0.5, 1.5, 0), mass = BP.UpperLeg.mass },
-	LeftLowerLeg = { size = Vector3.new(0.6, BP.LowerLeg.length, 0.6), pos = Vector3.new(-0.5, 0.75, 0), mass = BP.LowerLeg.mass },
-	LeftFoot = { size = Vector3.new(BP.Foot.size[2], BP.Foot.size[1], BP.Foot.size[3]), pos = Vector3.new(-0.5, 0.2, -0.15), mass = BP.Foot.mass },
-	RightUpperLeg = { size = Vector3.new(0.65, BP.UpperLeg.length, 0.65), pos = Vector3.new(0.5, 1.5, 0), mass = BP.UpperLeg.mass },
-	RightLowerLeg = { size = Vector3.new(0.6, BP.LowerLeg.length, 0.6), pos = Vector3.new(0.5, 0.75, 0), mass = BP.LowerLeg.mass },
-	RightFoot = { size = Vector3.new(BP.Foot.size[2], BP.Foot.size[1], BP.Foot.size[3]), pos = Vector3.new(0.5, 0.2, -0.15), mass = BP.Foot.mass },
+	LeftUpperLeg = {
+		size = Vector3.new(0.65, BP.UpperLeg.length, 0.65),
+		pos = Vector3.new(-0.5, 1.5, 0),
+		mass = BP.UpperLeg.mass,
+	},
+	LeftLowerLeg = {
+		size = Vector3.new(0.6, BP.LowerLeg.length, 0.6),
+		pos = Vector3.new(-0.5, 0.75, 0),
+		mass = BP.LowerLeg.mass,
+	},
+	LeftFoot = {
+		size = Vector3.new(BP.Foot.size[2], BP.Foot.size[1], BP.Foot.size[3]),
+		pos = Vector3.new(-0.5, 0.2, -0.15),
+		mass = BP.Foot.mass,
+	},
+	RightUpperLeg = {
+		size = Vector3.new(0.65, BP.UpperLeg.length, 0.65),
+		pos = Vector3.new(0.5, 1.5, 0),
+		mass = BP.UpperLeg.mass,
+	},
+	RightLowerLeg = {
+		size = Vector3.new(0.6, BP.LowerLeg.length, 0.6),
+		pos = Vector3.new(0.5, 0.75, 0),
+		mass = BP.LowerLeg.mass,
+	},
+	RightFoot = {
+		size = Vector3.new(BP.Foot.size[2], BP.Foot.size[1], BP.Foot.size[3]),
+		pos = Vector3.new(0.5, 0.2, -0.15),
+		mass = BP.Foot.mass,
+	},
 }
 BlanditoRig.Parts = PARTS
 BlanditoRig.Height = 6 -- [E-02]
@@ -120,7 +165,9 @@ function BlanditoRig.build(name: string, opts: { color: Color3?, teamColor: Colo
 		p.Material = mat("Fabric", Enum.Material.SmoothPlastic)
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
-		p.Color = if string.find(partName, "Hand") and o.teamColor then o.teamColor else (o.color or Color3.fromRGB(226, 205, 160))
+		p.Color = if string.find(partName, "Hand") and o.teamColor
+			then o.teamColor
+			else (o.color or Color3.fromRGB(226, 205, 160))
 		p.CanCollide = partName ~= "HumanoidRootPart"
 		p.CustomPhysicalProperties = PhysicalProperties.new(BlanditoRig.densityFor(def), 0.6, 0.1, 1, 1)
 		p.CollisionGroup = "TB_Character"

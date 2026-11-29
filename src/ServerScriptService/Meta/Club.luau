@@ -129,13 +129,38 @@ end
 -- Nombres: únicos sin distinguir mayúsculas ni acentos
 ---------------------------------------------------------------------------
 local ACCENTS = {
-	["á"] = "a", ["à"] = "a", ["ä"] = "a", ["â"] = "a", ["ã"] = "a",
-	["é"] = "e", ["è"] = "e", ["ë"] = "e", ["ê"] = "e",
-	["í"] = "i", ["ì"] = "i", ["ï"] = "i", ["î"] = "i",
-	["ó"] = "o", ["ò"] = "o", ["ö"] = "o", ["ô"] = "o", ["õ"] = "o",
-	["ú"] = "u", ["ù"] = "u", ["ü"] = "u", ["û"] = "u",
-	["ñ"] = "n", ["ç"] = "c",
-	["Á"] = "a", ["É"] = "e", ["Í"] = "i", ["Ó"] = "o", ["Ú"] = "u", ["Ü"] = "u", ["Ñ"] = "n", ["Ç"] = "c",
+	["á"] = "a",
+	["à"] = "a",
+	["ä"] = "a",
+	["â"] = "a",
+	["ã"] = "a",
+	["é"] = "e",
+	["è"] = "e",
+	["ë"] = "e",
+	["ê"] = "e",
+	["í"] = "i",
+	["ì"] = "i",
+	["ï"] = "i",
+	["î"] = "i",
+	["ó"] = "o",
+	["ò"] = "o",
+	["ö"] = "o",
+	["ô"] = "o",
+	["õ"] = "o",
+	["ú"] = "u",
+	["ù"] = "u",
+	["ü"] = "u",
+	["û"] = "u",
+	["ñ"] = "n",
+	["ç"] = "c",
+	["Á"] = "a",
+	["É"] = "e",
+	["Í"] = "i",
+	["Ó"] = "o",
+	["Ú"] = "u",
+	["Ü"] = "u",
+	["Ñ"] = "n",
+	["Ç"] = "c",
 }
 
 function Club.normalizeName(name: string): string
@@ -220,9 +245,19 @@ local function newClub(id: string, name: string, key: string, emblem, president:
 		id = id,
 		identity = { id = id, name = name, key = key, type = clubType, createdAt = t, renamedSeason = 0 },
 		emblem = emblem,
-		kits = { official = { pattern = emblem.pattern, color1 = emblem.color1, color2 = emblem.color2 }, alternate = nil, historic = {} },
+		kits = {
+			official = { pattern = emblem.pattern, color1 = emblem.color1, color2 = emblem.color2 },
+			alternate = nil,
+			historic = {},
+		},
 		members = {
-			[tostring(president.UserId)] = { rank = "Presidente", joinedAt = t, lastActive = t, name = president.DisplayName, matches = 0 },
+			[tostring(president.UserId)] = {
+				rank = "Presidente",
+				joinedAt = t,
+				lastActive = t,
+				name = president.DisplayName,
+				matches = 0,
+			},
 		},
 		pending = {}, -- solicitudes (club con solicitud)
 		former = {}, -- exjugadores (inactividad > 60 días)
@@ -236,7 +271,14 @@ end
 -- Migra clubes del prototipo del Vol. I (campos name/open/ranks).
 local function migrateClub(club)
 	if club and not club.identity then
-		club.identity = { id = club.id, name = club.name or "Club", key = Club.normalizeName(club.name or "club"), type = if club.open == false then "Cerrado" else "Abierto", createdAt = club.created or os.time(), renamedSeason = 0 }
+		club.identity = {
+			id = club.id,
+			name = club.name or "Club",
+			key = Club.normalizeName(club.name or "club"),
+			type = if club.open == false then "Cerrado" else "Abierto",
+			createdAt = club.created or os.time(),
+			renamedSeason = 0,
+		}
 		club.kits = { official = club.emblem, alternate = nil, historic = {} }
 		club.pending, club.former = {}, {}
 		club.progression = { level = 1, puntadas = 0, goldenThreads = if club.kit then 1 else 0 }
@@ -416,7 +458,8 @@ function Club.join(player: Player, clubId: any, invitedBy: string?)
 			return false
 		end
 		local t = os.time()
-		cl.members[tostring(player.UserId)] = { rank = "Aspirante", joinedAt = t, lastActive = t, name = player.DisplayName, matches = 0 }
+		cl.members[tostring(player.UserId)] =
+			{ rank = "Aspirante", joinedAt = t, lastActive = t, name = player.DisplayName, matches = 0 }
 		if cl.pending then
 			cl.pending[tostring(player.UserId)] = nil
 		end
@@ -543,7 +586,11 @@ function Club.invite(player: Player, userId: any)
 	end
 	invites[target] = { clubId = club.id, from = player.DisplayName }
 	-- Sin texto libre: aviso con escudo, nombre del club y Aceptar/Rechazar.
-	ctx.Requests.notify(target, "clubInvite", { club = club.identity.name, emblem = club.emblem, from = player.DisplayName })
+	ctx.Requests.notify(
+		target,
+		"clubInvite",
+		{ club = club.identity.name, emblem = club.emblem, from = player.DisplayName }
+	)
 	ctx.Telemetry.event(player, "club_invite_sent", {})
 	return R.ok()
 end
@@ -598,7 +645,12 @@ function Club.kick(player: Player, userId: any)
 	local club = migrateClub(loadClub(d.club.clubId))
 	local myRank = club and rankOf(club, player.UserId)
 	local theirRank = club and rankOf(club, userId)
-	if not myRank or not theirRank or not Club.can(myRank, "expulsar", theirRank) or RANK_ORDER[theirRank] >= RANK_ORDER[myRank] then
+	if
+		not myRank
+		or not theirRank
+		or not Club.can(myRank, "expulsar", theirRank)
+		or RANK_ORDER[theirRank] >= RANK_ORDER[myRank]
+	then
 		return R.fail("sin_permiso")
 	end
 	saveClub(club, function(cl)
@@ -902,7 +954,11 @@ function Club.onLogin(player: Player)
 		ctx.PlayerData.update(player, function(dd)
 			dd.club.rank = m.rank
 		end)
-		if m.rank == "Capitan" and m.captainSince and now - m.captainSince >= Config.Club.CaptainWeeksForArmband * 7 * DAY then
+		if
+			m.rank == "Capitan"
+			and m.captainSince
+			and now - m.captainSince >= Config.Club.CaptainWeeksForArmband * 7 * DAY
+		then
 			ctx.Rewards.unlockAchievement(player, "capitan_4_semanas")
 		end
 	end
@@ -941,7 +997,10 @@ function Club.viewFor(player: Player)
 	end
 	local members = {}
 	for uid, m in club.members do
-		table.insert(members, { userId = tonumber(uid), name = m.name, rank = m.rank, joined = m.joinedAt, matches = m.matches })
+		table.insert(
+			members,
+			{ userId = tonumber(uid), name = m.name, rank = m.rank, joined = m.joinedAt, matches = m.matches }
+		)
 	end
 	table.sort(members, function(a, b)
 		if RANK_ORDER[a.rank] ~= RANK_ORDER[b.rank] then
@@ -996,7 +1055,12 @@ function Club.browse(query: any)
 	local q = if type(query) == "string" then Club.normalizeName(string.sub(query, 1, 20)) else nil
 	local function consider(club)
 		club = migrateClub(club)
-		if not club or club.dissolved or club.identity.type == "Cerrado" or memberCount(club) >= Config.Club.MaxMembers then
+		if
+			not club
+			or club.dissolved
+			or club.identity.type == "Cerrado"
+			or memberCount(club) >= Config.Club.MaxMembers
+		then
 			return
 		end
 		if q and q ~= "" and not string.find(club.identity.key, q, 1, true) then

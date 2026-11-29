@@ -27,7 +27,9 @@ end
 
 local function disableCore()
 	-- Sin chat (DOC 01 §1.1: jugar sin chat es obligatorio y no opcional; los gestos lo sustituyen).
-	for _, t in { Enum.CoreGuiType.Chat, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health, Enum.CoreGuiType.EmotesMenu } do
+	for _, t in
+		{ Enum.CoreGuiType.Chat, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health, Enum.CoreGuiType.EmotesMenu }
+	do
 		pcall(function()
 			StarterGui:SetCoreGuiEnabled(t, false)
 		end)
@@ -53,10 +55,14 @@ function UIRoot.build()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = State.player:WaitForChild("PlayerGui"),
 	})
-	local holder = T.new("Frame", { Name = "Escala", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui })
+	local holder =
+		T.new("Frame", { Name = "Escala", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui })
 	scale = T.new("UIScale", { Parent = holder })
 	for i, name in { "Hud", "Menu", "Overlay", "Modal", "Toast" } do
-		layers[name] = T.new("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = i, Parent = holder })
+		layers[name] = T.new(
+			"Frame",
+			{ Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = i, Parent = holder }
+		)
 	end
 	-- Pantallas abiertas → la cámara deja el ratón libre (CameraController consulta State.uiOpen()).
 	layers.Modal.ChildAdded:Connect(function()
@@ -65,7 +71,13 @@ function UIRoot.build()
 	layers.Modal.ChildRemoved:Connect(function()
 		State.openScreens = math.max(0, State.openScreens - 1)
 	end)
-	toastList = T.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 130), Size = UDim2.fromOffset(380, 600), Parent = layers.Toast })
+	toastList = T.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 130),
+		Size = UDim2.fromOffset(380, 600),
+		Parent = layers.Toast,
+	})
 	T.list(toastList, false, 8, Enum.HorizontalAlignment.Right)
 	UIRoot.applyScale()
 	State.SettingsChanged:Connect(UIRoot.applyScale)
@@ -119,7 +131,12 @@ end
 -- Avisos (toasts) e invitaciones
 ---------------------------------------------------------------------------
 function UIRoot.toast(text: string, color: Color3?, seconds: number?)
-	local t = T.chip(toastList, text, color or T.C.ink, { TextSize = 18, Size = UDim2.fromOffset(0, 40), TextWrapped = false })
+	local t = T.chip(
+		toastList,
+		text,
+		color or T.C.ink,
+		{ TextSize = 18, Size = UDim2.fromOffset(0, 40), TextWrapped = false }
+	)
 	t.BackgroundTransparency = 0.05
 	task.delay(seconds or 3.5, function()
 		T.tween(t, 0.3, { BackgroundTransparency = 1, TextTransparency = 1 })
@@ -142,10 +159,21 @@ function UIRoot.invite(text: string, onAnswer: (boolean) -> ())
 		box:Destroy()
 		onAnswer(v)
 	end
-	T.button(box, State.t("aceptar"), { Position = UDim2.new(0, 0, 1, -44), Size = UDim2.fromOffset(160, 42), TextSize = 18, BackgroundColor3 = T.C.green }, function()
+	T.button(box, State.t("aceptar"), {
+		Position = UDim2.new(0, 0, 1, -44),
+		Size = UDim2.fromOffset(160, 42),
+		TextSize = 18,
+		BackgroundColor3 = T.C.green,
+	}, function()
 		answer(true)
 	end)
-	T.button(box, State.t("rechazar"), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, -44), Size = UDim2.fromOffset(160, 42), TextSize = 18, BackgroundColor3 = T.C.locked }, function()
+	T.button(box, State.t("rechazar"), {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 1, -44),
+		Size = UDim2.fromOffset(160, 42),
+		TextSize = 18,
+		BackgroundColor3 = T.C.locked,
+	}, function()
 		answer(false)
 	end)
 	task.delay(30, function()
@@ -154,7 +182,15 @@ function UIRoot.invite(text: string, onAnswer: (boolean) -> ())
 end
 
 -- Objetos del vestuario → pantalla (Lobby: banquillo «jugar», taquillas, tablón del club).
-local OPEN_MAP = { vestidor = "Vestidor", tienda = "Tienda", club = "Club", liga = "Liga", torneos = "Torneos", retos = "Retos", perfil = "Perfil" }
+local OPEN_MAP = {
+	vestidor = "Vestidor",
+	tienda = "Tienda",
+	club = "Club",
+	liga = "Liga",
+	torneos = "Torneos",
+	retos = "Retos",
+	perfil = "Perfil",
+}
 
 function UIRoot.start()
 	State.Notify:Connect(function(kind, payload)
@@ -178,10 +214,22 @@ function UIRoot.start()
 		elseif kind == "newItem" then
 			local item = Catalog.get(payload.itemId)
 			if item then
-				UIRoot.toast("🎁 " .. State.t("nuevo_objeto", { name = item.name }), Catalog.RarityColors[item.rarity], 5)
+				UIRoot.toast(
+					"🎁 " .. State.t("nuevo_objeto", { name = item.name }),
+					Catalog.RarityColors[item.rarity],
+					5
+				)
 			end
 		elseif kind == "techniqueTier" then
-			UIRoot.toast("🏅 " .. State.t("tecnica_subida", { tec = State.t("tec_" .. payload.technique), tier = State.t("tier_" .. payload.tier) }), T.C.gold, 5)
+			UIRoot.toast(
+				"🏅 "
+					.. State.t(
+						"tecnica_subida",
+						{ tec = State.t("tec_" .. payload.technique), tier = State.t("tier_" .. payload.tier) }
+					),
+				T.C.gold,
+				5
+			)
 		elseif kind == "clubInvite" then
 			UIRoot.invite(State.t("club_invitacion", { who = payload.from, club = payload.club }), function(yes)
 				task.spawn(State.request, "clubRespond", yes)

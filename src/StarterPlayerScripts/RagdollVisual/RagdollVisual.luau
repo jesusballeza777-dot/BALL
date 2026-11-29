@@ -14,7 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local RagdollVisual = {}
 
-local State, Animations, CosmeticRules
+local State, Animations, CosmeticRules, Config
 local rigs: { [Model]: any } = {}
 local A = CFrame.Angles
 local rad, sin, cos, pi = math.rad, math.sin, math.cos, math.pi
@@ -22,14 +22,27 @@ local DOWN = Vector3.new(0, -1, 0)
 
 function RagdollVisual.init(state)
 	State = state
+	Config = state.Config
 	Animations = require(script.Parent.Animations)
 	CosmeticRules = require(state.Shared.Logic.CosmeticRules)
 end
 
 local JOINTS = {
-	"Root", "Waist", "Neck",
-	"LeftShoulder", "LeftElbow", "LeftWrist", "RightShoulder", "RightElbow", "RightWrist",
-	"LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle",
+	"Root",
+	"Waist",
+	"Neck",
+	"LeftShoulder",
+	"LeftElbow",
+	"LeftWrist",
+	"RightShoulder",
+	"RightElbow",
+	"RightWrist",
+	"LeftHip",
+	"LeftKnee",
+	"LeftAnkle",
+	"RightHip",
+	"RightKnee",
+	"RightAnkle",
 }
 
 local function rigFor(model: Model)
@@ -47,7 +60,15 @@ local function rigFor(model: Model)
 	if not motors.LeftShoulder then
 		return nil
 	end
-	r = { model = model, motors = motors, current = {}, phase = math.random() * 10, anim = nil, idle = 0, lastGestureAt = 0 }
+	r = {
+		model = model,
+		motors = motors,
+		current = {},
+		phase = math.random() * 10,
+		anim = nil,
+		idle = 0,
+		lastGestureAt = 0,
+	}
 	rigs[model] = r
 	model.AncestryChanged:Connect(function()
 		if not model:IsDescendantOf(Workspace) then
@@ -130,7 +151,7 @@ local function locomotion(r, model: Model, dt: number, t: number)
 	local sprint = model:GetAttribute("Sprint") == true
 	r.phase += dt * (2 + speed * 0.62)
 	local ph = r.phase
-	local amp = math.clamp(speed / 22, 0, 1)
+	local amp = math.clamp(speed / Config.Body.SprintSpeed, 0, 1)
 	local pose = {}
 
 	if st == "Aire" then
@@ -151,6 +172,45 @@ local function locomotion(r, model: Model, dt: number, t: number)
 		pose.LeftKnee = A(-1, 0, 0)
 		pose.RightKnee = A(-1, 0, 0)
 		pose.Root = CFrame.new(0, -0.5, 0)
+	elseif st == "Lanzado" then
+		-- Catapultado o lanzado: hecho una bola y girando (DOC 02 §2.11).
+		pose.LeftHip = A(rad(100), 0, 0)
+		pose.RightHip = A(rad(100), 0, 0)
+		pose.LeftKnee = A(-rad(110), 0, 0)
+		pose.RightKnee = A(-rad(110), 0, 0)
+		pose.LeftShoulder = A(rad(120) + sin(t * 9) * 0.3, 0, rad(40))
+		pose.RightShoulder = A(rad(120) - sin(t * 9) * 0.3, 0, -rad(40))
+		pose.Waist = A(-0.45, 0, 0)
+	elseif st == "Arrastrado" then
+		-- Arrastrado por un rival o en la cadena: piernas que patalean y cuerpo inclinado hacia atrás.
+		pose.Waist = A(0.35, 0, sin(t * 6) * 0.15)
+		pose.LeftHip = A(sin(t * 16) * 0.5 + 0.4, 0, 0)
+		pose.RightHip = A(-sin(t * 16) * 0.5 + 0.4, 0, 0)
+		pose.LeftShoulder = A(rad(60) + sin(t * 12) * 0.4, 0, -0.5)
+		pose.RightShoulder = A(rad(60) - sin(t * 12) * 0.4, 0, 0.5)
+		pose.Neck = A(-0.3, 0, 0)
+	elseif st == "Colgado" then
+		-- Colgado de una estructura (larguero, red): brazos arriba y piernas que se balancean.
+		pose.LeftShoulder = A(pi * 0.95, 0, -0.12)
+		pose.RightShoulder = A(pi * 0.95, 0, 0.12)
+		pose.LeftElbow = A(0.1, 0, 0)
+		pose.RightElbow = A(0.1, 0, 0)
+		pose.LeftHip = A(sin(t * 3) * 0.35, 0, 0)
+		pose.RightHip = A(sin(t * 3 + 0.4) * 0.35, 0, 0)
+		pose.LeftKnee = A(-0.3, 0, 0)
+		pose.RightKnee = A(-0.3, 0, 0)
+	elseif st == "Expulsado" then
+		-- En el banquillo: sentado, brazos cruzados (regla 14, 20 s).
+		pose.LeftHip = A(rad(85), 0, 0)
+		pose.RightHip = A(rad(85), 0, 0)
+		pose.LeftKnee = A(-rad(85), 0, 0)
+		pose.RightKnee = A(-rad(85), 0, 0)
+		pose.LeftShoulder = A(rad(70), 0, rad(35))
+		pose.RightShoulder = A(rad(70), 0, -rad(35))
+		pose.LeftElbow = A(rad(100), 0, 0)
+		pose.RightElbow = A(rad(100), 0, 0)
+		pose.Neck = A(-0.25 + sin(t * 0.8) * 0.05, 0, 0)
+		pose.Root = CFrame.new(0, -1.0, 0)
 	elseif st == "Agarrado" then
 		pose.Waist = A(sin(t * 20) * 0.12, sin(t * 17) * 0.2, 0)
 		pose.LeftShoulder = A(0.6 + sin(t * 18) * 0.4, 0, -0.6)
@@ -305,7 +365,11 @@ function RagdollVisual.start()
 			if root and (root.Position - camPos).Magnitude < 260 then
 				-- Pose de vestuario tras unos segundos quieto (DOC 12 E «Pose»).
 				local v = root.AssemblyLinearVelocity
-				if v.Magnitude < 1 and (model:GetAttribute("MatchId") or "") == "" and model:GetAttribute("BodyState") == "Erguido" then
+				if
+					v.Magnitude < 1
+					and (model:GetAttribute("MatchId") or "") == ""
+					and model:GetAttribute("BodyState") == "Erguido"
+				then
 					r.idle += dt
 					if r.idle > 4 and not r.anim then
 						RagdollVisual.playSlot(model, "pose", true)

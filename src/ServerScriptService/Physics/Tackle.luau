@@ -56,7 +56,8 @@ function Tackle.request(actor)
 		return
 	end
 	local inAir = actor.state == "Aire" or not actor.grounded
-	local kind = TackleRules.classify(inAir, actor.speed or 0, Config.Body.SprintSpeed, Config.Tackle.SprintFracRequired)
+	local kind =
+		TackleRules.classify(inAir, actor.speed or 0, Config.Body.SprintSpeed, Config.Tackle.SprintFracRequired)
 	if kind == "Carrera" and actor.stamina < Config.Body.Stamina.TackleCost then
 		kind = "Empujon"
 	end
@@ -86,7 +87,11 @@ function Tackle.request(actor)
 		local slide = if actor.zone == "Hielo" then Config.Stadiums.Nieve.elements[1].tackleSlideMult else 1
 		ctx.Body.push(actor, look * Config.Tackle.LungeSpeed * slide, Config.Tackle.Window + 0.1, 6)
 	else
-		ctx.Body.push(actor, look * Config.Tackle.DiveSpeed + Vector3.new(0, Config.Tackle.DiveUp, 0), Config.Tackle.DiveWindow + 0.1)
+		ctx.Body.push(
+			actor,
+			look * Config.Tackle.DiveSpeed + Vector3.new(0, Config.Tackle.DiveUp, 0),
+			Config.Tackle.DiveWindow + 0.1
+		)
 	end
 	actor.tackle = {
 		kind = kind,
@@ -104,7 +109,12 @@ function Tackle.push(actor)
 	local best, bestD = nil, math.huge
 	local look = actor.root.CFrame.LookVector
 	for _, other in ctx.Actors.inMatch(actor.match) do
-		if other ~= actor and ctx.Actors.rivals(actor, other) and not BodyStates.isDown(other.state) and not BodyStates.isOut(other.state) then
+		if
+			other ~= actor
+			and ctx.Actors.rivals(actor, other)
+			and not BodyStates.isDown(other.state)
+			and not BodyStates.isOut(other.state)
+		then
 			local d = other.root.Position - actor.root.Position
 			if d.Magnitude <= Config.Tackle.PushRange and Geometry.flatAngle(look, d) <= 70 and d.Magnitude < bestD then
 				best, bestD = other, d.Magnitude
@@ -125,14 +135,26 @@ function Tackle.hit(actor, target, kind: string)
 	-- ¿Doble? Segundo placador distinto (mismo equipo) en < 0,3 s.
 	local prev = target.lastTackled
 	if kind ~= "Empujon" or prev then
-		if prev and TackleRules.isDouble(prev.t, prev.by and prev.by.id, t, actor.id, Config.Tackle.DoubleWindow) and prev.by and ctx.Actors.teammates(prev.by, actor) then
+		if
+			prev
+			and TackleRules.isDouble(prev.t, prev.by and prev.by.id, t, actor.id, Config.Tackle.DoubleWindow)
+			and prev.by
+			and ctx.Actors.teammates(prev.by, actor)
+		then
 			kind = "Doble"
 		end
 	end
 	target.lastTackled = { t = t, by = actor }
 
 	-- Legalidad (faltas).
-	local foul = TackleRules.foulFor(kind, carries, ballDist, target.root.CFrame.LookVector, target.root.Position - actor.root.Position, Config)
+	local foul = TackleRules.foulFor(
+		kind,
+		carries,
+		ballDist,
+		target.root.CFrame.LookVector,
+		target.root.Position - actor.root.Position,
+		Config
+	)
 	if kind == "Doble" then
 		foul = nil -- el segundo placador ya entra sobre un jugador placado legalmente
 	end
@@ -229,8 +251,14 @@ function Tackle.step(_dt: number)
 		local radius = Config.Tackle.HitRange * (if tk.kind == "Plancha" then Config.Tackle.DiveRadiusMult else 1)
 		if not tk.forceMiss then
 			for _, other in ctx.Actors.inMatch(actor.match) do
-				if other ~= actor and not tk.hits[other] and ctx.Actors.rivals(actor, other) and not BodyStates.isDown(other.state)
-					and not BodyStates.isOut(other.state) and not other.frozen then
+				if
+					other ~= actor
+					and not tk.hits[other]
+					and ctx.Actors.rivals(actor, other)
+					and not BodyStates.isDown(other.state)
+					and not BodyStates.isOut(other.state)
+					and not other.frozen
+				then
 					if (other.root.Position - front).Magnitude <= radius then
 						tk.hits[other] = true
 						Tackle.hit(actor, other, tk.kind)

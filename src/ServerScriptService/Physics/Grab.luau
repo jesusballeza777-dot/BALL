@@ -247,13 +247,19 @@ function Grab.tryGrab(actor, hand): boolean
 	local candidates = {}
 
 	for _, ball in Grab.ballsFor(actor) do
-		table.insert(candidates, { kind = "Balon", target = ball, point = ball.part.Position, radius = ball.radius, inst = ball.part })
+		table.insert(
+			candidates,
+			{ kind = "Balon", target = ball, point = ball.part.Position, radius = ball.radius, inst = ball.part }
+		)
 	end
 	for _, a in actorsNear(actor) do
 		if a ~= actor and not a.removed then
 			local rel = relation(actor, a)
 			if rel then
-				table.insert(candidates, { kind = rel, target = a, point = a.parts.UpperTorso.Position, radius = 1.0, inst = a.model })
+				table.insert(
+					candidates,
+					{ kind = rel, target = a, point = a.parts.UpperTorso.Position, radius = 1.0, inst = a.model }
+				)
 			end
 		end
 	end
@@ -292,7 +298,11 @@ function Grab.tryGrab(actor, hand): boolean
 			end
 			continue
 		end
-		if ok and (sameTeammate or HandMatrix.allowed(otherKind, cand.kind)) and ruleCheck(actor, hand, cand, otherHand) then
+		if
+			ok
+			and (sameTeammate or HandMatrix.allowed(otherKind, cand.kind))
+			and ruleCheck(actor, hand, cand, otherHand)
+		then
 			local dist = math.max((cand.point - origin).Magnitude - cand.radius, 0)
 			local ang = Geometry.flatAngle(facing, cand.point - origin)
 			local score = GrabValidator.score(cand.kind, dist, ang)
@@ -357,7 +367,10 @@ function Grab.attach(actor, hand, cand)
 		if kind == "Rival" then
 			if target.state == "Caido" or target.state == "Levantandose" then
 				-- §4.10: mano sobre un rival en estado Caído o Levantándose = falta.
-				ctx.Bus.fire("Foul", { actor = actor, kind = "SujetarCaido", position = target.root.Position, target = target })
+				ctx.Bus.fire(
+					"Foul",
+					{ actor = actor, kind = "SujetarCaido", position = target.root.Position, target = target }
+				)
 			else
 				ctx.Body.setState(target, "Agarrado")
 			end
@@ -484,7 +497,11 @@ function Grab.release(hand, opts)
 		end
 	elseif kind == "Companero" or kind == "Rival" then
 		-- Látigo: un extremo de una cadena de 3+ que suelta en movimiento.
-		local whip = thrown and kind == "Companero" and actor.chain and actor.chain.size >= 3 and actor.chain.role == "extremo"
+		local whip = thrown
+			and kind == "Companero"
+			and actor.chain
+			and actor.chain.size >= 3
+			and actor.chain.role == "extremo"
 		local whipEdges = if whip then ctx.Chain.edgesFor(actor.match) else nil
 		removeHeld(target, hand)
 		if hand.constraint then
@@ -558,7 +575,11 @@ function Grab.onFall(actor, opts)
 	ctx.Catapult.abort(actor)
 	for _, hand in actor.hands do
 		if hand.state == "Sujetando" then
-			local keep = hand.kind == "Balon" and hand.target and hand.target.holder == actor and hand.target.mode == "hug" and not opts.forceDrop
+			local keep = hand.kind == "Balon"
+				and hand.target
+				and hand.target.holder == actor
+				and hand.target.mode == "hug"
+				and not opts.forceDrop
 			if not keep then
 				if hand.kind == "Balon" and hand.target and hand.target.holder == actor then
 					if hand.target.mode == "side" then
@@ -690,8 +711,20 @@ function Grab.reachOut(actor, hand)
 			if ChainLogic.wouldExceed(edges, actor.id, best.id, Config.Chain.MaxMembers) then
 				return
 			end
-			Grab.attach(actor, hand, { kind = "Companero", target = best, point = best.parts.UpperTorso.Position, radius = 1.0, inst = best.model })
-			Grab.attach(best, theirs, { kind = "Companero", target = actor, point = actor.parts.UpperTorso.Position, radius = 1.0, inst = actor.model })
+			Grab.attach(actor, hand, {
+				kind = "Companero",
+				target = best,
+				point = best.parts.UpperTorso.Position,
+				radius = 1.0,
+				inst = best.model,
+			})
+			Grab.attach(best, theirs, {
+				kind = "Companero",
+				target = actor,
+				point = actor.parts.UpperTorso.Position,
+				radius = 1.0,
+				inst = actor.model,
+			})
 			hand.reach, theirs.reach = nil, nil
 			ctx.Actors.setAttr(actor, "Reach" .. hand.side, 0)
 			ctx.Actors.setAttr(best, "Reach" .. theirs.side, 0)
@@ -729,7 +762,10 @@ function Grab.step(dt: number)
 			actor.doubleSince = actor.doubleSince or t
 			if FoulRules.doubleHoldExceeded(t - actor.doubleSince, actor.doubleCalled == true, Config) then
 				actor.doubleCalled = true
-				ctx.Bus.fire("Foul", { actor = actor, kind = "SujecionDoble", position = actor.root.Position, target = L.target })
+				ctx.Bus.fire(
+					"Foul",
+					{ actor = actor, kind = "SujecionDoble", position = actor.root.Position, target = L.target }
+				)
 			end
 		else
 			actor.doubleSince = nil

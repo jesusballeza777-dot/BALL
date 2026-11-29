@@ -23,7 +23,10 @@ function TournamentLogic.newBracket(teams: { any }, id: string?)
 	-- Primera ronda: 1 contra n, 2 contra n−1… (cabezas de serie por orden de inscripción).
 	for i = 1, n // 2 do
 		order += 1
-		table.insert(b.matches, { id = "R1-" .. i, round = 1, slot = i, a = teams[i], b = teams[n - i + 1], winner = nil })
+		table.insert(
+			b.matches,
+			{ id = "R1-" .. i, round = 1, slot = i, a = teams[i], b = teams[n - i + 1], winner = nil }
+		)
 	end
 	for r = 2, rounds do
 		for i = 1, n // (2 ^ r) do

@@ -28,37 +28,134 @@ local crowdUntil = 0
 
 -- Señal → { sonido, entrada de la biblioteca (S-xx), bus }.
 local CUES = {
-	pasos = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", volume = 0.25, pitch = 1.2, lib = "Pasos", bus = "Juego" },
-	flump = { id = "rbxasset://sounds/action_jump_land.mp3", volume = 0.9, pitch = 0.7, lib = "ChoqueLeve", bus = "Juego" },
-	choqueFuerte = { id = "rbxasset://sounds/action_jump_land.mp3", volume = 1.0, pitch = 0.5, lib = "ChoqueFuerte", bus = "Juego" },
+	pasos = {
+		id = "rbxasset://sounds/action_footsteps_plastic.mp3",
+		volume = 0.25,
+		pitch = 1.2,
+		lib = "Pasos",
+		bus = "Juego",
+	},
+	flump = {
+		id = "rbxasset://sounds/action_jump_land.mp3",
+		volume = 0.9,
+		pitch = 0.7,
+		lib = "ChoqueLeve",
+		bus = "Juego",
+	},
+	choqueFuerte = {
+		id = "rbxasset://sounds/action_jump_land.mp3",
+		volume = 1.0,
+		pitch = 0.5,
+		lib = "ChoqueFuerte",
+		bus = "Juego",
+	},
 	agarre = { id = "rbxasset://sounds/snap.wav", volume = 0.4, pitch = 1.2, lib = "Agarre", bus = "Juego" },
 	soltar = { id = "rbxasset://sounds/snap.wav", volume = 0.3, pitch = 0.8, lib = "Soltar", bus = "Juego" },
 	vinilo = { id = "rbxasset://sounds/action_jump.mp3", volume = 0.6, pitch = 0.6, lib = "Bote", bus = "Juego" },
-	carga = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.35, pitch = 2.2, lib = "CargaCatapulta", bus = "Juego" }, -- el «ñiiic»
+	carga = {
+		id = "rbxasset://sounds/electronicpingshort.wav",
+		volume = 0.35,
+		pitch = 2.2,
+		lib = "CargaCatapulta",
+		bus = "Juego",
+	}, -- el «ñiiic»
 	catapulta = { id = "rbxasset://sounds/swoosh.wav", volume = 0.8, pitch = 0.6, lib = "Lanzamiento", bus = "Juego" },
 	lanzar = { id = "rbxasset://sounds/swoosh.wav", volume = 0.5, pitch = 1.0, lib = "Lanzamiento", bus = "Juego" },
 	placaje = { id = "rbxasset://sounds/hit.wav", volume = 0.7, pitch = 0.8, lib = "Placaje", bus = "Juego" },
-	silbato = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.7, pitch = 1.6, lib = "Silbato", bus = "Juego" },
-	silbatoLargo = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.8, pitch = 1.3, lib = "Silbato", bus = "Juego" },
+	silbato = {
+		id = "rbxasset://sounds/electronicpingshort.wav",
+		volume = 0.7,
+		pitch = 1.6,
+		lib = "Silbato",
+		bus = "Juego",
+	},
+	silbatoLargo = {
+		id = "rbxasset://sounds/electronicpingshort.wav",
+		volume = 0.8,
+		pitch = 1.3,
+		lib = "Silbato",
+		bus = "Juego",
+	},
 	gol = { id = "rbxasset://sounds/victory.wav", volume = 0.8, pitch = 1.0, lib = "Gol", bus = "Juego" },
 	trapogol = { id = "rbxasset://sounds/victory.wav", volume = 0.9, pitch = 1.15, lib = "Trapogol", bus = "Juego" },
 	canonConfeti = { id = "rbxasset://sounds/collide.wav", volume = 0.9, pitch = 0.5, lib = "Gol", bus = "Juego" },
 	ola = { id = "rbxasset://sounds/impact_water.mp3", volume = 0.8, pitch = 0.8, lib = "Estadio", bus = "Juego" },
 	canonAire = { id = "rbxasset://sounds/swoosh.wav", volume = 1.0, pitch = 0.4, lib = "Estadio", bus = "Juego" },
-	publico = { id = "rbxasset://sounds/bass.wav", volume = 0.25, pitch = 0.5, lib = "Publico", bus = "Publico", looped = true },
-	aviso = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.5, pitch = 1.0, lib = "Interfaz", bus = "Interfaz" },
+	publico = {
+		id = "rbxasset://sounds/bass.wav",
+		volume = 0.25,
+		pitch = 0.5,
+		lib = "Publico",
+		bus = "Publico",
+		looped = true,
+	},
+	aviso = {
+		id = "rbxasset://sounds/electronicpingshort.wav",
+		volume = 0.5,
+		pitch = 1.0,
+		lib = "Interfaz",
+		bus = "Interfaz",
+	},
 	clic = { id = "rbxasset://sounds/button.wav", volume = 0.4, pitch = 1.0, lib = "Interfaz", bus = "Interfaz" },
 	charla = { id = "rbxasset://sounds/clickfast.wav", volume = 0.35, pitch = 1.4, lib = "Interfaz", bus = "Voces" }, -- calcetinés
 	levantarse = { id = "rbxasset://sounds/action_get_up.mp3", volume = 0.5, pitch = 1.1, lib = "Pasos", bus = "Juego" },
 	-- Gestos (§4.16): Boing, Cascabel, Silbido corto, «¡Eh!», Pitido alegre, «Ups», «Hola», Trompetilla.
-	Gesto_Lanzame = { id = "rbxasset://sounds/action_jump.mp3", volume = 0.5, pitch = 1.6, lib = "Interfaz", bus = "Interfaz" },
-	Gesto_Cadena = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 2.6, lib = "Interfaz", bus = "Interfaz" },
-	Gesto_Atras = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.45, pitch = 1.8, lib = "Interfaz", bus = "Interfaz" },
-	Gesto_Aqui = { id = "rbxasset://sounds/clickfast.wav", volume = 0.5, pitch = 1.0, lib = "Interfaz", bus = "Interfaz" },
-	Gesto_Bien = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.45, pitch = 2.0, lib = "Interfaz", bus = "Interfaz" },
-	Gesto_Perdon = { id = "rbxasset://sounds/clickfast.wav", volume = 0.45, pitch = 0.7, lib = "Interfaz", bus = "Interfaz" },
-	Gesto_Saludo = { id = "rbxasset://sounds/clickfast.wav", volume = 0.45, pitch = 1.3, lib = "Interfaz", bus = "Interfaz" },
-	Gesto_Celebrar = { id = "rbxasset://sounds/victory.wav", volume = 0.35, pitch = 1.5, lib = "Interfaz", bus = "Interfaz" },
+	Gesto_Lanzame = {
+		id = "rbxasset://sounds/action_jump.mp3",
+		volume = 0.5,
+		pitch = 1.6,
+		lib = "Interfaz",
+		bus = "Interfaz",
+	},
+	Gesto_Cadena = {
+		id = "rbxasset://sounds/electronicpingshort.wav",
+		volume = 0.4,
+		pitch = 2.6,
+		lib = "Interfaz",
+		bus = "Interfaz",
+	},
+	Gesto_Atras = {
+		id = "rbxasset://sounds/electronicpingshort.wav",
+		volume = 0.45,
+		pitch = 1.8,
+		lib = "Interfaz",
+		bus = "Interfaz",
+	},
+	Gesto_Aqui = {
+		id = "rbxasset://sounds/clickfast.wav",
+		volume = 0.5,
+		pitch = 1.0,
+		lib = "Interfaz",
+		bus = "Interfaz",
+	},
+	Gesto_Bien = {
+		id = "rbxasset://sounds/electronicpingshort.wav",
+		volume = 0.45,
+		pitch = 2.0,
+		lib = "Interfaz",
+		bus = "Interfaz",
+	},
+	Gesto_Perdon = {
+		id = "rbxasset://sounds/clickfast.wav",
+		volume = 0.45,
+		pitch = 0.7,
+		lib = "Interfaz",
+		bus = "Interfaz",
+	},
+	Gesto_Saludo = {
+		id = "rbxasset://sounds/clickfast.wav",
+		volume = 0.45,
+		pitch = 1.3,
+		lib = "Interfaz",
+		bus = "Interfaz",
+	},
+	Gesto_Celebrar = {
+		id = "rbxasset://sounds/victory.wav",
+		volume = 0.35,
+		pitch = 1.5,
+		lib = "Interfaz",
+		bus = "Interfaz",
+	},
 	-- Música surf-pop: añadir un asset propio ("" = sin música).
 	musicaGol = { id = "", volume = 0.6, pitch = 1.0, lib = "Publico", bus = "Musica" },
 	musicaRecta = { id = "", volume = 0.6, pitch = 1.08, lib = "Publico", bus = "Musica" },
@@ -220,19 +317,19 @@ function AudioController.speak(text: string, speaker: string?)
 	local v = VOICE[who] or VOICE.Don
 	task.spawn(function()
 		local ok = pcall(function()
-			local tts = Instance.new("AudioTextToSpeech" :: any)
-			;(tts :: any).Text = text
-			;(tts :: any).Pitch = v.pitch
-			;(tts :: any).Speed = v.speed
+			local tts = Instance.new("AudioTextToSpeech" :: any);
+			(tts :: any).Text = text;
+			(tts :: any).Pitch = v.pitch;
+			(tts :: any).Speed = v.speed
 			local out = Instance.new("AudioDeviceOutput" :: any)
-			local wire = Instance.new("Wire" :: any)
-			;(wire :: any).SourceInstance = tts
-			;(wire :: any).TargetInstance = out
+			local wire = Instance.new("Wire" :: any);
+			(wire :: any).SourceInstance = tts;
+			(wire :: any).TargetInstance = out
 			tts.Parent = SoundService
 			out.Parent = SoundService
-			wire.Parent = SoundService
-			;(tts :: any):LoadAsync()
-			;(tts :: any):Play()
+			wire.Parent = SoundService;
+			(tts :: any):LoadAsync();
+			(tts :: any):Play()
 			task.delay(8, function()
 				tts:Destroy()
 				out:Destroy()
@@ -286,7 +383,13 @@ function AudioController.start()
 			AudioController.play("placaje", modelPart(payload.target, "UpperTorso"))
 		elseif kind == "matBounce" then
 			AudioController.play("vinilo", modelPart(payload.id, "HumanoidRootPart"), 1.3)
-		elseif kind == "hazardWarn" or kind == "technique" or kind == "notice" or kind == "rectaFinal" or kind == "markBall" then
+		elseif
+			kind == "hazardWarn"
+			or kind == "technique"
+			or kind == "notice"
+			or kind == "rectaFinal"
+			or kind == "markBall"
+		then
 			AudioController.cue("aviso")
 		elseif kind == "hazard" then
 			AudioController.play(if payload.kind == "ola" then "ola" else "canonAire")

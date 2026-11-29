@@ -40,7 +40,11 @@ State.CommentLine = Signal.new() -- (id, speaker, vars) línea elegida por el di
 
 -- Plataforma para la analítica (DOC 08 §8.6: campo común «plataforma»).
 function State.platform(): string
-	if UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
+	if
+		UserInputService.GamepadEnabled
+		and not UserInputService.KeyboardEnabled
+		and not UserInputService.TouchEnabled
+	then
 		return "consola"
 	elseif UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		local cam = workspace.CurrentCamera
@@ -58,7 +62,13 @@ end
 function State.teamColors(team: string)
 	local cfg = Config.Teams[team] or Config.Teams.A
 	if State.settings.paleta == "Daltonismo" then
-		return { color = cfg.colorblind, dark = cfg.colorblindDark, light = cfg.colorblindLight, pattern = cfg.pattern, name = cfg.name }
+		return {
+			color = cfg.colorblind,
+			dark = cfg.colorblindDark,
+			light = cfg.colorblindLight,
+			pattern = cfg.pattern,
+			name = cfg.name,
+		}
 	end
 	return { color = cfg.color, dark = cfg.dark, light = cfg.light, pattern = cfg.pattern, name = cfg.name }
 end
@@ -119,7 +129,14 @@ function State.init()
 		elseif kind == "commentEvent" and director then
 			local vars = payload.vars or {}
 			vars.equipo = vars.equipo or (if payload.team then State.t("equipo_" .. payload.team) else nil)
-			speak(director:offer(payload.category, os.clock(), { vars = vars, needs = CommentaryLines.needs, duration = 2.5 }), vars)
+			speak(
+				director:offer(
+					payload.category,
+					os.clock(),
+					{ vars = vars, needs = CommentaryLines.needs, duration = 2.5 }
+				),
+				vars
+			)
 		elseif kind == "don" then
 			State.donSpeaks(3.5) -- Don Relleno tiene prioridad absoluta
 		elseif kind == "results" then

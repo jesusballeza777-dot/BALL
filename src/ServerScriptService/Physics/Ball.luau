@@ -61,7 +61,8 @@ function Ball.new(match, parent: Instance, worldPos: Vector3, opts: any?)
 	part.Material = Enum.Material.SmoothPlastic
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.CustomPhysicalProperties = PhysicalProperties.new(density, Config.Ball.Friction, Config.Ball.Restitution, 1, 100)
+	part.CustomPhysicalProperties =
+		PhysicalProperties.new(density, Config.Ball.Friction, Config.Ball.Restitution, 1, 100)
 	part.CollisionGroup = "TB_Ball"
 	part.CFrame = CFrame.new(worldPos)
 	part:SetAttribute("TB_Ball", true)
@@ -223,7 +224,8 @@ function Ball.pass(ball, actor, range: number, dir: Vector3)
 	local twoHands = ball.mode == "hug"
 	-- Separar del cuerpo para no chocar con el lanzador.
 	Ball.detach(ball, v)
-	ball.part.CFrame = CFrame.new(actor.root.Position + flat * (ball.radius + 1.6) + Vector3.new(0, ball.radius * 0.5, 0))
+	ball.part.CFrame =
+		CFrame.new(actor.root.Position + flat * (ball.radius + 1.6) + Vector3.new(0, ball.radius * 0.5, 0))
 	ball.thrownBy = actor
 	ball.thrownAt = os.clock()
 	ball.lastTouch = actor

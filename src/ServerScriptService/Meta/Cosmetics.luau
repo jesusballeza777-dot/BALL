@@ -45,7 +45,8 @@ function Cosmetics.init(c)
 		if not outfit then
 			return R.fail("vacio")
 		end
-		local clean = CosmeticRules.sanitizeEquipped(d.cosmetics.owned, outfit.equipped, Config.Cosmetics.MaxAccessories)
+		local clean =
+			CosmeticRules.sanitizeEquipped(d.cosmetics.owned, outfit.equipped, Config.Cosmetics.MaxAccessories)
 		ctx.PlayerData.update(player, function(dd)
 			dd.cosmetics.equipped = clean
 		end)
@@ -125,7 +126,8 @@ function Cosmetics.equip(player: Player, slot: any, itemId: any)
 	if itemId == "" then
 		itemId = nil
 	end
-	local ok, why = CosmeticRules.canEquip(d.cosmetics.owned, d.cosmetics.equipped, slot, itemId, Config.Cosmetics.MaxAccessories)
+	local ok, why =
+		CosmeticRules.canEquip(d.cosmetics.owned, d.cosmetics.equipped, slot, itemId, Config.Cosmetics.MaxAccessories)
 	if not ok then
 		return R.fail(why or "no_valido")
 	end

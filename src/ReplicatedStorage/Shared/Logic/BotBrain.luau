@@ -132,7 +132,11 @@ function BotBrain.decide(view, cfg)
 		local toGoal = view.theirGoal - pos
 		local pressure = false
 		for _, r in view.rivals do
-			if not r.down and dist(r.pos, pos) < cfg.Bots.PassPressureRange and flat(r.pos - pos):Dot(flat(toGoal)) > 0 then
+			if
+				not r.down
+				and dist(r.pos, pos) < cfg.Bots.PassPressureRange
+				and flat(r.pos - pos):Dot(flat(toGoal)) > 0
+			then
 				pressure = true
 			end
 		end
@@ -144,7 +148,11 @@ function BotBrain.decide(view, cfg)
 			if mate and dist(mate.pos, pos) <= cfg.Hands.HandPassMaxDistance + 1 then
 				return { kind = "handPass", target = mate.id, point = mate.pos } -- pase de mano a mano
 			end
-			if mate and dist(mate.pos, pos) <= cfg.Hands.PassRangeMax and not blocked(view.rivals, pos, mate.pos, 3) then
+			if
+				mate
+				and dist(mate.pos, pos) <= cfg.Hands.PassRangeMax
+				and not blocked(view.rivals, pos, mate.pos, 3)
+			then
 				return { kind = "pass", target = mate.id, point = mate.pos }
 			end
 		end
@@ -224,7 +232,10 @@ function BotBrain.decide(view, cfg)
 	if me.position == "Muelle" then
 		-- Buscar un proyectil libre en campo rival.
 		local mid = (view.myGoal + view.theirGoal) / 2
-		return { kind = "move", point = mid:Lerp(view.theirGoal, 0.3) + Vector3.new(0, 0, if me.id % 2 == 0 then 8 else -8) }
+		return {
+			kind = "move",
+			point = mid:Lerp(view.theirGoal, 0.3) + Vector3.new(0, 0, if me.id % 2 == 0 then 8 else -8),
+		}
 	end
 	local side = if me.id % 2 == 0 then 1 else -1
 	return { kind = "move", point = ball.pos:Lerp(view.theirGoal, 0.3) + Vector3.new(0, 0, side * 10) }

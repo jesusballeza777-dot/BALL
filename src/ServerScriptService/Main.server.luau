@@ -18,7 +18,14 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 
-print(string.format("[TRAPOBALL] Config %s · autoridad %s · lugar %s", Config.VERSION, Config.Net.AuthorityOption, tostring(Workspace:GetAttribute("TB_PlaceRole"))))
+print(
+	string.format(
+		"[TRAPOBALL] Config %s · autoridad %s · lugar %s",
+		Config.VERSION,
+		Config.Net.AuthorityOption,
+		tostring(Workspace:GetAttribute("TB_PlaceRole"))
+	)
+)
 
 Net.setupServer()
 Workspace.Gravity = Config.Physics.Gravity

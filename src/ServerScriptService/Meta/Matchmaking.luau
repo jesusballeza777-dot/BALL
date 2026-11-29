@@ -250,7 +250,11 @@ local function formLocal()
 				for _, t in list do
 					if not tickets[t.player] then
 						Matchmaking.recordWait(mode, now - t.joinedAt)
-						ctx.Telemetry.event(t.player, "queue_match_found", { mode = mode, wait = math.floor(now - t.joinedAt) })
+						ctx.Telemetry.event(
+							t.player,
+							"queue_match_found",
+							{ mode = mode, wait = math.floor(now - t.joinedAt) }
+						)
 					end
 				end
 				ctx.MatchService.create({ mode = mode, teams = teams, prefs = prefs })
@@ -258,7 +262,13 @@ local function formLocal()
 				for _, t in list do
 					local waited = math.floor(now - t.joinedAt)
 					-- QueueStatus (E-05): estado, jugadores encontrados y espera estimada.
-					ctx.Requests.notify(t.player, "queue", { mode = mode, waited = waited, status = status, found = #list, estimate = Matchmaking.estimate(mode) })
+					ctx.Requests.notify(t.player, "queue", {
+						mode = mode,
+						waited = waited,
+						status = status,
+						found = #list,
+						estimate = Matchmaking.estimate(mode),
+					})
 					if status == "ofrecer_casual" then
 						tickets[t.player] = nil
 						t.player:SetAttribute("Queue", "")
@@ -299,7 +309,12 @@ end
 function Matchmaking.publishTicket(t)
 	pcall(function()
 		local map = MemoryStoreService:GetSortedMap(mmKey(t.mode))
-		map:SetAsync(tostring(t.id), { mmr = t.mmr, ping = t.ping, t = t.wallJoined, job = game.JobId, party = t.party, prefs = t.prefs }, Config.Matchmaking.TicketTTL, t.wallJoined)
+		map:SetAsync(
+			tostring(t.id),
+			{ mmr = t.mmr, ping = t.ping, t = t.wallJoined, job = game.JobId, party = t.party, prefs = t.prefs },
+			Config.Matchmaking.TicketTTL,
+			t.wallJoined
+		)
 	end)
 end
 
@@ -331,7 +346,10 @@ local function formCross()
 			local prefs = {}
 			for _, it in items do
 				local v = it.value
-				table.insert(list, { id = tonumber(it.key), mmr = v.mmr, ping = v.ping, joinedAt = v.t, mode = mode, party = v.party })
+				table.insert(
+					list,
+					{ id = tonumber(it.key), mmr = v.mmr, ping = v.ping, joinedAt = v.t, mode = mode, party = v.party }
+				)
 				prefs[tonumber(it.key)] = v.prefs
 			end
 			local res = MatchmakingLogic.tryForm(list, mode, os.time(), Config)
@@ -503,7 +521,11 @@ function Matchmaking.start()
 				-- Avisos de espera locales (ventana y bots).
 				for p, t in tickets do
 					if p.Parent then
-						ctx.Requests.notify(p, "queue", { mode = t.mode, waited = math.floor(os.clock() - t.joinedAt), status = "buscando" })
+						ctx.Requests.notify(
+							p,
+							"queue",
+							{ mode = t.mode, waited = math.floor(os.clock() - t.joinedAt), status = "buscando" }
+						)
 					end
 				end
 			else

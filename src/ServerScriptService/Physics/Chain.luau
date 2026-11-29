@@ -303,7 +303,8 @@ function Chain.step(_dt: number)
 				minStamina = math.min(minStamina, m.stamina)
 			end
 		end
-		local finished, why = ChainLogic.wallShouldEnd(wall.since, t, if alive > 0 then minStamina else 0, alive, Config)
+		local finished, why =
+			ChainLogic.wallShouldEnd(wall.since, t, if alive > 0 then minStamina else 0, alive, Config)
 		if finished then
 			endWall(wall, why :: string)
 			continue

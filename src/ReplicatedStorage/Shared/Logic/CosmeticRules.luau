@@ -53,7 +53,13 @@ end
 	¿Puede equipar `itemId` en `slot`? Devuelve (ok, motivo).
 	`owned` es una lista de itemIds; `equipped` el mapa actual.
 ]]
-function CosmeticRules.canEquip(owned: { string }, equipped: { [string]: string }, slot: string, itemId: string?, maxAccessories: number): (boolean, string?)
+function CosmeticRules.canEquip(
+	owned: { string },
+	equipped: { [string]: string },
+	slot: string,
+	itemId: string?,
+	maxAccessories: number
+): (boolean, string?)
 	if type(slot) ~= "string" or not VALID_SLOTS[slot] then
 		return false, "ranura"
 	end
@@ -211,7 +217,17 @@ end
 	El arte procedural (ArtKit) se dibujó con las medidas del cuerpo del Vol. I (cabeza 2,9, torso 2,55…).
 	Con el rig del Vol. II cada pieza se escala por la parte a la que va soldada, para que encaje igual.
 ]]
-CosmeticRules.ArtReference = { Head = 2.9, UpperTorso = 2.55, LowerTorso = 2.2, Hand = 1.2, UpperArm = 0.64, LowerArm = 0.6, UpperLeg = 0.84, LowerLeg = 0.8, FootLength = 1.18 }
+CosmeticRules.ArtReference = {
+	Head = 2.9,
+	UpperTorso = 2.55,
+	LowerTorso = 2.2,
+	Hand = 1.2,
+	UpperArm = 0.64,
+	LowerArm = 0.6,
+	UpperLeg = 0.84,
+	LowerLeg = 0.8,
+	FootLength = 1.18,
+}
 
 function CosmeticRules.artScale(restParts): { [string]: number }
 	local R = CosmeticRules.ArtReference

@@ -60,17 +60,29 @@ function Viewport.new(parent: Instance, size: UDim2, position: UDim2?)
 	-- Giro arrastrando y zoom con la rueda.
 	local dragging = false
 	vf.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
 			dragging = true
 		end
 	end)
 	vf.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
 			dragging = false
 		end
 	end)
 	vf.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		if
+			dragging
+			and (
+				input.UserInputType == Enum.UserInputType.MouseMovement
+				or input.UserInputType == Enum.UserInputType.Touch
+			)
+		then
 			self.yaw -= input.Delta.X * 0.012
 		elseif input.UserInputType == Enum.UserInputType.MouseWheel then
 			self.zoom = math.clamp(self.zoom - input.Position.Z * 0.1, 0.6, 1.5)
@@ -87,7 +99,8 @@ function Viewport.new(parent: Instance, size: UDim2, position: UDim2?)
 		end
 		local target = Vector3.new(0, 3.2, 0)
 		local dist = 17 * self.zoom
-		cam.CFrame = CFrame.lookAt(target + Vector3.new(math.sin(self.yaw) * dist, 1.2, math.cos(self.yaw) * dist), target)
+		cam.CFrame =
+			CFrame.lookAt(target + Vector3.new(math.sin(self.yaw) * dist, 1.2, math.cos(self.yaw) * dist), target)
 		local pose = nil
 		if self.anim then
 			local e = os.clock() - self.anim.start

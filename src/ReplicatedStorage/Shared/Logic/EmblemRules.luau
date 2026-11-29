@@ -10,15 +10,61 @@
 local EmblemRules = {}
 
 EmblemRules.Symbols = {
-	"★", "♥", "♦", "♣", "♠", "☀", "☂", "☁", "⚡", "✿",
-	"❄", "⚓", "☘", "✚", "✦", "♛", "♞", "☾", "✈", "⚑",
-	"♫", "☯", "✪", "❖", "✧", "◉", "✱", "⌘", "♨", "☕",
-	"✂", "✎", "☮", "❀", "✺", "⬆", "♺", "☄", "✌", "♔",
+	"★",
+	"♥",
+	"♦",
+	"♣",
+	"♠",
+	"☀",
+	"☂",
+	"☁",
+	"⚡",
+	"✿",
+	"❄",
+	"⚓",
+	"☘",
+	"✚",
+	"✦",
+	"♛",
+	"♞",
+	"☾",
+	"✈",
+	"⚑",
+	"♫",
+	"☯",
+	"✪",
+	"❖",
+	"✧",
+	"◉",
+	"✱",
+	"⌘",
+	"♨",
+	"☕",
+	"✂",
+	"✎",
+	"☮",
+	"❀",
+	"✺",
+	"⬆",
+	"♺",
+	"☄",
+	"✌",
+	"♔",
 }
 
 EmblemRules.Shapes = {
-	"Circulo", "Cuadrado", "Redondeado", "Rombo", "Pildora", "Anillo",
-	"Escudo", "Hexagono", "Estrella", "Corazon", "Triangulo", "Nube",
+	"Circulo",
+	"Cuadrado",
+	"Redondeado",
+	"Rombo",
+	"Pildora",
+	"Anillo",
+	"Escudo",
+	"Hexagono",
+	"Estrella",
+	"Corazon",
+	"Triangulo",
+	"Nube",
 }
 
 EmblemRules.Colors = {
@@ -41,7 +87,16 @@ EmblemRules.Colors = {
 }
 
 EmblemRules.Patterns = {
-	"Liso", "Rayas", "Lunares", "Cuadros", "Diagonal", "Mitad", "Borde", "Cruz", "Banda", "Degradado",
+	"Liso",
+	"Rayas",
+	"Lunares",
+	"Cuadros",
+	"Diagonal",
+	"Mitad",
+	"Borde",
+	"Cruz",
+	"Banda",
+	"Degradado",
 }
 
 -- Emblema por defecto.

@@ -37,7 +37,11 @@ end
 
 -- Registra un uso. Devuelve (registro nuevo, nivel nuevo si subió o nil).
 function MasteryLogic.recordUse(rec, ranked: boolean, cfg)
-	local r = { uses = (rec and rec.uses or 0) + 1, usesRanked = (rec and rec.usesRanked or 0) + (if ranked then 1 else 0), tier = rec and rec.tier or "" }
+	local r = {
+		uses = (rec and rec.uses or 0) + 1,
+		usesRanked = (rec and rec.usesRanked or 0) + (if ranked then 1 else 0),
+		tier = rec and rec.tier or "",
+	}
 	local newTier = MasteryLogic.tierFor(r.uses, r.usesRanked, cfg)
 	local promoted = nil
 	if newTier ~= r.tier then
@@ -79,7 +83,10 @@ end
 
 -- Técnicas "casi logradas" para el consejo de Don Relleno (DOC 03 §3.5: «Te faltan 3 catapultas para la
 -- Plata»), ordenadas por cercanía.
-function MasteryLogic.nearlyAchieved(techniques, cfg): { { technique: string, progress: number, next: string, left: number } }
+function MasteryLogic.nearlyAchieved(
+	techniques,
+	cfg
+): { { technique: string, progress: number, next: string, left: number } }
 	local out = {}
 	for _, t in cfg.Mastery.Techniques do
 		local p, nextTier = MasteryLogic.progress(techniques[t], cfg)

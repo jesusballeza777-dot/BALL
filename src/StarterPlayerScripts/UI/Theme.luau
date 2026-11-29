@@ -146,7 +146,8 @@ function T.panel(parent: Instance?, props: { [string]: any }?)
 end
 
 function T.tween(inst: Instance, time: number, props: { [string]: any }, style: Enum.EasingStyle?)
-	local tw = TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+	local tw =
+		TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
 	tw:Play()
 	return tw
 end
@@ -228,12 +229,23 @@ end
 
 -- Barra de progreso con costuras (también la "costura del brazalete" de resistencia).
 function T.bar(parent: Instance?, color: Color3?, props: { [string]: any }?)
-	local bg = T.new("Frame", { BackgroundColor3 = Color3.fromRGB(225, 214, 200), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 14), Parent = parent })
+	local bg = T.new("Frame", {
+		BackgroundColor3 = Color3.fromRGB(225, 214, 200),
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 14),
+		Parent = parent,
+	})
 	for k, v in props or {} do
 		(bg :: any)[k] = v
 	end
 	T.corner(bg, 7)
-	local fill = T.new("Frame", { Name = "Fill", BackgroundColor3 = color or T.C.red, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = bg })
+	local fill = T.new("Frame", {
+		Name = "Fill",
+		BackgroundColor3 = color or T.C.red,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(0, 1),
+		Parent = bg,
+	})
 	T.corner(fill, 7)
 	return bg, fill
 end
@@ -257,14 +269,24 @@ function T.modal(parent: Instance, title: string, size: UDim2?, onClose: (() -> 
 		ZIndex = 21,
 	})
 	T.new("UISizeConstraint", { MaxSize = Vector2.new(1180, 760), Parent = win })
-	local head = T.title(win, title, 30, { Position = UDim2.fromOffset(24, 14), Size = UDim2.new(1, -120, 0, 40), ZIndex = 22, TextColor3 = T.C.red })
+	local head = T.title(
+		win,
+		title,
+		30,
+		{ Position = UDim2.fromOffset(24, 14), Size = UDim2.new(1, -120, 0, 40), ZIndex = 22, TextColor3 = T.C.red }
+	)
 	head.TextXAlignment = Enum.TextXAlignment.Left
-	local close = T.button(win, "✕", { Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -60, 0, 12), ZIndex = 22, TextSize = 24 }, function()
-		shade:Destroy()
-		if onClose then
-			onClose()
+	local close = T.button(
+		win,
+		"✕",
+		{ Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -60, 0, 12), ZIndex = 22, TextSize = 24 },
+		function()
+			shade:Destroy()
+			if onClose then
+				onClose()
+			end
 		end
-	end)
+	)
 	close.Name = "Cerrar"
 	local body = T.new("Frame", {
 		Name = "Body",

@@ -107,7 +107,10 @@ function Catapult.propose(launcher, projectile)
 	launcher.model:SetAttribute("CatapultStart", nil)
 	launcher.model:SetAttribute("CatapultRate", s.rate)
 	launcher.model:SetAttribute("CatapultPhase", "Propuesta")
-	launcher.model:SetAttribute("CatapultRangeMax", CatapultLogic.range(1, launcher.position, Catapult.isTriple(launcher, projectile), Config))
+	launcher.model:SetAttribute(
+		"CatapultRangeMax",
+		CatapultLogic.range(1, launcher.position, Catapult.isTriple(launcher, projectile), Config)
+	)
 	projectile.model:SetAttribute("CatapultPhase", "Proyectil")
 	ctx.Bus.fire("CatapultPropose", { launcher = launcher, projectile = projectile })
 end
@@ -245,7 +248,9 @@ function Catapult.launch(s, fraction: number)
 		touchedBall = ball ~= nil,
 		launchPos = L.root.Position,
 		-- Regla 7.3 / E-05: el lanzador tiene que estar en campo rival al soltar.
-		launchedFromRivalHalf = match ~= nil and side ~= 0 and CatapultLogic.inRivalHalf(match:localX(L.root.Position), side),
+		launchedFromRivalHalf = match ~= nil
+			and side ~= 0
+			and CatapultLogic.inRivalHalf(match:localX(L.root.Position), side),
 		start = t,
 		bounced = false,
 		triple = triple,
@@ -310,7 +315,14 @@ function Catapult.step(_dt: number)
 	local t = now()
 	for L, s in sessions do
 		local P = s.projectile
-		if L.removed or P.removed or BodyStates.isDown(L.state) or BodyStates.isDown(P.state) or L.frozen or P.frozen then
+		if
+			L.removed
+			or P.removed
+			or BodyStates.isDown(L.state)
+			or BodyStates.isDown(P.state)
+			or L.frozen
+			or P.frozen
+		then
 			endSession(s, "Cancelada")
 			continue
 		end
@@ -341,7 +353,8 @@ function Catapult.step(_dt: number)
 			local v = P.root.AssemblyLinearVelocity
 			local mat = match and match:matAt(P.root.Position)
 			if mat and v.Y < 0 then
-				P.root.AssemblyLinearVelocity = Vector3.new(v.X, math.abs(v.Y) * Config.Catapult.MatBounceBoost + 12, v.Z)
+				P.root.AssemblyLinearVelocity =
+					Vector3.new(v.X, math.abs(v.Y) * Config.Catapult.MatBounceBoost + 12, v.Z)
 				f.bounced = true
 				P.launch = { reason = "rebote", start = t } -- sigue Lanzado tras el rebote
 				ctx.Bus.fire("MatBounce", { actor = P, flight = f })

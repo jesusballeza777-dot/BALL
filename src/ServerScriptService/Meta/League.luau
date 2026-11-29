@@ -120,7 +120,12 @@ function League.topClubs()
 		local out = {}
 		for i, entry in items do
 			local v = entry.value
-			table.insert(out, { rank = i, clubId = entry.key, name = ctx.Club.nameOf(entry.key), points = ctx.Club.weekPoints(v.c or 0, v.r or 0) })
+			table.insert(out, {
+				rank = i,
+				clubId = entry.key,
+				name = ctx.Club.nameOf(entry.key),
+				points = ctx.Club.weekPoints(v.c or 0, v.r or 0),
+			})
 		end
 		cacheClubs.data = out
 	end)

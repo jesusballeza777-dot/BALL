@@ -67,9 +67,26 @@ UIRoot.register("Torneos", MetaScreens.torneos)
 UIRoot.register("Perfil", MetaScreens.perfil)
 
 -- Pantalla de carga hasta recibir el perfil.
-local loading = Theme.new("Frame", { BackgroundColor3 = Theme.C.red, Size = UDim2.fromScale(1, 1), ZIndex = 50, Parent = UIRoot.layer("Toast") })
-Theme.title(loading, "TRAPOBALL", 72, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(700, 90), TextColor3 = Theme.C.white, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 51 })
-Theme.label(loading, State.t("cargando"), 22, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.fromOffset(500, 30), TextColor3 = Theme.C.cream, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 51 })
+local loading = Theme.new(
+	"Frame",
+	{ BackgroundColor3 = Theme.C.red, Size = UDim2.fromScale(1, 1), ZIndex = 50, Parent = UIRoot.layer("Toast") }
+)
+Theme.title(loading, "TRAPOBALL", 72, {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.45),
+	Size = UDim2.fromOffset(700, 90),
+	TextColor3 = Theme.C.white,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	ZIndex = 51,
+})
+Theme.label(loading, State.t("cargando"), 22, {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.56),
+	Size = UDim2.fromOffset(500, 30),
+	TextColor3 = Theme.C.cream,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	ZIndex = 51,
+})
 local function hideLoading()
 	if loading.Parent then
 		Theme.tween(loading, 0.5, { BackgroundTransparency = 1 })

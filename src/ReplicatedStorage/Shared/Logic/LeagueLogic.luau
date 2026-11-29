@@ -99,7 +99,9 @@ function LeagueLogic.plAdjust(mmr: number, division: string, cfg): number
 		dist = mmr - lo
 	end
 	local f = math.clamp(dist / cfg.League.PLAdjustSpan, -1, 1)
-	return math.floor(f * cfg.League.PLAdjustMax + (if f >= 0 then 0.5 else -0.5))
+	-- Redondeo simétrico: el ajuste nunca pasa de ±PLAdjustMax (antes −6,5 se redondeaba a −7).
+	local v = math.floor(math.abs(f) * cfg.League.PLAdjustMax + 0.5)
+	return if f < 0 then -v else v
 end
 
 function LeagueLogic.newLeague(cfg, season: number?)

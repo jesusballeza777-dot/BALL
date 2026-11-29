@@ -36,13 +36,20 @@ function Telemetry.init(c)
 	-- client_fps cada minuto (DOC 08 §8.6) y repeticiones/capturas (R-19, solo analítica).
 	c.Requests.register("clientStats", function(player, fps, tier)
 		if type(fps) == "number" and fps == fps then
-			Telemetry.event(player, "client_fps", { fps = math.floor(math.clamp(fps, 0, 240)), tier = if type(tier) == "string" then string.sub(tier, 1, 16) else "?" })
+			Telemetry.event(player, "client_fps", {
+				fps = math.floor(math.clamp(fps, 0, 240)),
+				tier = if type(tier) == "string" then string.sub(tier, 1, 16) else "?",
+			})
 		end
 		return c.Requests.ok()
 	end, "CaptureShared")
 	c.Requests.register("captureEvent", function(player, kind, highlightId, score)
 		if kind == "replay_viewed" or kind == "capture_saved" or kind == "capture_shared" then
-			Telemetry.event(player, kind, { highlightId = tostring(highlightId):sub(1, 40), score = tonumber(score) or 0 })
+			Telemetry.event(
+				player,
+				kind,
+				{ highlightId = tostring(highlightId):sub(1, 40), score = tonumber(score) or 0 }
+			)
 		end
 		return c.Requests.ok()
 	end, "CaptureShared")
@@ -268,7 +275,13 @@ function Telemetry.start()
 			log(nil, "server_hb", { hb = math.floor(hb * 10) / 10, players = #Players:GetPlayers() })
 			log(nil, "misprediction_rate", { perMinute = corrections / minutes })
 			if hb < Config.Net.TargetHeartbeat then
-				warn(string.format("[TRAPOBALL] heartbeat %.1f < %d (DOC 09: alerta de lag)", hb, Config.Net.TargetHeartbeat))
+				warn(
+					string.format(
+						"[TRAPOBALL] heartbeat %.1f < %d (DOC 09: alerta de lag)",
+						hb,
+						Config.Net.TargetHeartbeat
+					)
+				)
 			end
 			local any = Players:GetPlayers()[1]
 			if any then

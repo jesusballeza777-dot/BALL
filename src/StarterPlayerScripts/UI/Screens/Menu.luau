@@ -47,18 +47,24 @@ local function divisionLabel(lg): string
 end
 
 local function modeButtons(parent: Instance)
-	local row = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 2, Parent = parent })
+	local row =
+		T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 2, Parent = parent })
 	T.list(row, true, 8)
 	refs.modes = {}
 	for i, m in { "Casual", "Ranked", "Entreno" } do
-		local b = T.button(row, State.t("modo_" .. m), { Size = UDim2.fromOffset(110, 40), TextSize = 18, LayoutOrder = i }, function()
-			if m == "Ranked" and not rankedOpen() then
-				Screens.toast("🔒 " .. State.t("ranked_requisito"), T.C.ink, 4)
-				return
+		local b = T.button(
+			row,
+			State.t("modo_" .. m),
+			{ Size = UDim2.fromOffset(110, 40), TextSize = 18, LayoutOrder = i },
+			function()
+				if m == "Ranked" and not rankedOpen() then
+					Screens.toast("🔒 " .. State.t("ranked_requisito"), T.C.ink, 4)
+					return
+				end
+				mode = m
+				Menu.refreshModes()
 			end
-			mode = m
-			Menu.refreshModes()
-		end)
+		)
 		refs.modes[m] = b
 	end
 end
@@ -76,9 +82,15 @@ end
 
 -- Orden de preferencia de las 3 posiciones (R-03): se toca una para subirla al primer puesto.
 local function prefButtons(parent: Instance)
-	local row = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 4, Parent = parent })
+	local row =
+		T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 4, Parent = parent })
 	T.list(row, true, 6)
-	T.label(row, State.t("pref_posicion") .. ":", 14, { Size = UDim2.fromOffset(150, 40), LayoutOrder = 0, Font = T.Font.bold })
+	T.label(
+		row,
+		State.t("pref_posicion") .. ":",
+		14,
+		{ Size = UDim2.fromOffset(150, 40), LayoutOrder = 0, Font = T.Font.bold }
+	)
 	refs.prefs = {}
 	local function render()
 		for i, p in prefs do
@@ -88,7 +100,12 @@ local function prefButtons(parent: Instance)
 		end
 	end
 	for i = 1, 3 do
-		refs.prefs[i] = T.button(row, "", { Size = UDim2.fromOffset(58, 36), TextSize = 16, LayoutOrder = i, BackgroundColor3 = if i == 1 then T.C.green else T.C.ink }, function()
+		refs.prefs[i] = T.button(row, "", {
+			Size = UDim2.fromOffset(58, 36),
+			TextSize = 16,
+			LayoutOrder = i,
+			BackgroundColor3 = if i == 1 then T.C.green else T.C.ink,
+		}, function()
 			local p = table.remove(prefs, i)
 			table.insert(prefs, 1, p)
 			render()
@@ -99,7 +116,10 @@ local function prefButtons(parent: Instance)
 end
 
 function Menu.build(parent: Instance)
-	root = T.new("Frame", { Name = "Menu", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = parent })
+	root = T.new(
+		"Frame",
+		{ Name = "Menu", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = parent }
+	)
 
 	-- Perfil (arriba a la izquierda).
 	local prof = T.panel(root, { Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(330, 104) })
@@ -112,60 +132,121 @@ function Menu.build(parent: Instance)
 	refs.name, refs.level, refs.division, refs.retal, refs.xpFill = name, level, division, retal, xpFill
 
 	-- Jugar (dominante) y modos.
-	local play = T.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -100), Size = UDim2.fromOffset(380, 300), Parent = root })
+	local play = T.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 24, 1, -100),
+		Size = UDim2.fromOffset(380, 300),
+		Parent = root,
+	})
 	T.list(play, false, 10)
-	local big = T.button(play, State.t("jugar"), { Size = UDim2.fromOffset(340, 116), TextSize = 56, LayoutOrder = 1 }, function()
-		Menu.togglePlay()
-	end)
+	local big = T.button(
+		play,
+		State.t("jugar"),
+		{ Size = UDim2.fromOffset(340, 116), TextSize = 56, LayoutOrder = 1 },
+		function()
+			Menu.togglePlay()
+		end
+	)
 	T.stroke(big, T.C.gold, 4)
 	refs.play = big
 	modeButtons(play)
-	refs.rankedReq = T.label(play, "🔒 " .. State.t("ranked_requisito"), 13, { Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, TextColor3 = T.C.muted, Font = T.Font.bold })
+	refs.rankedReq = T.label(
+		play,
+		"🔒 " .. State.t("ranked_requisito"),
+		13,
+		{ Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, TextColor3 = T.C.muted, Font = T.Font.bold }
+	)
 	prefButtons(play)
-	local party = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 5, Parent = play })
+	local party =
+		T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 5, Parent = play })
 	T.list(party, true, 8)
-	refs.party = T.chip(party, State.t("grupo", { names = State.player.DisplayName }), T.C.ink, { LayoutOrder = 1, Size = UDim2.fromOffset(0, 34) })
-	T.button(party, "＋ " .. State.t("invitar_grupo"), { Size = UDim2.fromOffset(190, 34), TextSize = 15, LayoutOrder = 2, BackgroundColor3 = T.C.blue }, function()
-		Menu.openPartyInvite()
-	end)
+	refs.party = T.chip(
+		party,
+		State.t("grupo", { names = State.player.DisplayName }),
+		T.C.ink,
+		{ LayoutOrder = 1, Size = UDim2.fromOffset(0, 34) }
+	)
+	T.button(
+		party,
+		"＋ " .. State.t("invitar_grupo"),
+		{ Size = UDim2.fromOffset(190, 34), TextSize = 15, LayoutOrder = 2, BackgroundColor3 = T.C.blue },
+		function()
+			Menu.openPartyInvite()
+		end
+	)
 	Menu.refreshModes()
 
 	-- Blandito 3D y club (derecha).
-	local right = T.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 16), Size = UDim2.fromOffset(300, 470), Parent = root })
+	local right = T.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 16),
+		Size = UDim2.fromOffset(300, 470),
+		Parent = root,
+	})
 	local stage = T.panel(right, { Size = UDim2.fromOffset(300, 340) })
 	viewport = Viewport.new(stage, UDim2.new(1, -16, 1, -16), UDim2.fromOffset(8, 8))
 	local club = T.panel(right, { Position = UDim2.fromOffset(0, 352), Size = UDim2.fromOffset(300, 110) })
 	T.pad(club, 12)
 	refs.clubCard = club
 	club.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
 			Screens.open("Club")
 		end
 	end)
 
 	-- Navegación (abajo).
-	local nav = T.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(1080, 74), Parent = root })
+	local nav = T.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.fromOffset(1080, 74),
+		Parent = root,
+	})
 	T.list(nav, true, 8, Enum.HorizontalAlignment.Center)
-	for i, spec in {
-		{ "Vestidor", "👕", "vestidor" },
-		{ "Perfil", "🪪", "perfil" },
-		{ "Retos", "🎯", "retos" },
-		{ "Club", "🛡", "club" },
-		{ "Liga", "🏆", "liga" },
-		{ "Torneos", "👑", "torneos" },
-		{ "Tienda", "🧵", "tienda" },
-		{ "Pase", "🎟", "pase" },
-		{ "Ajustes", "⚙", "ajustes" },
-	} do
-		T.button(nav, spec[2] .. " " .. State.t(spec[3]), { Size = UDim2.fromOffset(112, 60), TextSize = 16, LayoutOrder = i, BackgroundColor3 = T.C.ink }, function()
-			Screens.open(spec[1])
-		end)
+	for i, spec in
+		{
+			{ "Vestidor", "👕", "vestidor" },
+			{ "Perfil", "🪪", "perfil" },
+			{ "Retos", "🎯", "retos" },
+			{ "Club", "🛡", "club" },
+			{ "Liga", "🏆", "liga" },
+			{ "Torneos", "👑", "torneos" },
+			{ "Tienda", "🧵", "tienda" },
+			{ "Pase", "🎟", "pase" },
+			{ "Ajustes", "⚙", "ajustes" },
+		}
+	do
+		T.button(
+			nav,
+			spec[2] .. " " .. State.t(spec[3]),
+			{ Size = UDim2.fromOffset(112, 60), TextSize = 16, LayoutOrder = i, BackgroundColor3 = T.C.ink },
+			function()
+				Screens.open(spec[1])
+			end
+		)
 	end
 
 	-- Estado de la cola.
-	refs.queue = T.chip(root, "", T.C.ink, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18), Visible = false, TextSize = 20, Size = UDim2.fromOffset(0, 40) })
+	refs.queue = T.chip(root, "", T.C.ink, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 18),
+		Visible = false,
+		TextSize = 20,
+		Size = UDim2.fromOffset(0, 40),
+	})
 	-- Contadores del patio de prácticas (dianas, carril de cadena, muñecos).
-	refs.practice = T.chip(root, "", T.C.green, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Visible = false, TextSize = 16, Size = UDim2.fromOffset(0, 32) })
+	refs.practice = T.chip(root, "", T.C.green, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 66),
+		Visible = false,
+		TextSize = 16,
+		Size = UDim2.fromOffset(0, 32),
+	})
 	return root
 end
 
@@ -204,9 +285,18 @@ function Menu.openPartyInvite()
 			return
 		end
 		for i, p in players do
-			local row = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -10, 0, 48), LayoutOrder = i, Parent = list })
+			local row = T.new(
+				"Frame",
+				{ BackgroundTransparency = 1, Size = UDim2.new(1, -10, 0, 48), LayoutOrder = i, Parent = list }
+			)
 			T.label(row, p.name, 20, { Size = UDim2.new(1, -180, 1, 0), Font = T.Font.bold })
-			T.button(row, State.t("club_invitar"), { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(160, 40), TextSize = 16, BackgroundColor3 = T.C.blue }, function()
+			T.button(row, State.t("club_invitar"), {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				Size = UDim2.fromOffset(160, 40),
+				TextSize = 16,
+				BackgroundColor3 = T.C.blue,
+			}, function()
 				State.request("partyInvite", p.userId)
 				Screens.toast("✔ " .. p.name)
 			end)
@@ -244,10 +334,22 @@ function Menu.refreshClub()
 		if ok and club then
 			Emblem.render(card, club.emblem, UDim2.fromOffset(80, 80))
 			T.title(card, club.name, 22, { Position = UDim2.fromOffset(92, 4), Size = UDim2.new(1, -92, 0, 28) })
-			T.label(card, State.t("club_miembros", { n = #club.members }) .. " · " .. State.t("club_jornada", { n = club.jornada, p = math.floor(club.jornadaPoints) }), 14, { Position = UDim2.fromOffset(92, 36), Size = UDim2.new(1, -92, 0, 40) })
+			T.label(
+				card,
+				State.t("club_miembros", { n = #club.members })
+					.. " · "
+					.. State.t("club_jornada", { n = club.jornada, p = math.floor(club.jornadaPoints) }),
+				14,
+				{ Position = UDim2.fromOffset(92, 36), Size = UDim2.new(1, -92, 0, 40) }
+			)
 		else
 			T.title(card, "🛡 " .. State.t("club"), 22, { Size = UDim2.new(1, 0, 0, 28) })
-			T.label(card, State.t("sin_club") .. " — " .. State.t("club_nivel_min"), 15, { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 44) })
+			T.label(
+				card,
+				State.t("sin_club") .. " — " .. State.t("club_nivel_min"),
+				15,
+				{ Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 44) }
+			)
 		end
 	end)
 end

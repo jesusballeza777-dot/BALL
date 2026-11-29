@@ -8,12 +8,19 @@ return function(H)
 	local BlanditoRig = H.shared("BlanditoRig")
 	local ArtKit = H.client("CosmeticRenderer/ArtKit")
 
-	-- Builder que solo mide (como el modo de medición del CosmeticRenderer).
+	-- Builder que solo mide (como el modo de medición del CosmeticRenderer): aplica la misma escala por parte
+	-- con la que el renderizador encaja el arte (dibujado para el cuerpo del Vol. I) en el rig del Vol. II.
+	local artScale = CosmeticRules.artScale(BlanditoRig.Parts)
 	local function measure(fn)
 		local rec = {}
 		local b = {}
 		local function add(_, partName, size, offset)
-			table.insert(rec, { part = partName, size = size, offset = offset })
+			local ps = artScale[partName] or artScale.default
+			table.insert(rec, {
+				part = partName,
+				size = size * ps,
+				offset = H.roblox.CFrame.new(offset.Position * ps) * offset.Rotation,
+			})
 			return {}
 		end
 		b.box, b.ball, b.cyl = add, add, add
@@ -30,8 +37,15 @@ return function(H)
 
 	describe("DOC 12 §12.2 · Accesorios en partido: ≤ 0,3 studs de la silueta", function()
 		local allowed = Config.Cosmetics.MaxProtrusion
-		local lo = CosmeticRules.EnvelopeMin - V3.one * allowed
-		local hi = CosmeticRules.EnvelopeMax + V3.one * allowed
+		local envLo, envHi = CosmeticRules.envelope(BlanditoRig.Parts)
+		local lo = envLo - V3.one * allowed
+		local hi = envHi + V3.one * allowed
+		it("la silueta sale del rig del Vol. II: 6 studs de alto y manoplas a ±1,8", function()
+			expect(envHi.Y).toBeNear(Config.Body.Height, 1e-6)
+			expect(envLo.Y).toBeNear(0, 1e-6)
+			expect(envHi.X).toBeNear(1.8, 1e-6)
+			expect(CosmeticRules.EnvelopeMax.Y).toBeNear(envHi.Y, 1e-6)
+		end)
 		for _, item in Catalog.Items do
 			if item.category == "accesorio" then
 				it(item.name, function()

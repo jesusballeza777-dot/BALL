@@ -147,7 +147,9 @@ function CommentaryDirector:offer(category: string, now: number, opts)
 	end
 	local exempt = C.CooldownExempt[family] == true
 	local cooled = now - self.lastSpoken >= C.Cooldown
-	local canInterrupt = self.current ~= nil and prio > self.current.prio and now - self.current.start >= C.InterruptAfter
+	local canInterrupt = self.current ~= nil
+		and prio > self.current.prio
+		and now - self.current.start >= C.InterruptAfter
 	local busy = self.current ~= nil and self.current.endsAt ~= nil and now < self.current.endsAt
 	if (exempt and (not busy or canInterrupt)) or (cooled and (not busy or canInterrupt)) then
 		return self:_speak(category, now, opts)

@@ -114,7 +114,12 @@ function PlayerSchema.sanitizeSetting(key: any, value: any, cfg): (any, boolean)
 		end
 		local clean = {}
 		for action, keyName in value do
-			if cfg.Controls.DefaultKeys[action] and type(keyName) == "string" and #keyName <= 24 and string.match(keyName, "^[%w]+$") then
+			if
+				cfg.Controls.DefaultKeys[action]
+				and type(keyName) == "string"
+				and #keyName <= 24
+				and string.match(keyName, "^[%w]+$")
+			then
 				clean[action] = keyName
 			end
 		end
@@ -205,7 +210,8 @@ local function migrateFromVol1(data, cfg)
 		data.ranked = nil
 	end
 	if type(data.onboarding) == "table" then
-		data.tutorial = { completed = data.onboarding.tutorialDone == true, step = 0, skipped = data.onboarding.skipped == true }
+		data.tutorial =
+			{ completed = data.onboarding.tutorialDone == true, step = 0, skipped = data.onboarding.skipped == true }
 		data.onboarding = nil
 	end
 	if type(data.commentaryRecent) == "table" then
@@ -279,14 +285,18 @@ function PlayerSchema.migrate(data, cfg)
 		end
 	end
 	data.cosmetics.owned = owned
-	data.cosmetics.equipped = CosmeticRules.sanitizeEquipped(owned, data.cosmetics.equipped or {}, cfg.Cosmetics.MaxAccessories)
+	data.cosmetics.equipped =
+		CosmeticRules.sanitizeEquipped(owned, data.cosmetics.equipped or {}, cfg.Cosmetics.MaxAccessories)
 
 	-- Conjuntos (máx. 6), favoritos, variantes de color y vitrina (solo de lo que se posee).
 	local outfits = {}
 	for i = 1, cfg.Cosmetics.Outfits do
 		local o = data.cosmetics.outfits[i]
 		if type(o) == "table" and type(o.equipped) == "table" then
-			outfits[i] = { name = tostring(o.name or ("Conjunto " .. i)):sub(1, 24), equipped = CosmeticRules.sanitizeEquipped(owned, o.equipped, cfg.Cosmetics.MaxAccessories) }
+			outfits[i] = {
+				name = tostring(o.name or ("Conjunto " .. i)):sub(1, 24),
+				equipped = CosmeticRules.sanitizeEquipped(owned, o.equipped, cfg.Cosmetics.MaxAccessories),
+			}
 		end
 	end
 	data.cosmetics.outfits = outfits

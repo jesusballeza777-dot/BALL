@@ -33,7 +33,12 @@ function TackleRules.outcome(kind: string, hit: boolean, targetHugsBall: boolean
 		return { target = "none", dropBall = false, forceDrop = false, tacklerDown = cfg.Tackle.FailDown }
 	elseif kind == "Plancha" then
 		-- El placador en plancha queda caído 1,5 s acierte o no.
-		return { target = if hit then "fall" else "none", dropBall = hit and not targetHugsBall, forceDrop = false, tacklerDown = cfg.Tackle.DiveDown }
+		return {
+			target = if hit then "fall" else "none",
+			dropBall = hit and not targetHugsBall,
+			forceDrop = false,
+			tacklerDown = cfg.Tackle.DiveDown,
+		}
 	elseif kind == "Doble" then
 		return { target = "fall", dropBall = true, forceDrop = true, tacklerDown = nil }
 	end
@@ -41,7 +46,13 @@ function TackleRules.outcome(kind: string, hit: boolean, targetHugsBall: boolean
 end
 
 -- ¿Es un placaje doble? (segundo placador distinto, mismo equipo, < 0,3 s)
-function TackleRules.isDouble(prevHitTime: number?, prevTacklerId: any, now: number, tacklerId: any, window: number): boolean
+function TackleRules.isDouble(
+	prevHitTime: number?,
+	prevTacklerId: any,
+	now: number,
+	tacklerId: any,
+	window: number
+): boolean
 	if prevHitTime == nil or prevTacklerId == nil or prevTacklerId == tacklerId then
 		return false
 	end
@@ -68,7 +79,14 @@ function TackleRules.isBehind(targetLook: Vector3, fromTackler: Vector3, coneDeg
 	return ang < coneDeg / 2
 end
 
-function TackleRules.foulFor(kind: string, targetCarries: boolean, ballDistance: number, targetLook: Vector3, fromTackler: Vector3, cfg): string?
+function TackleRules.foulFor(
+	kind: string,
+	targetCarries: boolean,
+	ballDistance: number,
+	targetLook: Vector3,
+	fromTackler: Vector3,
+	cfg
+): string?
 	if targetCarries then
 		return nil -- al portador se le puede placar siempre (también por la espalda)
 	end

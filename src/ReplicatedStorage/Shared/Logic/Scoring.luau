@@ -30,7 +30,11 @@ function Scoring.pickMVP(statsById: { [any]: any })
 	for id, s in statsById do
 		local v = Scoring.mvpValue(s)
 		local ground = s.timeOnGround or 0
-		if v > bestV or (v == bestV and ground < bestGround) or (v == bestV and ground == bestGround and tostring(id) < tostring(bestId)) then
+		if
+			v > bestV
+			or (v == bestV and ground < bestGround)
+			or (v == bestV and ground == bestGround and tostring(id) < tostring(bestId))
+		then
 			bestId, bestV, bestGround = id, v, ground
 		end
 	end
