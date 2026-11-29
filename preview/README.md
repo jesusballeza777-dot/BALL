@@ -2,8 +2,9 @@
 
 Una versión **jugable en el navegador** de TRAPOBALL para ver el juego antes de abrir Roblox Studio.
 No sustituye a Studio: es una simulación **simplificada** (física propia en JavaScript), pero usa los
-**mismos valores de `Config`** que el juego (campo de 112 × 64 studs, Blandito de 6, balón de 8, reglas del
-Vol. II, comentaristas, bots por utilidad…). Lo que ves aquí lo decide `src/ReplicatedStorage/Shared/Config.luau`.
+**mismos valores de `Config`** que el juego (campo reglamentario de 112 × 64 studs, Blandito de 6, balón de 8,
+reglas del Vol. II, comentaristas, bots por utilidad…). Lo que ves aquí lo decide
+`src/ReplicatedStorage/Shared/Config.luau`.
 
 ## Abrirla
 
@@ -11,6 +12,25 @@ Vol. II, comentaristas, bots por utilidad…). Lo que ves aquí lo decide `src/R
   desde cdnjs y la tipografía de Google Fonts).
 - Teclado y ratón en PC; en móvil aparecen un joystick y botones táctiles.
 - «Mirar partido de bots» deja ver un partido completo con la cámara lateral (la simulación se puede acelerar ×2 y ×4).
+
+## Tamaño del campo (solo en la vista previa)
+
+El menú tiene un selector **Tamaño del campo**:
+
+| Opción | Medidas | Superficie |
+|---|---|---|
+| Reglamentario | 112 × 64 (`Config.Field`, E-04) | ×1 |
+| **Grande** (por defecto) | 224 × 128 | ×4 |
+| Gigante | 448 × 256 | ×16 |
+
+Solo crece el recinto: paredes, gradas, público, escenario, cámara y sombras. Porterías (20 de ancho), áreas
+(32 × 14), círculo central, Blanditos y balón **no cambian de tamaño**, y las posiciones de salida se reparten
+en proporción. En los campos grandes la cámara lateral sigue al balón y aparece un **minimapa** (arriba a la
+izquierda) con jugadores, balón y el encuadre de la cámara. `Config.Field` **no se toca**: el juego de Roblox sigue
+con 112 × 64 hasta que se decida cambiarlo (tendría que registrarse en `docs/DECISION_LOG.md`).
+
+Los bots son el `BotBrain` real, sin retocar: en el campo Grande hacen ~8 goles por partido (12 en el
+reglamentario) y casi no usan la catapulta, porque solo el Muelle la usa y solo en el área rival.
 
 ## Qué incluye
 
@@ -34,7 +54,7 @@ Vol. II, comentaristas, bots por utilidad…). Lo que ves aquí lo decide `src/R
 ```bash
 lune run scripts/export_preview.luau   # Config real, rig, comentarios y textos → preview/data.json
 python3 scripts/build_preview.py       # ensambla preview/trapoball_preview.html
-node preview/tools/simtest.js          # prueba de humo: 12 partidos completos de bots (sin navegador)
+node preview/tools/simtest.js          # prueba de humo: partidos completos de bots en los 3 tamaños de campo (sin navegador)
 ```
 
 `./scripts/build.sh` ya hace las tres cosas. El código está en `preview/src/` (01 núcleo, 02–04 simulación y bots,

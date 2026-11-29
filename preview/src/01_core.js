@@ -8,8 +8,13 @@ const DATA = window.TB_DATA;
 const C = DATA.config;
 const STR = DATA.strings;
 const F = C.Field;
-const HL = F.Length / 2; // 56
-const HW = F.Width / 2; // 32
+// Medio largo y medio ancho del campo. En el juego son los de Config (56 × 32); la vista previa permite campos más
+// grandes (setFieldScale) sin tocar el Config: las porterías, las áreas, el círculo central y los Blanditos no cambian.
+let HL = F.Length / 2; // 56
+let HW = F.Width / 2; // 32
+let KX = 1, KZ = 1; // factor lineal del campo respecto al reglamentario
+const FIELD_SCALES = { Reglamentario: 1, Grande: 2, Gigante: 4 }; // lado ×1, ×2 (área ×4), ×4 (área ×16)
+function setFieldScale(k) { KX = KZ = k; HL = (F.Length / 2) * k; HW = (F.Width / 2) * k; }
 const GW = F.GoalWidth / 2; // 10
 const BR = C.Ball.Diameter / 2; // 4
 const GRAV = C.Physics.Gravity;

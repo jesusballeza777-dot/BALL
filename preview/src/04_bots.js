@@ -67,7 +67,7 @@ const BotBrain = (() => {
 			}
 			if (carrier) {
 				const side = me.id % 2 === 0 ? 1 : -1;
-				const ahead = V.add(V.add(carrier.pos, V.mul(V.unit(V.sub(view.theirGoal, carrier.pos)), 8)), { x: 0, z: side * 7 });
+				const ahead = V.add(V.add(carrier.pos, V.mul(V.unit(V.sub(view.theirGoal, carrier.pos)), 8)), { x: 0, z: side * 7 * KZ });
 				if (useTech && me.position === 'Corredor' && dist(carrier.pos, pos) < Ha.ReachOutRange) return { kind: 'reach', target: carrier.id, point: carrier.pos };
 				return { kind: 'move', point: ahead, sprint: true };
 			}
@@ -89,10 +89,10 @@ const BotBrain = (() => {
 		if (me.position === 'Ancla') return { kind: 'move', point: V.add(view.myGoal, V.mul(V.unit(V.sub(ball.pos, view.myGoal)), 4)) };
 		if (me.position === 'Muelle') {
 			const mid = { x: (view.myGoal.x + view.theirGoal.x) / 2, z: 0 };
-			return { kind: 'move', point: { x: lerp(mid.x, view.theirGoal.x, 0.3), z: me.id % 2 === 0 ? 8 : -8 } };
+			return { kind: 'move', point: { x: lerp(mid.x, view.theirGoal.x, 0.3), z: (me.id % 2 === 0 ? 8 : -8) * KZ } };
 		}
 		const side = me.id % 2 === 0 ? 1 : -1;
-		return { kind: 'move', point: { x: lerp(ball.pos.x, view.theirGoal.x, 0.3), z: lerp(ball.pos.z, view.theirGoal.z, 0.3) + side * 10 } };
+		return { kind: 'move', point: { x: lerp(ball.pos.x, view.theirGoal.x, 0.3), z: lerp(ball.pos.z, view.theirGoal.z, 0.3) + side * 10 * KZ } };
 	}
 	function passCharge(d) {
 		const H = C.Hands;

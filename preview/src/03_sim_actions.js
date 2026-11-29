@@ -84,7 +84,7 @@ Object.assign(Sim.prototype, {
 		p.x += p.vx * dt; p.z += p.vz * dt;
 		const mz = HW - 1.3;
 		// Se puede entrar en la portería con el balón (la red mide 9 studs): el gol es «el balón entero cruza la línea».
-		const inMouth = Math.abs(p.z) < GW - 1.3 || p.state === 'Lanzado';
+		const inMouth = Math.abs(p.z) < GW - 1.3 || (p.state === 'Lanzado' && Math.abs(p.z) < GW + 1); // un lanzado fuera de la boca choca con la pared
 		const mx = (inMouth ? HL + F.GoalNetDepth : HL) - 1.3;
 		if (p.x > mx) { p.x = mx; if (p.vx > 0) p.vx = 0; } else if (p.x < -mx) { p.x = -mx; if (p.vx < 0) p.vx = 0; }
 		if (Math.abs(p.x) > HL - 1.3 && !inMouth) { p.x = Math.sign(p.x) * (HL - 1.3); }
@@ -693,7 +693,7 @@ Object.assign(Sim.prototype, {
 	},
 	jetSpots(n) {
 		const r = mkRng(n * 977 + 13);
-		const x = (r() * 2 - 1) * 38, z = (r() < 0.5 ? -1 : 1) * (HW - 12 + r() * 6);
+		const x = (r() * 2 - 1) * (HL - 18), z = (r() < 0.5 ? -1 : 1) * (HW - 12 + r() * 6);
 		return [{ x, z }, { x: -x, z: -z }];
 	},
 	fireJet(j, e) {

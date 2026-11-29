@@ -9,7 +9,7 @@ sim_only = '--sim' in sys.argv
 parts = [f for f in order if (root / 'src' / f).exists() and (not sim_only or int(f[:2]) <= 4)]
 code = '\n'.join((root / 'src' / f).read_text(encoding='utf-8') for f in parts)
 if sim_only:
-    out = 'const window = { TB_DATA: ' + json.dumps(data, ensure_ascii=False) + ' };\n' + code + '\nmodule.exports = { Sim, C, DATA, BotBrain, Director };\n'
+    out = 'const window = { TB_DATA: ' + json.dumps(data, ensure_ascii=False) + ' };\n' + code + '\nmodule.exports = { Sim, C, DATA, BotBrain, Director, world: () => ({ HL, HW }) };\n'
     (root / '_sim.js').write_text(out, encoding='utf-8')
     print('preview/_sim.js', len(out) // 1024, 'KB')
 else:

@@ -10,7 +10,7 @@ const COLORBLIND_KEY = 'tb_prefs';
 const Game = {
 	view: null, sim: null, opts: null, speed: 1, paused: false, started: false,
 	keys: {}, camAuto: true, showBoard: false, notices: [], noticeUntil: 0, bannerUntil: 0, cardUntil: 0, wheelOpen: false, lastCountdown: -1,
-	prefs: { mode: 'Casual', stadium: 'Playa', role: 'Corredor', level: 'Boton', length: 'Completa', autoGrab: true, sticky: false, sound: true, watch: false },
+	prefs: { mode: 'Casual', stadium: 'Playa', field: 'Grande', role: 'Corredor', level: 'Boton', length: 'Completa', autoGrab: true, sticky: false, sound: true, watch: false },
 
 	init() {
 		const app = $('#app');
@@ -50,7 +50,7 @@ const Game = {
 		this.bg = !!bg;
 		this.opts = prefs;
 		const half = prefs.length === 'Corta' ? 60 : C.Match.HalfDuration;
-		const sim = new Sim({ watch: prefs.watch, humanRole: prefs.role, level: prefs.level, stadium: prefs.stadium, halfDur: bg ? 150 : half, seed: Math.floor(Math.random() * 1e6), autoGrab: prefs.autoGrab, stickyGrip: prefs.sticky });
+		const sim = new Sim({ watch: prefs.watch, humanRole: prefs.role, level: prefs.level, stadium: prefs.stadium, field: prefs.field, halfDur: bg ? 150 : half, seed: Math.floor(Math.random() * 1e6), autoGrab: prefs.autoGrab, stickyGrip: prefs.sticky });
 		this.sim = sim;
 		if (bg) sim.setReady();
 		this.view.build(sim);
@@ -88,6 +88,11 @@ const Game = {
 				<section><h3>Estadio</h3><div class="chips">
 					${C.Stadiums.Order.map((s) => chip('stadium', s, s, C.Stadiums[s].concept)).join('')}
 				</div></section>
+				<section><h3>Tamaño del campo</h3><div class="chips">
+					${chip('field', 'Reglamentario', 'Reglamentario', F.Length + ' × ' + F.Width + ' · medidas de Config (E-04)')}
+					${chip('field', 'Grande', 'Grande · área ×4', F.Length * 2 + ' × ' + F.Width * 2 + ' studs')}
+					${chip('field', 'Gigante', 'Gigante · área ×16', F.Length * 4 + ' × ' + F.Width * 4 + ' studs')}
+				</div></section>
 				<section><h3>Tu posición</h3><div class="chips">
 					${C.Positions.Order.map((r) => chip('role', r, POS_ICON[r] + ' ' + T('pos_' + r), T('pos_desc_' + r))).join('')}
 				</div></section>
@@ -110,7 +115,7 @@ const Game = {
 			</div>
 			<footer>
 				<p><b>Controles (PC):</b> WASD mover · Shift sprint · clic izq./der. = mano izquierda/derecha (mantener) · E lanzar/cargar · F placaje · Espacio saltar/levantarse · G gestos · Tab marcador · C cámara · Q/R girar cámara.</p>
-				<p class="note">Es una simulación simplificada con los <b>mismos valores de Config</b> que el juego de Roblox (campo 112 × 64 studs, Blandito de 6, balón de 8, reglas del Vol. II). La física final es la de Roblox Studio.</p>
+				<p class="note">Es una simulación simplificada con los <b>mismos valores de Config</b> que el juego de Roblox (campo reglamentario 112 × 64 studs, Blandito de 6, balón de 8, reglas del Vol. II). Los campos Grande y Gigante solo existen en esta vista previa: porterías, áreas y jugadores no cambian de tamaño. La física final es la de Roblox Studio.</p>
 			</footer>
 		</div>`;
 		this.menu.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
@@ -118,7 +123,7 @@ const Game = {
 			const grp = b.dataset.grp, val = b.dataset.val;
 			if (b.classList.contains('lock')) return;
 			if (grp === 'autoGrab' || grp === 'sticky' || grp === 'sound') this.prefs[grp] = !this.prefs[grp]; else this.prefs[grp] = val;
-			const needsRebuild = grp === 'stadium';
+			const needsRebuild = grp === 'stadium' || grp === 'field';
 			this.showMenu();
 			if (needsRebuild) this.startSim(Object.assign({}, this.prefs, { watch: true }), true);
 		}));
@@ -131,6 +136,7 @@ const Game = {
 		const A = C.Teams.A, B = C.Teams.B;
 		const icons = (k) => Array.from({ length: C.UI.ScoreboardIconsPerTeam }, (_, i) => `<i class="pi" id="pi${k}${i}"><b></b><u>✖</u></i>`).join('');
 		this.hud.innerHTML = `
+			<canvas id="radar" width="260" height="150" aria-label="Minimapa del campo"></canvas>
 			<div id="board">
 				<div class="team" id="tA" style="--tc:${A.color}"><div class="pat rayas"></div><div class="nm">${A.name}</div><div class="sc" id="scA">0</div><div class="pis">${icons('A')}</div></div>
 				<div class="clock" id="clockbox"><div id="clock">0:00</div><div id="phase">${T('mitad', { n: 1 })}</div></div>
@@ -448,10 +454,42 @@ const Game = {
 	},
 
 	// ── Actualización del HUD cada cuadro ───────────────────────────────
+	// Minimapa: solo en los campos grandes (en el reglamentario se ve todo el campo). Líneas del campo, jugadores y balón.
+	drawRadar(sim) {
+		const cv = $('#radar');
+		if (!cv) return;
+		const show = KX > 1 && !this.bg;
+		cv.style.display = show ? '' : 'none';
+		if (!show) return;
+		const g = cv.getContext('2d'), w = cv.width, h = cv.height, pad = 6;
+		const sx = (w - pad * 2) / (2 * HL), sz = (h - pad * 2) / (2 * HW);
+		const X = (x) => pad + (x + HL) * sx, Z = (z) => pad + (z + HW) * sz;
+		g.clearRect(0, 0, w, h);
+		g.fillStyle = 'rgba(30,70,45,.82)'; g.fillRect(0, 0, w, h);
+		g.strokeStyle = 'rgba(255,243,220,.85)'; g.lineWidth = 1.5;
+		g.strokeRect(X(-HL), Z(-HW), 2 * HL * sx, 2 * HW * sz);
+		g.beginPath(); g.moveTo(X(0), Z(-HW)); g.lineTo(X(0), Z(HW)); g.stroke();
+		g.beginPath(); g.ellipse(X(0), Z(0), F.CenterCircleRadius * sx, F.CenterCircleRadius * sz, 0, 0, TWO_PI); g.stroke();
+		for (const s of [-1, 1]) {
+			g.strokeRect(X(s < 0 ? -HL : HL - F.AreaDepth), Z(-F.AreaWidth / 2), F.AreaDepth * sx, F.AreaWidth * sz);
+			g.fillStyle = C.Teams[s < 0 ? 'A' : 'B'].color; g.fillRect(X(s < 0 ? -HL : HL) - 2, Z(-GW), 4, 2 * GW * sz);
+		}
+		for (const p of sim.players) {
+			if (p.state === 'Expulsado') continue;
+			g.fillStyle = C.Teams[p.team].color; g.strokeStyle = '#ffffff'; g.lineWidth = p === sim.human ? 2 : 1;
+			g.beginPath(); g.arc(X(p.x), Z(p.z), p === sim.human ? 4.2 : 3, 0, TWO_PI); g.fill(); g.stroke();
+		}
+		g.fillStyle = '#ffffff'; g.strokeStyle = '#2a2420'; g.lineWidth = 1.5;
+		g.beginPath(); g.arc(X(sim.ball.x), Z(sim.ball.z), 3.4, 0, TWO_PI); g.fill(); g.stroke();
+		// Encuadre de la cámara (zona visible aproximada).
+		const v = this.view;
+		if (v) { g.strokeStyle = 'rgba(255,230,120,.7)'; g.lineWidth = 1; g.strokeRect(X(v.camLook.x - 60), Z(v.camLook.z - 34), 120 * sx, 68 * sz); }
+	},
 	updateHUD() {
 		const sim = this.sim, v = this.view, now = performance.now();
 		if (!sim) return;
 		$('#scA').textContent = sim.score.A; $('#scB').textContent = sim.score.B;
+		this.drawRadar(sim);
 		// Reloj, fase y Recta final.
 		const clock = $('#clock'), phase = $('#phase'), cb = $('#clockbox');
 		const recta = sim.rectaFinal;

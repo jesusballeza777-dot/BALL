@@ -86,6 +86,7 @@ footer .note { color: #b9afa8; }
 #stam { position: absolute; bottom: max(90px, calc(env(safe-area-inset-bottom, 0px) + 84px)); left: 50%; transform: translateX(-50%); display: flex; gap: 3px; padding: 5px 8px; background: rgba(42,36,32,.55); border-radius: 10px; }
 #stam i { width: 6px; height: 14px; border-radius: 2px; background: var(--amarillo); transform: rotate(20deg); } #stam i.sp { background: #fff; } #stam i.low { background: #ff5d5d; }
 #charge { position: absolute; bottom: 140px; left: 50%; transform: translateX(-50%); width: 180px; height: 12px; background: rgba(42,36,32,.7); border-radius: 8px; overflow: hidden; } #charge i { display: block; height: 100%; background: var(--amarillo); }
+#radar { position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); top: max(8px, env(safe-area-inset-top, 0px)); width: 190px; height: auto; border-radius: 10px; border: 2px solid rgba(255,243,220,.7); opacity: .92; }
 #arrow { position: absolute; left: 0; top: 0; text-align: center; font: 700 13px var(--display); color: #fff; text-shadow: 0 2px 2px rgba(0,0,0,.6); }
 #arrow i { display: block; font-style: normal; font-size: 40px; color: var(--amarillo); line-height: 40px; text-shadow: 0 0 3px #000; }
 #sinbin { position: absolute; top: 160px; left: 50%; transform: translateX(-50%); background: var(--rojo); padding: 6px 18px; border-radius: 12px; font: 700 20px var(--display); }
@@ -131,6 +132,7 @@ footer .note { color: #b9afa8; }
 @media (max-width: 640px) {
 	#hands { bottom: 160px; } #stam { bottom: 238px; } #hint { display: none; } #subs { bottom: 268px; }
 	.team { height: 50px; } .team .sc { font-size: 26px; } .team .nm { font-size: 14px; }
+	#radar { width: 104px; top: 100px; left: max(8px, env(safe-area-inset-left, 0px)); }
 	#toolbar { top: 100px; right: max(8px, env(safe-area-inset-right, 0px)); flex-direction: row; gap: 5px; }
 	#toolbar button { width: 36px; height: 36px; font-size: 16px; }
 	#foulcard { top: 146px; width: min(280px, 64vw); } #notice { top: 146px; } #banner { top: 30%; }

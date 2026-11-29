@@ -6,9 +6,10 @@ const BOT_NAMES = { A: ['Ana', 'Beni', 'Cleo', 'Dani'], B: ['Eli', 'Fran', 'Gus'
 const FOUL_KINDS = ['PlacajeFantasma', 'PlacajeEspalda', 'SujecionDoble', 'MurallaAreaPropia', 'SujetarCaido', 'PermanenciaArea'];
 
 function formationSpot(side, role, idx) {
+	// Proporciones del campo reglamentario (26/56, 20/56, 17/56 del medio largo); el círculo central no crece (14 studs).
 	if (role === 'Ancla') return { x: side * (HL - 10), z: 0 };
-	if (role === 'Muelle') return { x: side * 26, z: 12 };
-	return idx === 0 ? { x: side * 20, z: -12 } : { x: side * 17, z: 3 };
+	if (role === 'Muelle') return { x: side * HL * 0.464, z: 12 * KZ };
+	return idx === 0 ? { x: side * HL * 0.357, z: -12 * KZ } : { x: side * HL * 0.304, z: 3 * KZ };
 }
 const teamOf = (side) => (side < 0 ? 'A' : 'B');
 const sideOf = (team) => C.Teams[team].side;
@@ -43,7 +44,8 @@ class Player {
 
 class Sim {
 	constructor(opts) {
-		this.opts = Object.assign({ watch: false, humanRole: 'Corredor', level: 'Boton', stadium: 'Playa', halfDur: C.Match.HalfDuration, seed: 7, autoGrab: true, speed: 1 }, opts || {});
+		this.opts = Object.assign({ watch: false, humanRole: 'Corredor', level: 'Boton', stadium: 'Playa', field: 'Reglamentario', halfDur: C.Match.HalfDuration, seed: 7, autoGrab: true, speed: 1 }, opts || {});
+		setFieldScale(FIELD_SCALES[this.opts.field] || 1);
 		this.rng = mkRng(this.opts.seed);
 		this.keysHeld = { L: false, R: false }; this.sticky = { L: false, R: false }; this.humanPitch = 40;
 		this.listeners = [];
