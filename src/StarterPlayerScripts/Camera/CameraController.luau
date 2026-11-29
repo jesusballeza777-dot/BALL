@@ -83,10 +83,38 @@ function CameraController.shake(amount: number)
 	if type(k) ~= "number" then
 		k = Config.Camera.ShakeDefault
 	end
-	if State.settings.altaLegibilidad == true then
+	-- [Vol. III §5.15 / D-52] «Reducir movimiento» también reduce la vibración de cámara a 0.
+	if State.settings.altaLegibilidad == true or State.settings.reducirMovimiento == true then
 		k = 0
 	end
 	shake = math.max(shake, amount * k)
+end
+
+-- [Vol. III §2.21] Micro-zoom del 3 % durante 0,12 s y alejamiento breve (§2.22: abrazo 15 %, lanzar 10 %).
+-- Solo cambian el encuadre de quien lo vive; nunca la simulación.
+local zoomAt, pullAmount, pullAt = -1, 0, -1
+function CameraController.microZoom()
+	if State.settings.reducirMovimiento ~= true then
+		zoomAt = os.clock()
+	end
+end
+function CameraController.pullback(amount: number)
+	if State.settings.reducirMovimiento ~= true then
+		pullAmount, pullAt = amount, os.clock()
+	end
+end
+local function fovMul(): number
+	local FR = require(State.Shared.Logic.FeedbackRules)
+	local m = if zoomAt >= 0 then FR.microZoom(os.clock() - zoomAt, false, Config) else 1
+	if pullAt >= 0 then
+		local e = os.clock() - pullAt
+		if e < 0.6 then
+			m *= 1 + pullAmount * math.sin(math.pi * e / 0.6)
+		else
+			pullAt = -1
+		end
+	end
+	return m
 end
 
 -- Orienta la cámara hacia la portería rival al empezar un partido.
@@ -294,7 +322,7 @@ local function step(dt: number)
 		shake *= 0.86
 	end
 	camera.CFrame = cf
-	camera.FieldOfView = Config.Camera.FOV
+	camera.FieldOfView = Config.Camera.FOV * fovMul()
 	updateOccluders(camPos, root.Position, char)
 end
 

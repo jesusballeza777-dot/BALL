@@ -46,14 +46,15 @@ function Rewards.init(c)
 	-- Maestría en tiempo real.
 	c.Bus.on("Technique", function(e)
 		local actor = e.actor
-		if not actor or not actor.player or not actor.match or actor.match.mode == "Entreno" then
+		-- [Vol. III §2.20] Solo las técnicas que cuentan (modo válido y 10 s desde la anterior; Physics/Techniques).
+		if not actor or not actor.player or not actor.match or not e.counts then
 			return
 		end
 		actor.stats.techniques = (actor.stats.techniques or 0) + 1
 		Rewards.recordTechnique(actor.player, e.technique, actor.match.ranked)
 	end)
 	c.Bus.on("Technique", function(e)
-		if e.technique == "Rescate" and e.actor then
+		if e.technique == "Rescate" and e.actor and e.counts then
 			e.actor.stats.rescues = (e.actor.stats.rescues or 0) + 1
 		end
 	end)

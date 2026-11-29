@@ -28,6 +28,7 @@ local Match = {}
 Match.__index = Match
 
 local ctx, Config, Geometry, MSM, MatchClock, FoulRules, CatapultLogic, Scoring, MatchmakingLogic, BodyStates
+local StadiumDefinition
 
 local matchesFolder: Folder
 
@@ -46,6 +47,7 @@ function Match.init(c)
 	Scoring = require(c.Shared.Logic.Scoring)
 	MatchmakingLogic = require(c.Shared.Logic.MatchmakingLogic)
 	BodyStates = require(c.Shared.Logic.BodyStates)
+	StadiumDefinition = require(c.Shared.Logic.StadiumDefinition)
 	SLOT_ORDER = {}
 	for _, pos in Config.Positions.Order do
 		for _ = 1, Config.Positions[pos].count do
@@ -730,6 +732,8 @@ function Match:onGoal(defendingTeam: string)
 	local comeback = behindBefore and self.score[scoringTeam] > self.score[defendingTeam]
 
 	if scorer then
+		-- [Vol. III §3.18] Reacción de la cara: Estrellas en los Ojos (3 s) o taparse la cara (A-30, 2 s).
+		ctx.FeedbackRelay.expression(scorer, if ownGoal then "GolPropia" else "Gol")
 		if ownGoal then
 			scorer.stats.ownGoals = (scorer.stats.ownGoals or 0) + 1
 		else
@@ -1443,43 +1447,40 @@ local function stepHazards(self, _t: number)
 					ctx.Body.push(a, Vector3.new(a.root.AssemblyLinearVelocity.X, 8, sgn * el.push), el.duration, 6)
 				end
 			end
+			-- [§3.23] El balón suelto en una banda recibe 6 u hacia el centro.
 			local blp = self:localPos(self.ball.part.Position)
-			if not self.ball.holder and math.abs(blp.Z) >= Config.Field.Width / 2 - el.bandWidth then
+			if not self.ball.holder and ctx.ArenaBuilder.zoneAt(self.arena, blp) == "Arena" then
 				local sgn = if blp.Z > 0 then -1 else 1
-				self.ball.part.AssemblyLinearVelocity =
-					Vector3.new(self.ball.part.AssemblyLinearVelocity.X, 14, sgn * el.push)
+				local v = self.ball.part.AssemblyLinearVelocity
+				self.ball.part.AssemblyLinearVelocity = Vector3.new(v.X, math.max(v.Y, 4), v.Z + sgn * el.ballPush)
 			end
 		elseif what == "fire" and el.kind == "Canon" then
-			-- Tejado (§3.12 #11): los dos cañones a la vez; lanzan lo que haya en su chorro (6 studs) con una
-			-- trayectoria fija hacia campo rival. Moderado: lanza, nunca derriba directamente.
+			-- Tejado (§3.23): los dos cañones a la vez; lo que esté en su chorro (6 studs) pasa a Lanzado con una
+			-- trayectoria fija hasta su zona de aterrizaje (radio 4). Moderado: lanza, nunca derriba directamente.
 			self:broadcast("hazard", { kind = "Canon", at = Workspace:GetServerTimeNow() })
-			for ci, c in hz.cannons or {} do
-				local push = c.dir * el.speed + Vector3.new(0, el.up, 0)
-				for _, a in self:actors() do
-					local lp = self:localPos(a.root.Position)
-					if
-						not a.frozen
-						and ctx.ArenaBuilder.zoneAt(self.arena, lp) == "Chorro"
-						and math.sign(lp.X) == c.side
-					then
-						ctx.Body.launch(a, push, "canon")
-						if a.flight then
-							a.flight.bounced = true -- catapulta con rebote en el chorro (nivel 3)
-						end
-						if a.player then
-							a.stats.cannonUsed = (a.stats.cannonUsed or 0) + 1
-						end
+			local g = Config.Physics.Gravity
+			for _, a in self:actors() do
+				local lp = self:localPos(a.root.Position)
+				local c = if a.frozen or lp.Y >= 8 then nil else StadiumDefinition.jetAt(self.arena.stadium, lp.X, lp.Z)
+				if c then
+					local vx, vy, vz = StadiumDefinition.cannonVelocity(c, { x = lp.X, z = lp.Z }, g)
+					ctx.Body.launch(a, Vector3.new(vx, vy, vz), "canon")
+					if a.flight then
+						a.flight.bounced = true -- catapulta con rebote en el chorro (nivel 3)
+					end
+					if a.player then
+						a.stats.cannonUsed = (a.stats.cannonUsed or 0) + 1
 					end
 				end
-				local blp = self:localPos(self.ball.part.Position)
-				if
-					not self.ball.holder
-					and ctx.ArenaBuilder.zoneAt(self.arena, blp) == "Chorro"
-					and math.sign(blp.X) == c.side
-				then
-					self.ball.part.AssemblyLinearVelocity = push * 0.9 -- pase con el cañón (jugada 18)
-					self.ball.lastCannon = ci
-				end
+			end
+			local blp = self:localPos(self.ball.part.Position)
+			local bc = if self.ball.holder or blp.Y >= 8
+				then nil
+				else StadiumDefinition.jetAt(self.arena.stadium, blp.X, blp.Z)
+			if bc then
+				local vx, vy, vz = StadiumDefinition.cannonVelocity(bc, { x = blp.X, z = blp.Z }, g)
+				self.ball.part.AssemblyLinearVelocity = Vector3.new(vx, vy, vz) -- pase con el cañón (jugada 18)
+				self.ball.lastCannon = bc.id
 			end
 		end
 	end

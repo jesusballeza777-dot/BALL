@@ -95,6 +95,9 @@ function MatchService.init(c)
 		end
 	end)
 	ctx.Bus.on("Technique", function(e)
+		if not e.counts then
+			return -- [Vol. III §2.20] solo las técnicas que cuentan llegan a comentarios, retos y avisos
+		end
 		local m = e.actor and e.actor.match
 		if m and e.technique == "Rescate" then
 			m:comment("Rescate")

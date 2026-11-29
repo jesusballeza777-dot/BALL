@@ -123,6 +123,9 @@ Config.Net = {
 		TutorialSkip = { id = "R-18", limit = 1, per = "sesion" },
 		CaptureShared = { id = "R-19", limit = 5, per = 60 },
 		MuteGestures = { id = "R-20", limit = 10, per = 60 },
+		-- [PROTO Vol. III §4.17] Patio de Entreno: entrar en la zona de un ejercicio o salir de ella / de su cola.
+		YardJoin = { id = "R-21", limit = 2, per = 3 },
+		YardLeave = { id = "R-22", limit = 2, per = 3 },
 	},
 	-- Mensajes del servidor al cliente (DOC 06 §6.7).
 	Events = {
@@ -391,18 +394,23 @@ Config.Field = {
 	Length = 112, -- [E-04] 112 × 64 studs
 	Width = 64,
 	WallHeight = 6, -- [DOC 04 §4.8] paredes hinchables de 6 studs
-	CeilingHeight = 40, -- [DOC 04 §4.8] techo invisible a 40 studs
-	GoalWidth = 20, -- [DOC 04 §4.8] portería de 20 × 14 × 6
-	GoalHeight = 14,
+	-- [U-02 DERIVADO] El techo de juego (40 en el DOC 04 §4.8) sube a 60: tiene que quedar por encima del larguero de 42.
+	CeilingHeight = 60,
+	-- [U-01] Petición del propietario (29-nov-2026): porterías 2 veces más largas y 3 veces más altas que las del
+	-- DOC 04 §4.8 (20 × 14). El fondo no cambia. Ver docs/DECISION_LOG.md (sección 4).
+	GoalWidth = 40, -- 20 × 2
+	GoalHeight = 42, -- 14 × 3
 	GoalDepth = 6,
 	-- [P-40 CONFLICTO-V2] Con 6 studs de fondo un balón de 8 no puede cruzar entero el plano (regla 7.1).
 	-- La red del fondo es elástica: su colisión está a GoalNetDepth. Ver docs/DECISION_LOG.md.
 	GoalNetDepth = 9,
 	PostThickness = 1,
-	AreaWidth = 32, -- [DOC 04 §4.8] área de 32 × 14 delante de cada portería
+	-- [U-02 DERIVADO] El área (32 × 14 en el DOC 04 §4.8) se ensancha a 52 para seguir abrazando la portería con
+	-- los mismos 6 studs de margen por lado; el fondo de 14 no cambia.
+	AreaWidth = 52,
 	AreaDepth = 14,
 	CenterCircleRadius = 14, -- [DOC 04 §4.8 / E-05] círculo central de radio 14 = distancia de respeto
-	BoundaryHeight = 60, -- [PROTO] pared invisible por encima del techo de juego
+	BoundaryHeight = 80, -- [PROTO] pared invisible por encima del techo de juego (sube con el techo, U-02)
 	BenchOffset = Vector3.new(0, 0, 44), -- [PROTO] banquillo (Expulsado) junto a la banda
 	-- Los equipos: Tomate en el campo izquierdo (−X), Cielo en el derecho (+X) (DOC 04 §4.8).
 }
@@ -478,28 +486,41 @@ Config.Stadiums = {
 	-- Reglas para cualquier elemento móvil [D-40]: simétrico, anunciado ≥ 2 s, periódico (reloj del servidor),
 	-- moderado (tambalea o lanza, nunca derriba) y neutral con la portería.
 	MinWarning = 2,
+	-- [Vol. III DOC 03 §3.23 / D-59] Cada estadio es un StadiumDefinition: datos sobre el campo base de 112 × 64.
+	-- Coordenadas del MAPA en studs: origen en la esquina superior izquierda (lado de Tomate), x a lo largo
+	-- (0–112) y z a lo ancho (0–64). Logic/StadiumDefinition las pasa al espacio local del campo
+	-- (centro = 0, Tomate en −X): local = (x − 56, z − 32).
+	-- Simetría (QA-21): Playa y Nieve por espejo; Tejado por giro de 180° → (112 − x, 64 − z).
 	Playa = {
 		concept = "Castillo hinchable a la orilla de un mar de gelatina",
 		release = "Lanzamiento",
 		enabled = true,
+		symmetry = "Espejo",
 		elements = {
 			{
-				kind = "Ola", -- [DOC 03 §3.10 #11]
-				zone = "Bandas", -- las dos bandas a la vez
-				bandWidth = 8, -- [§3.10 #3] bandas laterales de 8 studs de «arena»
-				period = 30,
+				kind = "Ola", -- [§3.23 F-08]
+				zone = "Bandas", -- las dos bandas a la vez, todo el largo
+				bands = { { z0 = 0, z1 = 8 }, { z0 = 56, z1 = 64 } }, -- [§3.23] z 0–8 y z 56–64
+				bandWidth = 8,
+				period = 30, -- [§3.23] en 30, 60, 90, 120 y 150 s de cada mitad
 				phase = 0,
-				warning = 3, -- espuma y bocina
+				warning = 3, -- [§3.23] espuma y bocina
 				effect = "Tambaleo", -- empuja hacia el centro; nunca Caída
-				push = 30, -- [PROTO]
+				push = 14, -- [§3.23] empuje de 14 u hacia el centro (sustituye al [PROTO] de 30)
+				ballPush = 6, -- [§3.23] el balón recibe 6 u
 				duration = 1.2, -- [PROTO]
 			},
 		},
-		structures = { "FlotadorTorre" }, -- [§3.10 #12] agarrables para anclar cadenas
+		structures = { -- [§3.23] torres con flotador: estructuras agarrables de radio 3
+			{ kind = "FlotadorTorre", at = { 4, 4 }, radius = 3 },
+			{ kind = "FlotadorTorre", at = { 108, 4 }, radius = 3 },
+			{ kind = "FlotadorTorre", at = { 4, 60 }, radius = 3 },
+			{ kind = "FlotadorTorre", at = { 108, 60 }, radius = 3 },
+		},
 		colors = {
-			sand = Color3.fromRGB(244, 217, 160), -- #F4D9A0
-			jelly = Color3.fromRGB(95, 211, 201), -- #5FD3C9
-			coral = Color3.fromRGB(255, 122, 89), -- #FF7A59
+			sand = Color3.fromRGB(244, 217, 160), -- #F4D9A0 Arena
+			jelly = Color3.fromRGB(95, 211, 201), -- #5FD3C9 Gelatina
+			coral = Color3.fromRGB(255, 122, 89), -- #FF7A59 Coral
 		},
 		music = "SurfPop",
 	},
@@ -507,21 +528,28 @@ Config.Stadiums = {
 		concept = "Iglú de goma gigante con pista de patinaje de plástico",
 		release = "Lanzamiento",
 		enabled = true,
+		symmetry = "Espejo",
 		elements = {
 			{
-				kind = "Hielo", -- [DOC 03 §3.11 #11] fijo: fricción baja, giros amplios, placajes que deslizan más
+				kind = "Hielo", -- [§3.23 F-09] fijo: sin línea de tiempo
 				zone = "Circulo",
-				radius = 18, -- [§3.11 #3] pista circular fija de radio 18
+				center = { 56, 32 }, -- [§3.23] círculo del centro
+				radius = 18, -- [§3.23]
 				period = 0,
-				traction = 0.18, -- [PROTO]
-				tackleSlideMult = 1.4, -- [PROTO]
+				traction = 0.25, -- [§3.23 HIP] fricción al 25 % de la normal: giros amplios
+				tackleSlideMult = 1.4, -- [PROTO] placajes que deslizan
 			},
 		},
-		structures = { "MunecoNieve" }, -- [§3.11 #12]
+		structures = { -- [§3.23] muñecos de nieve agarrables
+			{ kind = "MunecoNieve", at = { 5, 5 }, radius = 2 },
+			{ kind = "MunecoNieve", at = { 107, 5 }, radius = 2 },
+			{ kind = "MunecoNieve", at = { 5, 59 }, radius = 2 },
+			{ kind = "MunecoNieve", at = { 107, 59 }, radius = 2 },
+		},
 		colors = {
-			snow = Color3.fromRGB(243, 247, 251), -- #F3F7FB
-			ice = Color3.fromRGB(155, 211, 242), -- #9BD3F2
-			scarf = Color3.fromRGB(217, 69, 79), -- #D9454F
+			snow = Color3.fromRGB(243, 247, 251), -- #F3F7FB Nieve
+			ice = Color3.fromRGB(155, 211, 242), -- #9BD3F2 Hielo
+			scarf = Color3.fromRGB(217, 69, 79), -- #D9454F Bufanda
 		},
 		music = "Polka",
 	},
@@ -529,24 +557,35 @@ Config.Stadiums = {
 		concept = "La azotea de la tienda, de noche, con la ciudad al fondo",
 		release = "Mes1", -- [DOC 07 §7.15] Mes 1
 		enabled = true, -- activado para pruebas internas; DOC 07 §7.15 lo publica en el Mes 1
+		symmetry = "Giro180",
 		elements = {
 			{
-				kind = "Canon", -- [DOC 03 §3.12 #11]
-				zone = "MitadLateral", -- uno en cada mitad, junto a la pared lateral
-				period = 20, -- los dos a la vez
+				kind = "Canon", -- [§3.23 F-10]
+				zone = "Chorro",
+				period = 20, -- [§3.23] los dos a la vez
 				phase = 0,
-				warning = 2, -- luz roja y silbido
-				jetWidth = 6, -- chorro de 6 studs de ancho
-				speed = 70, -- [PROTO] trayectoria fija hacia campo rival
-				up = 38, -- [PROTO]
+				warning = 2, -- [§3.23] luz roja y silbido
+				jetWidth = 6, -- [§3.23] chorro de 6 studs de ancho
+				landingRadius = 4, -- [§3.23] zona de aterrizaje de radio 4
+				cannons = {
+					{ id = "A", origin = { 28, 3 }, target = { 80, 44 } }, -- [§3.23] lanza hacia el campo rival de Tomate
+					{ id = "B", origin = { 84, 61 }, target = { 32, 20 } }, -- [§3.23] pareja por giro de 180°
+				},
+				flightTime = 1.3, -- [PROTO] trayectoria fija: siempre el mismo tiempo de vuelo hasta la diana
 			},
 		},
-		structures = { "Antena", "Chimenea", "Tendedero" }, -- [§3.12 #12]
+		structures = { -- [§3.23] antenas y chimeneas agarrables
+			{ kind = "Antena", at = { 6, 6 }, radius = 0.5 },
+			{ kind = "Antena", at = { 106, 58 }, radius = 0.5 },
+			{ kind = "Chimenea", at = { 56, 2 }, radius = 1.5 },
+			{ kind = "Chimenea", at = { 56, 62 }, radius = 1.5 },
+		},
+		decor = { "Tendedero" }, -- [DOC 03 §3.12] fuera del campo, sin efecto
 		colors = {
-			night = Color3.fromRGB(30, 34, 64), -- #1E2240
-			neonPink = Color3.fromRGB(255, 79, 163), -- #FF4FA3
-			neonCyan = Color3.fromRGB(63, 224, 255), -- #3FE0FF
-			amber = Color3.fromRGB(255, 197, 107), -- #FFC56B
+			night = Color3.fromRGB(30, 34, 64), -- #1E2240 Noche
+			neonPink = Color3.fromRGB(255, 79, 163), -- #FF4FA3 Neón rosa
+			neonCyan = Color3.fromRGB(63, 224, 255), -- #3FE0FF Neón cian
+			amber = Color3.fromRGB(255, 197, 107), -- #FFC56B Foco
 		},
 		music = "FunkNocturno",
 	},
@@ -744,6 +783,78 @@ Config.Mastery = {
 		MuelleDeOro = "titulo_muelle_de_oro",
 		TripleSalto = "insignia_triple_salto",
 	},
+	-- [Vol. III DOC 02 §2.20 / D-47] Una técnica cuenta como máximo una vez cada 10 s por jugador y técnica.
+	CountCooldown = 10,
+	-- [§2.20 / D-48] Dónde cuenta: Casual, Ranked y torneos. Bronce y Plata en cualquiera de ellos; Oro solo
+	-- en Ranked. El Patio de Entreno, la Liga de Amigos, el Entreno y el Tutorial no cuentan.
+	CountsInModes = { Casual = true, Ranked = true, Torneo = true },
+	-- [§2.20] Condiciones exactas de TechniqueDetector («cuenta cuando… / no cuenta si…»).
+	Rules = {
+		Catapulta = { minFlight = 12 }, -- recorre ≥ 12 studs en vuelo; no si se cancela o la interrumpe un placaje
+		Muralla = { minDuration = 1.5, minContacts = 1 }, -- dura ≥ 1,5 s y frena ≥ 1 contacto rival; no en área propia
+		Cadena = { minLinks = 3, linkedTime = 1, recoverLinks = 2 }, -- ≥ 3 eslabones 1 s, o 2 que recuperan el balón
+		Tortuga = { advance = 15, escorts = 2, escortRadius = 4 }, -- avanza 15 con 2 compañeros a ≤ 4
+		EscalonHumano = { minHeight = 8, partnerMaxSpeed = 2 }, -- despega de una cabeza y supera 8 de altura
+		Latigo = { minSprintMult = 1.3 }, -- el último eslabón sale a ≥ 1,3 × sprint; no si la cadena no tiene ancla
+		PlacajeDoble = { window = 0.3 }, -- dos placajes al mismo rival en < 0,3 s y lo derriban; no si uno es falta
+		Rescate = { dragDistance = 6 }, -- levantas a un caído o lo arrastras ≥ 6; no si ya se levantaba solo
+		PaseManoAMano = { rivalRadius = 6 }, -- entregas el balón con un rival a ≤ 6
+	},
+	CandidateTimeout = 8, -- [PROTO] una técnica pendiente de confirmar se descarta a los 8 s
+}
+
+---------------------------------------------------------------------------
+-- Patio de Entreno (Vol. III DOC 04 §4.17; DOC 03 §3.22 F-07): nueve ejercicios con medallas
+---------------------------------------------------------------------------
+Config.TrainingYard = {
+	-- Las medallas no dan ventaja: completan la tarjeta del jugador. Oro en los nueve = título.
+	GraduateTitle = "titulo_graduado_del_patio",
+	QueueMax = 3, -- [§4.17] si la zona está ocupada, cola visible de esa zona (máximo 3 en espera)
+	Size = { 34, 56 }, -- [§3.22] patio de 34 × 56 studs
+	Order = {
+		"DianasCatapulta",
+		"RescateCornisa",
+		"SaltoMuralla",
+		"MunecosPlacaje",
+		"PlacajeSincronizado",
+		"SlalomPortador",
+		"Latigazo",
+		"LevantaEquipo",
+		"PaseBajoPresion",
+	},
+	-- metric: "puntos"/"veces"/"aciertos" (más es mejor) o "segundos" (menos es mejor).
+	-- medals = { bronce, plata, oro }; duration = tiempo del ejercicio (o tope para los de cronómetro).
+	Exercises = {
+		DianasCatapulta = {
+			n = 1,
+			technique = "Catapulta",
+			metric = "puntos",
+			duration = 60,
+			medals = { 3, 6, 9 },
+			targets = { { 20, 1 }, { 35, 2 }, { 50, 3 } },
+		},
+		RescateCornisa = { n = 2, technique = "Cadena", metric = "segundos", duration = 60, medals = { 40, 25, 15 } },
+		SaltoMuralla = { n = 3, technique = "EscalonHumano", metric = "veces", duration = 60, medals = { 1, 3, 5 } },
+		MunecosPlacaje = {
+			n = 4,
+			technique = "PlacajeCarrera",
+			metric = "veces",
+			duration = 45,
+			medals = { 5, 8, 12 },
+			sprintOnly = true,
+		},
+		PlacajeSincronizado = {
+			n = 5,
+			technique = "PlacajeDoble",
+			metric = "veces",
+			duration = 60,
+			medals = { 2, 4, 6 },
+		},
+		SlalomPortador = { n = 6, technique = "Tortuga", metric = "segundos", duration = 60, medals = { 50, 38, 30 } },
+		Latigazo = { n = 7, technique = "Latigo", metric = "aciertos", duration = 60, medals = { 1, 2, 3 } },
+		LevantaEquipo = { n = 8, technique = "Rescate", metric = "veces", duration = 45, medals = { 3, 5, 8 } },
+		PaseBajoPresion = { n = 9, technique = "PaseManoAMano", metric = "veces", duration = 60, medals = { 4, 7, 10 } },
+	},
 }
 
 ---------------------------------------------------------------------------
@@ -890,7 +1001,7 @@ Config.Commentary = {
 	VoiceModes = { "VozYSubtitulos", "SoloSubtitulos", "Desactivados" },
 	SubtitleColors = {
 		Rayas = Color3.fromRGB(255, 194, 60), -- Amarillo Botón
-		Rombo = Color3.fromRGB(46, 94, 140), -- Azul Vaquero
+		Rombo = Color3.fromRGB(156, 195, 240), -- [Vol. III §3.20] azul claro #9CC3F0 (antes Azul Vaquero)
 		Don = Color3.fromRGB(255, 243, 220), -- Crema Hilo
 	},
 }
@@ -1036,7 +1147,8 @@ Config.Settings = {
 	distanciaCamara = { kind = "enum", options = { "Cerca", "Normal", "Lejos" }, default = "Normal" },
 	seguirBalon = { kind = "bool", default = true },
 	camaraLateral = { kind = "bool", default = false },
-	vibracion = { kind = "number", min = 0, max = 1, default = 0.6 },
+	vibracion = { kind = "number", min = 0, max = 1, default = 0.6 }, -- [Vol. III §2.23 / D-46] 0–100 %, 60 %
+	reducirMovimiento = { kind = "bool", default = false }, -- [Vol. III §5.15 / D-52] independiente de la vibración
 	calidad = { kind = "enum", options = { "Automatica", "Baja", "Media", "Alta" }, default = "Automatica" },
 	idioma = { kind = "enum", options = { "es", "en", "pt" }, default = "cuenta" },
 	musica = { kind = "number", min = 0, max = 1, default = 1 },
@@ -1190,6 +1302,641 @@ Config.Tutorial = {
 	MatchHalftime = 5,
 	BotLevel = "Pelusa", -- [DOC 04 §4.15]
 	RewardItem = "acc_silbato_colgante",
+}
+
+---------------------------------------------------------------------------
+-- Atlas de personajes (Vol. III DOC 03 §3.16–3.18; F-01…F-03) [D-43: medidas y colores vinculantes]
+---------------------------------------------------------------------------
+Config.ModelSheet = {
+	Height = 6, -- [§3.16] Blandito de 6 studs
+	Head = 2.1, -- cabeza: esfera de 2,1
+	Arm = 2.2, -- brazo de 2,2 con manopla de 0,9
+	Mitt = 0.9,
+	Legs = 1.9,
+	CenterOfMass = 1.9, -- en el lastre de arena, visible como parche cosido en perfil y espalda
+	-- Puntos de anclaje de los accesorios: altura en studs desde el suelo y regla de cada ranura.
+	Anchors = {
+		Cabeza = { height = 6.0, note = "Gorros, coronas, cascos, antenas" },
+		Rostro = { height = 4.95, note = "Gafas y bigotes; nunca tapa los dos ojos a la vez" },
+		Cuello = { height = 3.9, note = "Bufandas, pajaritas, medallas" },
+		Espalda = { height = 2.9, note = "Mochilas, capas, escudos; no tapa la etiqueta del número" },
+		Munecas = { height = 2.35, note = "Muñequeras y pulseras; nunca cambian el color de la manopla" },
+		Cintura = { height = 1.9, note = "Cinturones y flotadores" },
+	},
+	BackNumber = true, -- la etiqueta de la espalda lleva el número; el nombre solo aparece en la interfaz
+	HeadSeam = true, -- la costura central de la cabeza aparece en todas las vistas y en el logotipo
+}
+
+Config.Kits = { -- [§3.17 F-02]
+	StripeWidth = 0.4, -- rayas de Tomate: horizontales, blancas, de 0,4 studs…
+	StripeGap = 0.6, -- …separadas 0,6
+	DotDiameter = 0.4, -- lunares de Cielo: blancos, de 0,4 de diámetro…
+	DotGrid = 1, -- …en rejilla de 1 stud
+	HighLegibilityOutline = 0.14, -- contorno blanco de 0,14 studs alrededor del torso
+	HighLegibilityHidesOthers = true, -- los efectos y accesorios de los demás se ocultan
+	ReservedZones = { "TorsoFrontal", "Manoplas", "Brazalete" }, -- [DOC 12 §12.16]
+}
+
+-- [§3.18] Reacciones automáticas: un estado sustituye un momento la expresión equipada. Si la equipada ya es
+-- una de estas, se mantiene.
+Config.Expressions = {
+	Auto = {
+		Caido = { face = "cara_ojos_de_espiral", duration = "estado" }, -- mientras dure la caída
+		Lanzado = { face = "cara_sorpresa_o", duration = "estado" }, -- hasta aterrizar
+		CargaCatapulta = { face = "cara_ceno_de_capitan", duration = "estado" }, -- mientras carga
+		Gol = { face = "cara_estrellas_en_los_ojos", duration = 3 },
+		GolPropia = { anim = "A-30", duration = 2 }, -- se tapa la cara con las manoplas (animación)
+		Falta = { face = "cara_sorpresa_o", duration = 1.5 },
+		Expulsado = { face = "cara_dormilon", duration = "estado" }, -- en el banquillo
+	},
+}
+
+---------------------------------------------------------------------------
+-- Sensación de juego (Vol. III DOC 02 §2.21–2.25)
+---------------------------------------------------------------------------
+Config.Feedback = {
+	-- [§2.21 / D-45] Realce local, nunca pausa: solo en la pantalla de quien lo vive y sin tocar la simulación.
+	Pulse = { scale = 1.05, duration = 0.1 }, -- el cuerpo afectado se infla un 5 % durante 0,1 s (capa visual)
+	MicroZoom = { amount = 0.03, duration = 0.12 }, -- micro-zoom de cámara del 3 % durante 0,12 s
+	ParticleBudget = 300, -- [§2.24] presupuesto total, cosméticos de los jugadores incluidos
+	-- [§2.22] Respuesta a cada evento: sonido (S-xx o descripción), efecto V-xx, cámara, vibración VB-xx e interfaz.
+	Events = {
+		ObjetivoResaltado = { fx = "V-01", ui = "manoIlumina" },
+		AgarreConseguido = { sound = "Agarre", fx = "V-02", vib = "VB-01", ui = "manoLlena" },
+		AgarreFallido = { sound = "SoplidoSuave", ui = "manoParpadeaGris" },
+		SoltarConImpulso = { sound = "Soltar", fx = "V-03" },
+		AbrazarBalon = { sound = "CrujidoVinilo", cam = { kind = "alejar", amount = 0.15 }, ui = "iconoAbrazo" },
+		PlacajeAcertado = {
+			sound = "Placaje",
+			fx = "V-04",
+			cam = { kind = "sacudida", duration = 0.15, onlyInvolved = true },
+			vib = "VB-02",
+			pulse = true,
+		},
+		PlacajeFallido = { sound = "Fiuuu", fx = "V-05" },
+		Caer = { sound = "ChoqueFuerte", fx = "V-02", cam = { kind = "caido" }, vib = "VB-03", pulse = true },
+		Levantarse = { sound = "Pop", fx = "brilloProteccion" },
+		CargarCatapulta = {
+			sound = "CargaCatapulta",
+			fx = "V-06",
+			cam = { kind = "hombro" },
+			vib = "VB-04",
+			ui = "arcoVuelo",
+		},
+		Lanzar = {
+			sound = "Lanzamiento",
+			fx = "V-07",
+			cam = { kind = "alejar", amount = 0.10 },
+			vib = "VB-05",
+			microZoom = true,
+		},
+		AterrizajeDuro = { sound = "Flump", fx = "V-02", cam = { kind = "sacudida", duration = 0.1 }, vib = "VB-01" },
+		Gol = {
+			sound = "Gol",
+			fx = "V-08",
+			cam = { kind = "repeticion", after = 1 },
+			vib = "VB-06",
+			ui = "marcadorRebota",
+		},
+		Trapogol = {
+			sound = "Trapogol",
+			fx = "V-09",
+			cam = { kind = "repeticion", after = 1 },
+			vib = "VB-06L",
+			ui = "rotuloTrapogol",
+		},
+		GolEnContra = { sound = "Uuuh", fx = "V-10", ui = "marcadorRivalRebota" },
+		Falta = { sound = "Silbato", fx = "V-11", vib = "VB-01", ui = "tarjetaFalta" },
+		Expulsion = { sound = "SilbatoLargo", fx = "V-12", ui = "contador20" },
+		AvisoEstadio = { sound = "BocinaOSilbido", fx = "V-13", ui = "iconoAvisoBorde" },
+		TecnicaSubeNivel = { sound = "Campanilla", fx = "V-14", vib = "VB-01", ui = "avisoTela" },
+		Recompensa = { sound = "FanfarriaCorta", fx = "V-15", ui = "tarjetaSeLevanta" },
+		RectaFinal = { sound = "Percusion", fx = "V-16", ui = "relojAmbar" },
+	},
+	-- [§2.23] Patrones de vibración: pulsos {duración ms, intensidad 0–1}, separados por `gap` ms.
+	Vibration = {
+		["VB-01"] = { pulses = { 20 }, gap = 0, intensity = 0.3 }, -- agarre, falta, técnica (baja)
+		["VB-02"] = { pulses = { 40 }, gap = 0, intensity = 0.6 }, -- placaje acertado (media)
+		["VB-03"] = { pulses = { 25, 25 }, gap = 60, intensity = 0.3 }, -- caer (baja)
+		["VB-04"] = { ramp = true, intensity = 0.6 }, -- rampa de 0 a media durante la carga
+		["VB-05"] = { pulses = { 60 }, gap = 0, intensity = 1.0 }, -- lanzar (alta)
+		["VB-06"] = { pulses = { 40, 40, 40 }, gap = 80, intensity = 0.6 }, -- gol (media)
+		["VB-06L"] = { pulses = { 40, 40, 40, 40, 40 }, gap = 80, intensity = 0.6 }, -- Trapogol: cinco pulsos
+	},
+	VibrationDefault = 0.6, -- [§2.23 / D-46] de 0 a 100 %, 60 % por defecto; «reducir movimiento» no la apaga
+	-- [§2.24] Catálogo de efectos visuales. particles = máximo; mobile = en móvil básico; legible = en alta
+	-- legibilidad (número, "igual" u "oculta"). info = efecto de información: nunca se oculta.
+	Effects = {
+		["V-01"] = {
+			name = "Contorno del objetivo",
+			duration = "resaltado",
+			particles = 0,
+			color = "AmarilloBoton",
+			mobile = "igual",
+			legible = "igual",
+			info = true,
+		},
+		["V-02"] = {
+			name = "Pelusa pequeña",
+			duration = 0.4,
+			particles = 12,
+			color = "Crema",
+			mobile = 6,
+			legible = "igual",
+		},
+		["V-03"] = {
+			name = "Estela corta",
+			duration = 0.3,
+			particles = 0,
+			ribbon = true,
+			color = "Cuerpo",
+			mobile = "cintaCorta",
+			legible = "oculta",
+		},
+		["V-04"] = {
+			name = "Pelusa y botones",
+			duration = 0.6,
+			particles = 24,
+			color = "CremaYBotones",
+			mobile = 12,
+			legible = "igual",
+		},
+		["V-05"] = {
+			name = "Nube de polvo",
+			duration = 0.5,
+			particles = 16,
+			color = "Suelo",
+			mobile = 8,
+			legible = "igual",
+		},
+		["V-06"] = {
+			name = "Brillo de carga",
+			duration = "carga",
+			particles = 20,
+			color = "Amarillo",
+			mobile = 10,
+			legible = "igual",
+			info = true,
+		},
+		["V-07"] = {
+			name = "Estela de hilo",
+			duration = "vuelo",
+			particles = 0,
+			ribbon = true,
+			color = "Equipo",
+			mobile = "igual",
+			legible = "oculta",
+		},
+		["V-08"] = {
+			name = "Confeti de retales",
+			duration = 2,
+			particles = 120,
+			color = "EquipoQueMarca",
+			mobile = 60,
+			legible = 40,
+		},
+		["V-09"] = {
+			name = "Confeti dorado y estrellas",
+			duration = 2.5,
+			particles = 160,
+			color = "Dorado",
+			mobile = 80,
+			legible = 40,
+		},
+		["V-10"] = {
+			name = "Pelusa gris",
+			duration = 1,
+			particles = 30,
+			color = "Gris",
+			mobile = 15,
+			legible = "igual",
+		},
+		["V-11"] = {
+			name = "Tarjeta de falta",
+			duration = 1.5,
+			particles = 0,
+			color = "Rojo",
+			mobile = "igual",
+			legible = "igual",
+			info = true,
+		},
+		["V-12"] = {
+			name = "Nube de expulsión",
+			duration = 0.8,
+			particles = 30,
+			color = "Blanco",
+			mobile = 15,
+			legible = "igual",
+		},
+		["V-13"] = {
+			name = "Aviso de estadio",
+			duration = 3,
+			particles = 40,
+			color = "EspumaOLuzRoja",
+			mobile = 20,
+			legible = "igual",
+			info = true,
+		},
+		["V-14"] = { name = "Parche que se cose", duration = 1, particles = 0, mobile = "igual", legible = "igual" },
+		["V-15"] = {
+			name = "Confeti de tela",
+			duration = 1.2,
+			particles = 60,
+			color = "Marca",
+			mobile = 30,
+			legible = 20,
+		},
+		["V-16"] = {
+			name = "Borde ámbar",
+			duration = 30,
+			particles = 0,
+			color = "Ambar",
+			mobile = "igual",
+			legible = "igual",
+		},
+	},
+}
+
+-- [§2.25] Biblia de animación [HIP: duraciones de prototipo]. type: Bucle / UnaVez / Aditiva / Procedural.
+-- blend = { entrada, salida }; marks = marcas de evento (s) en las que la animación avisa al juego; el servidor usa
+-- sus propios tiempos y la animación solo se sincroniza con ellos.
+Config.Animation = {
+	MaxTracks = 6, -- [§2.25] como máximo 6 pistas activas de las 8 que permite cada Animator (DOC 02 §2.15)
+	AnimatorTracks = 8,
+	Layers = { "Locomocion", "Torso", "Accion", "Aditiva", "Cara", "Cabeza" },
+	Clips = {
+		["A-01"] = { name = "Reposo", type = "Bucle", duration = 2.4, blend = { 0.2, 0.2 }, layer = "Locomocion" },
+		["A-02"] = {
+			name = "Andar",
+			type = "Bucle",
+			duration = 0.9,
+			blend = { 0.15, 0.15 },
+			layer = "Locomocion",
+			marks = { Pisada = { 0.0, 0.45 } },
+		},
+		["A-03"] = {
+			name = "Correr",
+			type = "Bucle",
+			duration = 0.6,
+			blend = { 0.1, 0.1 },
+			layer = "Locomocion",
+			marks = { Pisada = { 0.0, 0.3 } },
+		},
+		["A-04"] = {
+			name = "Sprint",
+			type = "Bucle",
+			duration = 0.45,
+			blend = { 0.1, 0.1 },
+			layer = "Locomocion",
+			marks = { Pisada = { 0.0, 0.225 } },
+		},
+		["A-05"] = { name = "Tambaleo", type = "UnaVez", duration = 0.6, blend = { 0.05, 0.15 }, layer = "Locomocion" },
+		["A-06"] = {
+			name = "Bucle de caída",
+			type = "Bucle",
+			duration = 0.8,
+			blend = { 0.05, 0.1 },
+			layer = "Locomocion",
+		},
+		["A-07"] = {
+			name = "Levantarse boca arriba",
+			type = "UnaVez",
+			duration = 1.2,
+			blend = { 0, 0.15 },
+			layer = "Accion",
+			marks = { DePie = { 1.1 } },
+		},
+		["A-08"] = {
+			name = "Levantarse boca abajo",
+			type = "UnaVez",
+			duration = 1.2,
+			blend = { 0, 0.15 },
+			layer = "Accion",
+			marks = { DePie = { 1.1 } },
+		},
+		["A-09"] = {
+			name = "Levantarse con ayuda",
+			type = "UnaVez",
+			duration = 0.4,
+			blend = { 0, 0.1 },
+			layer = "Accion",
+			marks = { DePie = { 0.35 } },
+		},
+		["A-10"] = {
+			name = "Sacudirse la pelusa",
+			type = "Aditiva",
+			duration = 0.5,
+			blend = { 0.05, 0.1 },
+			layer = "Aditiva",
+		},
+		["A-11"] = {
+			name = "Alcanzar con una mano",
+			type = "UnaVez",
+			duration = 0.12,
+			blend = { 0.03, 0.08 },
+			layer = "Torso",
+			marks = { Cierre = { 0.12 } },
+		},
+		["A-12"] = { name = "Llevar de lado", type = "Bucle", duration = 0.6, blend = { 0.1, 0.1 }, layer = "Torso" },
+		["A-13"] = { name = "Abrazo", type = "Bucle", duration = 0.8, blend = { 0.1, 0.1 }, layer = "Torso" },
+		["A-14"] = { name = "Forcejeo", type = "Bucle", duration = 0.5, blend = { 0.05, 0.1 }, layer = "Torso" },
+		["A-15"] = { name = "Colgarse", type = "Bucle", duration = 1.0, blend = { 0.1, 0.1 }, layer = "Accion" },
+		["A-16"] = {
+			name = "Escalar",
+			type = "Bucle",
+			duration = 0.7,
+			blend = { 0.1, 0.1 },
+			layer = "Accion",
+			marks = { Agarre = { 0.35 } },
+		},
+		["A-17"] = {
+			name = "Pase",
+			type = "UnaVez",
+			duration = 0.35,
+			blend = { 0.05, 0.1 },
+			layer = "Torso",
+			marks = { Suelta = { 0.2 } },
+		},
+		["A-18"] = {
+			name = "Carga de catapulta",
+			type = "Bucle",
+			duration = 0.4,
+			blend = { 0.1, 0.05 },
+			layer = "Accion",
+		},
+		["A-19"] = {
+			name = "Suelta de catapulta",
+			type = "UnaVez",
+			duration = 0.25,
+			blend = { 0, 0.15 },
+			layer = "Accion",
+			marks = { Suelta = { 0.05 } },
+		},
+		["A-20"] = {
+			name = "Vuelo del proyectil",
+			type = "Bucle",
+			duration = 0.6,
+			blend = { 0.05, 0.1 },
+			layer = "Accion",
+		},
+		["A-21"] = {
+			name = "Empujón",
+			type = "UnaVez",
+			duration = 0.3,
+			blend = { 0.05, 0.1 },
+			layer = "Accion",
+			marks = { Contacto = { 0.15 } },
+		},
+		["A-22"] = {
+			name = "Placaje en carrera",
+			type = "UnaVez",
+			duration = 0.45,
+			blend = { 0.03, 0.1 },
+			layer = "Accion",
+			marks = { Ventana = { 0.1, 0.35 } },
+		},
+		["A-23"] = {
+			name = "Placaje en plancha",
+			type = "UnaVez",
+			duration = 0.6,
+			blend = { 0.03, 0.1 },
+			layer = "Accion",
+			marks = { Contacto = { 0.2 } },
+		},
+		["A-24"] = {
+			name = "Apartar",
+			type = "UnaVez",
+			duration = 0.25,
+			blend = { 0.03, 0.1 },
+			layer = "Torso",
+			marks = { Contacto = { 0.1 } },
+		},
+		["A-25"] = {
+			name = "Salto",
+			type = "UnaVez",
+			duration = 0.3,
+			blend = { 0.05, 0.1 },
+			layer = "Locomocion",
+			marks = { Despegue = { 0.08 } },
+		},
+		["A-26"] = {
+			name = "Aterrizaje suave",
+			type = "UnaVez",
+			duration = 0.25,
+			blend = { 0, 0.1 },
+			layer = "Locomocion",
+		},
+		["A-27"] = {
+			name = "Aterrizaje duro",
+			type = "UnaVez",
+			duration = 0.35,
+			blend = { 0, 0.1 },
+			layer = "Locomocion",
+			next = "A-06",
+		},
+		["A-28"] = { name = "Golpe leve", type = "Aditiva", duration = 0.3, blend = { 0, 0.1 }, layer = "Aditiva" },
+		["A-29"] = { name = "Golpe fuerte", type = "Aditiva", duration = 0.45, blend = { 0, 0.1 }, layer = "Aditiva" },
+		["A-30"] = {
+			name = "Taparse la cara",
+			type = "UnaVez",
+			duration = 2.0,
+			blend = { 0.1, 0.2 },
+			layer = "Torso",
+			onlyInPause = true,
+		},
+		["A-31"] = {
+			name = "Gesto Lánzame",
+			type = "UnaVez",
+			duration = 1.0,
+			blend = { 0.1, 0.1 },
+			layer = "Torso",
+			gesture = "Lanzame",
+		},
+		["A-32"] = {
+			name = "Gesto Cadena",
+			type = "UnaVez",
+			duration = 1.0,
+			blend = { 0.1, 0.1 },
+			layer = "Torso",
+			gesture = "Cadena",
+		},
+		["A-33"] = {
+			name = "Gesto Atrás",
+			type = "UnaVez",
+			duration = 1.0,
+			blend = { 0.1, 0.1 },
+			layer = "Torso",
+			gesture = "Atras",
+		},
+		["A-34"] = {
+			name = "Gesto Aquí",
+			type = "UnaVez",
+			duration = 1.0,
+			blend = { 0.1, 0.1 },
+			layer = "Torso",
+			gesture = "Aqui",
+		},
+		["A-35"] = {
+			name = "Gesto Bien",
+			type = "UnaVez",
+			duration = 1.0,
+			blend = { 0.1, 0.1 },
+			layer = "Torso",
+			gesture = "Bien",
+		},
+		["A-36"] = {
+			name = "Gesto Perdón",
+			type = "UnaVez",
+			duration = 1.0,
+			blend = { 0.1, 0.1 },
+			layer = "Torso",
+			gesture = "Perdon",
+		},
+		["A-37"] = {
+			name = "Gesto Saludo",
+			type = "UnaVez",
+			duration = 1.0,
+			blend = { 0.1, 0.1 },
+			layer = "Torso",
+			gesture = "Saludo",
+		},
+		["A-38"] = {
+			name = "Gesto Celebrar",
+			type = "UnaVez",
+			duration = 1.0,
+			blend = { 0.1, 0.1 },
+			layer = "Torso",
+			gesture = "Celebrar",
+		},
+		["A-39"] = { name = "Parpadeo", type = "Aditiva", duration = 0.15, every = { 3, 5 }, layer = "Cara" },
+		["A-40"] = { name = "Mirar el balón", type = "Procedural", layer = "Cabeza" },
+	},
+	-- [PROTO] Umbrales de la locomoción (velocidad horizontal en studs/s).
+	IdleBelow = 0.6,
+	WalkBelow = 9,
+	HardLandingSpeed = 40, -- velocidad vertical a partir de la que el aterrizaje es duro (A-27)
+}
+
+---------------------------------------------------------------------------
+-- Interfaz en imagen (Vol. III DOC 05 §5.13–5.17)
+---------------------------------------------------------------------------
+Config.UIKit = {
+	MinTouch = 44, -- [§5.13] tamaño táctil mínimo
+	HandButtons = 72, -- botones de mano en partido
+	ControlsOpacity = 0.9, -- [§5.14] controles semitransparentes (90 %)
+	FocusLift = 4, -- [§5.13] con mando, el elemento enfocado se eleva 4 px…
+	FocusBorder = 3, -- …y gana un borde amarillo de 3 px
+	ToastStay = 3, -- aviso: entra, permanece 3 s, sale; uno a la vez y los demás en cola
+	ResultsStagger = 0.15, -- [§5.14 F-15] bloques escalonados 0,15 s
+	ResultsButtonsMax = 2, -- los botones aparecen a los 2 s como máximo
+	IconSizes = { 24, 32, 48, 64 }, -- [§3.25] trazo de 3 px a 64 px, proporcional en el resto
+	IconStrokeAt64 = 3,
+	IconUse = { Posicion = 32, Falta = 48, Tecnica = 32 }, -- sobre la cabeza / tarjeta / aviso de progreso
+	Fonts = { Display = "Archivo Black", Titles = "Inter ExtraBold", Text = "Inter Regular" }, -- 16–18 px en móvil
+	TextGrowth = 1.3, -- [§5.17] la interfaz admite textos un 30 % más largos sin cortarse
+	MinContrast = 4.5, -- [§3.24 regla 4]
+	-- [§3.24] Paletas oficiales (F-11).
+	Palette = {
+		Playa = { Arena = "#F4D9A0", Gelatina = "#5FD3C9", Coral = "#FF7A59" },
+		Nieve = { Nieve = "#F3F7FB", Hielo = "#9BD3F2", Bufanda = "#D9454F" },
+		Tejado = { Noche = "#1E2240", NeonRosa = "#FF4FA3", NeonCian = "#3FE0FF", Foco = "#FFC56B" },
+		Rarezas = {
+			Comun = "#9A938A",
+			PocoComun = "#3B9A5E",
+			Raro = "#2F8FE0",
+			Epico = "#7B4BB7",
+			Legendario = "#E39B1C",
+			EdicionEspecial = "#C8323A",
+		},
+	},
+	-- [§5.15] Movimiento de la interfaz y su versión con «reducir movimiento» [D-52].
+	Motion = {
+		CambioPantalla = { normal = "telon", duration = 0.35, reduced = "fundido", reducedDuration = 0.2 },
+		BotonPulsado = { normal = "hundir4", duration = 0.08, back = 0.12, reduced = "color" },
+		Aviso = { normal = "cuerda", enter = 0.25, stay = 3, exit = 0.2, reduced = "aparecer" },
+		TarjetaFalta = { normal = "giro8", duration = 0.15, stay = 1.5, reduced = "sinGiro" },
+		BarraProgreso = { normal = "coser", duration = 0.8, reduced = "golpe" },
+		MarcadorGol = { normal = "rebote", duration = 0.4, reduced = "brillo" },
+		Recompensa = { normal = "confeti", duration = 1.2, reduced = "tarjeta" },
+		ColaEncontrada = { normal = "latido2", duration = 0.6, reduced = "color" },
+		RectaFinal = { normal = "ambar1Hz", duration = 30, reduced = "ambarFijo" },
+	},
+}
+
+-- [§5.16 / D-53] Catálogo de avisos: el servidor envía el código N-xx en el mensaje E-09 y el texto vive en la
+-- localización (Strings `aviso_N-xx` en ES, EN y PT). Un aviso a la vez; los demás esperan en cola.
+Config.Notices = {
+	Codes = {
+		"N-01",
+		"N-02",
+		"N-03",
+		"N-04",
+		"N-05",
+		"N-06",
+		"N-07",
+		"N-08",
+		"N-09",
+		"N-10",
+		"N-11",
+		"N-12",
+		"N-13",
+		"N-14",
+		"N-15",
+		"N-16",
+		"N-17",
+		"N-18",
+		"N-19",
+		"N-20",
+		"N-21",
+		"N-22",
+		"N-23",
+		"N-24",
+	},
+	When = {
+		["N-01"] = "PartidoEncontrado",
+		["N-02"] = "FalloTeletransporte",
+		["N-03"] = "GuardadoPendiente",
+		["N-04"] = "PerfilTemporal",
+		["N-05"] = "CompraEnCurso",
+		["N-06"] = "CompraCompletada",
+		["N-07"] = "ArticuloNoDisponible",
+		["N-08"] = "NombreClubRechazado",
+		["N-09"] = "GestosSilenciados",
+		["N-10"] = "VolverTrasAusencia",
+		["N-11"] = "BotSustituye",
+		["N-12"] = "ExpulsionTemporal",
+		["N-13"] = "RankedEnPausa",
+		["N-14"] = "RankedBloqueado",
+		["N-15"] = "EsperaLargaRanked",
+		["N-16"] = "RetoCompletado",
+		["N-17"] = "TecnicaSubeNivel",
+		["N-18"] = "FinalTemporada",
+		["N-19"] = "ArticuloRotativo",
+		["N-20"] = "Mantenimiento",
+		["N-21"] = "TiendaDesactivada",
+		["N-22"] = "ErrorGenerico",
+		["N-23"] = "ClipsNoDisponibles",
+		["N-24"] = "Desatascar",
+	},
+	Stay = 3,
+	QueueMax = 6, -- [PROTO] avisos en espera; los más viejos se descartan si llegan demasiados
+	Empty = { "vacio_club", "vacio_ranura", "vacio_clasificacion" }, -- pantallas vacías (§5.16)
+}
+
+-- [Vol. III DOC 01 §1.10 / D-51] Desbloqueo progresivo de funciones. Un anuncio por pantalla; nada caduca.
+-- Unirse a un club está disponible desde el primer día.
+Config.Unlocks = {
+	Order = { "Basico", "Retos", "Tienda", "SugerenciaClub", "CrearClub", "Ranked", "CopaFinDeSemana" },
+	Rules = {
+		Basico = { tutorial = true, opens = { "Casual", "Vestidor", "Patio", "Gestos" }, announce = "don_resultados" },
+		Retos = { matches = 2, opens = { "Retos" }, announce = "latido_retos" },
+		Tienda = { matches = 3, opens = { "Tienda", "Pase" }, announce = "aviso_tienda_abierta" },
+		SugerenciaClub = { matches = 3, opens = { "SugerenciaClub" }, announce = "tablon_tres_clubes" },
+		CrearClub = { level = 5, opens = { "CrearClub" }, announce = "don_rincon" },
+		Ranked = { level = 10, matches = 20, opens = { "Ranked" }, announce = "aviso_ranked_abierto" },
+		CopaFinDeSemana = { weekend = true, opens = { "Copa" }, announce = "banner_modo" },
+	},
+	AlwaysOpen = { "UnirseClub" },
 }
 
 ---------------------------------------------------------------------------

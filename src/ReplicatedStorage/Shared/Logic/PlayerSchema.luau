@@ -17,6 +17,8 @@
 	challenges       { reserve (≤ 7), lastGrantDay, lastRerollDay }
 	settings         ajustes del DOC 05 §5.10
 	tutorial         { completed, step, skipped }
+	yard             Patio de Entreno: ejercicio → { best, medal, tries } (Vol. III DOC 04 §4.17)
+	unlocks          { announced = {función = fecha} } desbloqueo progresivo (Vol. III DOC 01 §1.10)
 	history          últimos 20 partidos compactos (resultado, estadio, modo, PL, jugada destacada)
 	commentaryHeard  últimas 40 líneas oídas (DOC 03 §3.8)
 	moderation       { gestureSilenceUntil, rankedBanUntil, abandons }
@@ -165,6 +167,8 @@ function PlayerSchema.default(cfg, now: number?)
 		challenges = { reserve = {}, lastGrantDay = nil, lastRerollDay = nil },
 		settings = PlayerSchema.defaultSettings(cfg),
 		tutorial = { completed = false, step = 0, skipped = false },
+		yard = {},
+		unlocks = { announced = {} },
 		history = {},
 		commentaryHeard = {},
 		moderation = { gestureSilenceUntil = 0, rankedBanUntil = 0, abandons = {}, movementStrikes = 0 },
@@ -385,6 +389,8 @@ function PlayerSchema.clientView(data)
 		retales = data.retales,
 		stats = deepCopy(data.stats),
 		techniques = deepCopy(data.techniques),
+		yard = deepCopy(data.yard or {}),
+		unlocks = deepCopy(data.unlocks or { announced = {} }),
 		league = {
 			season = L.season,
 			division = L.division,

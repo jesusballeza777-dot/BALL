@@ -376,7 +376,7 @@ function Grab.attach(actor, hand, cand)
 			end
 		else
 			if target.state == "Caido" or target.zone == "Ola" then
-				ctx.Bus.fire("Technique", { actor = actor, technique = "Rescate", target = target })
+				ctx.Bus.fire("TechniqueCandidate", { actor = actor, technique = "Rescate", target = target })
 			end
 			local ball = Grab.carriedBall(actor)
 			if ball and heldKind(otherHand) == "Balon" and ball.mode == "side" then
@@ -392,7 +392,7 @@ function Grab.attach(actor, hand, cand)
 					th.since = t
 					syncHand(th)
 					ctx.Bus.fire("Pass", { from = actor, to = target, kind = "mano" })
-					ctx.Bus.fire("Technique", { actor = actor, technique = "PaseManoAMano" })
+					ctx.Bus.fire("TechniqueCandidate", { actor = actor, technique = "PaseManoAMano", target = target })
 					syncHand(hand)
 					Grab.release(hand, { silent = true })
 					return
@@ -784,7 +784,7 @@ function Grab.step(dt: number)
 		end
 		local tortuga = escorts >= 2
 		if tortuga and not actor.tortuga then
-			ctx.Bus.fire("Technique", { actor = actor, technique = "Tortuga" })
+			ctx.Bus.fire("TechniqueCandidate", { actor = actor, technique = "Tortuga" })
 		end
 		actor.tortuga = tortuga
 	end

@@ -208,10 +208,16 @@ return function(H)
 			end
 			expect(total >= 120).toBeTruthy() -- C-001…C-120
 		end)
-		it("los colores de los subtítulos: Rayas Amarillo Botón y Rombo Azul Vaquero", function()
-			expect(Config.Commentary.SubtitleColors.Rayas).toBe(Config.UI.Brand.AmarilloBoton)
-			expect(Config.Commentary.SubtitleColors.Rombo).toBe(Config.UI.Brand.AzulVaquero)
-		end)
+		it(
+			"los colores de los subtítulos: Rayas Amarillo Botón y Rombo azul claro #9CC3F0 (Vol. III §3.20)",
+			function()
+				expect(Config.Commentary.SubtitleColors.Rayas).toBe(Config.UI.Brand.AmarilloBoton)
+				local r = Config.Commentary.SubtitleColors.Rombo
+				expect(math.floor(r.R * 255 + 0.5)).toBe(0x9C)
+				expect(math.floor(r.G * 255 + 0.5)).toBe(0xC3)
+				expect(math.floor(r.B * 255 + 0.5)).toBe(0xF0)
+			end
+		)
 		it("8 s de enfriamiento", function()
 			local d = CommentaryDirector.new(Config, lines, {}, {}, 1)
 			expect(d:offer("Falta", 0) ~= nil).toBeTruthy()

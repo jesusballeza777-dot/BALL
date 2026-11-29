@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local CosmeticRenderer = {}
 
 local State, Config, ArtKit, BlanditoRig, CosmeticRules, Catalog
+local ExpressionRules, AnimationRules
 local built: { [Model]: any } = {}
 local activeParticles = 0
 local T_WHITE = Color3.fromRGB(255, 255, 255)
@@ -32,6 +33,8 @@ function CosmeticRenderer.init(state)
 	BlanditoRig = require(state.Shared.BlanditoRig)
 	CosmeticRules = require(state.Shared.Logic.CosmeticRules)
 	Catalog = require(state.Shared.CatalogDefinitions)
+	ExpressionRules = require(state.Shared.Logic.ExpressionRules)
+	AnimationRules = require(state.Shared.Logic.AnimationRules)
 end
 
 local function mat(name: string?): Enum.Material
@@ -418,9 +421,51 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 		pulses = b.pulses,
 		glows = b.glows,
 		face = faceRoot,
+		faceShown = eq.rostro or "cara_sonrisa_cosida",
+		faceEquipped = eq.rostro or "cara_sonrisa_cosida",
 		highlight = hl,
 		signature = CosmeticRenderer.signature(model),
 	}
+end
+
+-- [Vol. III §3.18] Reacción automática de la cara: redibuja el rostro cuando cambia el que toca mostrar.
+local function updateFace(model: Model, info)
+	if not info.face or not info.face.Parent then
+		return
+	end
+	local events = {}
+	local ev = model:GetAttribute("ExprEvent")
+	local at = model:GetAttribute("ExprAt")
+	if ev and at then
+		events[ev] = at
+	end
+	local charging = model:GetAttribute("Act") == "CatapultaCarga"
+		and Workspace:GetServerTimeNow() - (model:GetAttribute("ActAt") or 0) < 6
+	local face = ExpressionRules.face(
+		info.faceEquipped,
+		model:GetAttribute("BodyState") or "Erguido",
+		charging,
+		events,
+		Workspace:GetServerTimeNow(),
+		Config
+	)
+	-- [§2.25 A-39] Parpadeo: 0,15 s cada 3–5 s (solo con los ojos abiertos de pie).
+	local t = os.clock()
+	info.nextBlink = info.nextBlink or AnimationRules.nextBlink(t, math.random(), Config)
+	if t >= info.nextBlink then
+		info.face.Visible = false
+		if t >= info.nextBlink + Config.Animation.Clips["A-39"].duration then
+			info.face.Visible = true
+			info.nextBlink = AnimationRules.nextBlink(t, math.random(), Config)
+		end
+	end
+	if face and face ~= info.faceShown and ArtKit.Faces[face] then
+		info.faceShown = face
+		for _, ch in info.face:GetChildren() do
+			ch:Destroy()
+		end
+		ArtKit.Faces[face](info.face)
+	end
 end
 
 function CosmeticRenderer.signature(model: Model): string
@@ -632,6 +677,7 @@ function CosmeticRenderer.start()
 	RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock()
 		for model, info in built do
+			updateFace(model, info)
 			local root = model.PrimaryPart
 			local moving = root and root.AssemblyLinearVelocity.Magnitude > 3
 			for _, sp in info.spinners do

@@ -43,8 +43,10 @@ function Simulation.stepOnce(dt: number)
 	safe("Tackle", ctx.Tackle.step, dt)
 	safe("Catapult", ctx.Catapult.step, dt)
 	safe("Chain", ctx.Chain.step, dt)
+	safe("Techniques", ctx.Techniques.step, dt)
 	safe("MatchService", ctx.MatchService.step, dt)
 	safe("Lobby", ctx.Lobby.step, dt)
+	safe("TrainingYard", ctx.TrainingYard.step, dt)
 	safe("Tutorial", ctx.Tutorial.step, dt)
 end
 

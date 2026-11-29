@@ -266,7 +266,7 @@ function Catapult.launch(s, fraction: number)
 	ctx.Body.launch(P, vel, "catapulta")
 	L.stats.catapults = (L.stats.catapults or 0) + 1
 	ctx.Bus.fire("CatapultLaunch", { launcher = L, projectile = P, flight = flight })
-	ctx.Bus.fire("Technique", { actor = L, technique = "Catapulta", flight = flight })
+	ctx.Bus.fire("TechniqueCandidate", { actor = L, technique = "Catapulta", flight = flight, projectile = P })
 end
 
 -- El lanzador suelta una mano: la catapulta se cancela (si estaba cargando, sale con lo cargado).

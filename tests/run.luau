@@ -12,6 +12,7 @@ local specs = {
 	"./specs/meta.spec",
 	"./specs/vol2_meta.spec",
 	"./specs/art.spec",
+	"./specs/vol3.spec",
 }
 
 print("TRAPOBALL · pruebas de lógica (Lune)")

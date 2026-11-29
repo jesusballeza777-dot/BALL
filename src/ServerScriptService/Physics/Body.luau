@@ -399,7 +399,7 @@ function Body.requestJump(actor)
 	local hit = Body.groundHit(actor)
 	local under = hit and ctx.Actors.fromPart(hit.Instance)
 	if under and (ctx.Actors.teammates(under, actor) or (under.match == nil and actor.match == nil)) then
-		ctx.Bus.fire("Technique", { actor = actor, technique = "EscalonHumano" })
+		ctx.Bus.fire("TechniqueCandidate", { actor = actor, technique = "EscalonHumano", partner = under })
 		return
 	end
 	-- Ayuda para subir: un compañero quieto justo delante permite alcanzar su cabeza [PROTO].

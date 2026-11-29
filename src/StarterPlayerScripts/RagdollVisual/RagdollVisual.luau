@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local RagdollVisual = {}
 
 local State, Animations, CosmeticRules, Config
+local GA, AnimationRules, FeedbackRules
 local rigs: { [Model]: any } = {}
 local A = CFrame.Angles
 local rad, sin, cos, pi = math.rad, math.sin, math.cos, math.pi
@@ -25,7 +26,46 @@ function RagdollVisual.init(state)
 	Config = state.Config
 	Animations = require(script.Parent.Animations)
 	CosmeticRules = require(state.Shared.Logic.CosmeticRules)
+	-- [Vol. III §2.25] Biblia de animación A-01…A-40 por capas, con mezclas y marcas sincronizadas con el servidor.
+	GA = require(script.Parent.GameplayAnimations)
+	AnimationRules = require(state.Shared.Logic.AnimationRules)
+	FeedbackRules = require(state.Shared.Logic.FeedbackRules)
 end
+
+-- Mezcla de poses: interpola cada articulación de `a` a `b` con peso w (las que falten, desde la identidad).
+local function blendPoses(a, b, w: number)
+	if w >= 1 then
+		for k, v in b do
+			a[k] = v
+		end
+		return a
+	end
+	if w <= 0 then
+		return a
+	end
+	for k, v in b do
+		a[k] = (a[k] or CFrame.identity):Lerp(v, w)
+	end
+	return a
+end
+
+-- Capa aditiva: suma la rotación del clip encima de la pose.
+local function addPose(a, b, w: number)
+	for k, v in b do
+		a[k] = (a[k] or CFrame.identity) * CFrame.identity:Lerp(v, w)
+	end
+	return a
+end
+
+-- Tiempo de juego activo (los gestos ceden si se usa una mano; A-30 solo en pausas).
+local function inPlay(): boolean
+	local f = State.matchFolder()
+	local st = f and f:GetAttribute("State")
+	return st == "EnJuego" or st == "GolDeOro"
+end
+
+-- Velocidad de referencia de cada ciclo de paso (studs/s) para que los pies no patinen.
+local STRIDE_REF = { ["A-01"] = 1, ["A-02"] = 6, ["A-03"] = 12, ["A-04"] = 0 }
 
 local JOINTS = {
 	"Root",
@@ -68,6 +108,14 @@ local function rigFor(model: Model)
 		anim = nil,
 		idle = 0,
 		lastGestureAt = 0,
+		loco = nil, -- { id, phase, start } clip de locomoción (A-01…A-04)
+		locoPrev = nil, -- clip anterior mientras dura la mezcla
+		act = nil, -- { id, serverAt } acción sellada por el servidor (Act/ActAt)
+		gest = nil, -- { id, serverAt } gesto de la rueda (A-31…A-38)
+		lastActAt = 0,
+		lastGestAt = 0,
+		look = 0, -- giro suavizado de la cabeza hacia el balón (A-40)
+		pulseAt = -1, -- realce local §2.21
 	}
 	rigs[model] = r
 	model.AncestryChanged:Connect(function()
@@ -151,7 +199,6 @@ local function locomotion(r, model: Model, dt: number, t: number)
 	local sprint = model:GetAttribute("Sprint") == true
 	r.phase += dt * (2 + speed * 0.62)
 	local ph = r.phase
-	local amp = math.clamp(speed / Config.Body.SprintSpeed, 0, 1)
 	local pose = {}
 
 	if st == "Aire" then
@@ -173,14 +220,8 @@ local function locomotion(r, model: Model, dt: number, t: number)
 		pose.RightKnee = A(-1, 0, 0)
 		pose.Root = CFrame.new(0, -0.5, 0)
 	elseif st == "Lanzado" then
-		-- Catapultado o lanzado: hecho una bola y girando (DOC 02 §2.11).
-		pose.LeftHip = A(rad(100), 0, 0)
-		pose.RightHip = A(rad(100), 0, 0)
-		pose.LeftKnee = A(-rad(110), 0, 0)
-		pose.RightKnee = A(-rad(110), 0, 0)
-		pose.LeftShoulder = A(rad(120) + sin(t * 9) * 0.3, 0, rad(40))
-		pose.RightShoulder = A(rad(120) - sin(t * 9) * 0.3, 0, -rad(40))
-		pose.Waist = A(-0.45, 0, 0)
+		-- A-20 Vuelo del proyectil: hecho una bola (DOC 02 §2.11).
+		pose = GA.pose("A-20", t % 0.6, 0.6)
 	elseif st == "Arrastrado" then
 		-- Arrastrado por un rival o en la cadena: piernas que patalean y cuerpo inclinado hacia atrás.
 		pose.Waist = A(0.35, 0, sin(t * 6) * 0.15)
@@ -190,15 +231,8 @@ local function locomotion(r, model: Model, dt: number, t: number)
 		pose.RightShoulder = A(rad(60) - sin(t * 12) * 0.4, 0, 0.5)
 		pose.Neck = A(-0.3, 0, 0)
 	elseif st == "Colgado" then
-		-- Colgado de una estructura (larguero, red): brazos arriba y piernas que se balancean.
-		pose.LeftShoulder = A(pi * 0.95, 0, -0.12)
-		pose.RightShoulder = A(pi * 0.95, 0, 0.12)
-		pose.LeftElbow = A(0.1, 0, 0)
-		pose.RightElbow = A(0.1, 0, 0)
-		pose.LeftHip = A(sin(t * 3) * 0.35, 0, 0)
-		pose.RightHip = A(sin(t * 3 + 0.4) * 0.35, 0, 0)
-		pose.LeftKnee = A(-0.3, 0, 0)
-		pose.RightKnee = A(-0.3, 0, 0)
+		-- A-15 Colgarse de una estructura (larguero, red, torre).
+		pose = GA.pose("A-15", t % 1.0, 1.0)
 	elseif st == "Expulsado" then
 		-- En el banquillo: sentado, brazos cruzados (regla 14, 20 s).
 		pose.LeftHip = A(rad(85), 0, 0)
@@ -211,37 +245,43 @@ local function locomotion(r, model: Model, dt: number, t: number)
 		pose.RightElbow = A(rad(100), 0, 0)
 		pose.Neck = A(-0.25 + sin(t * 0.8) * 0.05, 0, 0)
 		pose.Root = CFrame.new(0, -1.0, 0)
-	elseif st == "Agarrado" then
-		pose.Waist = A(sin(t * 20) * 0.12, sin(t * 17) * 0.2, 0)
-		pose.LeftShoulder = A(0.6 + sin(t * 18) * 0.4, 0, -0.6)
-		pose.RightShoulder = A(0.6 - sin(t * 18) * 0.4, 0, 0.6)
-		pose.LeftHip = A(sin(ph) * 0.4 * amp, 0, 0)
-		pose.RightHip = A(-sin(ph) * 0.4 * amp, 0, 0)
 	else
-		-- Andar/correr torpe: piernas cortas que dan muchos pasos y brazos que oscilan.
-		local s = sin(ph)
-		local legAmp = 0.15 + 0.75 * amp
-		pose.LeftHip = A(s * legAmp, 0, 0)
-		pose.RightHip = A(-s * legAmp, 0, 0)
-		pose.LeftKnee = A(-math.max(0, -s) * legAmp * 1.1, 0, 0)
-		pose.RightKnee = A(-math.max(0, s) * legAmp * 1.1, 0, 0)
-		pose.LeftShoulder = A(-s * 0.7 * amp, 0, -0.18 - 0.1 * amp)
-		pose.RightShoulder = A(s * 0.7 * amp, 0, 0.18 + 0.1 * amp)
-		pose.LeftElbow = A(0.3 * amp, 0, 0)
-		pose.RightElbow = A(0.3 * amp, 0, 0)
-		local lean = if sprint then -0.28 else -0.12 * amp
-		pose.Waist = A(lean + sin(t * 2) * 0.03, s * 0.15 * amp, 0)
-		pose.Neck = A(-lean * 0.6, -s * 0.1 * amp, sin(t * 1.3) * 0.04)
-		pose.Root = CFrame.new(0, math.abs(cos(ph)) * 0.25 * amp + sin(t * 2.2) * 0.03, 0)
+		-- [§2.25] A-01 Reposo · A-02 Andar · A-03 Correr · A-04 Sprint, con mezcla de entrada/salida entre ellos.
+		local id = AnimationRules.locomotion("Erguido", speed, sprint, Config)
+		if not r.loco or r.loco.id ~= id then
+			r.locoPrev = r.loco and { id = r.loco.id, phase = r.loco.phase, start = r.loco.start, stopAt = t }
+			r.loco = { id = id, phase = 0, start = t }
+		end
+		local clip = AnimationRules.clip(id, Config)
+		local ref = STRIDE_REF[id] or 1
+		if id == "A-04" then
+			ref = Config.Body.SprintSpeed
+		end
+		local rate = if id == "A-01" then 1 else math.clamp(speed / ref, 0.6, 1.6)
+		r.loco.phase += dt * rate
+		pose = GA.pose(id, AnimationRules.localTime(id, r.loco.phase, Config), clip.duration) or {}
+		if r.locoPrev then
+			local w = AnimationRules.weight(id, t - r.loco.start, nil, Config)
+			local pc = AnimationRules.clip(r.locoPrev.id, Config)
+			local prev = GA.pose(
+				r.locoPrev.id,
+				AnimationRules.localTime(r.locoPrev.id, r.locoPrev.phase, Config),
+				pc.duration
+			) or {}
+			pose = blendPoses(prev, pose, w)
+			if w >= 1 then
+				r.locoPrev = nil
+			end
+		end
+		if st == "Agarrado" then
+			pose = blendPoses(pose, GA.pose("A-14", t % 0.5, 0.5), 1) -- A-14 Forcejeo
+		end
 	end
 
 	-- Manos: alcanzar, sujetar, abrazar.
 	local carry = model:GetAttribute("Carry") or ""
 	if carry == "Both" then
-		pose.LeftShoulder = A(rad(85), 0, rad(18))
-		pose.RightShoulder = A(rad(85), 0, -rad(18))
-		pose.LeftElbow = A(rad(35), 0, 0)
-		pose.RightElbow = A(rad(35), 0, 0)
+		blendPoses(pose, GA.pose("A-13", t % 0.8, 0.8), 1) -- A-13 Abrazo
 	else
 		for _, side in { "Left", "Right" } do
 			local key = if side == "Left" then "L" else "R"
@@ -265,20 +305,9 @@ local function locomotion(r, model: Model, dt: number, t: number)
 	-- Catapulta: lanzador con los brazos arriba; proyectil hecho una bola.
 	local cat = model:GetAttribute("CatapultPhase")
 	if cat == "Propuesta" or cat == "Carga" then
-		local tremble = if cat == "Carga" then sin(t * 40) * 0.05 else 0
-		pose.LeftShoulder = A(pi * 0.92 + tremble, 0, -0.15)
-		pose.RightShoulder = A(pi * 0.92 - tremble, 0, 0.15)
-		pose.LeftKnee = A(-0.5, 0, 0)
-		pose.RightKnee = A(-0.5, 0, 0)
-		pose.Root = CFrame.new(0, -0.35, 0)
+		blendPoses(pose, GA.pose("A-18", t % 0.4, 0.4), 1) -- A-18 Carga de catapulta
 	elseif cat == "Proyectil" then
-		pose.LeftHip = A(rad(110), 0, 0)
-		pose.RightHip = A(rad(110), 0, 0)
-		pose.LeftKnee = A(-rad(120), 0, 0)
-		pose.RightKnee = A(-rad(120), 0, 0)
-		pose.LeftShoulder = A(rad(100), 0, rad(30))
-		pose.RightShoulder = A(rad(100), 0, -rad(30))
-		pose.Waist = A(-0.5, 0, 0)
+		blendPoses(pose, GA.pose("A-20", t % 0.6, 0.6), 1) -- A-20 Vuelo del proyectil
 	end
 	if model:GetAttribute("Wall") then
 		pose.LeftShoulder = A(rad(10), 0, -rad(80))
@@ -298,6 +327,83 @@ local function updateRig(r, dt: number, t: number)
 		return -- manda el ragdoll físico
 	end
 	local pose = locomotion(r, model, dt, t)
+	local serverNow = Workspace:GetServerTimeNow()
+	local playing = inPlay()
+
+	-- [§2.25] Acción sellada por el servidor (Act/ActAt): A-07…A-11, A-17, A-19, A-21…A-30.
+	local actAt = model:GetAttribute("ActAt")
+	if actAt and actAt ~= r.lastActAt then
+		r.lastActAt = actAt
+		local id = AnimationRules.forAction(model:GetAttribute("Act") or "")
+		if id and AnimationRules.allowed(id, playing, Config) and id ~= "A-18" then
+			r.act = { id = id, serverAt = actAt }
+		end
+	end
+	if r.act then
+		local clip = AnimationRules.clip(r.act.id, Config)
+		local el = serverNow - r.act.serverAt
+		local w = AnimationRules.weight(r.act.id, el, nil, Config)
+		if el > (clip.duration or 0) + (clip.blend and clip.blend[2] or 0) then
+			r.act = nil
+		elseif w > 0 then
+			local ap = GA.pose(r.act.id, AnimationRules.localTime(r.act.id, el, Config), clip.duration)
+			if ap then
+				if clip.layer == "Aditiva" then
+					addPose(pose, ap, w)
+				else
+					blendPoses(pose, ap, w)
+				end
+			end
+		end
+	end
+
+	-- [§2.25] Gestos de la rueda A-31…A-38 (capa del torso); en juego se cancelan si se usa una mano.
+	local gAt = model:GetAttribute("GestureAt")
+	if gAt and gAt ~= r.lastGestAt then
+		r.lastGestAt = gAt
+		local id = AnimationRules.forAction(model:GetAttribute("Gesture") or "")
+		if id then
+			r.gest = { id = id, serverAt = gAt }
+		end
+	end
+	if r.gest then
+		local handsBusy = model:GetAttribute("HandL") == "Sujetando"
+			or model:GetAttribute("HandR") == "Sujetando"
+			or model:GetAttribute("HandL") == "Buscando"
+			or model:GetAttribute("HandR") == "Buscando"
+		local el = serverNow - r.gest.serverAt
+		if not AnimationRules.gestureAllowed(handsBusy, playing) or el > 1.2 then
+			r.gest = nil
+		else
+			local w = AnimationRules.weight(r.gest.id, el, nil, Config)
+			blendPoses(pose, GA.pose(r.gest.id, math.min(el, 1), 1) or {}, w)
+		end
+	end
+
+	-- [§2.25] A-40 Mirar el balón (procedural, capa de la cabeza).
+	local folder = State.matchFolder()
+	local ballRef = folder and folder:FindFirstChild("Ball")
+	local ball = ballRef and (ballRef :: any).Value
+	local rootPart = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local st = model:GetAttribute("BodyState") or "Erguido"
+	if ball and rootPart and (st == "Erguido" or st == "Agarrado") then
+		local rel = rootPart.CFrame:PointToObjectSpace(ball.Position)
+		local yaw = AnimationRules.lookAt(rel.X, rel.Z, 0, rad(60))
+		r.look += (yaw - r.look) * (1 - math.exp(-dt * 6))
+		pose.Neck = (pose.Neck or CFrame.identity) * GA.look(r.look * 0.8, 0)
+	end
+
+	-- [§2.21] Realce local: el cuerpo afectado se «infla» un instante (solo capa visual).
+	if r.pulseAt >= 0 then
+		local k = FeedbackRules.pulseScale(os.clock() - r.pulseAt, Config) - 1
+		if k > 0 then
+			pose.Root = (pose.Root or CFrame.identity) * CFrame.new(0, k * 4, 0)
+			pose.LeftShoulder = (pose.LeftShoulder or CFrame.identity) * A(0, 0, -k * 6)
+			pose.RightShoulder = (pose.RightShoulder or CFrame.identity) * A(0, 0, k * 6)
+		else
+			r.pulseAt = -1
+		end
+	end
 
 	-- Animación del catálogo (anula las articulaciones que define).
 	if r.anim then
@@ -323,6 +429,14 @@ local function updateRig(r, dt: number, t: number)
 		local nextCf = cur:Lerp(target, alpha)
 		r.current[name] = nextCf
 		motor.Transform = nextCf
+	end
+end
+
+-- [§2.21] Pulso visual del 5 % en 0,1 s sobre el cuerpo afectado (lo pide el FeedbackDirector).
+function RagdollVisual.pulse(model: Model)
+	local r = rigFor(model)
+	if r then
+		r.pulseAt = os.clock()
 	end
 end
 

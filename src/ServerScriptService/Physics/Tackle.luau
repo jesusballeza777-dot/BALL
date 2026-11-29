@@ -145,6 +145,10 @@ function Tackle.hit(actor, target, kind: string)
 		end
 	end
 	target.lastTackled = { t = t, by = actor }
+	-- [Vol. III §2.20] Un placaje a un proyectil en vuelo interrumpe la catapulta: ya no cuenta como técnica.
+	if target.flight and not target.flight.landedAt then
+		target.flight.interrupted = true
+	end
 
 	-- Legalidad (faltas).
 	local foul = TackleRules.foulFor(
@@ -158,6 +162,9 @@ function Tackle.hit(actor, target, kind: string)
 	if kind == "Doble" then
 		foul = nil -- el segundo placador ya entra sobre un jugador placado legalmente
 	end
+	target.lastTackled.foul = foul ~= nil
+	local doubleGap = if prev then t - prev.t else math.huge
+	local prevFoul = prev ~= nil and prev.foul == true
 
 	-- Anclado con el balón a una estructura (fila 9): no te pueden mover durante 3 s.
 	if HandMatrix.effect(ctx.Grab.comboOf(target)).immovable then
@@ -206,9 +213,20 @@ function Tackle.hit(actor, target, kind: string)
 
 	actor.stats.tackles = (actor.stats.tackles or 0) + 1
 	if kind == "Doble" then
-		ctx.Bus.fire("Technique", { actor = actor, technique = "PlacajeDoble" })
+		-- [Vol. III §2.20] Cuenta si los dos placan en < 0,3 s, lo derriban y ninguno de los dos placajes es falta.
+		local facts = {
+			technique = "PlacajeDoble",
+			gap = doubleGap,
+			knockedDown = outcome.target == "fall",
+			anyFoul = prevFoul or foul ~= nil,
+		}
+		local fa = table.clone(facts) :: any
+		fa.actor = actor
+		ctx.Bus.fire("TechniqueCandidate", fa)
 		if prev and prev.by and prev.by ~= actor then
-			ctx.Bus.fire("Technique", { actor = prev.by, technique = "PlacajeDoble" })
+			local fb = table.clone(facts) :: any
+			fb.actor = prev.by
+			ctx.Bus.fire("TechniqueCandidate", fb)
 		end
 	end
 	ctx.Bus.fire("Tackle", { actor = actor, target = target, kind = kind, hit = true })

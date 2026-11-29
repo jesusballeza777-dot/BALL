@@ -26,6 +26,7 @@ local Menu = require(Root.UI.Screens.Menu)
 local Vestidor = require(Root.UI.Screens.Vestidor)
 local MetaScreens = require(Root.UI.Screens.MetaScreens)
 local MatchScreens = require(Root.UI.Screens.MatchScreens)
+local FeedbackDirector = require(Root.Feedback.FeedbackDirector)
 
 -- Inicialización.
 Camera.init(State)
@@ -35,6 +36,7 @@ Ragdoll.init(State)
 Replay.init(State, Camera)
 Renderer.init(State)
 Audio.init(State)
+FeedbackDirector.init(State, Audio, Camera, Ragdoll) -- [Vol. III §2.21–2.24] sensación de juego
 UIRoot.init(State, Theme)
 Viewport.init(State, Renderer, Animations)
 Emblem.init(State)

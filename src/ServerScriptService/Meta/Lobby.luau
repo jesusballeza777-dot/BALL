@@ -119,12 +119,22 @@ local function build()
 		group = "TB_Floor",
 		floor = true,
 	})
+	-- [Vol. III §4.17] Zonas de los nueve ejercicios del Patio, a continuación del patio libre.
+	P(model, {
+		name = "SueloEjercicios",
+		size = Vector3.new(66, 2, 54),
+		cframe = CFrame.new(O + Vector3.new(104, -1, 0)),
+		color = Color3.fromRGB(150, 205, 140),
+		material = Enum.Material.Grass,
+		group = "TB_Floor",
+		floor = true,
+	})
 	for _, spec in
 		{
-			{ Vector3.new(0, 10, -27.5), Vector3.new(136, 20, 1) },
-			{ Vector3.new(0, 10, 27.5), Vector3.new(136, 20, 1) },
+			{ Vector3.new(36, 10, -27.5), Vector3.new(208, 20, 1) },
+			{ Vector3.new(36, 10, 27.5), Vector3.new(208, 20, 1) },
 			{ Vector3.new(-66.5, 10, 0), Vector3.new(1, 20, 54) },
-			{ Vector3.new(70.5, 10, 0), Vector3.new(1, 20, 54) },
+			{ Vector3.new(137.5, 10, 0), Vector3.new(1, 20, 54) },
 		}
 	do
 		P(model, {
@@ -300,6 +310,7 @@ local function build()
 		})
 		table.insert(dummies, dm)
 	end
+	ctx.TrainingYard.build(model, grab, O + Vector3.new(104, 0, 0))
 	model.Parent = Workspace
 
 	-- Balones de práctica.
@@ -320,11 +331,13 @@ function Lobby.donAdvice(player: Player)
 	end
 	local nearly = MasteryLogic.nearlyAchieved(d.techniques, Config)
 	local first = nearly[1]
+	-- [Vol. III §4.17] Don Relleno sugiere el ejercicio de la técnica que más le cuesta.
 	ctx.Net.get("MatchEvent"):FireClient(player, "don", {
 		key = if first then "don_casi" else "don_patio",
 		technique = first and first.technique,
 		n = first and first.left,
 		next = first and first.next,
+		exercise = ctx.TrainingYard.suggest(player),
 	}, "lobby")
 end
 
@@ -395,7 +408,7 @@ function Lobby.step(_dt: number)
 	-- Balones de práctica: si se salen, vuelven al patio.
 	for i, b in Lobby.balls do
 		local p = b.part.Position - Lobby.origin
-		if p.Y < -20 or math.abs(p.X) > 80 or math.abs(p.Z) > 40 then
+		if p.Y < -20 or p.X < -80 or p.X > 150 or math.abs(p.Z) > 40 then
 			ctx.Ball.place(
 				b,
 				Lobby.origin + Vector3.new(34 + (if i == 1 then -12 else 12), Config.Ball.Diameter / 2 + 1, 0)

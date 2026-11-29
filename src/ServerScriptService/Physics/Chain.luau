@@ -15,7 +15,8 @@ local Chain = {}
 
 local ctx, Config, ChainLogic, FoulRules, Geometry
 
-local formed: { [string]: boolean } = {} -- cadenas ya contadas como técnica
+local formed: { [string]: boolean } = {} -- cadenas ya anunciadas
+local candidates: { [string]: boolean } = {} -- cadenas ya propuestas como técnica (Techniques las confirma)
 local walls: { any } = {}
 
 function Chain.init(c)
@@ -78,7 +79,7 @@ local function startWall(members, reason: string, starter)
 	end
 	table.insert(walls, wall)
 	ctx.Bus.fire("WallStart", { members = members, starter = starter })
-	ctx.Bus.fire("Technique", { actor = starter or members[1], technique = "Muralla" })
+	ctx.Bus.fire("TechniqueCandidate", { actor = starter or members[1], technique = "Muralla", wall = wall })
 end
 
 -- Suelta los eslabones compañero-compañero de un miembro (la cadena se deshace en él).
@@ -103,6 +104,8 @@ local function endWall(wall, reason: string)
 	end
 	table.remove(walls, idx)
 	local t = now()
+	wall.ended = true
+	wall.endedAt = t
 	for _, m in wall.members do
 		if m.wall == wall then
 			m.wall = nil
@@ -172,7 +175,12 @@ function Chain.whip(actor, edges, dir: Vector3?)
 	local speed = ChainLogic.whipSpeed(Config.Body.SprintSpeed, Config)
 	ctx.Body.launch(far, f * speed + Vector3.new(0, Config.Chain.WhipUp, 0), "latigo")
 	ctx.Bus.fire("Whip", { actor = actor, target = far, size = n })
-	ctx.Bus.fire("Technique", { actor = actor, technique = "Latigo" })
+	ctx.Bus.fire("TechniqueCandidate", {
+		actor = actor,
+		technique = "Latigo",
+		members = actor.chain and actor.chain.members,
+		releaseSpeed = speed,
+	})
 	return true
 end
 
@@ -228,7 +236,14 @@ function Chain.step(_dt: number)
 			if size >= Config.Chain.TechniqueMinMembers and not formed[key2] then
 				formed[key2] = true
 				ctx.Bus.fire("ChainFormed", { members = members })
-				ctx.Bus.fire("Technique", { actor = members[1], technique = "Cadena", members = members })
+			end
+			-- [Vol. III §2.20] Candidato a técnica «Cadena»: 3+ eslabones durante 1 s, o 2 que recuperan el balón.
+			if size >= Config.Mastery.Rules.Cadena.recoverLinks and not candidates[key2] then
+				candidates[key2] = true
+				ctx.Bus.fire(
+					"TechniqueCandidate",
+					{ actor = members[1], technique = "Cadena", members = members, key = key2 }
+				)
 			end
 			-- Muralla activa (fila 11): un eslabón sujeta a un rival.
 			if not members[1].wall then
@@ -291,6 +306,7 @@ function Chain.step(_dt: number)
 	-- Limpiar memoria de cadenas antiguas de vez en cuando.
 	if math.random() < 0.002 then
 		formed = {}
+		candidates = {}
 	end
 
 	-- Muros activos: duración, resistencia, cadena rota y área propia.

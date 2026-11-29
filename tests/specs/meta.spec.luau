@@ -62,8 +62,8 @@ return function(H)
 			expect(prem).toBe(4)
 			expect(kit).toBe(2)
 		end)
-		it("el pase T1 añade 22 novedades al catálogo", function()
-			expect(newT1).toBe(22)
+		it("el pase T1 añade 23 novedades al catálogo (22 del Vol. II + Toalla de Rayas Marineras, E-18)", function()
+			expect(newT1).toBe(23)
 		end)
 		it("H. 5 colecciones e I. 5 conjuntos", function()
 			expect(#Catalog.Collections).toBe(5)
@@ -543,20 +543,23 @@ return function(H)
 			expect(free).toBe(20)
 			expect(premium).toBe(20)
 		end)
-		it("todas las piezas «Pase» del catálogo están en la pista", function()
-			local track = Progression.passTrack(Config)
-			for _, it2 in Catalog.Items do
-				if it2.acquisition.kind == "pase" then
-					local found = false
-					for _, l in track do
-						if l.reward.id == it2.itemId then
-							found = true
+		it(
+			"todas las piezas «Pase» de la temporada actual están en la pista (E-18 lleva el Edredón a la T3)",
+			function()
+				local track = Progression.passTrack(Config)
+				for _, it2 in Catalog.Items do
+					if it2.acquisition.kind == "pase" and (it2.acquisition.value or 1) == Config.Pass.Season then
+						local found = false
+						for _, l in track do
+							if l.reward.id == it2.itemId then
+								found = true
+							end
 						end
+						expect(found).toBeTruthy()
 					end
-					expect(found).toBeTruthy()
 				end
 			end
-		end)
+		)
 		it("desbloqueos por nivel y partidos", function()
 			local earned = Progression.earnedItems(
 				{ level = 10, stats = { matches = 10 }, achievements = {}, inClub = false, tutorialDone = false },

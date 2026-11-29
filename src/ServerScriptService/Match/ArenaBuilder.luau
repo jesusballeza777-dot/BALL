@@ -20,9 +20,11 @@ local Workspace = game:GetService("Workspace")
 local ArenaBuilder = {}
 
 local Config
+local StadiumDefinition
 
 function ArenaBuilder.init(c)
 	Config = c.Config
+	StadiumDefinition = require(c.Shared.Logic.StadiumDefinition)
 end
 
 local function mat(name: string, fallback: Enum.Material): Enum.Material
@@ -429,56 +431,95 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 	for _, el in (cfgStadium and cfgStadium.elements) or {} do
 		table.insert(hazard.elements, el)
 	end
+	-- Estructuras agarrables en las coordenadas del mapa (§3.23): torres con flotador, muñecos de nieve,
+	-- antenas y chimeneas. Todas tienen su pareja simétrica (StadiumDefinition.checkSymmetry).
+	local vertical = CFrame.Angles(0, 0, math.rad(90))
+	for _, st in StadiumDefinition.structures(stadium) do
+		local base = origin + Vector3.new(st.x, 0, st.z)
+		if st.kind == "FlotadorTorre" then
+			part(model, {
+				name = "TorreHinchable",
+				shape = Enum.PartType.Cylinder,
+				size = Vector3.new(10, st.radius * 2, st.radius * 2),
+				cframe = CFrame.new(base + Vector3.new(0, 5, 0)) * vertical,
+				color = skin.wall,
+				material = vinyl,
+			})
+			part(grab, {
+				name = "FlotadorTorre",
+				shape = Enum.PartType.Cylinder,
+				size = Vector3.new(1.4, st.radius * 2 + 2.2, st.radius * 2 + 2.2),
+				cframe = CFrame.new(base + Vector3.new(0, 3.2, 0)) * vertical,
+				color = Config.Stadiums.Playa.colors.coral,
+				material = vinyl,
+				grab = true,
+				collide = false,
+			})
+		elseif st.kind == "MunecoNieve" then
+			part(grab, {
+				name = "MunecoNieve",
+				shape = Enum.PartType.Ball,
+				size = Vector3.one * st.radius * 2,
+				cframe = CFrame.new(base + Vector3.new(0, st.radius, 0)),
+				color = Config.Stadiums.Nieve.colors.snow,
+				material = vinyl,
+				grab = true,
+			})
+			part(grab, {
+				name = "MunecoNieveCabeza",
+				shape = Enum.PartType.Ball,
+				size = Vector3.one * st.radius * 1.3,
+				cframe = CFrame.new(base + Vector3.new(0, st.radius * 2.5, 0)),
+				color = Config.Stadiums.Nieve.colors.snow,
+				material = vinyl,
+				grab = true,
+			})
+		elseif st.kind == "Antena" then
+			part(grab, {
+				name = "Antena",
+				size = Vector3.new(st.radius * 2, 9, st.radius * 2),
+				cframe = CFrame.new(base + Vector3.new(0, 4.5, 0)),
+				color = Color3.fromRGB(180, 180, 190),
+				material = Enum.Material.Metal,
+				grab = true,
+			})
+		elseif st.kind == "Chimenea" then
+			part(grab, {
+				name = "Chimenea",
+				size = Vector3.new(st.radius * 2, 7, st.radius * 2),
+				cframe = CFrame.new(base + Vector3.new(0, 3.5, 0)),
+				color = Color3.fromRGB(150, 70, 60),
+				material = Enum.Material.Brick,
+				grab = true,
+			})
+		end
+	end
+
 	if stadium == "Playa" then
-		-- Bandas de arena de 8 studs donde llega la ola (§3.10 #3).
-		local band = cfgStadium.elements[1].bandWidth
-		for _, sz in { -1, 1 } do
+		-- Bandas de ola (§3.23: z 0–8 y z 56–64, todo el largo).
+		local el = cfgStadium.elements[1]
+		for _, b in el.bands do
 			part(deco, {
 				name = "BandaArena",
-				size = Vector3.new(L, 0.05, band),
-				cframe = CFrame.new(origin + Vector3.new(0, 0.02, sz * (hz - band / 2))),
+				size = Vector3.new(L, 0.05, b.z1 - b.z0),
+				cframe = CFrame.new(origin + Vector3.new(0, 0.02, (b.z0 + b.z1) / 2 - hz)),
 				color = skin.band,
 				material = floorMat,
 				collide = false,
 				query = false,
 			})
 		end
-		hazard.band = band
-		-- Torres hinchables en las esquinas con flotadores agarrables (§3.10 #2 y #12).
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				local base = origin + Vector3.new(sx * (hx - 3), 0, sz * (hz + 3))
-				part(deco, {
-					name = "TorreHinchable",
-					shape = Enum.PartType.Cylinder,
-					size = Vector3.new(14, 5, 5),
-					cframe = CFrame.new(base + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-					color = skin.wall,
-					material = vinyl,
-					collide = false,
-					query = false,
-				})
-				part(grab, {
-					name = "FlotadorTorre",
-					shape = Enum.PartType.Ball,
-					size = Vector3.one * 2.4,
-					cframe = CFrame.new(base + Vector3.new(0, 3.2, -sz * 2.2)),
-					color = Color3.fromRGB(255, 255, 255),
-					material = vinyl,
-					grab = true,
-					collide = false,
-				})
-			end
-		end
+		hazard.band = el.bandWidth
 	elseif stadium == "Nieve" then
-		-- Pista de hielo circular fija de radio 18 en el centro (§3.11 #3).
-		local r = cfgStadium.elements[1].radius
+		-- Pista de hielo fija (§3.23: círculo de centro (56, 32) y radio 18).
+		local el = cfgStadium.elements[1]
+		local c = StadiumDefinition.toLocal(el.center)
 		part(model, {
 			name = "PistaHielo",
 			class = "Part",
 			shape = Enum.PartType.Cylinder,
-			size = Vector3.new(0.2, r * 2, r * 2),
-			cframe = CFrame.new(origin + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			size = Vector3.new(0.2, el.radius * 2, el.radius * 2),
+			cframe = CFrame.new(origin + Vector3.new(c.x, 0.1, c.z)) * vertical,
 			color = Config.Stadiums.Nieve.colors.ice,
 			material = mat("Ice", Enum.Material.SmoothPlastic),
 			transparency = 0.15,
@@ -486,33 +527,9 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 			floor = true,
 			physics = PhysicalProperties.new(0.9, 0.02, 0.1, 100, 1),
 		})
-		hazard.iceRadius = r
-		-- Muñecos de nieve hinchables en las esquinas: estructuras agarrables (§3.11 #12).
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				local c = origin + Vector3.new(sx * (hx - 4), 0, sz * (hz - 4))
-				part(grab, {
-					name = "MunecoNieve",
-					shape = Enum.PartType.Ball,
-					size = Vector3.one * 4,
-					cframe = CFrame.new(c + Vector3.new(0, 2, 0)),
-					color = Config.Stadiums.Nieve.colors.snow,
-					material = vinyl,
-					grab = true,
-				})
-				part(grab, {
-					name = "MunecoNieveCabeza",
-					shape = Enum.PartType.Ball,
-					size = Vector3.one * 2.6,
-					cframe = CFrame.new(c + Vector3.new(0, 5, 0)),
-					color = Config.Stadiums.Nieve.colors.snow,
-					material = vinyl,
-					grab = true,
-				})
-			end
-		end
+		hazard.iceRadius = el.radius
 	elseif stadium == "Tejado" then
-		-- Ciudad nocturna al fondo; el campo es siempre la zona más clara (§3.12 #7).
+		-- Ciudad nocturna al fondo; el campo es siempre la zona más clara (§3.24 regla 3).
 		for i = 1, 14 do
 			local sx = if i % 2 == 0 then 1 else -1
 			local h = rng:NextNumber(30, 70)
@@ -540,44 +557,34 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 				query = false,
 			})
 		end
-		-- Antenas y chimeneas: estructuras agarrables (§3.12 #12).
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				part(grab, {
-					name = if sz < 0 then "Antena" else "Chimenea",
-					size = if sz < 0 then Vector3.new(1, 9, 1) else Vector3.new(3, 7, 3),
-					cframe = CFrame.new(
-						origin + Vector3.new(sx * (hx - 6), if sz < 0 then 4.5 else 3.5, sz * (hz - 3))
-					),
-					color = if sz < 0 then Color3.fromRGB(180, 180, 190) else Color3.fromRGB(150, 70, 60),
-					material = Enum.Material.Metal,
-					grab = true,
-				})
-			end
-		end
-		-- Un cañón de aire en cada mitad, junto a la pared lateral; disparan a la vez hacia campo rival.
-		-- Simetría central: el de la mitad izquierda dispara hacia +X por una banda y el de la derecha, hacia −X
-		-- por la otra. El chorro (6 studs de ancho) corre pegado a la banda: nunca apunta a una portería.
-		local el = cfgStadium.elements[1]
+		-- Cañones A y B (§3.23): disparan a la vez; lo que esté en su chorro de 6 studs pasa a Lanzado con una
+		-- trayectoria fija hasta la zona de aterrizaje de radio 4. Simetría por giro de 180°.
 		local cannons = {}
-		for _, spec in { { x = -hx * 0.55, sz = -1, dir = 1 }, { x = hx * 0.55, sz = 1, dir = -1 } } do
-			local pos = origin + Vector3.new(spec.x, 2.5, spec.sz * (hz - el.jetWidth / 2))
+		for _, cn in StadiumDefinition.cannons(stadium) do
+			local pos = origin + Vector3.new(cn.origin.x, 2.5, cn.origin.z)
+			local yaw = math.atan2(-cn.dir.z, cn.dir.x)
 			part(model, {
-				name = "CanonAire",
+				name = "CanonAire" .. cn.id,
 				shape = Enum.PartType.Cylinder,
 				size = Vector3.new(5, 5, 5),
-				cframe = CFrame.new(pos),
-				color = Config.Stadiums.Tejado.colors.amber,
+				cframe = CFrame.new(pos) * CFrame.Angles(0, yaw, 0),
+				color = Config.Stadiums.Tejado.colors.neonPink,
 				material = Enum.Material.Metal,
 				collide = false,
 			})
-			table.insert(cannons, {
-				pos = pos - origin,
-				dir = Vector3.new(spec.dir, 0, 0),
-				width = el.jetWidth,
-				length = 22,
-				side = -spec.dir, -- mitad en la que está
+			part(deco, {
+				name = "Aterrizaje" .. cn.id,
+				class = "Part",
+				shape = Enum.PartType.Cylinder,
+				size = Vector3.new(0.06, cn.landingRadius * 2, cn.landingRadius * 2),
+				cframe = CFrame.new(origin + Vector3.new(cn.target.x, 0.04, cn.target.z)) * vertical,
+				color = Config.Stadiums.Tejado.colors.amber,
+				material = Enum.Material.Neon,
+				transparency = 0.6,
+				collide = false,
+				query = false,
 			})
+			table.insert(cannons, cn)
 		end
 		hazard.cannons = cannons
 	end
@@ -612,24 +619,10 @@ function ArenaBuilder.spawnLocal(team: string, position: string, index: number):
 	return Vector3.new(sgn * (Config.Field.CenterCircleRadius + 8), 0, z)
 end
 
--- Zona del estadio bajo un punto local: "Arena" (bandas de Playa), "Hielo" (Nieve), "Chorro" (Tejado).
+-- Zona del estadio bajo un punto local: "Arena" (bandas de ola), "Hielo" (Nieve), "Chorro" (Tejado).
+-- Los datos y la geometría viven en Logic/StadiumDefinition (§3.23).
 function ArenaBuilder.zoneAt(arena, lp: Vector3): string
-	local hz = Config.Field.Width / 2
-	local hazard = arena.hazard
-	if arena.stadium == "Playa" and hazard.band and math.abs(lp.Z) >= hz - hazard.band then
-		return "Arena"
-	end
-	if hazard.iceRadius and lp.Y < 4 and Vector3.new(lp.X, 0, lp.Z).Magnitude <= hazard.iceRadius then
-		return "Hielo"
-	end
-	for _, cannon in hazard.cannons or {} do
-		local d = lp - cannon.pos
-		local along = d.X * cannon.dir.X
-		if along >= -2 and along <= cannon.length and math.abs(d.Z) <= cannon.width / 2 and lp.Y < 8 then
-			return "Chorro"
-		end
-	end
-	return ""
+	return StadiumDefinition.zoneAt(arena.stadium, lp.X, lp.Z, lp.Y)
 end
 
 function ArenaBuilder.destroy(arena)

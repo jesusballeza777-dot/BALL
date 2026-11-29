@@ -47,13 +47,14 @@ Catalog.RarityMeaning = {
 	Legendario = "Animación, efecto y sonido",
 	EdicionEspecial = "Solo se gana y nunca se vende",
 }
+-- [Vol. III §3.24 / D-60] Colores de rareza fijos, reservados a marcos, etiquetas y bordes de tarjeta.
 Catalog.RarityColors = {
-	Comun = Color3.fromRGB(170, 170, 170),
-	PocoComun = Color3.fromRGB(92, 184, 92),
-	Raro = Color3.fromRGB(66, 139, 202),
-	Epico = Color3.fromRGB(155, 89, 182),
-	Legendario = Color3.fromRGB(240, 173, 78),
-	EdicionEspecial = Color3.fromRGB(217, 83, 79),
+	Comun = Color3.fromRGB(154, 147, 138), -- #9A938A
+	PocoComun = Color3.fromRGB(59, 154, 94), -- #3B9A5E
+	Raro = Color3.fromRGB(47, 143, 224), -- #2F8FE0
+	Epico = Color3.fromRGB(123, 75, 183), -- #7B4BB7
+	Legendario = Color3.fromRGB(227, 155, 28), -- #E39B1C
+	EdicionEspecial = Color3.fromRGB(200, 50, 58), -- #C8323A
 }
 
 -- Ranuras (DOC 12 §12.2) + subranuras documentadas en DOC11_PENDIENTES (patron, rostro_acc).
@@ -131,8 +132,10 @@ function Catalog.parseAcquisition(text: string)
 	if wins then
 		return { kind = "victorias", value = tonumber(wins), text = text }
 	end
-	if text == "Pase gratis T1" then
-		return { kind = "pase", value = 1, track = "free", text = text }
+	-- «Pase gratis T1», «Pase gratis T3»… (E-18 lleva el Edredón Nórdico a la temporada 3).
+	local freeSeason = string.match(text, "^Pase gratis T(%d+)$")
+	if freeSeason then
+		return { kind = "pase", value = tonumber(freeSeason), track = "free", text = text }
 	end
 	local passLevel = string.match(text, "^Pase T1 nivel (%d+)$")
 	if passLevel then
@@ -254,7 +257,8 @@ add("cuerpo", "cuerpo", "Punto de Abuela", "Poco común", "Ganchillo de cuadros"
 add("cuerpo", "cuerpo", "Lona de Circo", "Raro", "Rayas rojas y blancas, flecos dorados", "249 R$", "P")
 add("cuerpo", "cuerpo", "Neopreno Surfero", "Raro", "Neopreno con cremallera", "249 R$", "P")
 add("cuerpo", "cuerpo", "Fieltro Arcade", "Raro", "Píxeles bordados", "249 R$", "P")
-add("cuerpo", "cuerpo", "Edredón Nórdico", "Raro", "Acolchado en rombos", "Pase gratis T1", "T")
+-- [E-18 Vol. III] Diseño invernal: pasa a la pista gratuita de la Temporada 3, «Invierno de Fieltro».
+add("cuerpo", "cuerpo", "Edredón Nórdico", "Raro", "Acolchado en rombos", "Pase gratis T3", "T")
 add("cuerpo", "cuerpo", "Retal de Campeón", "Raro", "Parches de rivales", "50 victorias", "L")
 add("cuerpo", "cuerpo", "Terciopelo de Gala", "Épico", "Granate con botones dorados", "399 R$", "P")
 add("cuerpo", "cuerpo", "Peluche Monstruo", "Épico", "Pelo largo, cuernos, cola", "399 R$", "P")
@@ -425,6 +429,18 @@ local function t1(item)
 end
 t1(anim("Surfista", "Gesto", "Poco común", "Surfea una ola imaginaria, 1,0 s", "Pase T1 nivel 6", "T"))
 t1(anim("Saludo con Toalla", "Gesto", "Común", "Agita una toalla, 1,0 s", "Pase T1 nivel 7", "T"))
+-- [E-18 Vol. III] El nivel 11 del pase «Verano Hinchable» entrega la Toalla de Rayas Marineras.
+t1(
+	add(
+		"cuerpo",
+		"cuerpo",
+		"Toalla de Rayas Marineras",
+		"Común",
+		"Rizo blanco con rayas azules y flecos",
+		"Pase T1 nivel 11",
+		"T"
+	)
+)
 t1(acc("Sombrilla de Espalda", "Espalda", "Raro", "Sombrilla plegada a la espalda", "Pase T1 nivel 8", "T"))
 t1(face("Gafas de Sol Cosidas", "Poco común", "Gafas bordadas sobre los botones", "Pase T1 nivel 12", "T"))
 t1(anim("Llegada en Colchoneta", "Entrada", "Raro", "Entra flotando en una colchoneta, 2,0 s", "Pase T1 nivel 14", "T"))
@@ -655,7 +671,7 @@ Catalog.PassT1 = {
 	[8] = { kind = "item", id = "acc_sombrilla_de_espalda" },
 	[9] = { kind = "retales", amount = 300 },
 	[10] = { kind = "item", id = "cele_castillo_de_arena" },
-	[11] = { kind = "item", id = "cuerpo_edredon_nordico" },
+	[11] = { kind = "item", id = "cuerpo_toalla_de_rayas_marineras" }, -- [E-18]
 	[12] = { kind = "item", id = "cara_gafas_de_sol_cosidas" },
 	[13] = { kind = "title", id = "titulo_banista" },
 	[14] = { kind = "item", id = "anim_llegada_en_colchoneta" },
@@ -808,6 +824,7 @@ end
 Catalog.Titles = {
 	{ id = "titulo_la_del_latigo", name = "La del Látigo", source = "tecnica_Latigo_Oro" },
 	{ id = "titulo_muelle_de_oro", name = "Muelle de Oro", source = "catapulta_rebote" }, -- DOC 02 §2.13 nivel 3
+	{ id = "titulo_graduado_del_patio", name = "Graduado del Patio", source = "titulo_graduado_del_patio" }, -- Vol. III §4.17: oro en los 9 ejercicios
 	{ id = "titulo_rescatador", name = "Rescatador", source = "tecnica_Rescate_Oro" },
 	{ id = "titulo_fundador_t1", name = "Fundador T1", source = "temporada_1" },
 	{ id = "titulo_banista", name = "Bañista", source = "pase_1_13" },

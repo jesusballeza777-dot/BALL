@@ -380,6 +380,23 @@ ArtKit.Bodies = {
 			end
 		end,
 	},
+	-- [E-18] Toalla de Rayas Marineras: rizo blanco con rayas azules y flecos.
+	cuerpo_toalla_de_rayas_marineras = {
+		main = C3(250, 250, 250),
+		second = C3(46, 94, 140),
+		backPattern = {
+			kind = "stripesH",
+			base = C3(250, 250, 250),
+			fg = C3(46, 94, 140),
+			alt = C3(46, 94, 140),
+			n = 6,
+		},
+		extras = function(b)
+			for i = -4, 4 do
+				b:box("LowerTorso", Vector3.new(0.12, 0.45, 0.12), CFrame.new(i * 0.24, -0.5, -0.66), C3(255, 255, 255))
+			end
+		end,
+	},
 	cuerpo_pana_otonal = {
 		main = C3(150, 95, 55),
 		second = C3(120, 75, 45),
