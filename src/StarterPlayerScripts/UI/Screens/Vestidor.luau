@@ -1,7 +1,10 @@
 --[[
-	Vestidor (DOC 12 §12.9): vista 3D con giro y zoom; vista previa de animaciones; comparar;
-	6 conjuntos y favoritos; «cómo conseguirlo»; pestañas en móvil y LB/RB en mando.
-	"Ningún objeto cambia la física" se recuerda en pantalla (Pilar 5, Expresión sin ventaja).
+	Vestidor (DOC 05 P-09/P-10, Vol. II): vista 3D con giro y zoom; vista previa de animaciones; comparar;
+	«Vista en partido» (el aspecto con los colores del equipo y a la distancia de juego, D-34: se ve cómo te
+	verán los demás); filtros Obtenido · Comprable · Logro · Temporada; 6 conjuntos y favoritos; variantes
+	de color compradas con Retales; «cómo conseguirlo»; pestañas en móvil y LB/RB en mando.
+	Probar un objeto que no tienes se registra (item_try_on, X-02). "Ningún objeto cambia la física" se
+	recuerda en pantalla (Pilar 5, Expresión sin ventaja).
 ]]
 
 local UserInputService = game:GetService("UserInputService")
@@ -43,10 +46,16 @@ function Vestidor.open()
 	T.corner(stage, 16)
 	local vMain = Viewport.new(stage, UDim2.fromScale(1, 1))
 	local vCompare = nil
+	local matchView = false
 	local function refreshPreview()
-		vMain:setLook(CosmeticRules.encode(preview), State.myTeam())
+		local variants = State.profile.cosmetics.colorVariants
+		-- Vista en partido: con un equipo asignado (colores y patrón del equipo) y la cámara a distancia de juego.
+		local team = if matchView then (if State.myTeam() ~= "" then State.myTeam() else "A") else State.myTeam()
+		vMain:setLook(CosmeticRules.encode(preview, variants), team)
+		vMain.zoom = if matchView then 2.6 else 1
 		if vCompare then
-			vCompare:setLook(CosmeticRules.encode(profile.cosmetics.equipped), State.myTeam())
+			vCompare:setLook(CosmeticRules.encode(profile.cosmetics.equipped, variants), team)
+			vCompare.zoom = vMain.zoom
 		end
 	end
 	refreshPreview()
@@ -76,6 +85,10 @@ function Vestidor.open()
 				vCompare = nil
 			end
 		end
+	end)
+	T.button(row1, "🏟 " .. State.t("vista_partido"), { Size = UDim2.fromOffset(170, 40), TextSize = 14, BackgroundColor3 = T.C.ink }, function()
+		matchView = not matchView
+		refreshPreview()
 	end)
 	-- Conjuntos (6).
 	local row2 = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), Parent = controls })
@@ -109,13 +122,43 @@ function Vestidor.open()
 
 	-- Derecha: objetos de la ranura + ficha.
 	local right = T.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0.38, 210, 0, 0), Size = UDim2.new(0.62, -214, 1, 0), Parent = body })
-	local grid = T.scroll(right, { Size = UDim2.new(1, 0, 1, -170) })
+	-- Filtros (P-10).
+	local filter = "todo"
+	local filterRow = T.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), Parent = right })
+	T.list(filterRow, true, 6)
+	local filterButtons = {}
+	local renderSlotRef
+	for i, f in { "todo", "obtenido", "comprable", "logro", "temporada" } do
+		filterButtons[f] = T.button(filterRow, if f == "todo" then State.t("todos") else State.t("filtro_" .. f), { Size = UDim2.fromOffset(104, 32), TextSize = 13, LayoutOrder = i, BackgroundColor3 = if f == filter then T.C.red else T.C.ink }, function()
+			filter = f
+			for k, b in filterButtons do
+				b.BackgroundColor3 = if k == filter then T.C.red else T.C.ink
+			end
+			if renderSlotRef then
+				renderSlotRef()
+			end
+		end)
+	end
+	local grid = T.scroll(right, { Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 1, -212) })
 	T.grid(grid, UDim2.fromOffset(132, 92), 8)
 	local card = T.panel(right, { Position = UDim2.new(0, 0, 1, -160), Size = UDim2.new(1, 0, 0, 160) })
 	T.pad(card, 12)
 
 	local function owned(id: string): boolean
 		return table.find(State.profile.cosmetics.owned, id) ~= nil
+	end
+	local function passes(item): boolean
+		local k = item.acquisition and item.acquisition.kind
+		if filter == "obtenido" then
+			return owned(item.itemId)
+		elseif filter == "comprable" then
+			return Catalog.isPurchasable(item)
+		elseif filter == "logro" then
+			return k == "logro" or k == "nivel" or k == "partidos" or k == "victorias" or k == "tutorial"
+		elseif filter == "temporada" then
+			return k == "pase" or k == "temporada" or k == "evento"
+		end
+		return true
 	end
 
 	local renderSlot
@@ -130,7 +173,8 @@ function Vestidor.open()
 		end
 		T.title(card, item.name, 22, { Size = UDim2.new(1, -150, 0, 26), TextColor3 = Catalog.RarityColors[item.rarity] })
 		T.label(card, Catalog.RarityLabels[item.rarity] .. " · " .. Catalog.RarityMeaning[item.rarity] .. "\n" .. item.design, 14, { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, -150, 0, 40) })
-		T.label(card, "📍 " .. State.t("como_conseguirlo") .. ": " .. Catalog.howToGet(item), 14, { Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, -150, 0, 40), Font = T.Font.bold })
+		local variant = State.profile.cosmetics.colorVariants and State.profile.cosmetics.colorVariants[item.itemId]
+		T.label(card, "📍 " .. State.t("como_conseguirlo") .. ": " .. Catalog.howToGet(item) .. (if variant then "   🎨 " .. variant else ""), 14, { Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, -150, 0, 40), Font = T.Font.bold })
 		local slot = item.slot
 		local isEquipped = State.profile.cosmetics.equipped[slot] == item.itemId
 		if owned(item.itemId) then
@@ -156,7 +200,12 @@ function Vestidor.open()
 			end
 		end
 		local slot = Catalog.Slots[slotIndex]
-		local items = Catalog.bySlot(slot)
+		local items = {}
+		for _, it in Catalog.bySlot(slot) do
+			if passes(it) then
+				table.insert(items, it)
+			end
+		end
 		table.sort(items, function(a, b)
 			local oa, ob = owned(a.itemId), owned(b.itemId)
 			if oa ~= ob then
@@ -175,6 +224,9 @@ function Vestidor.open()
 			T.label(b, if table.find(State.profile.cosmetics.favorites, item.itemId) then "★" else "", 16, { Position = UDim2.new(1, -24, 1, -26), Size = UDim2.fromOffset(20, 22), TextColor3 = T.C.gold })
 			b.Activated:Connect(function()
 				selectedItem = item.itemId
+				if not own then
+					task.spawn(State.request, "tryOn", item.itemId) -- analítica item_try_on
+				end
 				preview[slot] = item.itemId
 				refreshPreview()
 				if ANIM_SLOTS[slot] then
@@ -187,6 +239,7 @@ function Vestidor.open()
 		showCard(current and Catalog.get(current))
 	end
 
+	renderSlotRef = renderSlot
 	local tabButtons = {}
 	local function selectTab(i: number)
 		slotIndex = ((i - 1) % #Catalog.Slots) + 1

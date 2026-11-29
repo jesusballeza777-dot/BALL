@@ -1,6 +1,8 @@
 --[[
-	UIRoot — raíz de la interfaz: capas, escala (DOC 05: UI del 80 al 140 %), pantallas modales,
-	avisos e invitaciones (sin chat: todo es aceptar/rechazar, DOC 01 "jugar sin chat").
+	UIRoot — raíz de la interfaz: capas, escala (DOC 05 §5.10: «Escala de la interfaz» del 80 al 140 %),
+	pantallas modales, avisos e invitaciones (sin chat: todo es aceptar/rechazar, DOC 01 "jugar sin chat").
+	Con una pantalla abierta la cámara libera el ratón (State.openScreens). Los objetos del vestuario
+	(banquillo, taquillas, tablón) abren su pantalla con un aviso «openScreen» del servidor.
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -56,6 +58,13 @@ function UIRoot.build()
 	for i, name in { "Hud", "Menu", "Overlay", "Modal", "Toast" } do
 		layers[name] = T.new("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = i, Parent = holder })
 	end
+	-- Pantallas abiertas → la cámara deja el ratón libre (CameraController consulta State.uiOpen()).
+	layers.Modal.ChildAdded:Connect(function()
+		State.openScreens += 1
+	end)
+	layers.Modal.ChildRemoved:Connect(function()
+		State.openScreens = math.max(0, State.openScreens - 1)
+	end)
 	toastList = T.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 130), Size = UDim2.fromOffset(380, 600), Parent = layers.Toast })
 	T.list(toastList, false, 8, Enum.HorizontalAlignment.Right)
 	UIRoot.applyScale()
@@ -68,7 +77,7 @@ end
 function UIRoot.applyScale()
 	local vs = Workspace.CurrentCamera.ViewportSize
 	local auto = math.clamp(math.min(vs.X / 1280, vs.Y / 760), 0.55, 1.15)
-	local user = math.clamp(State.settings.uiScale or 1, State.Config.UI.ScaleMin, State.Config.UI.ScaleMax)
+	local user = math.clamp(State.settings.escalaUI or 1, State.Config.UI.ScaleMin, State.Config.UI.ScaleMax)
 	scale.Scale = auto * user
 	-- El contenedor escalado compensa su tamaño para seguir ocupando toda la pantalla.
 	local holder = scale.Parent :: Frame
@@ -144,9 +153,29 @@ function UIRoot.invite(text: string, onAnswer: (boolean) -> ())
 	end)
 end
 
+-- Objetos del vestuario → pantalla (Lobby: banquillo «jugar», taquillas, tablón del club).
+local OPEN_MAP = { vestidor = "Vestidor", tienda = "Tienda", club = "Club", liga = "Liga", torneos = "Torneos", retos = "Retos", perfil = "Perfil" }
+
 function UIRoot.start()
 	State.Notify:Connect(function(kind, payload)
-		if kind == "newItem" then
+		payload = payload or {}
+		if kind == "openScreen" then
+			if payload.screen == "jugar" then
+				State.ScreenRequested:Fire("Jugar")
+			elseif OPEN_MAP[payload.screen] then
+				UIRoot.open(OPEN_MAP[payload.screen])
+			end
+		elseif kind == "notice" then
+			local params = table.clone(payload)
+			params.key = nil
+			UIRoot.toast(State.t(payload.key, params), T.C.ink, 4)
+		elseif kind == "newTitle" then
+			local def = Catalog.TitlesById and Catalog.TitlesById[payload.titleId]
+			UIRoot.toast("🏷 " .. (def and def.name or payload.titleId), T.C.gold, 5)
+		elseif kind == "newBadge" then
+			local def = Catalog.BadgesById and Catalog.BadgesById[payload.badgeId]
+			UIRoot.toast("🏅 " .. (def and def.name or payload.badgeId), T.C.gold, 5)
+		elseif kind == "newItem" then
 			local item = Catalog.get(payload.itemId)
 			if item then
 				UIRoot.toast("🎁 " .. State.t("nuevo_objeto", { name = item.name }), Catalog.RarityColors[item.rarity], 5)

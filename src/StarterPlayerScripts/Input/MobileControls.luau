@@ -1,22 +1,35 @@
 --[[
-	MobileControls — controles táctiles (DOC 05; diseño desde móvil, DOC 09 riesgo «Mal móvil»).
+	MobileControls — controles táctiles (DOC 05 §5.8, Vol. II; riesgo R-04 «mala experiencia en móvil»).
 
-	· Joystick a la izquierda.
-	· Botones I/D de 72 px (simétricos) + Placaje, Salto y Gestos a la derecha.
-	· Lanzar = deslizar el botón de la mano: la dirección del deslizamiento es la del lanzamiento.
+	· Joystick en la mitad izquierda: más allá del 85 % de su radio (aro rojo) = sprint (E-07).
+	· Botones «I» y «D» de 72 px con AGARRE FIJO por defecto (D-26): la mano se queda cerrada hasta volver a
+	  pulsar su botón o lanzar. El pulgar izquierdo nunca deja el joystick.
+	· Botón Lanzar: mantener para cargar, arrastrar para ajustar ±15°, soltar. Catapulta en tres toques:
+	  «I» sobre el compañero, «D» sobre el mismo compañero, mantener Lanzar y soltar.
+	· Placaje, Salto, Gestos (mantener = marcar el balón) y Menú (con «Desatascar»). Sin gestos ocultos.
+	· Tablet: botones un 15 % más grandes. Área táctil mínima de 44 px (§5.6).
 ]]
 
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local MobileControls = {}
 
 local State, Input, CameraController
 local gui: ScreenGui
+local sprintRing: UIStroke
 
 function MobileControls.init(state, input, camera)
 	State = state
 	Input = input
 	CameraController = camera
+end
+
+-- Tablet: pantalla grande con táctil (DOC 05 §5.8).
+local function scale(): number
+	local cam = Workspace.CurrentCamera
+	local isTablet = cam and math.min(cam.ViewportSize.X, cam.ViewportSize.Y) >= 700
+	return if isTablet then State.Config.Controls.TabletButtonScale else 1
 end
 
 local function circle(parent: Instance, size: number, pos: UDim2, color: Color3, text: string, anchor: Vector2?)
@@ -48,18 +61,47 @@ local function circle(parent: Instance, size: number, pos: UDim2, color: Color3,
 	return b
 end
 
--- Botón de mano: mantener = agarrar; deslizar y soltar = lanzar en esa dirección.
+-- Botón de mano: con agarre fijo, cada toque cierra o abre la mano; sin él, mantener = agarrar.
 local function handButton(parent, side: string, pos: UDim2)
-	local size = State.Config.UI.MobileHandButton
-	local b = circle(parent, size, pos, Color3.fromRGB(176, 38, 47), side == "L" and "I" or "D")
-	local startPos: Vector2? = nil
+	local size = math.max(State.Config.UI.MobileHandButton * scale(), State.Config.Controls.MinTouchTarget)
+	local b = circle(parent, size, pos, State.Config.UI.Brand.RojoTrapo, side == "L" and "I" or "D")
 	local activeInput: InputObject? = nil
 	b.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch and not activeInput then
 			activeInput = input
-			startPos = Vector2.new(input.Position.X, input.Position.Y)
-			b.BackgroundTransparency = 0
 			Input.pressHand(side)
+			b.BackgroundTransparency = if Input.isHandDown(side) then 0 else 0.15
+		end
+	end)
+	UserInputService.TouchEnded:Connect(function(input)
+		if input ~= activeInput then
+			return
+		end
+		activeInput = nil
+		Input.releaseHand(side)
+		b.BackgroundTransparency = if Input.isHandDown(side) then 0 else 0.15
+	end)
+	return b
+end
+
+-- Botón Lanzar: mantener para cargar, arrastrar para ajustar ±15°, soltar para lanzar.
+local function throwButton(parent, pos: UDim2)
+	local size = 64 * scale()
+	local b = circle(parent, size, pos, State.Config.UI.Brand.AmarilloBoton, "🎯")
+	local activeInput: InputObject? = nil
+	local startX = 0
+	b.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch and not activeInput then
+			activeInput = input
+			startX = input.Position.X
+			b.BackgroundTransparency = 0
+			Input.throwPress()
+		end
+	end)
+	UserInputService.TouchMoved:Connect(function(input)
+		if input == activeInput then
+			local dx = input.Position.X - startX
+			Input.setThrowAim(dx / 6) -- 6 px por grado, acotado a ±15°
 		end
 	end)
 	UserInputService.TouchEnded:Connect(function(input)
@@ -68,19 +110,7 @@ local function handButton(parent, side: string, pos: UDim2)
 		end
 		activeInput = nil
 		b.BackgroundTransparency = 0.15
-		local endPos = Vector2.new(input.Position.X, input.Position.Y)
-		local d = endPos - (startPos or endPos)
-		local throwDir = nil
-		if d.Magnitude > 24 then
-			local fwd = CameraController.flatLook()
-			local right = Vector3.new(-fwd.Z, 0, fwd.X)
-			throwDir = (fwd * -d.Unit.Y + right * d.Unit.X).Unit
-		end
-		if State.settings.toggleHands then
-			Input.pressHand(side, throwDir)
-		else
-			Input.releaseHand(side, throwDir)
-		end
+		Input.throwRelease()
 	end)
 	return b
 end
@@ -92,19 +122,25 @@ function MobileControls.build(parent: Instance)
 	gui.IgnoreGuiInset = true
 	gui.Enabled = UserInputService.TouchEnabled
 	gui.Parent = parent
+	local k = scale()
 
-	-- Joystick virtual.
+	-- Joystick (mitad izquierda): aro rojo = sprint.
 	local base = Instance.new("Frame")
-	base.Size = UDim2.fromOffset(150, 150)
-	base.Position = UDim2.new(0, 40, 1, -190)
+	base.Size = UDim2.fromOffset(150 * k, 150 * k)
+	base.Position = UDim2.new(0, 40, 1, -190 * k)
 	base.BackgroundColor3 = Color3.new(0, 0, 0)
 	base.BackgroundTransparency = 0.7
 	local bc = Instance.new("UICorner")
 	bc.CornerRadius = UDim.new(0.5, 0)
 	bc.Parent = base
+	sprintRing = Instance.new("UIStroke")
+	sprintRing.Thickness = 4
+	sprintRing.Color = Color3.fromRGB(255, 255, 255)
+	sprintRing.Transparency = 0.6
+	sprintRing.Parent = base
 	base.Parent = gui
 	local knob = Instance.new("Frame")
-	knob.Size = UDim2.fromOffset(64, 64)
+	knob.Size = UDim2.fromOffset(64 * k, 64 * k)
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
 	knob.Position = UDim2.fromScale(0.5, 0.5)
 	knob.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -123,6 +159,9 @@ function MobileControls.build(parent: Instance)
 		end
 		knob.Position = UDim2.new(0.5, d.X, 0.5, d.Y)
 		Input.setTouchMove(Vector2.new(d.X / r, -d.Y / r))
+		local sprinting = Input.touchSprinting()
+		sprintRing.Color = if sprinting then State.Config.UI.Brand.RojoTrapo else Color3.fromRGB(255, 255, 255)
+		sprintRing.Transparency = if sprinting then 0 else 0.6
 	end
 	base.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch then
@@ -140,20 +179,34 @@ function MobileControls.build(parent: Instance)
 			stickInput = nil
 			knob.Position = UDim2.fromScale(0.5, 0.5)
 			Input.setTouchMove(Vector2.zero)
+			sprintRing.Color = Color3.fromRGB(255, 255, 255)
+			sprintRing.Transparency = 0.6
 		end
 	end)
 
-	-- Manos simétricas, más acción.
-	handButton(gui, "L", UDim2.new(1, -230, 1, -120))
-	handButton(gui, "R", UDim2.new(1, -110, 1, -120))
-	local tackle = circle(gui, 60, UDim2.new(1, -170, 1, -215), Color3.fromRGB(238, 112, 38), "💥")
+	-- Distribución del §5.8: manos simétricas abajo a la derecha, Lanzar y Placaje encima.
+	handButton(gui, "L", UDim2.new(1, -230 * k, 1, -120 * k))
+	handButton(gui, "R", UDim2.new(1, -110 * k, 1, -120 * k))
+	throwButton(gui, UDim2.new(1, -110 * k, 1, -215 * k))
+	local tackle = circle(gui, 60 * k, UDim2.new(1, -230 * k, 1, -215 * k), State.Config.Teams.A.color, "💥")
 	tackle.Activated:Connect(Input.tackle)
-	local jump = circle(gui, 60, UDim2.new(1, -60, 1, -215), Color3.fromRGB(38, 118, 222), "⤒")
+	local jump = circle(gui, 56 * k, UDim2.new(1, -40 * k, 1, -175 * k), State.Config.UI.Brand.AzulVaquero, "⤒")
 	jump.Activated:Connect(Input.jump)
-	local gest = circle(gui, 48, UDim2.new(1, -60, 1, -300), Color3.fromRGB(120, 80, 190), "💬")
-	gest.Activated:Connect(function()
-		if Input.Gesture then
-			Input.Gesture(Enum.KeyCode.G)
+	local gest = circle(gui, 48 * k, UDim2.new(1, -60 * k, 1, -300 * k), Color3.fromRGB(120, 80, 190), "☺")
+	gest.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			Input.gesturePress(Enum.KeyCode.G)
+		end
+	end)
+	gest.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			Input.gestureRelease()
+		end
+	end)
+	local menu = circle(gui, 44, UDim2.new(0, 34, 0, 34), State.Config.UI.Brand.Tinta, "≡")
+	menu.Activated:Connect(function()
+		if Input.Menu then
+			Input.Menu()
 		end
 	end)
 

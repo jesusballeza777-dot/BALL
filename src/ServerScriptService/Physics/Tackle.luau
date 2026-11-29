@@ -1,18 +1,21 @@
 --[[
-	Tackle — placajes (DOC 02 §2.3, DOC 04 §4.2/§4.3).
+	Tackle — placajes (DOC 02 §2.3 Vol. I; DOC 04 regla 10 y §4.10 Vol. II; DOC 06 §6.6 TackleSystem).
 
 	| Empujón    | Contacto                       | Tambaleo                                  | Bajo                  |
 	| En carrera | Sprint ≥ 70 % y ventana 0,25 s | Derribo; el balón cae salvo si va abrazado | Si falla, caído 0,8 s |
 	| En plancha | Desde el aire                  | Derribo amplio                            | Placador caído 1,5 s  |
 	| Doble      | 2 placadores en < 0,3 s        | Derribo y balón suelto                    | Deja dos huecos       |
-	Placar a quien no lleva el balón solo se permite si el balón está a 6 m o menos.
-	Un placaje doble rompe la muralla; un placaje al lanzador interrumpe la catapulta.
-	El primer placaje del tutorial falla siempre (DOC 05 §5.4, canon).
+	Placaje F (E-07). Placar a quien no lleva el balón solo si el balón está a ≤ 21 studs (PH-35); por la
+	espalda en carrera (cono trasero de 90°) solo es falta contra quien NO lleva el balón (D-16).
+	Enfriamiento de 1,5 s (PH-34). Un placaje doble rompe la muralla; un placaje al lanzador durante la carga
+	interrumpe la catapulta y los dos caen; un placaje en carrera sobre un eslabón central rompe la cadena.
+	Nadie puede ser derribado durante los 0,5 s de protección tras levantarse (QA-13).
+	El primer placaje del tutorial falla siempre de forma visible (DOC 04 §4.15).
 ]]
 
 local Tackle = {}
 
-local ctx, Config, TackleRules, Geometry, BodyStates
+local ctx, Config, TackleRules, Geometry, BodyStates, HandMatrix
 
 function Tackle.init(c)
 	ctx = c
@@ -20,6 +23,7 @@ function Tackle.init(c)
 	TackleRules = require(c.Shared.Logic.TackleRules)
 	Geometry = require(c.Shared.Util.Geometry)
 	BodyStates = require(c.Shared.Logic.BodyStates)
+	HandMatrix = require(c.Shared.Logic.HandMatrix)
 end
 
 local function now()
@@ -45,12 +49,7 @@ function Tackle.request(actor)
 	if not BodyStates.canTackle(actor.state) or t < (actor.tackleCooldown or 0) or actor.tackle then
 		return
 	end
-	-- En una cadena, el botón de placaje es "afianzarse": muralla (DOC 02 §2.4, P-08).
-	if actor.chain and actor.chain.size >= 2 then
-		ctx.Chain.brace(actor)
-		return
-	end
-	if actor.catapultRole then
+	if actor.catapultRole or actor.wall then
 		return
 	end
 	if actor.stamina < Config.Body.Stamina.TackleCost * 0.5 then
@@ -70,6 +69,7 @@ function Tackle.request(actor)
 	actor.lastDrain = t
 
 	if kind == "Empujon" then
+		ctx.Bus.fire("TackleStart", { actor = actor, kind = kind })
 		Tackle.push(actor)
 		return
 	end
@@ -83,7 +83,8 @@ function Tackle.request(actor)
 	ctx.Ownership.claimFor(actor, "tackle", Config.Tackle.DiveWindow + 0.3)
 	ctx.Grab.releaseAll(actor, { silent = true })
 	if kind == "Carrera" then
-		ctx.Body.push(actor, look * Config.Tackle.LungeSpeed, Config.Tackle.Window + 0.1, 6)
+		local slide = if actor.zone == "Hielo" then Config.Stadiums.Nieve.elements[1].tackleSlideMult else 1
+		ctx.Body.push(actor, look * Config.Tackle.LungeSpeed * slide, Config.Tackle.Window + 0.1, 6)
 	else
 		ctx.Body.push(actor, look * Config.Tackle.DiveSpeed + Vector3.new(0, Config.Tackle.DiveUp, 0), Config.Tackle.DiveWindow + 0.1)
 	end
@@ -103,7 +104,7 @@ function Tackle.push(actor)
 	local best, bestD = nil, math.huge
 	local look = actor.root.CFrame.LookVector
 	for _, other in ctx.Actors.inMatch(actor.match) do
-		if other ~= actor and ctx.Actors.rivals(actor, other) and not BodyStates.isDown(other.state) then
+		if other ~= actor and ctx.Actors.rivals(actor, other) and not BodyStates.isDown(other.state) and not BodyStates.isOut(other.state) then
 			local d = other.root.Position - actor.root.Position
 			if d.Magnitude <= Config.Tackle.PushRange and Geometry.flatAngle(look, d) <= 70 and d.Magnitude < bestD then
 				best, bestD = other, d.Magnitude
@@ -136,6 +137,12 @@ function Tackle.hit(actor, target, kind: string)
 		foul = nil -- el segundo placador ya entra sobre un jugador placado legalmente
 	end
 
+	-- Anclado con el balón a una estructura (fila 9): no te pueden mover durante 3 s.
+	if HandMatrix.effect(ctx.Grab.comboOf(target)).immovable then
+		ctx.Body.stumble(actor, "rebote_ancla", -(target.root.Position - actor.root.Position))
+		ctx.Bus.fire("Tackle", { actor = actor, target = target, kind = kind, hit = false, blocked = true })
+		return
+	end
 	-- Muralla: inmune a placajes simples; el placaje doble la rompe.
 	if target.wall and kind ~= "Doble" then
 		ctx.Body.stumble(actor, "rebote_muralla", -(target.root.Position - actor.root.Position))
@@ -146,13 +153,22 @@ function Tackle.hit(actor, target, kind: string)
 		ctx.Chain.breakWall(target, "placaje_doble")
 	end
 
-	-- La catapulta se interrumpe con un placaje al lanzador.
+	-- La catapulta se interrumpe con un placaje al lanzador: los dos caen (QA-15).
+	local interruptedCatapult = false
 	if target.catapultRole == "launcher" then
-		ctx.Catapult.interrupt(target)
+		ctx.Catapult.interrupt(target, actor)
+		interruptedCatapult = true
+	end
+	-- Un placaje en carrera sobre un eslabón central rompe la cadena (DOC 02 §2.14).
+	if TackleRules.breaksChain(kind, target.chain ~= nil and target.chain.role == "centro") then
+		ctx.Chain.breakAt(target, "placaje")
 	end
 
 	local outcome = TackleRules.outcome(kind, true, hugs, Config)
 	local dir = Geometry.flatUnit(target.root.Position - actor.root.Position)
+	if interruptedCatapult then
+		outcome.target = "fall"
+	end
 	if outcome.target == "fall" then
 		ctx.Body.knockDown(target, {
 			reason = "placaje",
@@ -184,6 +200,7 @@ local function endTackle(actor, hitAny: boolean)
 	actor.tackle = nil
 	local outcome = TackleRules.outcome(tk.kind, hitAny, false, Config)
 	if not hitAny then
+		actor.stats.missedTackles = (actor.stats.missedTackles or 0) + 1
 		ctx.Bus.fire("Tackle", { actor = actor, kind = tk.kind, hit = false })
 		if tk.forceMiss then
 			actor.flags.firstTackleFails = nil
@@ -212,7 +229,8 @@ function Tackle.step(_dt: number)
 		local radius = Config.Tackle.HitRange * (if tk.kind == "Plancha" then Config.Tackle.DiveRadiusMult else 1)
 		if not tk.forceMiss then
 			for _, other in ctx.Actors.inMatch(actor.match) do
-				if other ~= actor and not tk.hits[other] and ctx.Actors.rivals(actor, other) and not BodyStates.isDown(other.state) and not other.frozen then
+				if other ~= actor and not tk.hits[other] and ctx.Actors.rivals(actor, other) and not BodyStates.isDown(other.state)
+					and not BodyStates.isOut(other.state) and not other.frozen then
 					if (other.root.Position - front).Magnitude <= radius then
 						tk.hits[other] = true
 						Tackle.hit(actor, other, tk.kind)

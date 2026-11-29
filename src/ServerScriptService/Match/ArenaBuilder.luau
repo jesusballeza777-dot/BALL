@@ -1,13 +1,17 @@
 --[[
-	ArenaBuilder — estadios procedurales (DOC 03).
+	ArenaBuilder — estadios hinchables (DOC 03 §3.9–3.13, Vol. II; DOC 04 §4.8).
 
-	Producción: "Módulo base de 60×36 studs más una piel por estadio". El campo son 2×2 módulos.
-	| Playa  | Castillo hinchable, mar de gelatina | Ola en las bandas cada 30 s | Rescate en cadena |
-	| Nieve  | Iglú de goma                        | Pista central de hielo fija | Deslizamiento     |
-	| Tejado | Ciudad nocturna                     | Cañón de aire cada 20 s     | Pase largo        |
-	Elementos deterministas: misma hora → mismo efecto para todos (sin azar).
-	Presupuesto móvil: piezas simples, sin texturas pesadas (< 60 K triángulos).
-	Efectos de confeti de tela, nunca sangre.
+	Capas (§3.9): campo base (igual en todos) · elementos como datos (tipo, zona, periodo, fase, aviso,
+	efecto) · piel (colores y decoración) · ambiente.
+	Campo base (E-04 / §3.13): superficie de 112 × 64 studs con paredes hinchables de 6 studs y techo
+	invisible a 40; porterías de 20 × 14 × 6; áreas de 32 × 14; círculo central de radio 14; puntos de
+	inicio, áreas, círculo y líneas como datos. La piel no añade colisiones que alteren el juego.
+	Fichas:
+	| Playa  | Castillo hinchable, mar de gelatina | Ola cada 30 s en las dos bandas de arena (8 studs) |
+	| Nieve  | Iglú de goma con pista de plástico  | Pista de hielo circular fija de radio 18           |
+	| Tejado | Azotea nocturna de la tienda        | Un cañón de aire por mitad, los dos cada 20 s      |
+	Reglas de cualquier elemento (D-40): simétrico, anunciado ≥ 2 s, periódico (reloj del servidor),
+	moderado (tambalea o lanza, nunca derriba) y neutral con la portería.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -28,39 +32,46 @@ local function mat(name: string, fallback: Enum.Material): Enum.Material
 	return if ok and m then m else fallback
 end
 
-local SKINS = {
-	Playa = {
-		floor = Color3.fromRGB(240, 214, 160),
-		floorAlt = Color3.fromRGB(232, 202, 146),
-		floorMat = "Sand",
-		line = Color3.fromRGB(255, 255, 255),
-		board = Color3.fromRGB(255, 120, 150),
-		boardAlt = Color3.fromRGB(255, 220, 90),
-		hazard = Color3.fromRGB(120, 230, 190),
-		sky = "dia",
-	},
-	Nieve = {
-		floor = Color3.fromRGB(236, 244, 250),
-		floorAlt = Color3.fromRGB(224, 236, 246),
-		floorMat = "Snow",
-		line = Color3.fromRGB(80, 140, 220),
-		board = Color3.fromRGB(70, 110, 190),
-		boardAlt = Color3.fromRGB(240, 90, 80),
-		hazard = Color3.fromRGB(170, 220, 255),
-		sky = "nublado",
-	},
-	Tejado = {
-		floor = Color3.fromRGB(64, 66, 78),
-		floorAlt = Color3.fromRGB(58, 60, 72),
-		floorMat = "Concrete",
-		line = Color3.fromRGB(255, 220, 90),
-		board = Color3.fromRGB(110, 60, 160),
-		boardAlt = Color3.fromRGB(40, 200, 210),
-		hazard = Color3.fromRGB(255, 120, 60),
-		sky = "noche",
-	},
-}
-ArenaBuilder.Skins = SKINS
+-- Pieles (DOC 03 §3.10–3.12): colores de cada ficha. El campo es siempre la zona más clara y la
+-- decoración no usa los colores de los equipos (§3.14).
+local function skins()
+	local P, N, T = Config.Stadiums.Playa.colors, Config.Stadiums.Nieve.colors, Config.Stadiums.Tejado.colors
+	return {
+		Playa = {
+			floor = P.sand,
+			floorAlt = P.sand:Lerp(Color3.new(1, 1, 1), 0.12),
+			floorMat = "Sand",
+			line = Color3.fromRGB(255, 255, 255),
+			wall = P.coral,
+			wallAlt = P.jelly,
+			hazard = P.jelly,
+			band = P.sand:Lerp(P.coral, 0.12),
+			sky = "dia",
+		},
+		Nieve = {
+			floor = N.snow,
+			floorAlt = N.snow:Lerp(N.ice, 0.15),
+			floorMat = "Snow",
+			line = N.scarf,
+			wall = N.snow:Lerp(N.ice, 0.35),
+			wallAlt = N.scarf,
+			hazard = N.ice,
+			band = N.ice,
+			sky = "nublado",
+		},
+		Tejado = {
+			floor = Color3.fromRGB(96, 100, 122), -- la zona más clara de la escena nocturna
+			floorAlt = Color3.fromRGB(88, 92, 114),
+			floorMat = "Concrete",
+			line = T.amber,
+			wall = T.neonPink,
+			wallAlt = T.neonCyan,
+			hazard = T.neonPink,
+			band = T.night,
+			sky = "noche",
+		},
+	}
+end
 
 local function part(parent: Instance, props): BasePart
 	local p = Instance.new(props.class or "Part")
@@ -112,7 +123,8 @@ end
 ]]
 function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 	local F = Config.Field
-	local skin = SKINS[stadium] or SKINS.Playa
+	local SK = skins()
+	local skin = SK[stadium] or SK.Playa
 	local model = Instance.new("Model")
 	model.Name = "Estadio_" .. stadium .. "_" .. id
 	model:SetAttribute("Stadium", stadium)
@@ -126,18 +138,18 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 
 	local L, W = F.Length, F.Width
 	local hx, hz = L / 2, W / 2
-
-	-- Módulos base 60×36 (2×2) — DOC 03.
 	local floorMat = mat(skin.floorMat, Enum.Material.SmoothPlastic)
-	for ix = 0, F.Modules.X - 1 do
-		for iz = 0, F.Modules.Y - 1 do
-			local cx = -hx + F.ModuleSize.X * (ix + 0.5)
-			local cz = -hz + F.ModuleSize.Y * (iz + 0.5)
+	local padMat = mat("Fabric", Enum.Material.SmoothPlastic)
+	local vinyl = mat("Rubber", Enum.Material.SmoothPlastic)
+
+	-- Superficie de juego 112 × 64 (E-04), en cuatro cuadrantes para leer el campo.
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
 			part(model, {
-				name = "ModuloBase",
-				size = Vector3.new(F.ModuleSize.X, 2, F.ModuleSize.Y),
-				cframe = CFrame.new(origin + Vector3.new(cx, -1, cz)),
-				color = if (ix + iz) % 2 == 0 then skin.floor else skin.floorAlt,
+				name = "CampoBase",
+				size = Vector3.new(hx, 2, hz),
+				cframe = CFrame.new(origin + Vector3.new(sx * hx / 2, -1, sz * hz / 2)),
+				color = if sx * sz > 0 then skin.floor else skin.floorAlt,
 				material = floorMat,
 				group = "TB_Floor",
 				floor = true,
@@ -145,17 +157,13 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 			})
 		end
 	end
-	-- Franjas del césped/arena (solo visuales).
-	for i = -5, 5, 2 do
-		line(deco, origin, Vector3.new(i * 10, -0.01, 0), Vector3.new(10, 0.02, W - 2), skin.floorAlt:Lerp(skin.floor, 0.4))
-	end
 
-	-- Líneas: central, círculo central (8 m), áreas y líneas de gol.
+	-- Líneas: media, círculo central (radio 14 = distancia de respeto), áreas 32 × 14 y líneas de gol.
 	line(model, origin, Vector3.new(0, 0, 0), Vector3.new(0.5, 0.06, W - 1), skin.line)
-	local radius = F.CenterCircle
-	for i = 0, 31 do
-		local a0 = (i / 32) * math.pi * 2
-		local a1 = ((i + 1) / 32) * math.pi * 2
+	local radius = F.CenterCircleRadius
+	for i = 0, 39 do
+		local a0 = (i / 40) * math.pi * 2
+		local a1 = ((i + 1) / 40) * math.pi * 2
 		local p0 = Vector3.new(math.cos(a0) * radius, 0, math.sin(a0) * radius)
 		local p1 = Vector3.new(math.cos(a1) * radius, 0, math.sin(a1) * radius)
 		local mid = (p0 + p1) / 2
@@ -178,42 +186,44 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 		line(model, origin, Vector3.new((gx + ax) / 2, 0, -F.AreaWidth / 2), Vector3.new(F.AreaDepth, 0.06, 0.5), skin.line)
 	end
 
-	-- Bandas acolchadas (agarrables: anclarse / ancla de cadena).
-	local BH = F.BoardHeight
-	local padMat = mat("Fabric", Enum.Material.SmoothPlastic)
+	-- Paredes hinchables de 6 studs (regla 1): el balón rebota y sigue en juego. Agarrables (anclas).
+	local WH = F.WallHeight
+	local wallPhys = PhysicalProperties.new(0.7, 0.4, 0.6, 1, 10)
 	for _, sz in { -1, 1 } do
-		for i = 0, 11 do
+		for i = 0, 13 do
 			part(grab, {
-				name = "Banda",
-				size = Vector3.new(L / 12, BH, 1),
-				cframe = CFrame.new(origin + Vector3.new(-hx + (i + 0.5) * L / 12, BH / 2, sz * (hz + 0.5))),
-				color = if i % 2 == 0 then skin.board else skin.boardAlt,
-				material = padMat,
+				name = "ParedHinchable",
+				size = Vector3.new(L / 14, WH, 1.5),
+				cframe = CFrame.new(origin + Vector3.new(-hx + (i + 0.5) * L / 14, WH / 2, sz * (hz + 0.75))),
+				color = if i % 2 == 0 then skin.wall else skin.wallAlt,
+				material = vinyl,
 				grab = true,
-				physics = PhysicalProperties.new(0.7, 0.4, 0.6, 1, 10),
+				physics = wallPhys,
 			})
 		end
 	end
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			local len = hz - F.GoalWidth / 2
+			local len = hz - F.GoalWidth / 2 - F.PostThickness
 			part(grab, {
-				name = "BandaFondo",
-				size = Vector3.new(1, BH, len),
-				cframe = CFrame.new(origin + Vector3.new(sx * (hx + 0.5), BH / 2, sz * (F.GoalWidth / 2 + len / 2))),
-				color = skin.board,
-				material = padMat,
+				name = "ParedFondo",
+				size = Vector3.new(1.5, WH, len),
+				cframe = CFrame.new(origin + Vector3.new(sx * (hx + 0.75), WH / 2, sz * (F.GoalWidth / 2 + F.PostThickness + len / 2))),
+				color = skin.wall,
+				material = vinyl,
 				grab = true,
-				physics = PhysicalProperties.new(0.7, 0.4, 0.6, 1, 10),
+				physics = wallPhys,
 			})
 		end
 	end
 
-	-- Porterías: postes y larguero agarrables (jugada 7: portero colgado del larguero).
+	-- Porterías de 20 × 14 × 6 (§4.8): postes y larguero agarrables (jugada 7: portero colgado).
+	-- [P-40] La red del fondo es elástica: su colisión está a GoalNetDepth para que el balón entero cruce.
 	local GW, GH, GD, PT = F.GoalWidth, F.GoalHeight, F.GoalDepth, F.PostThickness
+	local ND = F.GoalNetDepth
 	local goals = {}
 	for _, team in { "A", "B" } do
-		local sgn = if team == "A" then -1 else 1 -- A defiende −X
+		local sgn = Config.Teams[team].side -- A (Tomate) defiende −X; B (Cielo), +X
 		local gx = sgn * hx
 		local tcol = Config.Teams[team].color
 		for _, sz in { -1, 1 } do
@@ -226,8 +236,8 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 			})
 			part(model, {
 				name = "RedLateral",
-				size = Vector3.new(GD, GH, 0.4),
-				cframe = CFrame.new(origin + Vector3.new(gx + sgn * GD / 2, GH / 2, sz * (GW / 2 + PT))),
+				size = Vector3.new(ND, GH, 0.4),
+				cframe = CFrame.new(origin + Vector3.new(gx + sgn * ND / 2, GH / 2, sz * (GW / 2 + PT))),
 				color = Color3.new(1, 1, 1),
 				transparency = 0.55,
 				material = padMat,
@@ -241,25 +251,36 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 			grab = true,
 		})
 		part(model, {
-			name = "RedFondo",
-			size = Vector3.new(0.4, GH, GW + PT * 2),
+			name = "MarcoFondo",
+			size = Vector3.new(0.3, GH, GW + PT * 2),
 			cframe = CFrame.new(origin + Vector3.new(gx + sgn * GD, GH / 2, 0)),
+			color = Color3.new(1, 1, 1),
+			transparency = 0.8,
+			material = padMat,
+			collide = false,
+			query = false,
+		})
+		part(model, {
+			name = "RedFondoElastica",
+			size = Vector3.new(0.4, GH, GW + PT * 2),
+			cframe = CFrame.new(origin + Vector3.new(gx + sgn * ND, GH / 2, 0)),
 			color = Color3.new(1, 1, 1),
 			transparency = 0.55,
 			material = padMat,
+			physics = PhysicalProperties.new(0.5, 0.6, 0.05, 1, 100),
 		})
 		part(model, {
 			name = "RedTecho",
-			size = Vector3.new(GD, 0.4, GW + PT * 2),
-			cframe = CFrame.new(origin + Vector3.new(gx + sgn * GD / 2, GH, 0)),
+			size = Vector3.new(ND, 0.4, GW + PT * 2),
+			cframe = CFrame.new(origin + Vector3.new(gx + sgn * ND / 2, GH, 0)),
 			color = Color3.new(1, 1, 1),
 			transparency = 0.6,
 			material = padMat,
 		})
 		part(model, {
 			name = "SueloPorteria",
-			size = Vector3.new(GD, 2, GW + PT * 2),
-			cframe = CFrame.new(origin + Vector3.new(gx + sgn * GD / 2, -1, 0)),
+			size = Vector3.new(ND, 2, GW + PT * 2),
+			cframe = CFrame.new(origin + Vector3.new(gx + sgn * ND / 2, -1, 0)),
 			color = tcol:Lerp(Color3.new(1, 1, 1), 0.6),
 			group = "TB_Floor",
 			floor = true,
@@ -267,18 +288,18 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 		goals[team] = { x = gx, dir = sgn }
 	end
 
-	-- Colchonetas hinchables (rebote de catapulta, nivel 3). Una por cuadrante.
+	-- Colchonetas hinchables (catapulta con rebote, nivel 3 del §2.13). Simétricas, fuera de las áreas.
 	local mats = {}
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			local c = origin + Vector3.new(sx * 34, 0.6, sz * 24)
-			local size = Vector3.new(10, 1.2, 8)
+			local c = origin + Vector3.new(sx * 28, 0.6, sz * 18)
+			local size = Vector3.new(9, 1.2, 7)
 			part(model, {
 				name = "Colchoneta",
 				size = size,
 				cframe = CFrame.new(c),
-				color = if sx < 0 then Config.Teams.A.light else Config.Teams.B.light,
-				material = mat("Rubber", Enum.Material.SmoothPlastic),
+				color = Color3.fromRGB(255, 194, 60), -- Amarillo Botón: neutral para los dos equipos
+				material = vinyl,
 				group = "TB_Floor",
 				floor = true,
 				physics = PhysicalProperties.new(0.5, 0.3, 0.9, 1, 100),
@@ -287,13 +308,13 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 		end
 	end
 
-	-- Límites invisibles (bandas de seguridad y techo).
-	local outer = 20
+	-- Límites invisibles: techo a 40 (regla 1) y contención exterior para el bote neutral.
+	local outer = 16
 	for _, sz in { -1, 1 } do
 		part(model, {
 			name = "Limite",
-			size = Vector3.new(L + outer * 2 + 30, Config.Field.BoundaryHeight, 2),
-			cframe = CFrame.new(origin + Vector3.new(0, Config.Field.BoundaryHeight / 2, sz * (hz + outer + 1))),
+			size = Vector3.new(L + outer * 2 + 30, F.BoundaryHeight, 2),
+			cframe = CFrame.new(origin + Vector3.new(0, F.BoundaryHeight / 2, sz * (hz + outer + 1))),
 			transparency = 1,
 			group = "TB_Boundary",
 			query = false,
@@ -302,27 +323,26 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 	for _, sx in { -1, 1 } do
 		part(model, {
 			name = "Limite",
-			size = Vector3.new(2, Config.Field.BoundaryHeight, W + outer * 2 + 4),
-			cframe = CFrame.new(origin + Vector3.new(sx * (hx + GD + 8), Config.Field.BoundaryHeight / 2, 0)),
+			size = Vector3.new(2, F.BoundaryHeight, W + outer * 2 + 4),
+			cframe = CFrame.new(origin + Vector3.new(sx * (hx + ND + 8), F.BoundaryHeight / 2, 0)),
 			transparency = 1,
 			group = "TB_Boundary",
 			query = false,
 		})
 	end
 	part(model, {
-		name = "Techo",
+		name = "TechoInvisible",
 		size = Vector3.new(L + 60, 2, W + outer * 2 + 4),
-		cframe = CFrame.new(origin + Vector3.new(0, Config.Field.BoundaryHeight, 0)),
+		cframe = CFrame.new(origin + Vector3.new(0, F.CeilingHeight + 1, 0)),
 		transparency = 1,
 		group = "TB_Boundary",
 		query = false,
 	})
-	-- Suelo exterior entre las bandas y el límite (zona de peligro según la piel).
 	for _, sz in { -1, 1 } do
 		part(model, {
 			name = "Exterior",
-			size = Vector3.new(L + GD * 2 + 16, 2, outer),
-			cframe = CFrame.new(origin + Vector3.new(0, -1.2, sz * (hz + 1 + outer / 2))),
+			size = Vector3.new(L + ND * 2 + 16, 2, outer),
+			cframe = CFrame.new(origin + Vector3.new(0, -1.2, sz * (hz + 1.5 + outer / 2))),
 			color = skin.hazard,
 			material = if stadium == "Playa" then mat("Glass", Enum.Material.SmoothPlastic) else floorMat,
 			transparency = if stadium == "Playa" then 0.15 else 0,
@@ -333,18 +353,18 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 		part(model, {
 			name = "ExteriorFondo",
 			size = Vector3.new(8, 2, W + outer * 2),
-			cframe = CFrame.new(origin + Vector3.new(sx * (hx + GD + 4), -1.2, 0)),
+			cframe = CFrame.new(origin + Vector3.new(sx * (hx + ND + 4), -1.2, 0)),
 			color = skin.hazard,
 			material = floorMat,
 			group = "TB_Floor",
 		})
 	end
 
-	-- Banquillo (expulsión temporal de 20 s): plataforma fuera del límite.
-	local bench = origin + Vector3.new(0, 0, hz + outer + 12)
+	-- Banquillo (Expulsado, regla 14): fuera del campo, con vista lateral (cámara DOC 05 §5.9).
+	local bench = origin + Vector3.new(0, 0, hz + outer + 10)
 	part(model, {
 		name = "Banquillo",
-		size = Vector3.new(48, 2, 10),
+		size = Vector3.new(40, 2, 10),
 		cframe = CFrame.new(bench + Vector3.new(0, -1, 0)),
 		color = Color3.fromRGB(120, 90, 70),
 		material = mat("WoodPlanks", Enum.Material.Wood),
@@ -353,96 +373,132 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 	})
 	part(deco, {
 		name = "BanquilloRespaldo",
-		size = Vector3.new(48, 5, 1),
+		size = Vector3.new(40, 5, 1),
 		cframe = CFrame.new(bench + Vector3.new(0, 2.5, 5)),
-		color = Color3.fromRGB(176, 38, 47),
+		color = Color3.fromRGB(200, 50, 58), -- Rojo Trapo
 		material = padMat,
 	})
 
-	-- Grada de peluches (decorado barato: bloques + cabezas redondas).
+	-- Grada de peluches (decorado sin colisión; en móvil se sustituye por impostores en el cliente).
 	local rng = Random.new(#id * 7919 + #stadium)
-	for _, sz in { -1, 1 } do
-		if sz == 1 then
-			continue -- el banquillo ocupa este lado
-		end
-		for row = 0, 2 do
-			local y = 2 + row * 3
-			local zrow = sz * (hz + outer + 6 + row * 4)
-			part(deco, {
-				name = "Grada",
-				size = Vector3.new(L, 3, 4),
-				cframe = CFrame.new(origin + Vector3.new(0, y - 1.5, zrow)),
-				color = Color3.fromRGB(176, 38, 47):Lerp(Color3.new(1, 1, 1), row * 0.15),
+	for row = 0, 2 do
+		local y = 2 + row * 3
+		local zrow = -(hz + outer + 6 + row * 4)
+		part(deco, {
+			name = "Grada",
+			size = Vector3.new(L, 3, 4),
+			cframe = CFrame.new(origin + Vector3.new(0, y - 1.5, zrow)),
+			color = skin.band:Lerp(Color3.new(1, 1, 1), 0.2 + row * 0.15),
+			material = padMat,
+			collide = false,
+			query = false,
+		})
+		for i = 1, 10 do
+			local x = -hx + (i - 0.5) * L / 10 + rng:NextNumber(-2, 2)
+			local plush = part(deco, {
+				name = "Peluche",
+				shape = Enum.PartType.Ball,
+				size = Vector3.one * rng:NextNumber(2.2, 3.0),
+				cframe = CFrame.new(origin + Vector3.new(x, y + 1.3, zrow)),
+				color = Color3.fromHSV(rng:NextNumber(0.08, 0.16), 0.35, 0.95), -- tonos neutros, nunca de equipo
 				material = padMat,
 				collide = false,
 				query = false,
 			})
-			for i = 1, 10 do
-				local x = -hx + (i - 0.5) * L / 10 + rng:NextNumber(-2, 2)
-				part(deco, {
-					name = "Peluche",
-					shape = Enum.PartType.Ball,
-					size = Vector3.one * rng:NextNumber(2.2, 3.0),
-					cframe = CFrame.new(origin + Vector3.new(x, y + 1.3, zrow)),
-					color = Color3.fromHSV(rng:NextNumber(), 0.45, 0.95),
-					material = padMat,
-					collide = false,
-					query = false,
-				})
-			end
+			CollectionService:AddTag(plush, "TB_Crowd")
 		end
 	end
 
-	-- Piel específica del estadio.
-	local hazard = { stadium = stadium }
+	-- Elementos del estadio como DATOS (§3.9) + piel.
+	local hazard = { stadium = stadium, elements = {} }
+	local cfgStadium = Config.Stadiums[stadium]
+	for _, el in (cfgStadium and cfgStadium.elements) or {} do
+		table.insert(hazard.elements, el)
+	end
 	if stadium == "Playa" then
-		-- Castillo hinchable tras cada portería (almenas agarrables).
+		-- Bandas de arena de 8 studs donde llega la ola (§3.10 #3).
+		local band = cfgStadium.elements[1].bandWidth
+		for _, sz in { -1, 1 } do
+			part(deco, {
+				name = "BandaArena",
+				size = Vector3.new(L, 0.05, band),
+				cframe = CFrame.new(origin + Vector3.new(0, 0.02, sz * (hz - band / 2))),
+				color = skin.band,
+				material = floorMat,
+				collide = false,
+				query = false,
+			})
+		end
+		hazard.band = band
+		-- Torres hinchables en las esquinas con flotadores agarrables (§3.10 #2 y #12).
 		for _, sx in { -1, 1 } do
-			local base = origin + Vector3.new(sx * (hx + GD + 4), 0, 0)
-			for k = -2, 2 do
+			for _, sz in { -1, 1 } do
+				local base = origin + Vector3.new(sx * (hx - 3), 0, sz * (hz + 3))
+				part(deco, {
+					name = "TorreHinchable",
+					shape = Enum.PartType.Cylinder,
+					size = Vector3.new(14, 5, 5),
+					cframe = CFrame.new(base + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+					color = skin.wall,
+					material = vinyl,
+					collide = false,
+					query = false,
+				})
 				part(grab, {
-					name = "Almena",
-					size = Vector3.new(4, 10 + (k % 2) * 3, 6),
-					cframe = CFrame.new(base + Vector3.new(0, 5 + (k % 2) * 1.5, k * 8)),
-					color = if k % 2 == 0 then Color3.fromRGB(255, 120, 150) else Color3.fromRGB(255, 220, 90),
-					material = mat("Rubber", Enum.Material.SmoothPlastic),
+					name = "FlotadorTorre",
+					shape = Enum.PartType.Ball,
+					size = Vector3.one * 2.4,
+					cframe = CFrame.new(base + Vector3.new(0, 3.2, -sz * 2.2)),
+					color = Color3.fromRGB(255, 255, 255),
+					material = vinyl,
 					grab = true,
-					physics = PhysicalProperties.new(0.4, 0.3, 0.85, 1, 100),
+					collide = false,
 				})
 			end
 		end
-		hazard.wavePeriod = Config.Stadiums.Playa.period
-		hazard.warning = Config.Stadiums.Playa.warning
 	elseif stadium == "Nieve" then
-		-- Pista central de hielo fija (deslizamiento).
-		local rink = part(model, {
+		-- Pista de hielo circular fija de radio 18 en el centro (§3.11 #3).
+		local r = cfgStadium.elements[1].radius
+		part(model, {
 			name = "PistaHielo",
-			size = Vector3.new(44, 0.2, 26),
-			cframe = CFrame.new(origin + Vector3.new(0, 0.1, 0)),
-			color = Color3.fromRGB(190, 230, 255),
+			class = "Part",
+			shape = Enum.PartType.Cylinder,
+			size = Vector3.new(0.2, r * 2, r * 2),
+			cframe = CFrame.new(origin + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			color = Config.Stadiums.Nieve.colors.ice,
 			material = mat("Ice", Enum.Material.SmoothPlastic),
 			transparency = 0.15,
 			group = "TB_Floor",
 			floor = true,
 			physics = PhysicalProperties.new(0.9, 0.02, 0.1, 100, 1),
 		})
-		hazard.ice = { center = rink.Position - origin, size = rink.Size }
-		-- Iglús de goma (rebotan; la cúpula es agarrable).
-		for _, sz in { -1, 1 } do
-			local c = origin + Vector3.new(0, 0, sz * (hz - 7))
-			part(grab, {
-				name = "Iglu",
-				shape = Enum.PartType.Ball,
-				size = Vector3.one * 11,
-				cframe = CFrame.new(c + Vector3.new(0, 0.5, 0)),
-				color = Color3.fromRGB(245, 250, 255),
-				material = mat("Rubber", Enum.Material.SmoothPlastic),
-				grab = true,
-				physics = PhysicalProperties.new(0.4, 0.3, 0.8, 1, 100),
-			})
+		hazard.iceRadius = r
+		-- Muñecos de nieve hinchables en las esquinas: estructuras agarrables (§3.11 #12).
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				local c = origin + Vector3.new(sx * (hx - 4), 0, sz * (hz - 4))
+				part(grab, {
+					name = "MunecoNieve",
+					shape = Enum.PartType.Ball,
+					size = Vector3.one * 4,
+					cframe = CFrame.new(c + Vector3.new(0, 2, 0)),
+					color = Config.Stadiums.Nieve.colors.snow,
+					material = vinyl,
+					grab = true,
+				})
+				part(grab, {
+					name = "MunecoNieveCabeza",
+					shape = Enum.PartType.Ball,
+					size = Vector3.one * 2.6,
+					cframe = CFrame.new(c + Vector3.new(0, 5, 0)),
+					color = Config.Stadiums.Nieve.colors.snow,
+					material = vinyl,
+					grab = true,
+				})
+			end
 		end
 	elseif stadium == "Tejado" then
-		-- Ciudad nocturna (bloques con ventanas de neón).
+		-- Ciudad nocturna al fondo; el campo es siempre la zona más clara (§3.12 #7).
 		for i = 1, 14 do
 			local sx = if i % 2 == 0 then 1 else -1
 			local h = rng:NextNumber(30, 70)
@@ -450,7 +506,7 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 				name = "Edificio",
 				size = Vector3.new(rng:NextNumber(14, 22), h, rng:NextNumber(14, 22)),
 				cframe = CFrame.new(origin + Vector3.new(-hx + i * (L / 14) - 8, h / 2 - 30, sx * (hz + outer + 24))),
-				color = Color3.fromRGB(30, 30, 46),
+				color = Config.Stadiums.Tejado.colors.night,
 				material = Enum.Material.SmoothPlastic,
 				collide = false,
 				query = false,
@@ -459,30 +515,51 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 				name = "Ventanas",
 				size = Vector3.new(10, h * 0.6, 0.2),
 				cframe = CFrame.new(origin + Vector3.new(-hx + i * (L / 14) - 8, h * 0.45 - 30, sx * (hz + outer + 13))),
-				color = if i % 3 == 0 then Color3.fromRGB(255, 220, 120) else Color3.fromRGB(120, 220, 255),
+				color = if i % 3 == 0 then Config.Stadiums.Tejado.colors.amber else Config.Stadiums.Tejado.colors.neonCyan,
 				material = Enum.Material.Neon,
 				transparency = 0.35,
 				collide = false,
 				query = false,
 			})
 		end
-		-- Cañones de aire en las bandas (se alternan cada 20 s).
+		-- Antenas y chimeneas: estructuras agarrables (§3.12 #12).
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				part(grab, {
+					name = if sz < 0 then "Antena" else "Chimenea",
+					size = if sz < 0 then Vector3.new(1, 9, 1) else Vector3.new(3, 7, 3),
+					cframe = CFrame.new(origin + Vector3.new(sx * (hx - 6), if sz < 0 then 4.5 else 3.5, sz * (hz - 3))),
+					color = if sz < 0 then Color3.fromRGB(180, 180, 190) else Color3.fromRGB(150, 70, 60),
+					material = Enum.Material.Metal,
+					grab = true,
+				})
+			end
+		end
+		-- Un cañón de aire en cada mitad, junto a la pared lateral; disparan a la vez hacia campo rival.
+		-- Simetría central: el de la mitad izquierda dispara hacia +X por una banda y el de la derecha, hacia −X
+		-- por la otra. El chorro (6 studs de ancho) corre pegado a la banda: nunca apunta a una portería.
+		local el = cfgStadium.elements[1]
 		local cannons = {}
-		for idx, spec in { { x = -30, sz = -1 }, { x = 30, sz = 1 }, { x = 30, sz = -1 }, { x = -30, sz = 1 } } do
-			local pos = origin + Vector3.new(spec.x, 2.5, spec.sz * (hz + 4))
+		for _, spec in { { x = -hx * 0.55, sz = -1, dir = 1 }, { x = hx * 0.55, sz = 1, dir = -1 } } do
+			local pos = origin + Vector3.new(spec.x, 2.5, spec.sz * (hz - el.jetWidth / 2))
 			part(model, {
-				name = "Canon" .. idx,
+				name = "CanonAire",
 				shape = Enum.PartType.Cylinder,
-				size = Vector3.new(6, 5, 5),
-				cframe = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0),
-				color = Color3.fromRGB(255, 120, 60),
+				size = Vector3.new(5, 5, 5),
+				cframe = CFrame.new(pos),
+				color = Config.Stadiums.Tejado.colors.amber,
 				material = Enum.Material.Metal,
+				collide = false,
 			})
-			table.insert(cannons, { pos = pos - origin, dir = Vector3.new(0, 0, -spec.sz) })
+			table.insert(cannons, {
+				pos = pos - origin,
+				dir = Vector3.new(spec.dir, 0, 0),
+				width = el.jetWidth,
+				length = 22,
+				side = -spec.dir, -- mitad en la que está
+			})
 		end
 		hazard.cannons = cannons
-		hazard.cannonPeriod = Config.Stadiums.Tejado.period
-		hazard.warning = Config.Stadiums.Tejado.warning
 	end
 
 	model.Parent = Workspace
@@ -502,30 +579,34 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 	return arena
 end
 
--- Posiciones de saque (a ≥ 8 m del centro, DOC 04 §4.2). index = 1..2 para corredores.
+-- Posiciones de inicio como datos (§3.13), fuera del círculo de respeto (regla 5).
 function ArenaBuilder.spawnLocal(team: string, position: string, index: number): Vector3
-	local sgn = if team == "A" then -1 else 1
+	local sgn = Config.Teams[team].side
 	local hx = Config.Field.Length / 2
 	if position == "Ancla" then
-		return Vector3.new(sgn * (hx - 5), 0, 0)
+		return Vector3.new(sgn * (hx - 4), 0, 0)
 	elseif position == "Muelle" then
-		return Vector3.new(sgn * 40, 0, 0)
+		return Vector3.new(sgn * 34, 0, 0)
 	end
-	local z = if index == 1 then -14 else 14
-	return Vector3.new(sgn * 31, 0, z)
+	local z = if index == 1 then -12 else 12
+	return Vector3.new(sgn * (Config.Field.CenterCircleRadius + 8), 0, z)
 end
 
--- Zona de peligro bajo un punto local.
+-- Zona del estadio bajo un punto local: "Arena" (bandas de Playa), "Hielo" (Nieve), "Chorro" (Tejado).
 function ArenaBuilder.zoneAt(arena, lp: Vector3): string
 	local hz = Config.Field.Width / 2
-	if arena.stadium == "Playa" and math.abs(lp.Z) > hz + 0.8 then
-		return "Gelatina"
+	local hazard = arena.hazard
+	if arena.stadium == "Playa" and hazard.band and math.abs(lp.Z) >= hz - hazard.band then
+		return "Arena"
 	end
-	local ice = arena.hazard.ice
-	if ice then
-		local d = lp - ice.center
-		if math.abs(d.X) <= ice.size.X / 2 and math.abs(d.Z) <= ice.size.Z / 2 and lp.Y < 4 then
-			return "Hielo"
+	if hazard.iceRadius and lp.Y < 4 and Vector3.new(lp.X, 0, lp.Z).Magnitude <= hazard.iceRadius then
+		return "Hielo"
+	end
+	for _, cannon in hazard.cannons or {} do
+		local d = lp - cannon.pos
+		local along = d.X * cannon.dir.X
+		if along >= -2 and along <= cannon.length and math.abs(d.Z) <= cannon.width / 2 and lp.Y < 8 then
+			return "Chorro"
 		end
 	end
 	return ""

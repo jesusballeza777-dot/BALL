@@ -2,7 +2,9 @@
 	CosmeticRenderer — capa 3 del personaje (DOC 02 §2.6; DOC 12 §12.2, §12.12).
 
 	· CanCollide/CanQuery/CanTouch = false y Massless = true en TODA pieza (QA-05).
-	· Torso frontal y manoplas SIEMPRE del equipo (color + patrón: rayas A, lunares B — daltonismo).
+	· Torso frontal y manoplas SIEMPRE del equipo (color + patrón: rayas A, lunares B), con la paleta elegida
+	  (estándar o daltonismo, §5.10). Las medidas salen del rig del Vol. II (6 studs, E-02): los diseños del
+	  arte se escalan por parte para encajar en el cuerpo nuevo.
 	· En partido: ≤ 3 accesorios y que no sobresalgan más de 0,3 studs (se ajustan por eje).
 	· Efectos solo en entrada, gol y celebración. El modo de alta legibilidad los oculta.
 	· Equipar se ve en los demás clientes en ≤ 1 s: se redibuja al cambiar el atributo "Cosmetics".
@@ -21,6 +23,7 @@ local CosmeticRenderer = {}
 local State, Config, ArtKit, BlanditoRig, CosmeticRules, Catalog
 local built: { [Model]: any } = {}
 local activeParticles = 0
+local T_WHITE = Color3.fromRGB(255, 255, 255)
 
 function CosmeticRenderer.init(state)
 	State = state
@@ -44,16 +47,18 @@ end
 ---------------------------------------------------------------------------
 -- Builder: crea piezas visuales soldadas a las partes del rig
 ---------------------------------------------------------------------------
-local function newBuilder(model: Model, folder: Folder?, rec, scale: Vector3?)
-	local b = { model = model, folder = folder, rec = rec, scale = scale or Vector3.one, spinners = {}, bobbers = {}, pulses = {}, glows = {} }
+-- partScale: escala por parte para los diseños del arte, dibujados para el cuerpo del Vol. I.
+local function newBuilder(model: Model, folder: Folder?, rec, scale: Vector3?, partScale: { [string]: number }?)
+	local b = { model = model, folder = folder, rec = rec, scale = scale or Vector3.one, partScale = partScale, spinners = {}, bobbers = {}, pulses = {}, glows = {} }
 
 	function b:_make(partName: string, shape: Enum.PartType?, size: Vector3, offset: CFrame, color: Color3, material: string?): BasePart
+		local ps = if self.partScale then (self.partScale[partName] or self.partScale.default or 1) else 1
 		if self.rec then
-			table.insert(self.rec, { part = partName, size = size, offset = offset })
+			table.insert(self.rec, { part = partName, size = size * ps, offset = CFrame.new(offset.Position * ps) * offset.Rotation })
 			return Instance.new("Part") -- no se usa (medición)
 		end
 		local anchor = self.model:FindFirstChild(partName) :: BasePart
-		local sc = self.scale
+		local sc = self.scale * ps
 		local off = CFrame.new(offset.Position * sc) * offset.Rotation
 		local p = Instance.new("Part")
 		if shape then
@@ -123,24 +128,35 @@ local function protrusionScale(rec): Vector3
 end
 CosmeticRenderer.protrusionScale = protrusionScale
 
+-- Escala por parte del arte (dibujado con las medidas del Vol. I) para el rig del Vol. II.
+local legacyScale: { [string]: number }? = nil
+local function artScale(): { [string]: number }
+	if not legacyScale then
+		legacyScale = CosmeticRules.artScale(BlanditoRig.Parts)
+	end
+	return legacyScale :: { [string]: number }
+end
+
 ---------------------------------------------------------------------------
 -- Construcción completa de un Blandito
 ---------------------------------------------------------------------------
 local function teamInfo(model: Model)
 	local t = model:GetAttribute("Team")
-	local cfg = Config.Teams[t or ""]
-	if cfg then
-		return cfg
+	if Config.Teams[t or ""] then
+		local tc = State.teamColors(t) -- paleta estándar o de daltonismo (§5.10)
+		tc.key = t
+		return tc
 	end
 	-- Sin equipo (vestuario): tonos neutros del club Trapoball.
 	return { key = "", pattern = "Rayas", color = Color3.fromRGB(176, 38, 47), dark = Color3.fromRGB(110, 20, 28), light = Color3.fromRGB(240, 170, 170) }
 end
 
+-- Vol. II (DOC 03 §3.4): Tomate con rayas blancas horizontales y Cielo con lunares blancos.
 local function teamPaint(team)
 	if team.pattern == "Lunares" then
-		return { kind = "dots", base = team.color, fg = team.light, sizes = { 0.12, 0.16 }, cols = 4, rows = 3 }
+		return { kind = "dots", base = team.color, fg = T_WHITE, sizes = { 0.12, 0.16 }, cols = 4, rows = 3 }
 	end
-	return { kind = "stripesH", base = team.color, fg = team.dark, n = 5 }
+	return { kind = "stripesH", base = team.color, fg = T_WHITE, n = 5 }
 end
 
 local function clearBuild(model: Model)
@@ -163,69 +179,87 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 		return
 	end
 	clearBuild(model)
-	local eq = CosmeticRules.decode(model:GetAttribute("Cosmetics"))
+	local eq, variants = CosmeticRules.decode(model:GetAttribute("Cosmetics"))
 	local team = teamInfo(model)
 	local isBot = model:GetAttribute("IsBot") == true
 	local inMatch = (model:GetAttribute("MatchId") or "") ~= "" and not (opts and opts.forceFull)
-	local highLeg = State.settings.highLegibility == true and inMatch
+	local highLeg = State.settings.altaLegibilidad == true and inMatch
 	local design = ArtKit.Bodies[eq.cuerpo or ""] or ArtKit.Bodies.cuerpo_lona_de_entreno
 	local main, second = design.main, design.second
+	-- Variante de color comprada con Retales (§7.5): tiñe el color principal del cuerpo.
+	local tint = variants[eq.cuerpo or ""] and ArtKit.VariantColors and ArtKit.VariantColors[variants[eq.cuerpo]]
+	if tint then
+		main = main:Lerp(tint, 0.65)
+	end
 	local fabric = design.material or "Fabric"
+	local P = BlanditoRig.Parts
+	local puff = 1.08 -- la tela abulta un poco sobre la caja física
 
 	local folder = Instance.new("Folder")
 	folder.Name = "TB_Visual"
 	local b = newBuilder(model, folder)
+	local art = newBuilder(model, folder, nil, nil, artScale()) -- extras del arte, escalados al cuerpo nuevo
 
-	-- Capa base (silueta idéntica para todos).
-	b:ball("Head", Vector3.one * 2.9, CFrame.new(), main, fabric)
-	b:box("UpperTorso", Vector3.new(2.55, 1.75, 1.6), CFrame.new(), main, fabric)
-	b:box("LowerTorso", Vector3.new(2.2, 0.75, 1.4), CFrame.new(), main:Lerp(Color3.new(0, 0, 0), 0.1), fabric)
-	b:box("LowerTorso", Vector3.new(2.25, 0.1, 1.45), CFrame.new(0, 0.32, 0), main:Lerp(Color3.new(0, 0, 0), 0.35))
+	-- Capa base (silueta idéntica para todos), con las medidas del rig (DOC 02 §2.10).
+	local headD = P.Head.size.X * puff
+	local ut, lt = P.UpperTorso.size, P.LowerTorso.size
+	b:ball("Head", Vector3.one * headD, CFrame.new(), main, fabric)
+	b:box("UpperTorso", ut * puff, CFrame.new(), main, fabric)
+	b:box("LowerTorso", lt * puff, CFrame.new(), main:Lerp(Color3.new(0, 0, 0), 0.1), fabric)
+	b:box("LowerTorso", Vector3.new(lt.X * puff + 0.05, 0.1, lt.Z * puff + 0.05), CFrame.new(0, lt.Y * 0.42, 0), main:Lerp(Color3.new(0, 0, 0), 0.35)) -- costura de la cintura
 	for _, side in { "Left", "Right" } do
-		b:box(side .. "UpperArm", Vector3.new(0.64, 0.74, 0.64), CFrame.new(), main, fabric)
-		b:box(side .. "LowerArm", Vector3.new(0.6, 0.66, 0.6), CFrame.new(), main, fabric)
-		b:box(side .. "UpperLeg", Vector3.new(0.84, 0.64, 0.84), CFrame.new(), second, fabric)
-		b:box(side .. "LowerLeg", Vector3.new(0.8, 0.6, 0.8), CFrame.new(), second, fabric)
-		b:box(side .. "Foot", Vector3.new(0.92, 0.36, 1.18), CFrame.new(), second:Lerp(Color3.new(0, 0, 0), 0.35))
-		-- Manoplas muy legibles, siempre del equipo (zona reservada).
+		b:box(side .. "UpperArm", P[side .. "UpperArm"].size * puff, CFrame.new(), main, fabric)
+		b:box(side .. "LowerArm", P[side .. "LowerArm"].size * puff, CFrame.new(), main, fabric)
+		b:box(side .. "UpperLeg", P[side .. "UpperLeg"].size * puff, CFrame.new(), second, fabric)
+		b:box(side .. "LowerLeg", P[side .. "LowerLeg"].size * puff, CFrame.new(), second, fabric)
+		b:box(side .. "Foot", P[side .. "Foot"].size * puff, CFrame.new(), second:Lerp(Color3.new(0, 0, 0), 0.35))
+		-- Manoplas muy legibles, siempre del equipo (zona reservada): color + patrón.
+		local mitt = P[side .. "Hand"].size.X
 		local sign = if side == "Left" then 1 else -1
-		b:ball(side .. "Hand", Vector3.one * 1.2, CFrame.new(), team.color, fabric)
-		b:ball(side .. "Hand", Vector3.one * 0.5, CFrame.new(sign * 0.42, 0.15, -0.38), team.color, fabric)
+		b:ball(side .. "Hand", Vector3.one * mitt * puff, CFrame.new(), team.color, fabric)
+		b:ball(side .. "Hand", Vector3.one * mitt * 0.42, CFrame.new(sign * mitt * 0.35, mitt * 0.12, -mitt * 0.32), team.color, fabric) -- pulgar
 		if team.pattern == "Lunares" then
-			b:ball(side .. "Hand", Vector3.one * 0.32, CFrame.new(0, 0.1, 0.5), team.light)
+			b:ball(side .. "Hand", Vector3.one * mitt * 0.27, CFrame.new(0, mitt * 0.08, mitt * 0.42), T_WHITE)
 		else
-			b:cyl(side .. "Hand", Vector3.new(0.16, 1.22, 1.22), CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), team.dark)
+			b:cyl(side .. "Hand", Vector3.new(0.14, mitt * 1.02, mitt * 1.02), CFrame.new(0, mitt * 0.12, 0) * CFrame.Angles(0, 0, math.rad(90)), T_WHITE)
 		end
 	end
-	-- Torso frontal del equipo con su patrón (DOC 03: rayas para A y lunares para B).
-	b:panel("UpperTorso", Vector3.new(2.1, 1.4, 0.06), CFrame.new(0, 0, -0.82), Enum.NormalId.Front, function(f)
+	-- Torso frontal del equipo con su patrón (rayas blancas Tomate, lunares blancos Cielo).
+	local frontZ = -(ut.Z * puff) / 2 - 0.03
+	b:panel("UpperTorso", Vector3.new(ut.X * 0.9, ut.Y * 0.95, 0.06), CFrame.new(0, 0, frontZ), Enum.NormalId.Front, function(f)
 		ArtKit.paint(f, teamPaint(team))
 	end)
+	-- Escudo del club «sobre el corazón» (izquierda del pecho) si el Blandito juega con su club.
+	if (model:GetAttribute("ClubId") or "") ~= "" then
+		b:cyl("UpperTorso", Vector3.new(0.08, 0.46, 0.46), CFrame.new(ut.X * 0.24, ut.Y * 0.2, frontZ - 0.05) * CFrame.Angles(0, math.rad(90), 0), Config.UI.Brand.CremaHilo)
+		b:cyl("UpperTorso", Vector3.new(0.09, 0.3, 0.3), CFrame.new(ut.X * 0.24, ut.Y * 0.2, frontZ - 0.07) * CFrame.Angles(0, math.rad(90), 0), team.dark)
+	end
 
 	if not highLeg then
 		-- Patrón en zonas no reservadas (espalda y muslos).
 		local patternSpec = ArtKit.Patterns[eq.patron or ""] or design.backPattern
 		if patternSpec then
-			local _, panelRoot = b:panel("UpperTorso", Vector3.new(2.1, 1.45, 0.06), CFrame.new(0, 0, 0.82), Enum.NormalId.Back, function(f)
+			local _, panelRoot = b:panel("UpperTorso", Vector3.new(ut.X * 0.9, ut.Y * 0.95, 0.06), CFrame.new(0, 0, -frontZ), Enum.NormalId.Back, function(f)
 				ArtKit.paint(f, patternSpec)
 			end)
 			if patternSpec.glow and panelRoot then
 				table.insert(b.glows, panelRoot)
 			end
 			for _, side in { "Left", "Right" } do
-				b:panel(side .. "UpperLeg", Vector3.new(0.72, 0.5, 0.04), CFrame.new(0, 0, -0.43), Enum.NormalId.Front, function(f)
+				local ul = P[side .. "UpperLeg"].size
+				b:panel(side .. "UpperLeg", Vector3.new(ul.X * 0.95, ul.Y * 0.7, 0.04), CFrame.new(0, 0, -(ul.Z * puff) / 2 - 0.02), Enum.NormalId.Front, function(f)
 					ArtKit.paint(f, patternSpec)
 				end)
 			end
 		end
 		if design.extras then
-			design.extras(b)
+			design.extras(art)
 		end
 	end
 
 	-- Rostro.
 	local faceFn = ArtKit.Faces[eq.rostro or ""] or ArtKit.Faces.cara_sonrisa_cosida
-	local _, faceRoot = b:panel("Head", Vector3.new(2.0, 1.7, 0.04), CFrame.new(0, -0.05, -1.45), Enum.NormalId.Front, function(f)
+	local _, faceRoot = b:panel("Head", Vector3.new(headD * 0.7, headD * 0.6, 0.04), CFrame.new(0, -headD * 0.02, -headD / 2), Enum.NormalId.Front, function(f)
 		f.BackgroundTransparency = 1
 		faceFn(f)
 	end)
@@ -241,10 +275,10 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 				local scale = Vector3.one
 				if inMatch then
 					local rec = {}
-					fn(newBuilder(model, nil, rec), team)
+					fn(newBuilder(model, nil, rec, nil, artScale()), team)
 					scale = protrusionScale(rec)
 				end
-				local ab = newBuilder(model, folder, nil, scale)
+				local ab = newBuilder(model, folder, nil, scale, artScale())
 				fn(ab, team)
 				for _, k in { "spinners", "bobbers", "pulses" } do
 					for _, v in ab[k] do
@@ -257,9 +291,15 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 
 	-- Botón cosido de los bots.
 	if isBot then
-		b:cyl("UpperTorso", Vector3.new(0.12, 0.75, 0.75), CFrame.new(-0.95, 0.5, -0.86) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(150, 110, 70), "Wood")
-		for _, d in { { -0.13, -0.13 }, { 0.13, -0.13 }, { -0.13, 0.13 }, { 0.13, 0.13 } } do
-			b:cyl("UpperTorso", Vector3.new(0.14, 0.1, 0.1), CFrame.new(-0.95 + d[1], 0.5 + d[2], -0.88) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(60, 40, 30))
+		local bx, by = -ut.X * 0.3, ut.Y * 0.22
+		b:cyl("UpperTorso", Vector3.new(0.1, 0.55, 0.55), CFrame.new(bx, by, frontZ - 0.05) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(150, 110, 70), "Wood")
+		for _, d in { { -0.1, -0.1 }, { 0.1, -0.1 }, { -0.1, 0.1 }, { 0.1, 0.1 } } do
+			b:cyl("UpperTorso", Vector3.new(0.12, 0.08, 0.08), CFrame.new(bx + d[1], by + d[2], frontZ - 0.08) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(60, 40, 30))
+		end
+	end
+	for _, k in { "spinners", "bobbers", "pulses", "glows" } do
+		for _, v in art[k] do
+			table.insert(b[k], v)
 		end
 	end
 
@@ -301,7 +341,9 @@ function CosmeticRenderer.signature(model: Model): string
 		tostring(model:GetAttribute("Team")),
 		tostring(model:GetAttribute("IsBot")),
 		tostring((model:GetAttribute("MatchId") or "") ~= ""),
-		tostring(State.settings.highLegibility),
+		tostring(model:GetAttribute("ClubId")),
+		tostring(State.settings.altaLegibilidad),
+		tostring(State.settings.paleta),
 	}, "|")
 end
 
@@ -309,7 +351,7 @@ end
 -- Efectos (solo entrada, gol, celebración)
 ---------------------------------------------------------------------------
 function CosmeticRenderer.effect(model: Model, context: string)
-	if not CosmeticRules.effectVisible(context, State.settings.highLegibility == true) then
+	if not CosmeticRules.effectVisible(context, State.settings.altaLegibilidad == true) then
 		return
 	end
 	local eq = CosmeticRules.decode(model:GetAttribute("Cosmetics"))
@@ -364,7 +406,7 @@ end
 
 -- Cañón de confeti de tela en la portería (DOC 05 Audio/visual del gol).
 local function confettiAt(position: Vector3, team: string?)
-	local cfg = Config.Teams[team or ""] or Config.Teams.A
+	local cfg = State.teamColors(if Config.Teams[team or ""] then team :: string else "A")
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.Transparency = 1

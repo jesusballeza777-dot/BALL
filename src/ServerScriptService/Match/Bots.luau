@@ -1,20 +1,22 @@
 --[[
-	Bots — compañeros y rivales artificiales (DOC 04 §4.7; DOC 10 US-06).
+	Bots — jugadores sin mando (DOC 04 §4.15, Vol. II; DOC 06 §6.6 BotDirector; US-06; QA-30) [D-33].
 
-	· Se comportan según su posición (Portero-Ancla, Muelle, Corredor).
-	· Reacción de 0,6 a 0,25 s según la dificultad; usan técnicas (catapulta, pase de mano a mano,
-	  cadena, placaje doble).
-	· Llevan un botón cosido como distintivo (lo dibuja el cliente con el atributo IsBot).
-	· Usan EXACTAMENTE la misma vía de entrada que los humanos (Intents.botAction): mismas reglas.
-	· Evitan faltas: no placan sin balón cerca, no por la espalda en sprint ni sujetan > 1,1 s.
-	· Tutorial: dejan marcar al jugador al menos una vez (DOC 05 §5.4).
+	· IA por utilidad con una pizarra compartida por equipo (Shared/Logic/BotBrain): percepción a 10 Hz,
+	  decisión a 10 Hz más el retardo de reacción del nivel, ejecución cada tick.
+	· Niveles: Pelusa (0,6 s, ±20°, casi nunca usa técnicas: tutorial y novatos) · Botón (0,45 s, ±12°) ·
+	  Hilo (0,35 s, ±7°) · Aguja (0,25 s, ±4°, siempre que conviene). El nivel sale del MMR medio.
+	· Usan EXACTAMENTE la misma vía de entrada que los humanos (Intents.botAction): mismas acciones, límites y
+	  validaciones. Llevan un botón cosido en el pecho y su nombre empieza por «Bot».
+	· No dan ni quitan PL y no cuentan para retos de victoria ni para la liga de clubes.
+	· Tutorial: nivel Pelusa; dejan marcar al menos una vez y fallan su primer placaje de forma visible.
+	· También toman el control de un jugador ausente (regla 15.1) hasta que vuelve a pulsar algo.
 ]]
 
 local Workspace = game:GetService("Workspace")
 
 local Bots = {}
 
-local ctx, Config, Geometry, Catalog, CosmeticRules
+local ctx, Config, Geometry, Catalog, CosmeticRules, BotBrain, MatchmakingLogic
 local rayParams: RaycastParams
 local nameIndex = 0
 
@@ -29,6 +31,8 @@ function Bots.init(c)
 	Geometry = require(c.Shared.Util.Geometry)
 	Catalog = require(c.Shared.CatalogDefinitions)
 	CosmeticRules = require(c.Shared.Logic.CosmeticRules)
+	BotBrain = require(c.Shared.Logic.BotBrain)
+	MatchmakingLogic = require(c.Shared.Logic.MatchmakingLogic)
 	rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 end
@@ -39,7 +43,7 @@ local function randomLook(rng)
 	local function pick(slot)
 		local pool = {}
 		for _, it in Catalog.bySlot(slot) do
-			if it.rarity == "Comun" or it.rarity == "PocoComun" then
+			if it.initial and (it.rarity == "Comun" or it.rarity == "PocoComun") and it.acquisition.kind ~= "pase" then
 				table.insert(pool, it.itemId)
 			end
 		end
@@ -58,10 +62,26 @@ local function randomLook(rng)
 	return CosmeticRules.encode(eq)
 end
 
+-- Nivel del bot (§4.15): según el MMR medio del partido; novatos y tutorial contra Pelusa.
+local function levelFor(match): string
+	if not match or match.mode == "Tutorial" or match.mode == "Entreno" then
+		return "Pelusa"
+	end
+	local sum, n, minMatches = 0, 0, math.huge
+	for _, p in match:humans() do
+		sum += ctx.PlayerData.mmrOf(p)
+		n += 1
+		minMatches = math.min(minMatches, ctx.PlayerData.matchesOf(p))
+	end
+	local mmr = if n > 0 then sum / n else Config.League.StartMMR
+	return MatchmakingLogic.botLevel(mmr, if n > 0 then minMatches else 0, match.mode, Config)
+end
+Bots.levelFor = levelFor
+
 function Bots.create(match, team: string, position: string)
 	nameIndex += 1
 	local rng = Random.new(nameIndex * 7 + #team)
-	local name = NAMES[((nameIndex - 1) % #NAMES) + 1]
+	local name = Config.Bots.NamePrefix .. " " .. NAMES[((nameIndex - 1) % #NAMES) + 1]
 	local actor = ctx.Actors.create({
 		name = name,
 		isBot = true,
@@ -70,29 +90,41 @@ function Bots.create(match, team: string, position: string)
 		cosmetics = randomLook(rng),
 	})
 	actor.match = match
-	local slow, fast = Config.Bots.ReactionSlow, Config.Bots.ReactionFast
-	local reaction = slow
-	if match and match.mode ~= "Tutorial" and match.mode ~= "Entreno" then
-		-- Dificultad según el MMR medio de los humanos del partido.
-		local sum, n = 0, 0
-		for _, p in match:humans() do
-			sum += ctx.PlayerData.mmrOf(p)
-			n += 1
-		end
-		local mmr = if n > 0 then sum / n else Config.League.StartMMR
-		local k = math.clamp((mmr - 800) / 600, 0, 1)
-		reaction = slow + (fast - slow) * k
-	end
+	local level = levelFor(match)
+	local L = Config.Bots.Levels[level]
+	actor.model:SetAttribute("BotLevel", level)
 	actor.brain = {
-		reaction = reaction,
+		level = level,
+		reaction = L.reaction,
+		aimError = L.aimErrorDeg,
+		technique = L.techniqueUse,
 		nextThink = 0,
+		nextDecision = nil,
+		pending = nil,
 		goal = nil,
-		holdStart = nil,
-		catapult = nil,
 		rng = rng,
 		passive = match and match.mode == "Entreno",
 	}
+	if match and match.flags and match.flags.tutorial then
+		actor.flags.firstTackleFails = Config.Bots.TutorialMissFirstTackle -- falla su primer placaje, a la vista
+	end
 	return actor
+end
+
+-- Cerebro para un humano ausente (regla 15.1).
+local function ensureBrain(actor)
+	if not actor.brain then
+		local L = Config.Bots.Levels.Boton
+		actor.brain = {
+			level = "Boton",
+			reaction = L.reaction,
+			aimError = L.aimErrorDeg,
+			technique = L.techniqueUse,
+			nextThink = 0,
+			rng = Random.new(actor.id * 31),
+		}
+	end
+	return actor.brain
 end
 
 ---------------------------------------------------------------------------
@@ -104,19 +136,6 @@ end
 
 local function oppTeam(team)
 	return if team == "A" then "B" else "A"
-end
-
-local function nearestTo(list, point: Vector3, filter)
-	local best, bestD = nil, math.huge
-	for _, a in list do
-		if not filter or filter(a) then
-			local d = (a.root.Position - point).Magnitude
-			if d < bestD then
-				best, bestD = a, d
-			end
-		end
-	end
-	return best, bestD
 end
 
 local function press(bot, side: string, down: boolean, hint: Instance?, dir: Vector3?)
@@ -144,149 +163,119 @@ local function humanTutorialCarrier(match)
 end
 
 ---------------------------------------------------------------------------
--- Decisión (cada `reaction` segundos)
+-- Percepción → vista para BotBrain (coordenadas locales del campo)
+---------------------------------------------------------------------------
+local function snapshot(match, a)
+	local ball = match.ball
+	return {
+		id = a.id,
+		team = a.team,
+		position = a.position,
+		pos = lp(match, a.root.Position),
+		look = a.root.CFrame.LookVector,
+		carrying = ball.holder == a,
+		down = a.state == "Caido" or a.state == "Levantandose" or a.state == "Arrastrado" or a.state == "Expulsado",
+		charging = a.model:GetAttribute("CatapultPhase") == "Carga",
+	}
+end
+
+local function buildView(bot, match)
+	local ball = match.ball
+	local team = bot.team
+	local opp = oppTeam(team)
+	local mates, rivals = {}, {}
+	for _, a in match:actors() do
+		if a ~= bot then
+			table.insert(if a.team == team then mates else rivals, snapshot(match, a))
+		end
+	end
+	local me = snapshot(match, bot)
+	me.catapult = bot.catapultRole
+	me.stamina = bot.stamina
+	local ballLp = lp(match, ball.part.Position)
+	local board = match.boards and match.boards[team]
+	local letScore = humanTutorialCarrier(match)
+	return {
+		me = me,
+		ball = { pos = ballLp, holder = if ball.holder then { id = ball.holder.id, team = ball.holder.team } else nil },
+		mates = mates,
+		rivals = rivals,
+		myGoal = Vector3.new(match.arena.goals[team].x, 0, 0),
+		theirGoal = Vector3.new(match.arena.goals[opp].x, 0, 0),
+		inOwnArea = match:isInOwnArea(bot),
+		ballInOwnArea = match:inArea(team, ballLp),
+		chaserId = board and board.chaserId,
+		letScoreId = letScore and letScore.id or nil,
+		technique = bot.brain.technique,
+		roll = bot.brain.rng:NextNumber(),
+	}
+end
+
+-- Pizarra por equipo (§4.15): un único perseguidor del balón suelto.
+local function updateBoards(match)
+	match.boards = match.boards or {}
+	local ballLp = lp(match, match.ball.part.Position)
+	for _, team in { "A", "B" } do
+		local list = {}
+		for _, a in match:actors() do
+			if a.team == team then
+				table.insert(list, snapshot(match, a))
+			end
+		end
+		match.boards[team] = { chaserId = BotBrain.chaser(list, ballLp) }
+	end
+end
+
+local function findActor(match, id)
+	for _, a in match:actors() do
+		if a.id == id then
+			return a
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------
+-- Decisión: gestos de los humanos del equipo primero; si no, utilidad
 ---------------------------------------------------------------------------
 local function think(bot, match, t: number)
 	local brain = bot.brain
-	local ball = match.ball
-	local holder = ball.holder
-	local team = bot.team
-	local opp = oppTeam(team)
-	local actors = match:actors()
-	local myGoal = goalCenter(match, team)
-	local theirGoal = goalCenter(match, opp)
-	local pos = bot.root.Position
-	local ballPos = ball.part.Position
-	local carrying = ctx.Grab.carriedBall(bot) ~= nil
-	local letScore = humanTutorialCarrier(match)
-
-	brain.goal = { kind = "idle", point = pos }
-
 	if brain.passive then
 		-- Entreno: compañeros que responden a gestos y se colocan, sin presionar.
-		brain.goal = { kind = "move", point = match:world(ctx.ArenaBuilder.spawnLocal(team, bot.position, 1)) }
+		brain.goal = { kind = "move", point = match:world(ctx.ArenaBuilder.spawnLocal(bot.team, bot.position, 1)) }
 		return
 	end
-
-	-- Peligro: salir de la gelatina hacia el campo.
-	if bot.zone == "Gelatina" then
-		brain.goal = { kind = "move", point = match:world(Vector3.new(lp(match, pos).X, 0, 0)), sprint = true }
-		return
-	end
-
 	-- Sin faltas: soltar rivales antes de 1,1 s.
 	for _, hand in bot.hands do
 		if hand.state == "Sujetando" and hand.kind == "Rival" and t - hand.since > Config.Bots.HoldRivalMax then
 			press(bot, hand.side, false)
 		end
 	end
-
-	-- Responder a gestos de humanos del equipo (Lánzame / Cadena / Aquí).
-	for _, a in actors do
-		if a.player and a.team == team and a.model:GetAttribute("GestureAt") then
+	local carrying = ctx.Grab.carriedBall(bot) ~= nil
+	-- Gestos de humanos del equipo (Lánzame / Cadena / Aquí).
+	for _, a in match:actors() do
+		if a.player and a.team == bot.team and a.model:GetAttribute("GestureAt") then
 			local age = Workspace:GetServerTimeNow() - (a.model:GetAttribute("GestureAt") or 0)
 			local g = a.model:GetAttribute("Gesture")
 			if age < 2.5 then
 				if g == "Lanzame" and bot.position == "Muelle" and not bot.catapultRole and not carrying then
-					brain.goal = { kind = "catapult", target = a }
+					brain.goal = { kind = "catapult", actor = a }
 					return
 				elseif g == "Aqui" and carrying then
-					brain.goal = { kind = "passTo", target = a }
+					brain.goal = { kind = "pass", actor = a }
 					return
 				elseif g == "Cadena" and (bot.root.Position - a.root.Position).Magnitude < 14 and not carrying and bot.position ~= "Ancla" then
-					brain.goal = { kind = "link", target = a }
+					brain.goal = { kind = "reach", actor = a }
 					return
 				end
 			end
 		end
 	end
-
-	if carrying then
-		local myLp = lp(match, pos)
-		if bot.position == "Ancla" and match:isInOwnArea(bot) then
-			-- Saque del portero: al compañero más adelantado.
-			local mate = nearestTo(actors, theirGoal, function(a)
-				return a.team == team and a ~= bot
-			end)
-			brain.goal = { kind = "passTo", target = mate }
-			return
-		end
-		-- Presión delante → pase.
-		local toGoal = Geometry.flatUnit(theirGoal - pos)
-		local pressure = false
-		for _, a in actors do
-			if a.team == opp and not a.frozen then
-				local d = a.root.Position - pos
-				if d.Magnitude < Config.Bots.PassPressureRange and Geometry.flatAngle(toGoal, d) < 60 then
-					pressure = true
-				end
-			end
-		end
-		if pressure and brain.rng:NextNumber() < 0.55 then
-			local mate = nearestTo(actors, pos, function(a)
-				return a.team == team and a ~= bot and a.position ~= "Ancla" and not a.frozen
-			end)
-			if mate then
-				brain.goal = { kind = "passTo", target = mate }
-				return
-			end
-		end
-		brain.goal = { kind = "carry", point = theirGoal + Vector3.new(0, 0, brain.rng:NextNumber(-6, 6)), sprint = true, hug = pressure and math.abs(myLp.X - match.arena.goals[opp].x) < 30 }
-		return
+	local goal = BotBrain.decide(buildView(bot, match), Config)
+	if goal.target then
+		goal.actor = findActor(match, goal.target)
 	end
-
-	if holder and holder.team == team then
-		-- Un compañero lleva el balón.
-		local dGoal = match:distanceToOpponentGoal(team, holder.root.Position)
-		if bot.position == "Muelle" and not holder.flight and dGoal > 18 and dGoal <= Config.Bots.CatapultUseRange + 18 and (holder.root.Position - pos).Magnitude < 22 and not holder.catapultRole then
-			brain.goal = { kind = "catapult", target = holder }
-			return
-		end
-		if bot.position == "Ancla" then
-			brain.goal = { kind = "move", point = myGoal + Geometry.flatUnit(theirGoal - myGoal) * 6 }
-			return
-		end
-		-- Escolta: delante y a un lado del portador (recibir pases / tortuga).
-		local side = if bot.id % 2 == 0 then 1 else -1
-		local ahead = holder.root.Position + Geometry.flatUnit(theirGoal - holder.root.Position) * 10 + Vector3.new(0, 0, side * 9)
-		brain.goal = { kind = "move", point = ahead, sprint = true }
-		return
-	end
-
-	if holder and holder.team == opp then
-		-- Defensa.
-		local hp = holder.root.Position
-		if bot.position == "Ancla" then
-			local dir = Geometry.flatUnit(hp - myGoal)
-			brain.goal = { kind = "move", point = myGoal + dir * 5 }
-			if (hp - pos).Magnitude < 11 and match:isInOwnArea(holder) and not letScore then
-				brain.goal = { kind = "tackle", target = holder }
-			end
-			return
-		end
-		if letScore == holder then
-			brain.goal = { kind = "move", point = pos + Geometry.flatUnit(hp - pos) * 2 } -- presión blanda
-			return
-		end
-		brain.goal = { kind = "tackle", target = holder }
-		return
-	end
-
-	-- Balón libre: el más cercano de cada equipo va a por él.
-	local nearestMate = nearestTo(actors, ballPos, function(a)
-		return a.team == team and a.position ~= "Ancla" and not a.frozen and a.state ~= "Caido"
-	end)
-	if nearestMate == bot or (bot.position == "Ancla" and match:inArea(team, lp(match, ballPos))) then
-		brain.goal = { kind = "fetch", sprint = true }
-		return
-	end
-	if bot.position == "Ancla" then
-		brain.goal = { kind = "move", point = myGoal + Geometry.flatUnit(ballPos - myGoal) * 5 }
-		return
-	end
-	-- Apoyo: entre el balón y la portería rival, abiertos.
-	local side = if bot.id % 2 == 0 then 1 else -1
-	brain.goal = { kind = "move", point = ballPos:Lerp(theirGoal, 0.35) + Vector3.new(0, 0, side * 12) }
+	brain.goal = goal
 end
 
 ---------------------------------------------------------------------------
@@ -297,6 +286,7 @@ local function steer(bot, point: Vector3, sprint: boolean?)
 	local d = Geometry.flat(point - pos)
 	if d.Magnitude < 1.5 then
 		bot.intent.move = Vector3.zero
+		bot.intent.sprint = false
 		return
 	end
 	local dir = d.Unit
@@ -311,18 +301,35 @@ local function steer(bot, point: Vector3, sprint: boolean?)
 		dir = Geometry.rotateY(dir, if bot.id % 2 == 0 then 65 else -65)
 	end
 	bot.intent.move = dir
-	bot.wantSprint = sprint
+	bot.intent.sprint = sprint == true and bot.stamina > 30
 end
 
 local function ballchaseGrab(bot, ball, wantHug: boolean)
 	local reach = (ball.part.Position - bot.root.Position).Magnitude - ball.radius
-	if reach < Config.Hands.AssistRange + 1.5 then
+	if reach < Config.Hands.AssistReach + 1 then
 		if handFree(bot, "R") then
 			press(bot, "R", true, ball.part)
 		elseif wantHug and handFree(bot, "L") and ctx.Grab.carriedBall(bot) then
 			press(bot, "L", true, ball.part)
 		end
 	end
+end
+
+-- Lanzar (E-07): mantener el tiempo de carga y soltar con la dirección (con el error del nivel).
+local function throwTo(bot, dirWorld: Vector3, charge: number, pitch: number?)
+	local brain = bot.brain
+	if brain.throwing then
+		return
+	end
+	brain.throwing = true
+	ctx.Intents.botAction(bot, "throw", true)
+	local aim = BotBrain.aim(Geometry.flatUnit(dirWorld), brain.aimError, brain.rng:NextNumber() * 2 - 1)
+	task.delay(charge, function()
+		brain.throwing = false
+		if not bot.removed then
+			ctx.Intents.botAction(bot, "throw", false, aim, pitch)
+		end
+	end)
 end
 
 local function act(bot, match, _dt: number, t: number)
@@ -334,145 +341,148 @@ local function act(bot, match, _dt: number, t: number)
 	end
 	local kind = goal.kind
 	local pos = bot.root.Position
+	local target = goal.actor
 
 	-- Manos que siguen buscando sin objetivo: soltar el botón tras un momento.
 	for _, hand in bot.hands do
-		if hand.state == "Buscando" and t - hand.since > 0.6 then
+		if hand.state == "Buscando" and t - hand.since > 0.8 and kind ~= "reach" then
 			press(bot, hand.side, false)
 		end
 	end
 
-	if kind == "move" or kind == "idle" then
-		steer(bot, goal.point, goal.sprint)
+	if kind == "move" then
+		steer(bot, match:world(goal.point), goal.sprint)
 	elseif kind == "fetch" then
 		steer(bot, ball.part.Position, true)
 		ballchaseGrab(bot, ball, false)
 	elseif kind == "carry" then
-		steer(bot, goal.point, true)
+		steer(bot, match:world(goal.point), goal.sprint)
 		if goal.hug and handFree(bot, "L") and ctx.Grab.carriedBall(bot) and not (match:isInOwnArea(bot) and bot.position ~= "Ancla") then
 			press(bot, "L", true, ball.part)
 		end
-	elseif kind == "passTo" then
-		local mate = goal.target
-		if not mate or mate.removed then
+	elseif kind == "pass" or kind == "handPass" then
+		if not target or target.removed then
 			bot.brain.goal = nil
 			return
 		end
-		local d = mate.root.Position - pos
-		steer(bot, mate.root.Position, false)
-		-- Pase de mano a mano si está pegado; si no, lanzar soltando en movimiento.
-		if d.Magnitude < 6 and ctx.Grab.carriedBall(bot) then
+		local d = target.root.Position - pos
+		steer(bot, target.root.Position, false)
+		if not ctx.Grab.carriedBall(bot) then
+			bot.brain.goal = nil
+			return
+		end
+		if kind == "handPass" and d.Magnitude < Config.Hands.HandPassMaxDistance + 2.5 then
 			local free = if handFree(bot, "L") then "L" elseif handFree(bot, "R") then "R" else nil
 			if free then
-				press(bot, free, true, mate.model)
+				press(bot, free, true, target.model)
 				bot.brain.goal = nil
 				return
 			end
 		end
-		if ctx.Grab.carriedBall(bot) and d.Magnitude < 40 then
-			for _, hand in bot.hands do
-				if hand.state == "Sujetando" and hand.kind == "Balon" then
-					press(bot, hand.side, false, nil, Geometry.flatUnit(d))
-				end
-			end
+		if d.Magnitude <= Config.Hands.PassRangeMax then
+			throwTo(bot, d, BotBrain.passCharge(d.Magnitude, Config), nil)
 			bot.brain.goal = nil
 		end
 	elseif kind == "tackle" then
-		local target = goal.target
-		if not target or target.removed or target.state == "Caido" then
+		if not target or target.removed then
 			bot.brain.goal = nil
 			return
 		end
 		local tp = target.root.Position
 		local d = tp - pos
 		local dist = d.Magnitude
-		-- No placar por la espalda en sprint: rodear hasta ponerse delante.
-		local targetLook = target.root.CFrame.LookVector
-		local fromBehind = Geometry.flatAngle(targetLook, tp - pos) < Config.Tackle.BehindAngleDeg + 10
-		if fromBehind and dist < 14 then
-			steer(bot, tp + Geometry.flatUnit(targetLook) * 7, true)
-		else
-			steer(bot, tp + (target.vel or Vector3.zero) * 0.25, true)
+		local view = snapshot(match, target)
+		local running = (bot.speed or 0) >= Config.Body.SprintSpeed * Config.Tackle.SprintFracRequired
+		local legal = BotBrain.legalTackle(view, lp(match, ball.part.Position), lp(match, pos), running, Config)
+		if not legal and not view.carrying then
+			-- Rodear hasta ponerse delante (nunca por la espalda a quien no lleva el balón).
+			steer(bot, tp + Geometry.flatUnit(target.root.CFrame.LookVector) * 7, true)
+			return
 		end
-		local ball2 = match.ball
-		local legal = ball2.holder == target or (ball2.part.Position - tp).Magnitude - ball2.radius <= Config.Tackle.NonCarrierBallMax
-		if legal and dist < 5 and ball2.holder == target and ball2.mode == "side" and handFree(bot, "R") then
-			press(bot, "R", true, ball2.part) -- robo con una mano
-		elseif legal and not fromBehind and (dist < 4 or (dist < Config.Bots.TackleRange * 0.45 and (bot.speed or 0) > Config.Body.SprintSpeed * 0.7)) then
+		steer(bot, tp + (target.vel or Vector3.zero) * 0.25, true)
+		if dist < 5 and ball.holder == target and ball.mode == "side" and handFree(bot, "R") then
+			press(bot, "R", true, ball.part) -- robo con una mano (jugada 13)
+		elseif legal and (dist < 4 or (dist < Config.Bots.CorredorTackleRange * 0.5 and running)) then
 			ctx.Intents.botAction(bot, "tackle")
 		end
 	elseif kind == "catapult" then
-		local target = goal.target
-		local brain = bot.brain
 		if not target or target.removed or target.state == "Caido" then
-			brain.goal = nil
-			return
-		end
-		if bot.catapultRole == "launcher" then
-			local s = ctx.Catapult.sessionFor(bot)
-			if s then
-				local theirGoal = goalCenter(match, oppTeam(bot.team))
-				local dir = Geometry.flatUnit(theirGoal - bot.root.Position)
-				ctx.Catapult.setAim(bot, dir)
-				-- Fracción para alcanzar la portería (alcance balístico a 36°).
-				local D = Geometry.flat(theirGoal - bot.root.Position).Magnitude + 3
-				local g = Workspace.Gravity
-				local v = math.sqrt(D * g / math.sin(math.rad(2 * Config.Catapult.PitchDeg)))
-				local frac = math.clamp((v - Config.Catapult.MinSpeed) / (Config.Catapult.MaxSpeed - Config.Catapult.MinSpeed), 0, 1)
-				local C = Config.Catapult
-				local need = (C.ChargeMin + frac * (C.ChargeMax - C.ChargeMin)) / s.rate
-				if os.clock() - s.start >= need then
-					press(bot, "L", false)
-					brain.goal = nil
-				end
-			end
-			bot.intent.move = Vector3.zero
+			bot.brain.goal = nil
 			return
 		end
 		local d = (target.root.Position - pos).Magnitude
 		steer(bot, target.root.Position, true)
-		if d < 7 then
+		if d < 6 then
 			if handFree(bot, "R") then
 				press(bot, "R", true, target.model)
 			elseif handFree(bot, "L") then
 				press(bot, "L", true, target.model)
 			end
 		end
-	elseif kind == "link" then
-		local target = goal.target
+	elseif kind == "launch" then
+		bot.intent.move = Vector3.zero
+		local s = ctx.Catapult.sessionFor(bot)
+		if s and not bot.brain.throwing and os.clock() - s.start >= Config.Catapult.CancelWindow then
+			local theirGoal = goalCenter(match, oppTeam(bot.team))
+			local range = Geometry.flat(theirGoal - bot.root.Position).Magnitude + 2
+			throwTo(bot, theirGoal - bot.root.Position, BotBrain.catapultCharge(range, bot.position, s.rate, Config), 45)
+		end
+	elseif kind == "ride" then
+		bot.intent.move = Vector3.zero
+	elseif kind == "reach" then
 		if not target or target.removed then
 			bot.brain.goal = nil
 			return
 		end
 		steer(bot, target.root.Position, false)
-		if (target.root.Position - pos).Magnitude < 6 and handFree(bot, "R") then
-			press(bot, "R", true, target.model)
-			bot.brain.goal = { kind = "move", point = target.root.Position }
+		if (target.root.Position - pos).Magnitude < Config.Hands.ReachOutRange and handFree(bot, "R") then
+			press(bot, "R", true, target.model) -- mano tendida (D-20)
+		end
+	elseif kind == "hangBar" then
+		-- Portero colgado del larguero (jugada 7).
+		local g = goalCenter(match, bot.team)
+		steer(bot, g + Vector3.new(-match.arena.goals[bot.team].dir * 1.5, 0, 0), true)
+		if (g - pos).Magnitude < 5 and handFree(bot, "R") then
+			ctx.Intents.botAction(bot, "jump")
+			press(bot, "R", true, nil)
 		end
 	end
 end
 
 function Bots.step(dt: number)
 	local t = os.clock()
+	local seen = {}
 	for _, bot in ctx.Actors.all() do
-		if not bot.isBot or bot.removed or not bot.match or not bot.model.Parent then
+		local driven = bot.isBot or bot.botControl
+		if not driven or bot.removed or not bot.match or not bot.model.Parent then
 			continue
 		end
 		local match = bot.match
-		if bot.frozen or match.finished then
+		if not seen[match] then
+			seen[match] = true
+			updateBoards(match)
+		end
+		if bot.frozen or match.finished or bot.state == "Expulsado" then
 			bot.intent.move = Vector3.zero
 			continue
 		end
-		if bot.state == "Caido" then
+		if bot.state == "Caido" or bot.state == "Arrastrado" then
 			if t - (bot.downSince or t) > 0.5 then
 				ctx.Intents.botAction(bot, "getup")
 			end
 			bot.intent.move = Vector3.zero
 			continue
 		end
-		local brain = bot.brain
+		local brain = ensureBrain(bot)
+		-- Percepción y decisión a 10 Hz; la decisión se aplica tras el retardo de reacción del nivel.
 		if t >= brain.nextThink then
-			brain.nextThink = t + brain.reaction * (0.8 + brain.rng:NextNumber() * 0.4)
+			brain.nextThink = t + 1 / Config.Bots.DecisionHz
+			if not brain.pendingAt then
+				brain.pendingAt = t + brain.reaction * (0.85 + brain.rng:NextNumber() * 0.3)
+			end
+		end
+		if brain.pendingAt and t >= brain.pendingAt then
+			brain.pendingAt = nil
 			think(bot, match, t)
 		end
 		act(bot, match, dt, t)

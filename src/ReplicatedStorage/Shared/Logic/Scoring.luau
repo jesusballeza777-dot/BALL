@@ -1,5 +1,6 @@
 --[[
-	Scoring — puntuación, MVP y consejo de Don Relleno (DOC 04 §4.2, DOC 05 Resultados, DOC 03).
+	Scoring — puntuación, MVP, jugada del partido y consejo de Don Relleno
+	(DOC 04 regla 7; DOC 05 P-08; DOC 06 §6.12; DOC 03 §3.5).
 ]]
 
 local Scoring = {}
@@ -37,28 +38,61 @@ function Scoring.pickMVP(statsById: { [any]: any })
 end
 
 --[[
-	Consejo posterior de Don Relleno basado en la telemetría (DOC 03). Socarrón y paciente; nunca regaña.
-	Devuelve un id de consejo (texto localizado en el cliente) y parámetros.
+	Consejo de Don Relleno basado en datos (DOC 03 §3.5, Vol. II). Socarrón, paciente y cariñoso: nunca
+	regaña y no repite consejos ya seguidos (las condiciones dejan de cumplirse cuando se siguen).
+	s = estadísticas del partido del jugador; nearly = técnicas casi en Plata { {technique, left} }.
+	Devuelve un id de consejo (texto localizado en el cliente) y sus parámetros.
 ]]
-function Scoring.adviceFor(s, timePlayed: number, nearly: { any }?)
-	local groundFrac = if timePlayed > 0 then (s.timeOnGround or 0) / timePlayed else 0
-	if groundFrac > 0.15 then
-		-- DOC 02 §2.7: menos del 15 % del partido en el suelo.
-		return "consejo_suelo", { pct = math.floor(groundFrac * 100 + 0.5) }
+function Scoring.adviceFor(s, _timePlayed: number, nearly: { any }?, cfg)
+	local D = cfg and cfg.DonRelleno or { AdviceGroundSeconds = 60, AdviceLostCarry = 3, AdviceMissedTackles = 3 }
+	if (s.timeOnGround or 0) > D.AdviceGroundSeconds then
+		return "consejo_ayuda", {} -- «Pide ayuda: si un compañero te agarra, te levantas en un suspiro.»
 	end
-	if (s.fouls or 0) >= 2 then
-		return "consejo_faltas", { n = s.fouls }
+	if (s.ballsLostCarrying or 0) >= D.AdviceLostCarry then
+		return "consejo_abrazo", {} -- «Cuando te persigan, abrázalo con las dos manos…»
+	end
+	if (s.missedTackles or 0) >= D.AdviceMissedTackles then
+		return "consejo_placaje", {} -- «Placa cuando corras a tope…»
+	end
+	if s.firstChain then
+		return "consejo_cadena", {} -- «¡Eso es equipo! La cadena llega donde nadie llega solo.»
 	end
 	if nearly and nearly[1] then
-		return "consejo_tecnica", { technique = nearly[1].technique, next = nearly[1].next }
+		return "consejo_tecnica", { technique = nearly[1].technique, n = nearly[1].left } -- «Te faltan 3…»
 	end
 	if (s.catapults or 0) == 0 then
-		return "consejo_catapulta", {}
-	end
-	if (s.passes or 0) == 0 then
-		return "consejo_pase", {}
+		return "consejo_catapulta", {} -- «¿Has probado a agarrar a un compañero con las dos manos?…»
 	end
 	return "consejo_bien", {}
+end
+
+-- Puntuación de una jugada para la repetición (DOC 06 §6.12.2): el servidor envía un ReplayMarker tras cada
+-- gol y al final. play = { trapogol, ownGoal, catapult, distance, chain, comebackInRectaFinal, doubleTackle }.
+function Scoring.playScore(play, cfg): number
+	local S = cfg.Replay.Score
+	local v = 0
+	if play.trapogol then
+		v += S.Trapogol
+	end
+	if play.ownGoal then
+		v += S.Propia
+	end
+	if play.catapult then
+		v += S.Catapulta
+	end
+	if (play.distance or 0) > cfg.Replay.LongGoalDistance then
+		v += S.GolLejano
+	end
+	if play.chain then
+		v += S.Cadena
+	end
+	if play.comebackInRectaFinal then
+		v += S.RemontadaRectaFinal
+	end
+	if play.doubleTackle then
+		v += S.PlacajeDoble
+	end
+	return v
 end
 
 -- ¿Remontada? (ganó tras ir perdiendo por 2 o más)

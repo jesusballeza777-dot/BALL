@@ -11,7 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local MatchService = {}
 
-local ctx, Config
+local ctx, Config, ModerationLogic
 local matches: { any } = {}
 local usedOrigins: { [number]: boolean } = {}
 local nextMatchId = 0
@@ -19,12 +19,13 @@ local nextMatchId = 0
 function MatchService.init(c)
 	ctx = c
 	Config = c.Config
+	ModerationLogic = require(c.Shared.Logic.ModerationLogic)
 
 	-- Faltas detectadas por la física → el partido decide (solo en juego).
 	ctx.Bus.on("Foul", function(e)
 		local m = e.actor and e.actor.match
 		if m and not m.finished then
-			m:onFoul(e.actor, e.kind, e.position)
+			m:onFoul(e.actor, e.kind, e.position, e.target)
 		end
 	end)
 	ctx.Bus.on("BallStuck", function(e)
@@ -33,11 +34,46 @@ function MatchService.init(c)
 			m:neutralDropNear()
 		end
 	end)
-	-- Comentaristas (DOC 03): prioridad gol > catapulta > falta > caída > relleno.
+	-- Comentaristas (DOC 03 §3.7–3.8): el servidor solo emite el evento; cada cliente elige la línea.
 	ctx.Bus.on("CatapultLaunch", function(e)
 		local m = e.launcher.match
 		if m then
 			m:comment("Catapulta")
+		end
+	end)
+	ctx.Bus.on("CatapultLand", function(e)
+		local f = e.flight
+		local m = f and f.projectile and f.projectile.match
+		if m and not f.scored and (e.hard or not f.touchedBall) then
+			m:comment("CatapultaFallida")
+		end
+		-- Niveles 3 y 4 de dominio (DOC 02 §2.13): logros «Muelle de Oro» y «Triple Salto».
+		local launcher = f and f.launcher
+		if launcher and launcher.player then
+			if f.bounced then
+				ctx.Rewards.grantAchievement(launcher.player, "catapulta_rebote")
+			end
+			if f.triple then
+				ctx.Rewards.grantAchievement(launcher.player, "catapulta_triple")
+			end
+		end
+	end)
+	ctx.Bus.on("CatapultCancel", function(e)
+		local m = e.launcher and e.launcher.match
+		if m and e.reason == "Interrumpida" then
+			m:comment("CatapultaFallida")
+		end
+	end)
+	ctx.Bus.on("ChainFormed", function(e)
+		local m = e.members[1] and e.members[1].match
+		if m then
+			m:comment("Cadena")
+		end
+	end)
+	ctx.Bus.on("WallEnd", function(e)
+		local m = e.members[1] and e.members[1].match
+		if m and e.reason == "placaje_doble" then
+			m:comment("MurallaRota")
 		end
 	end)
 	ctx.Bus.on("MatBounce", function(e)
@@ -63,6 +99,10 @@ function MatchService.init(c)
 		if m and e.technique == "Rescate" then
 			m:comment("Rescate")
 		end
+		if e.actor and e.actor.stats then
+			local key = "tech_" .. e.technique
+			e.actor.stats[key] = (e.actor.stats[key] or 0) + 1 -- contadores de retos (DOC 07 §7.7)
+		end
 		if m and e.actor.player then
 			m:sendTo(e.actor.player, "technique", { technique = e.technique })
 		end
@@ -75,7 +115,7 @@ function MatchService.init(c)
 		if e.reason == "placaje_propio" then
 			m:comment("PlacajeFallido")
 		elseif e.reason == "placaje" then
-			m:comment(if e.tackleKind == "Doble" then "Placaje" else "Caida")
+			m:comment(if e.tackleKind == "Doble" then "PlacajeDoble" else "Caida")
 		else
 			m:comment("Caida")
 		end
@@ -85,16 +125,34 @@ function MatchService.init(c)
 		local m = e.actor.match
 		if m and e.hit then
 			m:broadcast("tackle", { id = e.actor.id, target = e.target and e.target.id or 0, kind = e.kind })
+			if e.kind == "Doble" then
+				m.recentDoubleTackleAt = os.clock() -- jugada del partido (+1)
+			end
+		elseif m and e.hit == false and not e.blocked then
+			m:comment("PlacajeFallido")
 		end
 	end)
 	ctx.Bus.on("Steal", function(e)
 		local m = e.actor.match
 		if m then
-			m:comment("Placaje")
+			m:comment("PlacajeDoble")
 		end
 	end)
 	ctx.Bus.on("Pass", function(e)
 		e.from.stats.passes = (e.from.stats.passes or 0) + 1
+		if e.kind == "mano" and e.to and e.to.stats then
+			e.to.stats.handPassesReceived = (e.to.stats.handPassesReceived or 0) + 1
+		end
+	end)
+	-- Paradas del Portero-Ancla: atrapa en su área un balón lanzado por un rival (retos y MVP).
+	ctx.Bus.on("BallHeld", function(h)
+		local a = h.actor
+		local ball = h.ball
+		local m = a and a.match
+		if m and a.position == "Ancla" and ball.thrownBy and ctx.Actors.rivals(ball.thrownBy, a)
+			and os.clock() - (ball.thrownAt or 0) < 3 and m:isInOwnArea(a) then
+			a.stats.saves = (a.stats.saves or 0) + 1
+		end
 	end)
 	ctx.Bus.on("Throw", function(e)
 		-- Pase lanzado: si lo atrapa un compañero en la ventana, cuenta como pase.
@@ -153,6 +211,7 @@ function MatchService.create(opts)
 		stadium = stadium,
 		origin = origin,
 		teams = opts.teams,
+		prefs = opts.prefs,
 		flags = opts.flags,
 		halfDuration = opts.halfDuration,
 		halftime = opts.halftime,
@@ -177,7 +236,7 @@ end
 
 function MatchService.defaultFinished(m, rematch: boolean, teams)
 	if rematch then
-		MatchService.create({ mode = m.mode, stadium = MatchService.pickStadium(), teams = teams })
+		MatchService.create({ mode = m.mode, stadium = MatchService.pickStadium(), teams = teams, prefs = m.prefs })
 		return
 	end
 	for _, team in { "A", "B" } do
@@ -233,10 +292,10 @@ function MatchService.forPlayer(player: Player)
 	return nil
 end
 
-function MatchService.voteRematch(player: Player)
+function MatchService.voteRematch(player: Player, yes: boolean?)
 	local m = MatchService.forPlayer(player)
 	if m then
-		m:voteRematch(player)
+		m:voteRematch(player, yes)
 	end
 end
 
@@ -246,17 +305,86 @@ function MatchService.pickPosition(actor, position: string)
 	end
 end
 
--- Gestos (DOC 04 §4.7): sustituyen al chat. Burbuja visible sobre el Blandito.
-function MatchService.gesture(actor, name: string)
-	local t = os.clock()
-	if t < (actor.gestureCooldown or 0) then
+-- R-03: preferencia de posición (orden de las 3 funciones), en cola o en la presentación.
+local positionPrefs: { [number]: { string } } = {}
+function MatchService.setPositionPreference(player: Player, order: any)
+	if type(order) ~= "table" or #order ~= 3 then
 		return
 	end
-	actor.gestureCooldown = t + Config.Gestures.Cooldown
+	local seen = {}
+	for _, pos in order do
+		if type(pos) ~= "string" or not Config.Positions[pos] or seen[pos] then
+			return -- permutación no válida
+		end
+		seen[pos] = true
+	end
+	positionPrefs[player.UserId] = { order[1], order[2], order[3] }
+	ctx.PlayerData.setPreferredPosition(player, order[1])
+end
+
+function MatchService.positionPreference(userId: number): { string }?
+	return positionPrefs[userId]
+end
+
+-- R-04
+function MatchService.ready(actor)
+	if actor.match then
+		actor.match:setReady(actor)
+	end
+end
+
+-- R-06
+function MatchService.unstuck(actor)
+	if actor.match then
+		actor.match:requestUnstuck(actor)
+	end
+end
+
+-- E-09
+function MatchService.answerHalftimeProposal(actor, accept: boolean)
+	if actor.match then
+		actor.match:answerHalftimeProposal(actor, accept)
+	end
+end
+
+-- R-02: marcar el balón.
+function MatchService.markBall(actor)
+	if actor.match then
+		actor.match:markBall(actor)
+	end
+end
+
+function MatchService.skipReplay(player: Player)
+	local m = MatchService.forPlayer(player)
+	if m then
+		m:skipReplay(player)
+	end
+end
+
+--[[
+	Gestos (DOC 04 §4.16; regla 15.2): rueda de 8 gestos con icono y sonido. Límite: 3 gestos cada 5 s;
+	un exceso silencia los gestos del jugador 30 s; si se repite, el resto del partido (DOC 06 §6.13).
+]]
+function MatchService.gesture(actor, name: string)
+	local t = os.clock()
+	local key = actor.player or actor
+	local m = actor.match
+	local store = if m then m.gestureState else MatchService._lobbyGestures
+	store[key] = store[key] or {}
+	local ok, state, sanction = ModerationLogic.gesture(store[key], t, Config)
+	store[key] = state
+	if sanction and actor.player then
+		ctx.Requests.notify(actor.player, "notice", { key = "gestos_silenciados", seconds = if sanction == "silencio_30s" then Config.Gestures.SilenceDuration else -1 })
+		ctx.Telemetry.event(actor.player, "gesture_silenced", { sanction = sanction })
+	end
+	if not ok then
+		return
+	end
 	actor.model:SetAttribute("Gesture", name)
 	actor.model:SetAttribute("GestureAt", Workspace:GetServerTimeNow())
 	ctx.Bus.fire("Gesture", { actor = actor, name = name })
 end
+MatchService._lobbyGestures = {}
 
 -- Abandonar un Entreno.
 function MatchService.leave(player: Player)

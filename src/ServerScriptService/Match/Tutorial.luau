@@ -17,7 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local Tutorial = {}
 
-local ctx, Config, Geometry
+local ctx, Config, Geometry, BotBrain
 local sessions: { [Player]: any } = {}
 local usedSlots: { [number]: boolean } = {}
 
@@ -25,6 +25,7 @@ function Tutorial.init(c)
 	ctx = c
 	Config = c.Config
 	Geometry = require(c.Shared.Util.Geometry)
+	BotBrain = require(c.Shared.Logic.BotBrain)
 
 	ctx.Bus.on("Grab", function(e)
 		local s = e.actor.player and sessions[e.actor.player]
@@ -39,7 +40,7 @@ function Tutorial.init(c)
 		if s and s.step == "MiniCatapulta" then
 			s.flown = true
 			Tutorial.don(s, "don_volado")
-			Tutorial.comment(s, "cata_01", "Rayas")
+			Tutorial.comment(s, "C-040", "Rayas")
 			task.delay(2.5, function()
 				if s.step == "MiniCatapulta" then
 					Tutorial.advance(s, "Tunel")
@@ -290,10 +291,10 @@ function Tutorial.advance(s, step: string)
 		ctx.Actors.teleport(actor, CFrame.lookAt(start, start - Vector3.new(0, 0, 1)))
 		Tutorial.don(s, "don_tunel")
 		task.delay(2.0, function()
-			Tutorial.comment(s, "relleno_01", "Rayas")
+			Tutorial.comment(s, "C-001", "Rayas")
 		end)
 		task.delay(5.0, function()
-			Tutorial.comment(s, "relleno_04", "Rombo")
+			Tutorial.comment(s, "C-002", "Rombo")
 		end)
 		send(s, "tutorial", { step = step, prompt = "tut_tunel", icon = "tunel" })
 	elseif step == "PartidoBots" then
@@ -388,8 +389,8 @@ function Tutorial.skip(player: Player)
 	end
 	ctx.Telemetry.event(player, "tutorial_skip", { step = s.step })
 	ctx.PlayerData.update(player, function(d)
-		d.onboarding.tutorialDone = true
-		d.onboarding.skipped = true
+		d.tutorial.completed = true
+		d.tutorial.skipped = true
 	end)
 	player:SetAttribute("Tutorial", "")
 	Tutorial.cleanup(s)
@@ -404,11 +405,18 @@ local function driveBot(s, t: number)
 	end
 	local d = actor.root.Position - bot.root.Position
 	if bot.catapultRole == "launcher" then
+		-- Catapulta en tres toques (DOC 05 §5.8): dos manos sobre el compañero, mantener «Lanzar» y soltar.
 		bot.intent.move = Vector3.zero
-		ctx.Catapult.setAim(bot, s.matCenter - bot.root.Position)
+		local toMat = s.matCenter - bot.root.Position
 		local sess = ctx.Catapult.sessionFor(bot)
-		if sess and os.clock() - sess.start >= 0.85 then
-			ctx.Intents.botAction(bot, "hand", "L", false)
+		if sess and not sess.chargeStart and os.clock() - sess.start >= Config.Catapult.CancelWindow + 0.05 then
+			ctx.Intents.botAction(bot, "throw", true)
+		elseif sess and sess.chargeStart then
+			local range = Geometry.flat(toMat).Magnitude
+			local need = BotBrain.catapultCharge(range, bot.position, sess.rate, Config)
+			if os.clock() - sess.chargeStart >= need then
+				ctx.Intents.botAction(bot, "throw", false, Geometry.flatUnit(toMat), 45)
+			end
 		end
 		return
 	end

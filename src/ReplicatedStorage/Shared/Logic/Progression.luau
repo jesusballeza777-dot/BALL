@@ -1,8 +1,11 @@
 --[[
-	Progression — nivel, experiencia, Moneda Retal y desbloqueos jugando (DOC 12 §12.3, §12.11).
+	Progression — progresión de la cuenta, Retales y pase (DOC 07 §7.5–7.7 y §7.12, Vol. II) [D-28, D-29, D-38].
 
-	"Moneda Retal: se gana jugando y no se compra." "Nada exige jugar a diario."
-	Este módulo decide QUÉ se desbloquea; el servidor lo aplica.
+	XP por partido: 100 de base + 40 por victoria + 10 por técnica usada (máximo 30) + 20 al MVP (≈ 140).
+	Curva: pasar del nivel n al n+1 cuesta 400 + 40 × (n − 1). A partir del nivel 50, cada «nivel» añade una
+	puntada de veterano a la etiqueta del Blandito, sin límite.
+	Retales (moneda solo de juego): partido 10 (+5 si ganas), reto 50, técnica 50/100/200, pase gratuito 2.000.
+	«Nada exige jugar a diario.» Este módulo decide QUÉ se gana; el servidor lo aplica.
 ]]
 
 local Catalog = require(script.Parent.Parent.CatalogDefinitions)
@@ -13,25 +16,70 @@ function Progression.xpForLevel(level: number, cfg): number
 	return cfg.Progression.XPCurveBase + (level - 1) * cfg.Progression.XPCurveStep
 end
 
--- Suma experiencia y devuelve (nivel, xp restante, niveles subidos).
-function Progression.addXP(level: number, xp: number, amount: number, cfg)
-	local gained = 0
-	xp += amount
-	while level < cfg.Progression.MaxLevel and xp >= Progression.xpForLevel(level, cfg) do
-		xp -= Progression.xpForLevel(level, cfg)
-		level += 1
-		gained += 1
+-- XP acumulada para llegar al nivel `level` desde el nivel 1 (tabla del §7.6: nivel 10 = 5.040).
+function Progression.totalXPFor(level: number, cfg): number
+	local total = 0
+	for n = 1, level - 1 do
+		total += Progression.xpForLevel(n, cfg)
 	end
-	return level, xp, gained
+	return total
 end
 
--- Recompensas de un partido (sin azar y sin exigir rachas diarias).
-function Progression.matchRewards(stats, won: boolean, cfg)
+-- Suma experiencia y devuelve (nivel, xp restante, niveles subidos, puntadas de veterano ganadas).
+function Progression.addXP(level: number, xp: number, amount: number, cfg)
+	local gained, stitches = 0, 0
+	xp += amount
+	local maxLevel = cfg.Progression.MaxLevel
+	while xp >= Progression.xpForLevel(level, cfg) do
+		xp -= Progression.xpForLevel(level, cfg)
+		if level < maxLevel then
+			level += 1
+			gained += 1
+		else
+			stitches += 1 -- §7.6: después del nivel 50, una puntada de color por «nivel»
+		end
+	end
+	return level, xp, gained, stitches
+end
+
+-- Recompensas de un partido terminado (sin azar y sin exigir rachas diarias).
+-- stats = { techniquesUsed = n }, won, mvp.
+function Progression.matchRewards(stats, won: boolean, mvp: boolean?, cfg)
 	local P = cfg.Progression
-	local techXP = math.min((stats.techniques or 0) * P.XPPerTechnique, P.XPTechniqueCap)
-	local xp = P.XPPerMatch + (stats.goals or 0) * P.XPPerGoal + techXP + (if won then P.XPWin else 0)
-	local retal = P.RetalPerMatch + (stats.goals or 0) * P.RetalPerGoal + (if won then P.RetalWin else 0)
-	return { xp = xp, retal = retal }
+	local techXP = math.min((stats.techniquesUsed or 0) * P.XPPerTechnique, P.XPTechniqueCap)
+	local xp = P.XPBase + techXP + (if won then P.XPWin else 0) + (if mvp then P.XPMVP else 0)
+	local retales = cfg.Retales.PerMatch + (if won then cfg.Retales.WinBonus else 0)
+	return { xp = xp, retales = retales }
+end
+
+-- Retales por subir una técnica de nivel (§7.5): Bronce 50, Plata 100, Oro 200.
+function Progression.techniqueRetales(tier: string, cfg): number
+	return cfg.Retales.Technique[tier] or 0
+end
+
+-- Desbloqueos por nivel (§7.6): devuelve { items, titles, features } ganados al pasar de `from` a `to`.
+function Progression.levelUnlocks(from: number, to: number, cfg)
+	local out = { items = {}, titles = {}, features = {} }
+	for lvl = from + 1, to do
+		local u = cfg.Progression.Unlocks[lvl]
+		if u then
+			if u.item then
+				table.insert(out.items, u.item)
+			end
+			if u.title then
+				table.insert(out.titles, u.title)
+			end
+			if u.feature then
+				table.insert(out.features, u.feature)
+			end
+		end
+	end
+	return out
+end
+
+-- Títulos ganados por nivel hasta `level` (para reparar perfiles antiguos).
+function Progression.levelTitles(level: number, cfg): { string }
+	return Progression.levelUnlocks(0, level, cfg).titles
 end
 
 --[[
@@ -91,6 +139,9 @@ function Progression.statAchievements(stats, league, cfg): { string }
 	if (stats.trapogoles or 0) >= 1 then
 		table.insert(out, "primer_trapogol")
 	end
+	if (stats.trapogoles or 0) >= 100 then
+		table.insert(out, "trapogoles_100") -- DOC 12 §12.17: insignia de 100 Trapogoles
+	end
 	if (stats.comebacks or 0) >= 1 then
 		table.insert(out, "remontada")
 	end
@@ -108,62 +159,49 @@ function Progression.statAchievements(stats, league, cfg): { string }
 end
 
 --[[
-	Pase de temporada (DOC 12 §12.9): 40 niveles, 20 gratuitos y 20 premium.
-	Niveles impares = vía gratuita, pares = vía premium (P-15). Las piezas "Pase" del catálogo
-	se reparten entre ellas; el resto son Retales (moneda de juego, no se compra).
+	Pase de temporada (DOC 07 §7.12; E-13): 40 niveles de 600 XP, una recompensa por nivel.
+	Impares = pista gratuita; pares = premium. Devuelve { [nivel] = { level, track, reward } }.
 ]]
 function Progression.passTrack(cfg)
-	local free, premium = {}, {}
-	for _, item in Catalog.Items do
-		if item.acquisition.kind == "pase" then
-			if item.acquisition.track == "free" then
-				table.insert(free, item.itemId)
-			else
-				table.insert(premium, item.itemId)
-			end
-		end
-	end
-	table.sort(free)
-	table.sort(premium)
 	local track = {}
-	local fi, pi = 1, 1
 	for level = 1, cfg.Pass.Levels do
-		local isFree = level % 2 == 1
-		local reward
-		if isFree then
-			-- piezas de la vía gratuita en los niveles 9 y 19 (ritmo sin presión)
-			if (level == 9 or level == 19) and free[fi] then
-				reward = { kind = "item", id = free[fi] }
-				fi += 1
-			else
-				reward = { kind = "retal", amount = 20 + math.floor(level / 4) * 5 }
-			end
-		else
-			if level % 8 == 0 and premium[pi] then
-				reward = { kind = "item", id = premium[pi] }
-				pi += 1
-			elseif level == cfg.Pass.Levels then
-				reward = { kind = "bundle", id = "set_socorrista" }
-			else
-				reward = { kind = "retal", amount = 30 + math.floor(level / 4) * 5 }
-			end
-		end
-		track[level] = { level = level, track = if isFree then "free" else "premium", reward = reward }
-	end
-	-- Piezas premium restantes en los últimos niveles premium libres.
-	local lvl = cfg.Pass.Levels - 2
-	while premium[pi] and lvl > 0 do
-		if track[lvl].track == "premium" and track[lvl].reward.kind == "retal" then
-			track[lvl].reward = { kind = "item", id = premium[pi] }
-			pi += 1
-		end
-		lvl -= 2
+		local reward = Catalog.PassT1[level]
+		track[level] = {
+			level = level,
+			track = if level % 2 == 1 then "free" else "premium",
+			reward = reward,
+		}
 	end
 	return track
 end
 
 function Progression.passLevel(xp: number, cfg): number
 	return math.clamp(math.floor(xp / cfg.Pass.XPPerLevel), 0, cfg.Pass.Levels)
+end
+
+-- Niveles que el jugador puede reclamar ahora (R-17): alcanzados, pista permitida, no reclamados.
+-- Comprar el premium «entrega al instante todo lo alcanzado» (E-13).
+function Progression.passClaimable(passXP: number, premium: boolean, claimed: { [string]: boolean }, cfg): { number }
+	local reached = Progression.passLevel(passXP, cfg)
+	local out = {}
+	for level = 1, reached do
+		local isFree = level % 2 == 1
+		if (isFree or premium) and not claimed[tostring(level)] then
+			table.insert(out, level)
+		end
+	end
+	return out
+end
+
+-- Retales que da la pista gratuita completa (§7.5: 2.000 por temporada).
+function Progression.passFreeRetales(cfg): number
+	local total = 0
+	for level, r in Catalog.PassT1 do
+		if level % 2 == 1 and level <= cfg.Pass.Levels and r.kind == "retales" then
+			total += r.amount
+		end
+	end
+	return total
 end
 
 return Progression

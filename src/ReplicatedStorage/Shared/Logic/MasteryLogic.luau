@@ -37,8 +37,8 @@ end
 
 -- Registra un uso. Devuelve (registro nuevo, nivel nuevo si subió o nil).
 function MasteryLogic.recordUse(rec, ranked: boolean, cfg)
-	local r = { uses = (rec and rec.uses or 0) + 1, ranked = (rec and rec.ranked or 0) + (if ranked then 1 else 0), tier = rec and rec.tier or "" }
-	local newTier = MasteryLogic.tierFor(r.uses, r.ranked, cfg)
+	local r = { uses = (rec and rec.uses or 0) + 1, usesRanked = (rec and rec.usesRanked or 0) + (if ranked then 1 else 0), tier = rec and rec.tier or "" }
+	local newTier = MasteryLogic.tierFor(r.uses, r.usesRanked, cfg)
 	local promoted = nil
 	if newTier ~= r.tier then
 		r.tier = newTier
@@ -50,7 +50,7 @@ end
 -- Progreso hacia el siguiente nivel (0..1) y nombre del siguiente nivel.
 function MasteryLogic.progress(rec, cfg): (number, string?)
 	local uses = rec and rec.uses or 0
-	local ranked = rec and rec.ranked or 0
+	local ranked = rec and rec.usesRanked or 0
 	local tier = MasteryLogic.tierFor(uses, ranked, cfg)
 	if tier == "" then
 		return uses / cfg.Mastery.Bronce, "Bronce"
@@ -62,13 +62,30 @@ function MasteryLogic.progress(rec, cfg): (number, string?)
 	return 1, nil
 end
 
--- Técnicas "casi logradas" para la sugerencia de Don Relleno (ordenadas por cercanía).
-function MasteryLogic.nearlyAchieved(techniques, cfg): { { technique: string, progress: number, next: string } }
+-- Usos que faltan para el siguiente nivel (en Oro, usos en Ranked).
+function MasteryLogic.usesLeft(rec, cfg): number
+	local uses = rec and rec.uses or 0
+	local ranked = rec and rec.usesRanked or 0
+	local tier = MasteryLogic.tierFor(uses, ranked, cfg)
+	if tier == "" then
+		return cfg.Mastery.Bronce - uses
+	elseif tier == "Bronce" then
+		return cfg.Mastery.Plata - uses
+	elseif tier == "Plata" then
+		return cfg.Mastery.OroRanked - ranked
+	end
+	return 0
+end
+
+-- Técnicas "casi logradas" para el consejo de Don Relleno (DOC 03 §3.5: «Te faltan 3 catapultas para la
+-- Plata»), ordenadas por cercanía.
+function MasteryLogic.nearlyAchieved(techniques, cfg): { { technique: string, progress: number, next: string, left: number } }
 	local out = {}
 	for _, t in cfg.Mastery.Techniques do
 		local p, nextTier = MasteryLogic.progress(techniques[t], cfg)
-		if nextTier and p >= cfg.Mastery.NearlyThreshold and p < 1 then
-			table.insert(out, { technique = t, progress = p, next = nextTier })
+		local left = MasteryLogic.usesLeft(techniques[t], cfg)
+		if nextTier and p < 1 and (p >= cfg.Mastery.NearlyThreshold or left <= cfg.Mastery.NearlyUsesLeft) then
+			table.insert(out, { technique = t, progress = p, next = nextTier, left = left })
 		end
 	end
 	table.sort(out, function(a, b)

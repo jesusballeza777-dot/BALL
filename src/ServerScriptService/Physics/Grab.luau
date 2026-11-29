@@ -1,12 +1,14 @@
 --[[
-	Grab — dos manos independientes (DOC 02 §2.2; DOC 06 §6.3 contrato Grab).
+	Grab — dos manos independientes (DOC 02 §2.2 Vol. I; DOC 02 §2.12 Vol. II; DOC 06 §6.6 GrabSystem).
 
-	Cada mano: Libre → (mantener botón) Buscando → (objetivo válido) Sujetando → (soltar) Libre
-	                                                             → (soltar con impulso) Lanzando.
+	Cada mano: Libre → (mantener botón) Buscando → (objetivo válido) Sujetando → (soltar) Libre.
+	El lanzamiento (pase o catapulta) va por su propia acción «Lanzar» (E-07): mantener para cargar y soltar.
 	Liberación forzada: fuerza > umbral, resistencia 0 o límite de sujeción de rival (2,0 s).
-	Límites: sujetar a un rival consume el doble de resistencia y dura ≤ 2,0 s; nadie tiene
-	encima más de 2 manos rivales; dos manos sobre rivales > 1,5 s = falta (sujeción doble).
-	Matriz de combinaciones: Shared/Logic/HandMatrix. Validación: Shared/Logic/GrabValidator.
+	Matriz de 16 filas (HandMatrix): «Apartar» (fila 8, D-14), anclarse ≤ 3 s (fila 9), sujeción anclada
+	(fila 15) = sujeción simple de 2,0 s, sujeción doble = falta a los 1,5 s (fila 14).
+	Mano tendida (D-20): una mano sin objetivo con un compañero a menos de 6 studs se estira hacia él y
+	brilla; si el compañero también la tiende, se enlazan solos.
+	Validación: Shared/Logic/GrabValidator (E-03: 4 studs asistidos, 5 + 1 en el servidor, nunca > 6).
 
 	El servidor busca y elige el objetivo con SUS posiciones; la pista (hint) del cliente solo
 	desempata entre objetivos que el servidor ya considera válidos (QA-01).
@@ -178,8 +180,8 @@ local function ruleCheck(actor, _hand, cand, otherHand): boolean
 	local kind = cand.kind
 	if kind == "Balon" then
 		local ball = cand.target
-		if ball.dead then
-			return false
+		if ball.dead or not ctx.Ball.touchable(ball) then
+			return false -- bote neutral: nadie lo toca antes de que bote (regla 6)
 		end
 		if ball.holder == nil then
 			return true
@@ -204,16 +206,32 @@ local function ruleCheck(actor, _hand, cand, otherHand): boolean
 		if heldKind(otherHand) == "Companero" and otherHand.target == target then
 			return ctx.Catapult.canPropose(actor, target)
 		end
-		-- Pase de mano a mano: el compañero necesita una mano libre.
+		-- Pase de mano a mano (fila 7): el compañero necesita una mano libre y estar a ≤ 4 studs.
 		if heldKind(otherHand) == "Balon" then
-			return freeSideOf(target) ~= nil
+			local gap = (Grab.handOrigin(actor, _hand.side) - target.parts.UpperTorso.Position).Magnitude - 1.0
+			return freeSideOf(target) ~= nil and gap <= Config.Hands.HandPassMaxDistance
 		end
 		-- Cadena de 2 a 4.
 		local edges = ctx.Chain.edgesFor(actor.match)
 		return not ChainLogic.wouldExceed(edges, actor.id, target.id, Config.Chain.MaxMembers)
 	elseif kind == "Rival" then
-		return not cand.target.frozen
+		return not cand.target.frozen and not BodyStates.isOut(cand.target.state)
 	end
+	return true
+end
+
+-- «Apartar» (fila 8 / D-14): la mano libre sobre un rival mientras llevas el balón es un empujón corto.
+function Grab.apartar(actor, rival): boolean
+	local t = now()
+	if t < (actor.apartarUntil or 0) then
+		return false
+	end
+	actor.apartarUntil = t + Config.Hands.ApartarCooldown
+	actor.stamina = math.max(0, actor.stamina - Config.Body.Stamina.HandCost.Baja)
+	local dir = Geometry.flatUnit(rival.root.Position - actor.root.Position)
+	ctx.Body.push(rival, dir * Config.Hands.ApartarSpeed, 0.25, 4)
+	ctx.Body.stumble(rival, "apartar", dir, actor)
+	ctx.Bus.fire("Apartar", { actor = actor, target = rival })
 	return true
 end
 
@@ -266,6 +284,14 @@ function Grab.tryGrab(actor, hand): boolean
 		}
 		local ok = GrabValidator.validate(req, Config)
 		local sameTeammate = cand.kind == "Companero" and otherKind == "Companero" and otherHand.target == cand.target
+		local apartar = ok and cand.kind == "Rival" and HandMatrix.outcome(otherKind, "Rival") == "Apartar"
+		if apartar then
+			if Grab.apartar(actor, cand.target) then
+				Grab.clearHand(hand)
+				return true
+			end
+			continue
+		end
 		if ok and (sameTeammate or HandMatrix.allowed(otherKind, cand.kind)) and ruleCheck(actor, hand, cand, otherHand) then
 			local dist = math.max((cand.point - origin).Magnitude - cand.radius, 0)
 			local ang = Geometry.flatAngle(facing, cand.point - origin)
@@ -329,12 +355,14 @@ function Grab.attach(actor, hand, cand)
 		ctx.Ownership.claim(actor, "link")
 		ctx.Ownership.claim(target, "link")
 		if kind == "Rival" then
-			if target.state == "Caido" then
-				ctx.Bus.fire("Foul", { actor = actor, kind = "SujetarCaido", position = target.root.Position })
+			if target.state == "Caido" or target.state == "Levantandose" then
+				-- §4.10: mano sobre un rival en estado Caído o Levantándose = falta.
+				ctx.Bus.fire("Foul", { actor = actor, kind = "SujetarCaido", position = target.root.Position, target = target })
+			else
+				ctx.Body.setState(target, "Agarrado")
 			end
-			ctx.Body.setState(target, "Agarrado")
 		else
-			if target.state == "Caido" or target.zone == "Gelatina" then
+			if target.state == "Caido" or target.zone == "Ola" then
 				ctx.Bus.fire("Technique", { actor = actor, technique = "Rescate", target = target })
 			end
 			local ball = Grab.carriedBall(actor)
@@ -402,16 +430,17 @@ function Grab.handDown(actor, side: string, hint: Instance?)
 	Grab.tryGrab(actor, hand)
 end
 
-function Grab.handUp(actor, side: string, throwDir: Vector3?)
+-- Soltar el botón de la mano suelta lo que tenga (E-07: lanzar es la acción «Lanzar», no soltar).
+-- Con agarre fijo (móvil, D-26) el cliente no envía el «soltar» hasta volver a pulsar la mano.
+function Grab.handUp(actor, side: string)
 	local hand = actor.hands[side]
 	hand.buttonDown = false
+	hand.reach = nil
+	ctx.Actors.setAttr(actor, "Reach" .. side, 0)
 	if hand.state == "Buscando" then
 		Grab.clearHand(hand)
 	elseif hand.state == "Sujetando" then
-		local move = actor.intent.move
-		local dir = throwDir or move
-		local throwing = (throwDir ~= nil and throwDir.Magnitude > 0.3) or move.Magnitude >= Config.Hands.ThrowMinMove
-		Grab.release(hand, { throw = throwing, dir = dir })
+		Grab.release(hand, { throw = false })
 	end
 end
 
@@ -532,6 +561,9 @@ function Grab.onFall(actor, opts)
 			local keep = hand.kind == "Balon" and hand.target and hand.target.holder == actor and hand.target.mode == "hug" and not opts.forceDrop
 			if not keep then
 				if hand.kind == "Balon" and hand.target and hand.target.holder == actor then
+					if hand.target.mode == "side" then
+						actor.stats.ballsLostCarrying = (actor.stats.ballsLostCarrying or 0) + 1 -- consejo de Don (§3.5)
+					end
 					local away = Geometry.flatUnit(opts.impulse or actor.root.CFrame.LookVector)
 					ctx.Ball.releaseSide(hand.target, hand.side, away * 12 + Vector3.new(0, 14, 0))
 				end
@@ -558,7 +590,7 @@ end
 local function stepHeld(actor, hand, t: number, dt: number)
 	local kind, target = hand.kind, hand.target
 	if kind == "Rival" then
-		if target.removed or target.state == "Caido" or target.frozen then
+		if target.removed or BodyStates.isDown(target.state) or target.frozen or BodyStates.isOut(target.state) then
 			Grab.release(hand, { silent = true })
 			return
 		end
@@ -617,9 +649,54 @@ local function stepHeld(actor, hand, t: number, dt: number)
 			Grab.release(hand, { silent = true })
 			return
 		end
+		-- Anclarse con el balón (fila 9): máximo 3 s.
+		if heldKind(actor.hands[other(hand.side)]) == "Balon" and t - hand.since >= Config.Hands.AnchorMax then
+			Grab.release(hand, { silent = true })
+			return
+		end
 		local hanging = not actor.grounded
 		if actor.humanoid.PlatformStand ~= hanging and ctx.Ownership.isServer(actor) then
 			actor.humanoid.PlatformStand = hanging
+		end
+	end
+end
+
+--[[
+	Mano tendida (DOC 02 §2.12 / D-20): sin objetivo y con un compañero a menos de 6 studs, el brazo se
+	estira hacia él y brilla (atributo ReachL/ReachR = id del compañero). Si el compañero también tiende la
+	mano hacia este jugador, se enlazan solos (respetando el máximo de 4 por cadena y QA-01).
+]]
+function Grab.reachOut(actor, hand)
+	local origin = Grab.handOrigin(actor, hand.side)
+	local best, bestDist = nil, Config.Hands.ReachOutRange
+	for _, a in actorsNear(actor) do
+		if a ~= actor and not a.removed and relation(actor, a) == "Companero" and BodyStates.canUseHands(a.state) then
+			local dist = math.max((a.parts.UpperTorso.Position - origin).Magnitude - 1.0, 0)
+			if dist <= bestDist then
+				best, bestDist = a, dist
+			end
+		end
+	end
+	if hand.reach ~= best then
+		hand.reach = best
+		ctx.Actors.setAttr(actor, "Reach" .. hand.side, if best then best.id else 0)
+	end
+	if not best or bestDist > Config.Hands.QARejectRange then
+		return
+	end
+	for _, theirs in best.hands do
+		if theirs.state == "Buscando" and theirs.reach == actor then
+			local edges = ctx.Chain.edgesFor(actor.match)
+			if ChainLogic.wouldExceed(edges, actor.id, best.id, Config.Chain.MaxMembers) then
+				return
+			end
+			Grab.attach(actor, hand, { kind = "Companero", target = best, point = best.parts.UpperTorso.Position, radius = 1.0, inst = best.model })
+			Grab.attach(best, theirs, { kind = "Companero", target = actor, point = actor.parts.UpperTorso.Position, radius = 1.0, inst = actor.model })
+			hand.reach, theirs.reach = nil, nil
+			ctx.Actors.setAttr(actor, "Reach" .. hand.side, 0)
+			ctx.Actors.setAttr(best, "Reach" .. theirs.side, 0)
+			ctx.Bus.fire("ReachLink", { a = actor, b = best })
+			return
 		end
 	end
 end
@@ -634,8 +711,8 @@ function Grab.step(dt: number)
 			if hand.state == "Buscando" then
 				if not BodyStates.canUseHands(actor.state) or actor.frozen then
 					Grab.clearHand(hand)
-				else
-					Grab.tryGrab(actor, hand)
+				elseif not Grab.tryGrab(actor, hand) and t - hand.since >= Config.Hands.ReachOutHold then
+					Grab.reachOut(actor, hand)
 				end
 			elseif hand.state == "Lanzando" then
 				if t - hand.since >= Config.Hands.ThrowStateTime then
@@ -652,7 +729,7 @@ function Grab.step(dt: number)
 			actor.doubleSince = actor.doubleSince or t
 			if FoulRules.doubleHoldExceeded(t - actor.doubleSince, actor.doubleCalled == true, Config) then
 				actor.doubleCalled = true
-				ctx.Bus.fire("Foul", { actor = actor, kind = "SujecionDoble", position = actor.root.Position })
+				ctx.Bus.fire("Foul", { actor = actor, kind = "SujecionDoble", position = actor.root.Position, target = L.target })
 			end
 		else
 			actor.doubleSince = nil

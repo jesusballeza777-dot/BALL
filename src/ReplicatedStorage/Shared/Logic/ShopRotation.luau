@@ -130,15 +130,10 @@ function ShopRotation.priceOf(item, _cfg): number?
 	return nil
 end
 
--- Producto (Developer Product) por nivel de precio (P-12).
-function ShopRotation.tierForPrice(price: number, cfg): string?
-	for tier, p in cfg.Shop.PriceByRarity do
-		if p == price then
-			return tier
-		end
-	end
-	if price == cfg.Shop.BundlePrice then
-		return "Conjunto"
+-- Tramo de producto (Developer Product) para un precio de referencia (DOC 12 §12.19, DOC 07 §7.10).
+function ShopRotation.tierForPrice(price: number, cfg): number?
+	if table.find(cfg.Shop.Tiers, price) then
+		return price
 	end
 	return nil
 end

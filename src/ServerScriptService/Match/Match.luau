@@ -1,15 +1,23 @@
 --[[
-	Match — un partido 4v4 de 5 minutos (DOC 04, DOC 06 §6.2 diagrama de MatchState).
-
-	Solo el servidor transiciona (contrato MatchState). Estados:
+	Match — un partido 4v4 de 5 minutos: el reglamento oficial de 18 reglas (DOC 04 §4.9, Vol. II) y el
+	árbitro automático (§4.10). Solo el servidor transiciona (DOC 06 §6.6 MatchStateMachine).
 	Lobby → Emparejando → Presentacion → Saque → EnJuego → {Falta | Descanso | Gol → Repeticion} → Saque …
-	EnJuego (empate a 5:00) → GolDeOro → (Penaltis) → Final → Resultados → Lobby.
+	EnJuego (empate) → GolDeOro → (Ranked y torneos) Tiros → Final → Resultados → Lobby.
 
-	Reglamento (DOC 04 §4.2): mitades de 2:30; el reloj se detiene en goles y faltas hasta 30 s;
-	saque desde el centro con los equipos a 8 m; gol 1, Trapogol 2; faltas → tiro libre a 10 m;
-	3 faltas = 20 s de banquillo; empate → gol de oro 60 s y luego tiros 1v1;
-	desconexión → bot en 5 s y vuelta en 60 s. Ritmo (§4.4): descanso 10 s, minuto de oro 4:30–5:00,
-	después del partido ≤ 25 s con repetición de 10 s, resultados y revancha.
+	R1 campo 112 × 64 cerrado por paredes hinchables; si el balón sale por encima, bote neutral.
+	R4 dos mitades de 2:30 + descanso 10 s; reloj detenido ≤ 30 s; últimos 30 s = Recta final (sin reglas).
+	R5 saque neutral (balón desde 10 studs en el centro) al empezar cada mitad; tras un gol, saca quien lo
+	   recibió con su Corredor abrazando el balón en el centro y los rivales fuera del círculo de 14 studs
+	   hasta que el balón sale del círculo o pasan 3 s.
+	R6 bote neutral: fuera del recinto (10 studs hacia dentro), atascado > 3 s o situación imprevista.
+	R7 gol si el balón entero cruza el plano (decide el servidor); 1 punto; Trapogol 2.
+	R12–R13 área (solo el Portero-Ancla abraza; permanencia > 3 s = falta) y las seis faltas, con ley de
+	   la ventaja (2 s) y tiro libre con el balón abrazado; rivales a 14 studs hasta que se mueva o 3 s.
+	R14 tres faltas = 20 s de banquillo, sin bot. R15 sin entrada 30 s → un bot toma el control.
+	R16 empate → gol de oro 60 s; Casual acaba en empate; Ranked y torneos, tiros 1v1 (3 rondas + muerte
+	   súbita). R17 desconexión → bot en 5 s; vuelta en 60 s; en Ranked, con un bot se pierde la mitad.
+	R18 «Desatascar» (3 s, enfriamiento 15 s); fallo del servidor = partido anulado; equipo sin humanos = fin.
+	E-09: en el descanso se PROPONE un cambio de posición que cada jugador acepta o rechaza en 5 s.
 ]]
 
 local Players = game:GetService("Players")
@@ -19,11 +27,11 @@ local Workspace = game:GetService("Workspace")
 local Match = {}
 Match.__index = Match
 
-local ctx, Config, Geometry, MSM, MatchClock, FoulRules, CatapultLogic, Scoring, CommentaryDirector, CommentaryLines, MatchmakingLogic
+local ctx, Config, Geometry, MSM, MatchClock, FoulRules, CatapultLogic, Scoring, MatchmakingLogic, BodyStates
 
 local matchesFolder: Folder
 
--- Puestos de la plantilla (DOC 04 §4.1); se toma de Config.Positions.RotationOrder en init.
+-- Puestos de la plantilla (DOC 04 §4.11): un Portero-Ancla, un Muelle y dos Corredores.
 local SLOT_ORDER = { "Ancla", "Muelle", "Corredor", "Corredor" }
 Match.SlotOrder = SLOT_ORDER
 
@@ -36,10 +44,14 @@ function Match.init(c)
 	FoulRules = require(c.Shared.Logic.FoulRules)
 	CatapultLogic = require(c.Shared.Logic.CatapultLogic)
 	Scoring = require(c.Shared.Logic.Scoring)
-	CommentaryDirector = require(c.Shared.Logic.CommentaryDirector)
-	CommentaryLines = require(c.Shared.Content.CommentaryLines)
 	MatchmakingLogic = require(c.Shared.Logic.MatchmakingLogic)
-	SLOT_ORDER = table.clone(Config.Positions.RotationOrder)
+	BodyStates = require(c.Shared.Logic.BodyStates)
+	SLOT_ORDER = {}
+	for _, pos in Config.Positions.Order do
+		for _ = 1, Config.Positions[pos].count do
+			table.insert(SLOT_ORDER, pos)
+		end
+	end
 	Match.SlotOrder = SLOT_ORDER
 	matchesFolder = Instance.new("Folder")
 	matchesFolder.Name = "TB_Matches"
@@ -70,13 +82,21 @@ function Match.new(opts)
 	self.halfDuration = opts.halfDuration or Config.Match.HalfDuration
 	self.halftime = opts.halftime or Config.Match.HalftimeDuration
 	self.ranked = opts.mode == "Ranked"
+	self.prefs = opts.prefs or {} -- [userId] = {3 funciones ordenadas} (Ranked, R-03)
+	self.ready = {}
+	self.proposals = {}
+	self.respect = nil
+	self.advantage = nil
+	self.replayMarkers = {}
+	self.recentDoubleTackleAt = -math.huge
+	self.unstuck = {}
 
 	self.arena = ctx.ArenaBuilder.build(self.stadium, self.origin, self.id)
 	self.grabbables = self.arena.grabbables
 	self.ball = ctx.Ball.new(self, self.arena.model, self.origin + Vector3.new(0, Config.Ball.Diameter / 2 + 1, 0))
 
 	self.sm = MSM.new("Lobby")
-	self.clock = MatchClock.new(self.halfDuration, Config.Match.StoppageCap, self.halfDuration * 2 - 30)
+	self.clock = MatchClock.new(self.halfDuration, Config.Match.StoppageCap, Config.Match.RectaFinalDuration)
 	self.fouls = FoulRules.new(Config)
 	self.score = { A = 0, B = 0 }
 	self.maxDeficit = { A = 0, B = 0 }
@@ -93,7 +113,7 @@ function Match.new(opts)
 	self.hazardIndex = 0
 	self.picks = {}
 	self.finished = false
-	self.gestureCooldown = {}
+	self.gestureState = {}
 
 	local folder = Instance.new("Folder")
 	folder.Name = self.id
@@ -106,7 +126,8 @@ function Match.new(opts)
 	folder:SetAttribute("Stadium", self.stadium)
 	folder:SetAttribute("Mode", self.mode)
 	folder:SetAttribute("Origin", self.origin)
-	folder:SetAttribute("GoldenMinute", false)
+	folder:SetAttribute("RectaFinal", false)
+	folder:SetAttribute("ConfigVersion", Config.VERSION) -- DOC 02 §2.17: la versión queda en el historial
 	folder:SetAttribute("HalfDuration", self.halfDuration)
 	folder:SetAttribute("NoClock", self.mode == "Entreno")
 	local ballRef = Instance.new("ObjectValue")
@@ -120,17 +141,7 @@ function Match.new(opts)
 	folder.Parent = matchesFolder
 	self.folder = folder
 
-	-- Comentaristas: evitar líneas usadas por estos jugadores en sus 2 partidos anteriores.
-	local recent = {}
-	for _, team in { "A", "B" } do
-		for _, p in opts.teams[team] or {} do
-			for _, id in ctx.PlayerData.recentCommentary(p) do
-				table.insert(recent, id)
-			end
-		end
-	end
-	self.commentary = CommentaryDirector.new(Config, CommentaryLines.ByCategory, recent, math.floor(os.clock() * 1000) % 100000)
-	self.lastCommentAt = now()
+	-- Comentaristas (DOC 03 §3.8, D-21): las líneas se eligen en CADA CLIENTE a partir de estos eventos.
 
 	self.sm:onChange(function(from, to)
 		folder:SetAttribute("State", to)
@@ -183,6 +194,11 @@ function Match:distanceToOpponentGoal(team: string?, world: Vector3): number
 	local opp = if team == "A" then "B" else "A"
 	local lp = self:localPos(world)
 	return math.abs(self.arena.goals[opp].x - lp.X)
+end
+
+-- X local del campo (para «campo propio / campo rival», regla 7.3).
+function Match:localX(world: Vector3): number
+	return (world - self.origin).X
 end
 
 function Match:matAt(world: Vector3)
@@ -249,33 +265,49 @@ Match.opposite = opposite
 ---------------------------------------------------------------------------
 -- Comentaristas
 ---------------------------------------------------------------------------
-function Match:comment(category: string)
-	local line = self.commentary:offer(category, now())
-	if line then
-		self.lastCommentAt = now()
-		self:broadcast("comment", { id = line.id, speaker = line.speaker })
-	end
+function Match:comment(category: string, vars: { [string]: string }?)
+	self:broadcast("commentEvent", { category = category, vars = vars, at = Workspace:GetServerTimeNow() })
 end
 
 ---------------------------------------------------------------------------
 -- Plantillas, posiciones y aparición
 ---------------------------------------------------------------------------
+--[[
+	Asignación (DOC 04 §4.11): en Ranked, el reparto sale de las preferencias declaradas en la cola (las tres
+	funciones ordenadas; se maximizan las primeras opciones). En Casual cada jugador elige en la
+	presentación (por defecto, su posición preferida del perfil).
+]]
 function Match:assignPreferredPositions()
 	for _, team in { "A", "B" } do
 		local slots = self.slots[team]
-		-- Humanos primero en los puestos que prefieren (ajuste de perfil), luego el resto.
-		local humans, positions = {}, {}
+		local humans = {}
 		for _, s in slots do
 			if s.player then
 				table.insert(humans, s.player)
 			end
 		end
+		local positions = {}
 		local free = table.clone(SLOT_ORDER)
-		for _, p in humans do
-			local pref = ctx.PlayerData.preferredPosition(p)
-			local idx = pref and table.find(free, pref)
-			if idx then
-				positions[p] = table.remove(free, idx)
+		if self.ranked then
+			local players = {}
+			for _, p in humans do
+				table.insert(players, { id = p, prefs = self.prefs[p.UserId] })
+			end
+			local assigned = MatchmakingLogic.assignPositions(players, Config)
+			for _, p in humans do
+				local pos = assigned[p]
+				local idx = pos and table.find(free, pos)
+				if idx then
+					positions[p] = table.remove(free, idx)
+				end
+			end
+		else
+			for _, p in humans do
+				local pref = ctx.PlayerData.preferredPosition(p)
+				local idx = pref and table.find(free, pref)
+				if idx then
+					positions[p] = table.remove(free, idx)
+				end
 			end
 		end
 		for _, p in humans do
@@ -350,6 +382,63 @@ function Match:placeAtKickoff()
 	ctx.Ball.place(self.ball, self:world(Vector3.new(0, Config.Ball.Diameter / 2 + 0.5, 0)))
 	self.ball.lastTouch = nil
 	self.ball.thrownBy = nil
+	self.ball.neutralUntilGround = nil
+end
+
+-- Da el balón abrazado (las dos manos) a un actor: saque tras gol, tiro libre y tiros 1v1.
+function Match:giveHuggedBall(actor)
+	for _, side in { "L", "R" } do
+		local hand = actor.hands[side]
+		if hand.state ~= "Libre" then
+			ctx.Grab.clearHand(hand)
+		end
+	end
+	for _, side in { "L", "R" } do
+		ctx.Ball.attach(self.ball, actor, side)
+		local hand = actor.hands[side]
+		hand.state = "Sujetando"
+		hand.kind = "Balon"
+		hand.target = self.ball
+		hand.since = now()
+		ctx.Actors.setAttr(actor, "Hand" .. side, "Sujetando")
+		ctx.Actors.setAttr(actor, "Hand" .. side .. "Kind", "Balon")
+	end
+	self.ball.lastTouch = actor
+end
+
+--[[
+	Distancia de respeto (PH-74, reglas 5.2 y 13.4): los rivales esperan fuera de un círculo de 14 studs
+	hasta que el balón sale del círculo (saque) o se mueve (tiro libre), o pasan 3 s.
+]]
+function Match:startRespect(center: Vector3, rivals: string, mode: string)
+	self.respect = { center = center, team = rivals, untilT = now() + Config.Match.RespectTime, mode = mode, ballStart = self.ball.part.Position }
+end
+
+function Match:stepRespect()
+	local r = self.respect
+	if not r then
+		return
+	end
+	local ballPos = self.ball.part.Position
+	local moved = (Vector3.new(ballPos.X, 0, ballPos.Z) - Vector3.new(r.ballStart.X, 0, r.ballStart.Z)).Magnitude
+	local released = now() >= r.untilT
+		or (r.mode == "saque" and (Vector3.new(ballPos.X, 0, ballPos.Z) - Vector3.new(r.center.X, 0, r.center.Z)).Magnitude > Config.Match.RespectDistance)
+		or (r.mode == "tiro_libre" and moved > 2)
+	if released then
+		self.respect = nil
+		return
+	end
+	local R = Config.Match.RespectDistance
+	for _, a in self:actors() do
+		if a.team == r.team and not a.frozen then
+			local d = a.root.Position - r.center
+			local flat = Vector3.new(d.X, 0, d.Z)
+			if flat.Magnitude < R then
+				local dir = if flat.Magnitude > 0.2 then flat.Unit else Vector3.new(-self.arena.goals[a.team].dir, 0, 0)
+				ctx.Body.push(a, dir * 14, 0.15, 2)
+			end
+		end
+	end
 end
 
 function Match:freezeAll(frozen: boolean)
@@ -405,23 +494,107 @@ function Match:positionsPayload()
 	return out
 end
 
--- Rotación en el descanso (DOC 04 §4.1): cada jugador pasa al siguiente puesto de la plantilla.
-function Match:rotatePositions()
+-- Casual (§4.11): si nadie eligió portero, lo es el jugador más cercano a su portería, sin penalización.
+function Match:ensureGoalkeepers()
 	for _, team in { "A", "B" } do
-		local slots = self.slots[team]
-		local n = #slots
-		local positions = {}
-		for i, s in slots do
-			positions[i] = s.position
+		local chosen = false
+		local keeperSlot = nil
+		for _, s in self.slots[team] do
+			if s.position == "Ancla" then
+				keeperSlot = s
+				chosen = chosen or (self.picks[s] == true)
+			end
 		end
-		for i, s in slots do
-			s.position = positions[(i % n) + 1]
-			if s.actor then
-				s.actor.position = s.position
-				ctx.Actors.setAttr(s.actor, "Position", s.position)
+		if not chosen and keeperSlot then
+			local goal = self.arena.goals[team]
+			local best, bestD = keeperSlot, math.huge
+			for _, s in self.slots[team] do
+				if s.actor then
+					local d = math.abs(self:localX(s.actor.root.Position) - goal.x)
+					if d < bestD then
+						best, bestD = s, d
+					end
+				end
+			end
+			if best ~= keeperSlot then
+				best.position, keeperSlot.position = keeperSlot.position, best.position
+				for _, s in { best, keeperSlot } do
+					if s.actor then
+						s.actor.position = s.position
+						ctx.Actors.setAttr(s.actor, "Position", s.position)
+					end
+				end
 			end
 		end
 	end
+end
+
+--[[
+	Descanso (E-09): el sistema PROPONE un cambio de posición y cada jugador lo acepta o lo rechaza en 5 s.
+	Las propuestas emparejan a cada humano con un compañero de otra posición (primero bots, que aceptan
+	siempre). El cambio se aplica si aceptan los dos. Nunca se obliga a nadie a jugar de portero.
+]]
+function Match:proposeHalftimeSwaps()
+	self.proposals = {}
+	for _, team in { "A", "B" } do
+		local taken = {}
+		local slots = self.slots[team]
+		for _, s in slots do
+			if s.player and s.actor and not taken[s] then
+				local partner = nil
+				for pass = 1, 2 do
+					for _, o in slots do
+						if o ~= s and not taken[o] and o.position ~= s.position and o.actor then
+							local isBot = o.actor.isBot
+							if (pass == 1 and isBot) or (pass == 2 and not isBot) then
+								partner = partner or o
+							end
+						end
+					end
+				end
+				if partner then
+					taken[s], taken[partner] = true, true
+					local prop = { a = s, b = partner, accepted = { [s] = nil, [partner] = if partner.actor.isBot then true else nil } }
+					table.insert(self.proposals, prop)
+					for _, side in { s, partner } do
+						if side.player then
+							local other = if side == s then partner else s
+							self:sendTo(side.player, "positionProposal", { position = other.position, with = other.actor.name, seconds = Config.Positions.HalftimeProposalTime })
+						end
+					end
+				end
+			end
+		end
+	end
+	self.proposalUntil = now() + Config.Positions.HalftimeProposalTime
+end
+
+function Match:answerHalftimeProposal(actor, accept: boolean)
+	if self.sm.state ~= "Descanso" or not self.proposalUntil or now() > self.proposalUntil then
+		return
+	end
+	local slot = self:slotOfActor(actor)
+	for _, prop in self.proposals do
+		if prop.a == slot or prop.b == slot then
+			prop.accepted[slot] = accept
+		end
+	end
+end
+
+function Match:applyHalftimeSwaps()
+	for _, prop in self.proposals do
+		if prop.accepted[prop.a] == true and prop.accepted[prop.b] == true then
+			prop.a.position, prop.b.position = prop.b.position, prop.a.position
+			for _, s in { prop.a, prop.b } do
+				if s.actor then
+					s.actor.position = s.position
+					ctx.Actors.setAttr(s.actor, "Position", s.position)
+				end
+			end
+		end
+	end
+	self.proposals = {}
+	self.proposalUntil = nil
 	self:broadcast("positions", self:positionsPayload())
 end
 
@@ -456,6 +629,13 @@ function Match:presentationCards()
 	return cards
 end
 
+--[[
+	Saques (regla 5):
+	  · "half": saque neutral al empezar cada mitad: el balón cae desde 10 studs en el centro (D-23).
+	  · "goal": saca el equipo que recibió el gol: su Corredor abraza el balón en el centro y los rivales
+	    esperan fuera del círculo de 14 studs.
+	  · "freekick": lo prepara setupFreeKick (regla 13.3).
+]]
 function Match:startKickoff(kind: string, team: string?)
 	self.restartKind = kind
 	if kind ~= "freekick" then
@@ -465,6 +645,26 @@ function Match:startKickoff(kind: string, team: string?)
 	self:freezeAll(true)
 	self.ball.dead = false
 	self.ball.part.Anchored = false
+	if kind == "half" then
+		ctx.Ball.neutralDrop(self.ball, self:world(Vector3.new(0, 0, 0)))
+		self.ball.part.Anchored = true -- cae al empezar el juego
+	elseif kind == "goal" then
+		local taker = nil
+		for _, slot in self.slots[self.kickoffTeam] do
+			if slot.position == "Corredor" and slot.actor and not self.fouls:isInSinBin(slot.actor.id, now()) then
+				taker = slot.actor
+				break
+			end
+		end
+		if taker then
+			local face = Vector3.new(-self.arena.goals[self.kickoffTeam].dir, 0, 0)
+			local c = self:world(Vector3.zero)
+			ctx.Actors.teleport(taker, CFrame.lookAt(c, c + face))
+			ctx.Body.forceUpright(taker)
+			ctx.Ball.place(self.ball, c + Vector3.new(0, Config.Ball.Diameter / 2 + 0.5, 0))
+			self:giveHuggedBall(taker)
+		end
+	end
 	self:broadcast("kickoff", { kind = kind, team = self.kickoffTeam, countdown = if kind == "freekick" then 1.2 else Config.Match.KickoffCountdown })
 end
 
@@ -481,16 +681,19 @@ function Match:onGoal(defendingTeam: string)
 		scorer = ball.lastTouch
 	end
 	local ownGoal = scorer ~= nil and scorer.team == defendingTeam
+	-- Regla 7.3: el último que tocó el balón era un proyectil en vuelo lanzado desde campo rival.
 	local flight = scorer and ctx.Catapult.flightFor(scorer)
 	local trapogol = not ownGoal and flight ~= nil and CatapultLogic.isTrapogol(flight, scoringTeam, t, Config)
 	if flight and trapogol then
 		flight.scored = true
 	end
+	local behindBefore = self.score[scoringTeam] < self.score[defendingTeam]
 	local points = Scoring.goalPoints(trapogol, Config)
 	self.score[scoringTeam] += points
 	self.folder:SetAttribute("Score" .. scoringTeam, self.score[scoringTeam])
 	local deficit = self.score[scoringTeam] - self.score[defendingTeam]
 	self.maxDeficit[defendingTeam] = math.max(self.maxDeficit[defendingTeam], deficit)
+	local comeback = behindBefore and self.score[scoringTeam] > self.score[defendingTeam]
 
 	if scorer then
 		if ownGoal then
@@ -502,6 +705,17 @@ function Match:onGoal(defendingTeam: string)
 			end
 		end
 	end
+	-- Jugada del partido (DOC 06 §6.12): puntuación en el servidor y ReplayMarker (E-08).
+	local fromPos = ball.lastTouchPos or (scorer and scorer.root.Position) or ball.part.Position
+	local play = {
+		trapogol = trapogol,
+		ownGoal = ownGoal,
+		catapult = flight ~= nil,
+		distance = math.abs(self:localX(fromPos) - self.arena.goals[defendingTeam].x),
+		chain = scorer ~= nil and scorer.chain ~= nil,
+		comebackInRectaFinal = comeback and self.clock:isRectaFinal(),
+		doubleTackle = t - self.recentDoubleTackleAt < 6,
+	}
 	local entry = {
 		t = Workspace:GetServerTimeNow(),
 		team = scoringTeam,
@@ -512,25 +726,59 @@ function Match:onGoal(defendingTeam: string)
 		points = points,
 		level = if flight then CatapultLogic.level(flight) else nil,
 		clock = self.clock.elapsed,
+		score = Scoring.playScore(play, Config),
 	}
 	table.insert(self.goalsLog, entry)
+	local marker = { highlightId = self.id .. "-" .. #self.goalsLog, start = entry.t - Config.Replay.BufferSeconds, finish = entry.t, score = entry.score }
+	table.insert(self.replayMarkers, marker)
 	ctx.Ball.setDead(ball, true)
 	self:freezeAll(true)
 	self:broadcast("goal", entry)
+	self:broadcast("replayMarker", marker)
 	ctx.Bus.fire("Goal", { match = self, scorer = scorer, team = scoringTeam, trapogol = trapogol, ownGoal = ownGoal, flight = flight })
+	-- Comentaristas: Trapogol > gol > propia; variante de club si 2+ miembros del club marcan juntos.
+	local clubName = self:clubPlay(scoringTeam)
 	if trapogol then
 		self:comment("Trapogol")
 	elseif ownGoal then
-		self:comment("GolPropia")
+		self:comment("Propia")
 	elseif self.sm.state == "GolDeOro" then
 		self:comment("GolDeOro")
+	elseif clubName then
+		self:comment("Club", { club = clubName })
+	elseif comeback then
+		self:comment("Remontada")
 	else
 		self:comment("Gol")
 	end
 	return scoringTeam
 end
 
-function Match:onFoul(actor, kind: string, position: Vector3?)
+-- Nombre (filtrado) del club con 2+ miembros en un equipo, si lo hay (para {club}).
+function Match:clubPlay(team: string): string?
+	local counts = {}
+	for _, slot in self.slots[team] do
+		if slot.player and slot.player.Parent == Players then
+			local clubId = ctx.PlayerData.clubIdOf(slot.player)
+			if clubId then
+				counts[clubId] = (counts[clubId] or 0) + 1
+			end
+		end
+	end
+	for clubId, n in counts do
+		if n >= Config.ClubLeague.MinMembersSameTeam then
+			return ctx.Club.nameOf(clubId)
+		end
+	end
+	return nil
+end
+
+--[[
+	Faltas (regla 13): se anotan siempre. Ley de la ventaja: si el equipo que recibe la falta conserva el
+	balón 2 s, el juego sigue; si no, tiro libre para quien sufrió la falta, con el balón abrazado en el
+	lugar de la falta (en el borde del área si fue dentro del área rival).
+]]
+function Match:onFoul(actor, kind: string, position: Vector3?, victim)
 	local state = self.sm.state
 	if self.mode == "Entreno" then
 		self:broadcast("notice", { key = "falta_" .. kind })
@@ -540,25 +788,66 @@ function Match:onFoul(actor, kind: string, position: Vector3?)
 		return
 	end
 	local t = now()
-	local entry = self.fouls:record(t, actor.id, actor.team, kind, position)
+	local awarded = opposite(actor.team)
+	local holder = self.ball.holder
+	local advantage = holder ~= nil and holder.team == awarded and holder ~= victim
+	local entry = self.fouls:record(t, actor.id, actor.team, kind, position, advantage)
 	actor.stats.fouls = (actor.stats.fouls or 0) + 1
-	self:broadcast("foul", { kind = kind, offenderId = actor.id, offenderName = actor.name, team = actor.team, awardedTo = entry.awardedTo, sinBin = entry.sinBin, count = entry.count })
+	self:broadcast("foul", {
+		kind = kind,
+		offenderId = actor.id,
+		offenderName = actor.name,
+		team = actor.team,
+		awardedTo = entry.awardedTo,
+		sinBin = entry.sinBin,
+		count = entry.count,
+		advantage = advantage,
+		position = position,
+	})
 	self:comment(if entry.sinBin then "Expulsion" else "Falta")
 	if entry.sinBin then
 		self:sendToBench(actor)
 	end
-	self.pendingFreeKick = { team = entry.awardedTo, position = position or actor.root.Position }
+	local fk = { team = entry.awardedTo, position = position or actor.root.Position, victim = victim }
+	if advantage then
+		-- Regla 13.2: el juego sigue; si el balón se pierde antes de 2 s, se pita el tiro libre.
+		self.advantage = { fk = fk, start = t, holder = holder }
+		return
+	end
+	self:callFreeKick(fk)
+end
+
+function Match:callFreeKick(fk)
+	self.advantage = nil
+	self.pendingFreeKick = fk
 	self:freezeAll(true)
-	if state == "EnJuego" then
+	if self.sm.state == "EnJuego" then
 		self:transition("Falta")
 	else
-		self.goldenFoulAt = t -- el gol de oro gestiona su propio tiro libre
+		self.goldenFoulAt = now() -- el gol de oro gestiona su propio tiro libre
+	end
+end
+
+function Match:stepAdvantage()
+	local adv = self.advantage
+	if not adv then
+		return
+	end
+	local holder = self.ball.holder
+	local kept = holder ~= nil and holder.team == adv.fk.team
+	local verdict = FoulRules.advantageState(kept, now() - adv.start, Config)
+	if verdict == "ventaja" then
+		self.advantage = nil
+		self:broadcast("notice", { key = "ventaja" })
+	elseif verdict == "tiro_libre" then
+		self:callFreeKick(adv.fk)
 	end
 end
 
 function Match:sendToBench(actor)
 	ctx.Grab.releaseAll(actor, { silent = true })
 	ctx.Body.forceUpright(actor)
+	ctx.Body.setExpelled(actor, true) -- estado Expulsado (§2.11): su equipo juega con tres y sin bot
 	local slotIdx = if actor.team == "A" then -1 else 1
 	local pos = self.arena.bench + Vector3.new(slotIdx * (8 + actor.id % 3 * 4), 0, 0)
 	ctx.Actors.teleport(actor, CFrame.lookAt(pos, pos + Vector3.new(0, 0, -1)))
@@ -573,29 +862,37 @@ function Match:setupFreeKick()
 	if not fk then
 		return
 	end
-	local F = Config.Field
 	local lp = self:localPos(fk.position)
-	lp = Vector3.new(math.clamp(lp.X, -F.Length / 2 + 8, F.Length / 2 - 8), 0, math.clamp(lp.Z, -F.Width / 2 + 6, F.Width / 2 - 6))
-	local spot = self:world(lp)
-	-- Lanzador: el jugador del equipo beneficiado más cercano (no el Portero-Ancla si hay otro).
-	local taker, best = nil, math.huge
-	for _, a in self:actors() do
-		if a.team == fk.team and not self.fouls:isInSinBin(a.id, now()) then
-			local d = (a.root.Position - spot).Magnitude + (if a.position == "Ancla" then 30 else 0)
-			if d < best then
-				taker, best = a, d
+	local side = Config.Teams[fk.team].side
+	local x, z = FoulRules.freeKickSpot(lp.X, lp.Z, side, Config)
+	local spot = self:world(Vector3.new(x, 0, z))
+	-- Regla 13.3: el jugador que sufrió la falta recibe el balón abrazado (si no, el más cercano del equipo).
+	local taker = nil
+	if fk.victim and not fk.victim.removed and fk.victim.match == self and not self.fouls:isInSinBin(fk.victim.id, now()) then
+		taker = fk.victim
+	else
+		local best = math.huge
+		for _, a in self:actors() do
+			if a.team == fk.team and not self.fouls:isInSinBin(a.id, now()) then
+				local d = (a.root.Position - spot).Magnitude
+				if d < best then
+					taker, best = a, d
+				end
 			end
 		end
 	end
-	local goalDir = Vector3.new(if fk.team == "A" then 1 else -1, 0, 0)
+	local goalDir = Vector3.new(-side, 0, 0)
+	for _, a in self:actors() do
+		ctx.Grab.releaseAll(a, { silent = true })
+	end
 	if taker then
 		ctx.Actors.teleport(taker, CFrame.lookAt(spot, spot + goalDir))
 		ctx.Body.forceUpright(taker)
 	end
-	-- Rivales a 10 m (DOC 04 §4.2).
-	local minD = Config.Match.FreeKickDistance
+	-- Regla 13.4: rivales a 14 studs hasta que el balón se mueva o pasen 3 s.
+	local F = Config.Field
+	local minD = Config.Match.RespectDistance
 	for _, a in self:actors() do
-		ctx.Grab.releaseAll(a, { silent = true })
 		if a.team ~= fk.team and not self.fouls:isInSinBin(a.id, now()) then
 			local d = a.root.Position - spot
 			local flat = Vector3.new(d.X, 0, d.Z)
@@ -612,21 +909,23 @@ function Match:setupFreeKick()
 	end
 	ctx.Ball.place(self.ball, spot + Vector3.new(0, Config.Ball.Diameter / 2 + 0.5, 0))
 	if taker then
-		ctx.Ball.attach(self.ball, taker, "R")
-		taker.hands.R.state = "Sujetando"
-		taker.hands.R.kind = "Balon"
-		taker.hands.R.target = self.ball
-		taker.hands.R.since = now()
-		ctx.Actors.setAttr(taker, "HandR", "Sujetando")
-		ctx.Actors.setAttr(taker, "HandRKind", "Balon")
+		self:giveHuggedBall(taker)
 	end
+	self:startRespect(spot, opposite(fk.team), "tiro_libre")
 end
 
 ---------------------------------------------------------------------------
 -- Gol de oro y tiros 1v1
 ---------------------------------------------------------------------------
+--[[
+	Tiros 1v1 (regla 16.4, Ranked y torneos): tres rondas por equipo, alternas. En cada una, un Corredor
+	parte del centro con el balón abrazado contra el portero rival y tiene 8 s. Sin catapulta.
+	Si siguen empatados, muerte súbita.
+]]
 function Match:startShootout()
 	self.shootout = { round = 1, turn = self.kickoffTeam, scores = { A = 0, B = 0 }, taken = { A = 0, B = 0 }, attempt = nil, next = { A = 1, B = 1 } }
+	self.flags.noCatapult = true
+	self:comment("Tiros")
 	self:nextShootoutAttempt()
 end
 
@@ -634,11 +933,10 @@ function Match:nextShootoutAttempt()
 	local so = self.shootout
 	local team = so.turn
 	local opp = opposite(team)
-	-- Lanzadores: rotan entre los no porteros.
 	local candidates = {}
 	local keeper = nil
 	for _, slot in self.slots[team] do
-		if slot.actor and slot.position ~= "Ancla" then
+		if slot.actor and slot.position == "Corredor" then
 			table.insert(candidates, slot.actor)
 		end
 	end
@@ -649,12 +947,12 @@ function Match:nextShootoutAttempt()
 	end
 	if #candidates == 0 then
 		for _, slot in self.slots[team] do
-			if slot.actor then
+			if slot.actor and slot.position ~= "Ancla" then
 				table.insert(candidates, slot.actor)
 			end
 		end
 	end
-	local shooter = candidates[((so.next[team] - 1) % #candidates) + 1]
+	local shooter = candidates[((so.next[team] - 1) % math.max(#candidates, 1)) + 1]
 	so.next[team] += 1
 	-- Todos fuera salvo los dos protagonistas.
 	local F = Config.Field
@@ -673,28 +971,26 @@ function Match:nextShootoutAttempt()
 		ctx.Actors.setAttr(a, "Frozen", a.frozen)
 	end
 	if keeper then
-		local kp = self:world(Vector3.new(goal.x - goal.dir * 4, 0, 0))
+		local kp = self:world(Vector3.new(goal.x - goal.dir * 3, 0, 0))
 		ctx.Actors.teleport(keeper, CFrame.lookAt(kp, kp - Vector3.new(goal.dir, 0, 0)))
 	end
-	local sp = self:world(Vector3.new(goal.x - goal.dir * Config.Match.ShootoutDistance, 0, 0))
+	if not shooter then
+		return self:resolveShootoutAttempt(false)
+	end
+	local sp = self:world(Vector3.zero) -- desde el centro
 	ctx.Actors.teleport(shooter, CFrame.lookAt(sp, sp + Vector3.new(goal.dir, 0, 0)))
 	ctx.Ball.place(self.ball, sp + Vector3.new(0, Config.Ball.Diameter / 2 + 0.5, 0))
 	self.ball.dead = false
-	ctx.Ball.attach(self.ball, shooter, "R")
-	shooter.hands.R.state = "Sujetando"
-	shooter.hands.R.kind = "Balon"
-	shooter.hands.R.target = self.ball
-	ctx.Actors.setAttr(shooter, "HandR", "Sujetando")
-	ctx.Actors.setAttr(shooter, "HandRKind", "Balon")
+	self:giveHuggedBall(shooter)
 	so.attempt = { team = team, shooter = shooter, start = now() }
 	self.folder:SetAttribute("ShootoutA", so.scores.A)
 	self.folder:SetAttribute("ShootoutB", so.scores.B)
-	self:broadcast("shootout", { team = team, shooterId = shooter.id, round = so.round, scores = so.scores })
+	self:broadcast("shootout", { team = team, shooterId = shooter.id, round = so.round, scores = so.scores, seconds = Config.Match.ShootoutTime })
 end
 
 function Match:resolveShootoutAttempt(scored: boolean)
 	local so = self.shootout
-	local team = so.attempt.team
+	local team = so.attempt and so.attempt.team or so.turn
 	if scored then
 		so.scores[team] += 1
 	end
@@ -711,18 +1007,19 @@ function Match:resolveShootoutAttempt(scored: boolean)
 			return self:finish("tiros")
 		end
 	end
+	-- Muerte súbita: tras igualar el número de tiros, gana quien vaya por delante.
 	if a == b and a >= R then
 		if sa ~= sb then
 			return self:finish("tiros")
 		end
-		if a >= Config.Match.ShootoutMaxRounds then
-			return self:finish("empate")
+		if a >= R + Config.Match.ShootoutSuddenDeathMax then
+			return self:finish("empate") -- tope de seguridad [PROTO]
 		end
 	end
 	so.turn = opposite(team)
 	so.round = math.max(a, b) + 1
 	task.delay(1.2, function()
-		if self.sm.state == "Penaltis" and not self.finished then
+		if self.sm.state == "Tiros" and not self.finished then
 			self:nextShootoutAttempt()
 		end
 	end)
@@ -798,6 +1095,13 @@ function Match:computeResults()
 						humanOpp += 1
 					end
 				end
+				-- Regla 17.3: el equipo que juega con un bot (por una desconexión) pierde la mitad de los PL.
+				local botOnOwnTeam = false
+				for _, s2 in self.slots[team] do
+					if s2.everBot and s2 ~= slot then
+						botOnOwnTeam = true
+					end
+				end
 				local summary = {
 					matchId = self.id,
 					mode = self.mode,
@@ -808,15 +1112,18 @@ function Match:computeResults()
 					score = { A = self.score.A, B = self.score.B },
 					stats = a.stats,
 					timePlayed = timePlayed,
-					oppMMR = avg(teamMMR[opposite(team)]),
-					ownMMR = avg(teamMMR[team]),
-					humanOpponents = humanOpp,
+					rivalTeamMMR = avg(teamMMR[opposite(team)]),
+					ownTeamMMR = avg(teamMMR[team]),
+					humanRivals = humanOpp,
+					rivalsAllBots = humanOpp == 0,
+					botOnOwnTeam = botOnOwnTeam,
+					configVersion = Config.VERSION,
 					teamClubs = teamClubs[team],
 					goalDiff = math.abs(self.score.A - self.score.B),
 					comeback = Scoring.isComeback(self.maxDeficit[team], outcome == "win"),
 					mvp = mvpId == a.id,
-					commentaryUsed = self.commentary:usedIds(),
 					tutorial = self.flags.tutorial == true,
+					counters = self:challengeCounters(a),
 				}
 				summaries[player] = summary
 			end
@@ -835,14 +1142,18 @@ function Match:showResults()
 			mvpActor = a
 		end
 	end
-	-- Mejor jugada para la repetición: Trapogol > último gol.
+	-- Jugada del partido (DOC 06 §6.12): la de mayor puntuación; a igualdad, la más reciente.
 	local highlight = nil
 	for _, g in self.goalsLog do
-		if not highlight or (g.trapogol and not highlight.trapogol) or (g.trapogol == highlight.trapogol and g.t > highlight.t) then
+		if not highlight or (g.score or 0) > (highlight.score or 0) or ((g.score or 0) == (highlight.score or 0) and g.t > highlight.t) then
 			highlight = g
 		end
 	end
+	if highlight then
+		self:broadcast("replayMarker", { highlightId = self.id .. "-final", start = highlight.t - Config.Replay.BufferSeconds, finish = highlight.t, score = highlight.score, final = true })
+	end
 	for player, summary in summaries do
+		summary.highlightScore = if highlight then highlight.score else 0
 		local rewards = ctx.Rewards.applyMatch(player, summary)
 		self:sendTo(player, "results", {
 			summary = summary,
@@ -851,24 +1162,35 @@ function Match:showResults()
 			highlight = highlight,
 			replay = Config.Match.PostMatchReplay,
 			duration = Config.Match.ResultsDuration,
+			rematchWindow = Config.Match.RematchVoteWindow,
 		})
 	end
+	ctx.Club.rememberTeammates(self:humans()) -- invitaciones seguras: compañeros de los últimos 7 días
 	ctx.Bus.fire("MatchEnd", { match = self, summaries = summaries })
 end
 
-function Match:voteRematch(player: Player)
-	if self.sm.state ~= "Resultados" then
+-- Revancha (DOC 05 P-08): mismo grupo en otro servidor si al menos 6 de 8 aceptan en 10 s (R-05: una vez).
+function Match:rematchNeeded(): number
+	local humans = #self:humans()
+	return math.min(Config.Match.RematchMinAccept, math.max(1, math.ceil(humans * Config.Match.RematchMinFraction)))
+end
+
+function Match:voteRematch(player: Player, yes: boolean?)
+	if self.sm.state ~= "Resultados" or self.votes[player] ~= nil then
 		return
 	end
-	self.votes[player] = true
-	local humans = self:humans()
+	if now() - (self.resultsAt or 0) > Config.Match.RematchVoteWindow then
+		return
+	end
+	self.votes[player] = yes ~= false
 	local n = 0
-	for _, p in humans do
-		if self.votes[p] then
+	for _, p in self:humans() do
+		if self.votes[p] == true then
 			n += 1
 		end
 	end
-	self:broadcast("rematchVotes", { votes = n, needed = math.max(1, math.ceil(#humans * Config.Match.RematchVoteFraction)) })
+	ctx.Bus.fire("RematchVote", { match = self, player = player, accepted = yes ~= false })
+	self:broadcast("rematchVotes", { votes = n, needed = self:rematchNeeded() })
 end
 
 function Match:close()
@@ -882,11 +1204,11 @@ function Match:close()
 	local humans = self:humans()
 	local votes = 0
 	for _, p in humans do
-		if self.votes[p] then
+		if self.votes[p] == true then
 			votes += 1
 		end
 	end
-	local rematch = #humans > 0 and votes >= math.ceil(#humans * Config.Match.RematchVoteFraction) and self.mode ~= "Tutorial"
+	local rematch = #humans > 0 and votes >= self:rematchNeeded() and self.mode ~= "Tutorial"
 	local teams = { A = {}, B = {} }
 	for _, team in { "A", "B" } do
 		for _, slot in self.slots[team] do
@@ -973,6 +1295,7 @@ local function stepDisconnects(self, t: number)
 				local action = MatchmakingLogic.disconnectAction(t - slot.disconnectedAt, slot.botAssigned, Config)
 				if action == "meter_bot" then
 					slot.botAssigned = true
+					slot.everBot = true
 					slot.player = nil
 					local bot = ctx.Bots.create(self, team, slot.position)
 					slot.actor = bot
@@ -992,89 +1315,111 @@ local function stepDisconnects(self, t: number)
 end
 
 ---------------------------------------------------------------------------
--- Peligros deterministas del estadio (DOC 03)
+-- Elementos del estadio como datos (DOC 03 §3.9–3.12) [D-40]
 ---------------------------------------------------------------------------
+-- Disparo y aviso de un elemento periódico con el reloj del partido (el mismo instante para todos).
+local function periodic(self, key: string, el, elapsed: number): string?
+	if (el.period or 0) <= 0 then
+		return nil
+	end
+	local period = el.period
+	local idx = math.floor((elapsed - (el.phase or 0)) / period)
+	local phase = elapsed - (el.phase or 0) - idx * period
+	self.hazardIdx = self.hazardIdx or {}
+	self.hazardWarn = self.hazardWarn or {}
+	if idx >= 1 and phase < 0.25 and self.hazardIdx[key] ~= idx then
+		self.hazardIdx[key] = idx
+		return "fire"
+	end
+	local warning = math.max(el.warning or 0, Config.Stadiums.MinWarning)
+	if period - phase <= warning and self.hazardWarn[key] ~= idx then
+		self.hazardWarn[key] = idx
+		return "warn"
+	end
+	return nil
+end
+
 local function stepHazards(self, _t: number)
 	local hz = self.arena.hazard
 	if not self.playStartedAt then
 		return
 	end
 	local playing = self.sm.state == "EnJuego" or self.sm.state == "GolDeOro"
+	if not playing then
+		return
+	end
 	local elapsed = self.clock.elapsed
-	if hz.wavePeriod and playing then
-		local period = hz.wavePeriod
-		local idx = math.floor(elapsed / period)
-		local phase = elapsed - idx * period
-		if idx >= 1 and phase < 0.2 and self.lastHazard ~= idx then
-			self.lastHazard = idx
-			self:broadcast("hazard", { kind = "ola", at = Workspace:GetServerTimeNow() })
-			local hzW = Config.Field.Width / 2
+	for i, el in hz.elements or {} do
+		local key = el.kind .. i
+		local what = periodic(self, key, el, elapsed)
+		if what == "warn" then
+			self:broadcast("hazardWarn", { kind = el.kind, inSeconds = math.max(el.warning or 0, Config.Stadiums.MinWarning) })
+		elseif what == "fire" and el.kind == "Ola" then
+			-- Playa (§3.10 #11): ola en las dos bandas a la vez; empuja hacia el centro y provoca Tambaleo,
+			-- nunca Caída.
+			self:broadcast("hazard", { kind = "Ola", at = Workspace:GetServerTimeNow() })
 			for _, a in self:actors() do
 				local lp = self:localPos(a.root.Position)
-				if math.abs(lp.Z) > hzW - 10 and not a.frozen then
+				if a.zone == "Arena" and not a.frozen and not BodyStates.isOut(a.state) then
 					local sgn = if lp.Z > 0 then -1 else 1
 					ctx.Body.stumble(a, "ola")
-					ctx.Body.push(a, Vector3.new(a.root.AssemblyLinearVelocity.X, 16, sgn * Config.Stadiums.Hazards.WavePush), 0.8)
+					ctx.Body.push(a, Vector3.new(a.root.AssemblyLinearVelocity.X, 8, sgn * el.push), el.duration, 6)
 				end
 			end
 			local blp = self:localPos(self.ball.part.Position)
-			if not self.ball.holder and math.abs(blp.Z) > hzW - 12 then
+			if not self.ball.holder and math.abs(blp.Z) >= Config.Field.Width / 2 - el.bandWidth then
 				local sgn = if blp.Z > 0 then -1 else 1
-				self.ball.part.AssemblyLinearVelocity = Vector3.new(0, 20, sgn * Config.Stadiums.Hazards.WavePush)
+				self.ball.part.AssemblyLinearVelocity = Vector3.new(self.ball.part.AssemblyLinearVelocity.X, 14, sgn * el.push)
 			end
-		elseif idx >= 0 and period - phase <= (hz.warning or 3) and self.warnedHazard ~= idx then
-			self.warnedHazard = idx
-			self:broadcast("hazardWarn", { kind = "ola", inSeconds = period - phase })
-		end
-	elseif hz.cannonPeriod and playing then
-		local period = hz.cannonPeriod
-		local idx = math.floor(elapsed / period)
-		local phase = elapsed - idx * period
-		local cannonIdx = (idx % #hz.cannons) + 1
-		if idx >= 1 and phase < 0.2 and self.lastHazard ~= idx then
-			self.lastHazard = idx
-			local c = hz.cannons[cannonIdx]
-			self:broadcast("hazard", { kind = "canon", index = cannonIdx, at = Workspace:GetServerTimeNow() })
-			local width = Config.Stadiums.Hazards.CannonWidth
-			local push = c.dir * Config.Stadiums.Hazards.CannonSpeed + Vector3.new(0, 22, 0)
-			local function inStream(lp: Vector3): boolean
-				local rel = lp - c.pos
-				local along = rel:Dot(c.dir)
-				local side = (rel - c.dir * along)
-				return along > 0 and along < Config.Field.Width + 8 and Vector3.new(side.X, 0, side.Z).Magnitude < width / 2 and lp.Y < 18
-			end
-			for _, a in self:actors() do
-				if not a.frozen and inStream(self:localPos(a.root.Position)) then
-					ctx.Body.stumble(a, "canon")
-					ctx.Body.push(a, push, 0.9)
+		elseif what == "fire" and el.kind == "Canon" then
+			-- Tejado (§3.12 #11): los dos cañones a la vez; lanzan lo que haya en su chorro (6 studs) con una
+			-- trayectoria fija hacia campo rival. Moderado: lanza, nunca derriba directamente.
+			self:broadcast("hazard", { kind = "Canon", at = Workspace:GetServerTimeNow() })
+			for ci, c in hz.cannons or {} do
+				local push = c.dir * el.speed + Vector3.new(0, el.up, 0)
+				for _, a in self:actors() do
+					local lp = self:localPos(a.root.Position)
+					if not a.frozen and ctx.ArenaBuilder.zoneAt(self.arena, lp) == "Chorro" and math.sign(lp.X) == c.side then
+						ctx.Body.launch(a, push, "canon")
+						if a.flight then
+							a.flight.bounced = true -- catapulta con rebote en el chorro (nivel 3)
+						end
+						if a.player then
+							a.stats.cannonUsed = (a.stats.cannonUsed or 0) + 1
+						end
+					end
+				end
+				local blp = self:localPos(self.ball.part.Position)
+				if not self.ball.holder and ctx.ArenaBuilder.zoneAt(self.arena, blp) == "Chorro" and math.sign(blp.X) == c.side then
+					self.ball.part.AssemblyLinearVelocity = push * 0.9 -- pase con el cañón (jugada 18)
+					self.ball.lastCannon = ci
 				end
 			end
-			if not self.ball.holder and inStream(self:localPos(self.ball.part.Position)) then
-				self.ball.part.AssemblyLinearVelocity += push * 0.9 -- pase largo
-			end
-		elseif period - phase <= (hz.warning or 2) and self.warnedHazard ~= idx then
-			self.warnedHazard = idx
-			local nextIdx = ((idx + 1) % #hz.cannons) + 1
-			self:broadcast("hazardWarn", { kind = "canon", index = nextIdx, inSeconds = period - phase })
 		end
 	end
 end
 
--- Solo el Portero-Ancla puede quedarse más de 3 s en su área (DOC 04 §4.3).
+-- Regla 12: solo el Portero-Ancla abraza en su área; un defensor que no sea el portero no puede pasar más
+-- de 3 s seguidos en su área (la sexta falta, D-17). La cuenta se reinicia al salir.
 local function stepAreas(self, dt: number)
 	for _, a in self:actors() do
-		if a.position ~= "Ancla" and not a.frozen and self:isInOwnArea(a) and a.state ~= "Caido" then
+		if a.position ~= "Ancla" and not a.frozen and self:isInOwnArea(a) and not BodyStates.isDown(a.state) and not BodyStates.isOut(a.state) then
 			self.areaTime[a] = (self.areaTime[a] or 0) + dt
-			if self.areaTime[a] > Config.Match.OwnAreaMaxTime then
-				local dir = Vector3.new(-self.arena.goals[a.team].dir, 0, 0)
-				ctx.Body.push(a, dir * Config.Match.AreaRepelSpeed, 0.4)
-				if a.player and not self.areaWarned then
-					self:sendTo(a.player, "notice", { key = "area_aviso" })
-				end
-				self.areaTime[a] = Config.Match.OwnAreaMaxTime - 0.6
+			if FoulRules.areaStayExceeded(self.areaTime[a], false, self.areaCalled and self.areaCalled[a] == true, Config) then
+				self.areaCalled = self.areaCalled or {}
+				self.areaCalled[a] = true
+				ctx.Bus.fire("Foul", { actor = a, kind = "PermanenciaArea", position = a.root.Position })
+			end
+			-- 12.1: si no es el portero, el abrazo en su área se convierte en llevar de lado.
+			local ball = self.ball
+			if ball.holder == a and ball.mode == "hug" then
+				ctx.Grab.release(a.hands.L, { silent = true })
 			end
 		else
 			self.areaTime[a] = 0
+			if self.areaCalled then
+				self.areaCalled[a] = nil
+			end
 		end
 	end
 end
@@ -1102,12 +1447,22 @@ function Match:checkGoal(): string?
 	return nil
 end
 
-local function checkBallSafety(self)
+-- Regla 6: si el balón sale del recinto cae a 10 studs hacia dentro del punto más cercano.
+local function checkBallOut(self)
 	local ball = self.ball
+	if ball.holder then
+		return
+	end
 	local lp = self:localPos(ball.part.Position)
 	local F = Config.Field
-	if lp.Y < -12 or math.abs(lp.X) > F.Length / 2 + 30 or math.abs(lp.Z) > F.Width / 2 + 30 or lp.Y > 80 then
-		ctx.Ball.neutralDrop(ball, self:world(Vector3.new(0, 0, 0)))
+	local hx, hz = F.Length / 2, F.Width / 2
+	local inGoalMouth = math.abs(lp.Z) <= F.GoalWidth / 2 and lp.Y <= F.GoalHeight + 2
+	local out = math.abs(lp.Z) > hz + 2 or (math.abs(lp.X) > hx + 2 and not inGoalMouth) or lp.Y < -8 or lp.Y > F.CeilingHeight + 10
+	if out then
+		local inset = Config.Ball.OutOfBoundsInset
+		local x = math.clamp(lp.X, -hx + inset, hx - inset)
+		local z = math.clamp(lp.Z, -hz + inset, hz - inset)
+		ctx.Ball.neutralDrop(ball, self:world(Vector3.new(x, 0, z)))
 		self:broadcast("notice", { key = "bote_neutral" })
 	end
 end
@@ -1115,10 +1470,178 @@ end
 function Match:neutralDropNear()
 	local F = Config.Field
 	local lp = self:localPos(self.ball.part.Position)
-	local x = math.clamp(lp.X, -F.Length / 2 + 12, F.Length / 2 - 12)
-	local z = math.clamp(lp.Z, -F.Width / 2 + 8, F.Width / 2 - 8)
+	local inset = Config.Ball.OutOfBoundsInset
+	local x = math.clamp(lp.X, -F.Length / 2 + inset, F.Length / 2 - inset)
+	local z = math.clamp(lp.Z, -F.Width / 2 + inset, F.Width / 2 - inset)
 	ctx.Ball.neutralDrop(self.ball, self:world(Vector3.new(x, 0, z)))
 	self:broadcast("notice", { key = "bote_neutral" })
+end
+
+-- PH-76: un Blandito fuera del campo reaparece a los 3 s en su campo.
+local function stepOutOfField(self, t: number)
+	local F = Config.Field
+	for _, a in self:actors() do
+		if BodyStates.isOut(a.state) or a.frozen then
+			a.outSince = nil
+			continue
+		end
+		local lp = self:localPos(a.root.Position)
+		local out = math.abs(lp.Z) > F.Width / 2 + 3 or math.abs(lp.X) > F.Length / 2 + F.GoalNetDepth + 2 or lp.Y < -10
+		if out then
+			a.outSince = a.outSince or t
+			if t - a.outSince >= Config.Match.OutOfFieldRespawn then
+				a.outSince = nil
+				local spawn = self:world(ctx.ArenaBuilder.spawnLocal(a.team, a.position, 1))
+				ctx.Actors.teleport(a, CFrame.lookAt(spawn, spawn + Vector3.new(-self.arena.goals[a.team].dir, 0, 0)))
+				ctx.Body.forceUpright(a)
+			end
+		else
+			a.outSince = nil
+		end
+	end
+end
+
+-- Regla 18.1: «Desatascar» reaparece en su línea de portería en 3 s (enfriamiento de 15 s en Intents).
+function Match:requestUnstuck(actor)
+	local state = self.sm.state
+	if state ~= "EnJuego" and state ~= "GolDeOro" then
+		return
+	end
+	-- R-06: no en el área rival con el balón.
+	if self.ball.holder == actor and self:inArea(opposite(actor.team), self:localPos(actor.root.Position)) then
+		return
+	end
+	self.unstuck[actor] = now() + Config.Match.UnstuckDelay
+	if actor.player then
+		self:sendTo(actor.player, "notice", { key = "desatascar", seconds = Config.Match.UnstuckDelay })
+	end
+end
+
+local function stepUnstuck(self, t: number)
+	for actor, at in self.unstuck do
+		if t >= at then
+			self.unstuck[actor] = nil
+			if not actor.removed and actor.match == self and not BodyStates.isOut(actor.state) then
+				local goal = self.arena.goals[actor.team]
+				local p = self:world(Vector3.new(goal.x - goal.dir * 2, 0, 0))
+				ctx.Actors.teleport(actor, CFrame.lookAt(p, p - Vector3.new(goal.dir, 0, 0)))
+				ctx.Body.forceUpright(actor)
+			end
+		end
+	end
+end
+
+-- Regla 15.1: sin entrada durante 30 s, un bot toma el control y el jugador queda marcado como ausente.
+local function stepInactivity(self, t: number)
+	local playing = self.sm.state == "EnJuego" or self.sm.state == "GolDeOro"
+	for _, a in self:actors() do
+		if a.player and not a.isBot then
+			local idle = t - (a.lastInputAt or t)
+			if playing and not a.botControl and idle >= Config.Match.InactivityBotAfter then
+				a.botControl = true
+				a.absences = (a.absences or 0) + 1
+				ctx.Actors.setAttr(a, "Absent", true)
+				self:sendTo(a.player, "notice", { key = "ausente" })
+				-- DOC 06 §6.13: ausencia repetida en Ranked = como un abandono.
+				if self.ranked and a.absences >= 2 then
+					ctx.PlayerData.recordAbandon(a.player)
+				end
+			elseif a.botControl and idle < 1 then
+				a.botControl = false
+				ctx.Actors.setAttr(a, "Absent", false)
+			end
+		end
+	end
+end
+
+-- Regla 18.3: un equipo sin humanos → el partido termina (cuenta como abandono para quien se fue).
+local function teamWithoutHumans(self): boolean
+	if self.mode == "Entreno" or self.mode == "Tutorial" then
+		return false
+	end
+	local hadHumans = false
+	for _, team in { "A", "B" } do
+		local humans = 0
+		for _, slot in self.slots[team] do
+			if slot.userId then
+				hadHumans = true
+			end
+			if slot.player and slot.player.Parent == Players and slot.actor and not slot.actor.isBot then
+				humans += 1
+			end
+		end
+		if hadHumans and humans == 0 then
+			local everHad = false
+			for _, slot in self.slots[team] do
+				if slot.userId or slot.everBot then
+					everHad = true
+				end
+			end
+			if everHad then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Contadores de retos (DOC 07 §7.7) de un actor en este partido.
+function Match:challengeCounters(a)
+	local st = a.stats
+	return {
+		Cadena = st.tech_Cadena or 0,
+		Catapulta = st.tech_Catapulta or 0,
+		Rescate = st.tech_Rescate or 0,
+		partidoMuelle = if a.position == "Muelle" then 1 else 0,
+		paradasAncla = if a.position == "Ancla" then (st.saves or 0) else 0,
+		golNieve = if self.stadium == "Nieve" then (st.goals or 0) else 0,
+		canonTejado = if self.stadium == "Tejado" then (st.cannonUsed or 0) else 0,
+		victoria = if self:winner() == a.team then 1 else 0,
+		pasesManoRecibidos = st.handPassesReceived or 0,
+	}
+end
+
+-- R-04: «Listo» en la presentación; si todos los humanos lo pulsan, empieza antes.
+function Match:setReady(actor)
+	if self.sm.state ~= "Presentacion" or not actor.player then
+		return
+	end
+	self.ready[actor.player] = true
+	local humans = self:humans()
+	local n = 0
+	for _, p in humans do
+		if self.ready[p] then
+			n += 1
+		end
+	end
+	self:broadcast("readyCount", { ready = n, total = #humans })
+end
+
+local function allReady(self): boolean
+	local humans = self:humans()
+	if #humans == 0 then
+		return false
+	end
+	for _, p in humans do
+		if not self.ready[p] then
+			return false
+		end
+	end
+	return true
+end
+
+-- R-02: marcar el balón (2 s, visible para el equipo).
+function Match:markBall(actor)
+	local state = self.sm.state
+	if state ~= "EnJuego" and state ~= "GolDeOro" then
+		return
+	end
+	local pos = self.ball.part.Position
+	for _, slot in self.slots[actor.team] do
+		if slot.player and slot.player.Parent == Players then
+			self:sendTo(slot.player, "markBall", { by = actor.id, position = pos, duration = Config.Gestures.MarkBallDuration })
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -1135,10 +1658,14 @@ function Match:step(dt: number)
 	ctx.Ball.step(self.ball, dt)
 	stepZones(self)
 	stepDisconnects(self, t)
+	stepInactivity(self, t)
+	stepUnstuck(self, t)
 	for _, id in self.fouls:releaseExpired(t) do
 		for _, a in self:actors() do
 			if a.id == id then
+				-- Regla 14: vuelve al campo con la cuenta de faltas a cero.
 				ctx.Actors.setAttr(a, "SinBinUntil", 0)
+				ctx.Body.setExpelled(a, false)
 				local lp = ctx.ArenaBuilder.spawnLocal(a.team, a.position, 1)
 				local wp = self:world(lp)
 				ctx.Actors.teleport(a, CFrame.new(wp))
@@ -1146,16 +1673,6 @@ function Match:step(dt: number)
 				ctx.Actors.setAttr(a, "Frozen", a.frozen)
 			end
 		end
-	end
-
-	-- Comentarista pendiente e intervenciones de relleno.
-	local line = self.commentary:update(t)
-	if line then
-		self.lastCommentAt = t
-		self:broadcast("comment", { id = line.id, speaker = line.speaker })
-	elseif (state == "EnJuego") and t - self.lastCommentAt > Config.Commentary.IdleAfter then
-		self.lastCommentAt = t
-		self:comment("Relleno")
 	end
 
 	-- Reloj (Entreno no tiene reloj).
@@ -1168,17 +1685,26 @@ function Match:step(dt: number)
 		end
 	end
 	self.folder:SetAttribute("Clock", math.floor(self.clock.elapsed * 10) / 10)
-	local golden = self.clock:isGoldenMinute()
-	if golden ~= self.folder:GetAttribute("GoldenMinute") then
-		self.folder:SetAttribute("GoldenMinute", golden)
-		if golden then
-			self:comment("MinutoOro")
-			self:broadcast("goldenMinute", {})
+	-- Recta final (E-08): solo música, cámara y comentaristas.
+	local recta = self.mode ~= "Entreno" and self.clock:isRectaFinal()
+	if recta ~= self.folder:GetAttribute("RectaFinal") then
+		self.folder:SetAttribute("RectaFinal", recta)
+		if recta then
+			self:comment("RectaFinal")
+			self:broadcast("rectaFinal", {})
 		end
 	end
 
+	if (state == "EnJuego" or state == "GolDeOro" or state == "Saque") and teamWithoutHumans(self) then
+		self:finish("equipo_sin_humanos")
+		return
+	end
+
 	if state == "Presentacion" then
-		if since >= Config.Match.PresentationDuration then
+		if since >= Config.Match.PresentationDuration or allReady(self) then
+			if not self.ranked then
+				self:ensureGoalkeepers()
+			end
 			self:transition("Saque")
 			self:placeAtKickoff()
 			self:startKickoff("half", self.kickoffTeam)
@@ -1188,20 +1714,28 @@ function Match:step(dt: number)
 		if since >= countdown then
 			self:transition("EnJuego")
 			self:freezeAll(false)
+			self.ball.part.Anchored = false
 			self.playStartedAt = self.playStartedAt or t
 			if self.restartKind == "half" then
-				self:comment("Saque")
+				self:comment("Inicio")
+			elseif self.restartKind == "goal" then
+				self:startRespect(self:world(Vector3.zero), opposite(self.kickoffTeam), "saque")
 			end
 			self.restartKind = "play"
 		end
 	elseif state == "EnJuego" then
+		self:stepRespect()
+		self:stepAdvantage()
 		stepAreas(self, dt)
 		stepHazards(self, t)
-		checkBallSafety(self)
+		stepOutOfField(self, t)
+		checkBallOut(self)
 		local defending = self:checkGoal()
 		if defending then
 			local scoringTeam = self:onGoal(defending)
-			self.kickoffTeam = opposite(scoringTeam)
+			self.kickoffTeam = opposite(scoringTeam) -- saca quien recibió el gol (regla 5.2)
+			self.advantage = nil
+			self.respect = nil
 			self:transition("Gol")
 			return
 		end
@@ -1209,8 +1743,11 @@ function Match:step(dt: number)
 			if self.clock.half == 1 and self.clock:halfOver() then
 				self:transition("Descanso")
 				self:freezeAll(true)
-				self:rotatePositions()
+				self.advantage = nil
 				self:broadcast("halftime", { duration = self.halftime })
+				if Config.Positions.HalftimeProposal then
+					self:proposeHalftimeSwaps()
+				end
 			elseif self.clock:isFullTime() then
 				local nextState = MSM.afterFullTime(self.score.A, self.score.B)
 				if nextState == "GolDeOro" then
@@ -1218,7 +1755,9 @@ function Match:step(dt: number)
 					self.goldenAt = t
 					self.goldenKickoffAt = t
 					self:placeAtKickoff()
+					ctx.Ball.neutralDrop(self.ball, self:world(Vector3.zero))
 					self:freezeAll(true)
+					self:comment("GolDeOro")
 					self:broadcast("goldenGoal", { duration = Config.Match.GoldenGoalDuration })
 				else
 					self:finish("tiempo")
@@ -1232,21 +1771,29 @@ function Match:step(dt: number)
 			self:startKickoff("freekick")
 		end
 	elseif state == "Descanso" then
+		if self.proposalUntil and t >= self.proposalUntil then
+			self:applyHalftimeSwaps()
+		end
 		if since >= self.halftime then
+			if self.proposalUntil then
+				self:applyHalftimeSwaps()
+			end
 			self.clock:startSecondHalf()
 			self.folder:SetAttribute("Half", 2)
-			self.kickoffTeam = opposite(self.kickoffTeam)
 			self:transition("Saque")
 			self:startKickoff("half", self.kickoffTeam)
 		end
 	elseif state == "Gol" then
 		if since >= Config.Match.GoalCelebration then
+			self.replaySkipped = {}
+			self.replaySkips = 0
 			self:transition("Repeticion")
 			local g = self.goalsLog[#self.goalsLog]
 			self:broadcast("replay", { at = g and g.t or Workspace:GetServerTimeNow(), length = Config.Match.GoalReplay })
 		end
 	elseif state == "Repeticion" then
-		if since >= Config.Match.GoalReplay then
+		if since >= Config.Match.GoalReplay or (self.replaySkips and self.replaySkips >= #self:humans() and #self:humans() > 0) then
+			self.replaySkips = 0
 			self:transition("Saque")
 			self:startKickoff("goal", self.kickoffTeam)
 		end
@@ -1263,10 +1810,14 @@ function Match:step(dt: number)
 			if self.goldenKickoffAt then
 				self.goldenKickoffAt = nil
 				self:freezeAll(false)
+				self.ball.part.Anchored = false
 			end
+			self:stepRespect()
+			self:stepAdvantage()
 			stepAreas(self, dt)
 			stepHazards(self, t)
-			checkBallSafety(self)
+			stepOutOfField(self, t)
+			checkBallOut(self)
 			local defending = self:checkGoal()
 			if defending then
 				self:onGoal(defending)
@@ -1274,11 +1825,18 @@ function Match:step(dt: number)
 				return
 			end
 			if t - self.goldenAt >= Config.Match.GoldenGoalDuration + Config.Match.KickoffCountdown then
-				self:transition("Penaltis")
-				self:startShootout()
+				-- Regla 16.3–16.4 (D-25): Casual acaba en empate; Ranked y torneos, tiros 1v1.
+				local mode = if self.flags.tournament then "Torneo" else self.mode
+				local nextState = MSM.afterGoldenGoal(self.score.A, self.score.B, mode, Config.Match.ShootoutModes)
+				if nextState == "Tiros" then
+					self:transition("Tiros")
+					self:startShootout()
+				else
+					self:finish("empate")
+				end
 			end
 		end
-	elseif state == "Penaltis" then
+	elseif state == "Tiros" then
 		local so = self.shootout
 		if so and so.attempt then
 			local defending = self:checkGoal()
@@ -1299,6 +1857,18 @@ function Match:step(dt: number)
 		if t - (self.resultsAt or t) >= Config.Match.ResultsDuration then
 			self:close()
 		end
+	end
+end
+
+-- Saltar la repetición tras un gol (DOC 05 P-07: 4 s que se saltan pulsando).
+function Match:skipReplay(player: Player)
+	if self.sm.state ~= "Repeticion" then
+		return
+	end
+	self.replaySkipped = self.replaySkipped or {}
+	if not self.replaySkipped[player] then
+		self.replaySkipped[player] = true
+		self.replaySkips = (self.replaySkips or 0) + 1
 	end
 end
 

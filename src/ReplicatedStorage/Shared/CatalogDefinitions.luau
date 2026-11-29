@@ -1,5 +1,11 @@
 --[[
-	CatalogDefinitions — Catálogo inicial (DOC 12 §12.10). Solo datos.
+	CatalogDefinitions — Catálogo cosmético como datos (DOC 12 §12.10 Vol. I; §12.15–12.20 y DOC 07 §7.12 Vol. II).
+
+	Catálogo inicial: 105 elementos sueltos (E-10): 47 se consiguen jugando (44,8 %), 52 con Robux,
+	4 en la pista premium del pase y 2 en el kit de club. Las recompensas del pase T1 que no estaban en
+	el catálogo inicial son elementos NUEVOS de la Temporada 1 (`initial = false`).
+	Los precios de las filas son PRECIOS DE REFERENCIA (DOC 07 §7.10): la interfaz nunca los muestra;
+	pide el precio real a Roblox al mostrarlo (§7.13).
 
 	Común a todo el catálogo: compatible con la malla base del Blandito. Impacto deportivo: NINGUNO.
 	Sin masa ni colisión y con los mismos tiempos para todos (DOC 12 §12.10, §12.13, QA-05).
@@ -128,6 +134,12 @@ function Catalog.parseAcquisition(text: string)
 	if text == "Pase gratis T1" then
 		return { kind = "pase", value = 1, track = "free", text = text }
 	end
+	local passLevel = string.match(text, "^Pase T1 nivel (%d+)$")
+	if passLevel then
+		local lvl = tonumber(passLevel) :: number
+		-- E-13: impares = pista gratuita, pares = premium.
+		return { kind = "pase", value = 1, level = lvl, track = if lvl % 2 == 1 then "free" else "premium", text = text }
+	end
 	if text == "Pase T1" or text == "Pase T1 premium" then
 		return { kind = "pase", value = 1, track = "premium", text = text } -- P-15
 	end
@@ -213,6 +225,7 @@ local function add(category: string, slot: string, name: string, rarity: string,
 		exclusivity = excl,
 		season = if excl == "T" or excl == "E" or acquisition.kind == "temporada" then 1 else nil,
 		collection = nil,
+		initial = true, -- catálogo inicial (E-10); las novedades del pase T1 llevan false
 	}
 	table.insert(items, item)
 	byId[id] = item
@@ -393,76 +406,213 @@ efx("Constelación del Club", "Épico", "Estrellas que forman el escudo", "399 R
 efx("Lluvia de Trofeos", "Legendario", "Mini trofeos", "Club campeón", "L")
 
 ---------------------------------------------------------------------------
--- H. Colecciones (5) — paleta y siluetas propias, sin recoloreados
--- La asignación de piezas a colecciones es [PROTO] (P-16).
+-- Novedades de la Temporada 1 (DOC 07 §7.12, Vol. II): recompensas del pase que no estaban en el
+-- catálogo inicial. Rareza [PROTO] salvo Neopreno Dorado (Épico) e Hinchable de Pato (Raro).
+---------------------------------------------------------------------------
+local function t1(item)
+	item.initial = false
+	item.season = 1
+	return item
+end
+t1(anim("Surfista", "Gesto", "Poco común", "Surfea una ola imaginaria, 1,0 s", "Pase T1 nivel 6", "T"))
+t1(anim("Saludo con Toalla", "Gesto", "Común", "Agita una toalla, 1,0 s", "Pase T1 nivel 7", "T"))
+t1(acc("Sombrilla de Espalda", "Espalda", "Raro", "Sombrilla plegada a la espalda", "Pase T1 nivel 8", "T"))
+t1(face("Gafas de Sol Cosidas", "Poco común", "Gafas bordadas sobre los botones", "Pase T1 nivel 12", "T"))
+t1(anim("Llegada en Colchoneta", "Entrada", "Raro", "Entra flotando en una colchoneta, 2,0 s", "Pase T1 nivel 14", "T"))
+t1(add("patron", "patron", "Cubitos", "Común", "Cubitos de hielo estampados", "Pase T1 nivel 15", "T"))
+t1(acc("Cinturón Flotador", "Cintura", "Poco común", "Flotador de patito", "Pase T1 nivel 18", "T"))
+t1(anim("Tomando el Sol", "Pose", "Poco común", "Tumbado con las manoplas tras la cabeza", "Pase T1 nivel 19", "T"))
+t1(anim("Postal de Verano", "Presentación", "Poco común", "Posa en un marco de postal", "Pase T1 nivel 22", "T"))
+t1(cele("Chapuzón", "Raro", "Se tira de cabeza a la gelatina", "Pase T1 nivel 23", "T"))
+t1(add("patron", "patron", "Sandías", "Común", "Rodajas de sandía", "Pase T1 nivel 24", "T"))
+t1(acc("Pulseras de Conchas", "Muñecas", "Poco común", "Conchas de fieltro", "Pase T1 nivel 26", "T"))
+t1(acc("Gorro de Baño", "Cabeza", "Común", "Goma con flores", "Pase T1 nivel 27", "T"))
+t1(anim("Fiesta de Playa", "Victoria", "Raro", "Conga con flotadores", "Pase T1 nivel 28", "T"))
+t1(efx("Pompas", "Poco común", "Pompas de jabón", "Pase T1 nivel 29", "T"))
+t1(acc("Sombrero de Paja", "Cabeza", "Poco común", "Paja trenzada", "Pase T1 nivel 30", "T"))
+t1(anim("Enterrado en la Arena", "Derrota", "Raro", "Se hunde en la arena con dignidad", "Pase T1 nivel 32", "T"))
+t1(add("patron", "patron", "Hawaiano", "Poco común", "Flores tropicales", "Pase T1 nivel 34", "T"))
+t1(face("Quemado por el Sol", "Poco común", "Mejillas coloradas", "Pase T1 nivel 35", "T"))
+t1(efx("Burbujas de Gelatina", "Raro", "Burbujas turquesa que tiemblan", "Pase T1 nivel 36", "T"))
+t1(add("cuerpo", "cuerpo", "Neopreno Dorado", "Épico", "Neopreno con ribetes dorados", "Pase T1 nivel 38", "T"))
+t1(add("cuerpo", "cuerpo", "Hinchable de Pato", "Raro", "Flotador de pato con cabeza", "Pase T1 nivel 39", "T"))
+
+---------------------------------------------------------------------------
+-- H. Colecciones (5) — fichas del DOC 12 §12.15 (Vol. II): historia, paleta, siluetas, materiales y
+-- piezas. Resuelve P-16. Una colección no es un recoloreado.
 ---------------------------------------------------------------------------
 Catalog.Collections = {
 	{
 		id = "clasica_liga",
 		name = "Clásica de Liga",
 		theme = "Años 70",
-		items = { "cuerpo_terciopelo_de_gala", "acc_pajarita", "cara_ceno_de_capitan", "anim_reverencia", "cele_brazos_al_cielo", "cuerpo_calcetin_rayado", "acc_gorra_de_visera" },
+		story = "Los Blanditos fundadores de los años setenta",
+		palette = { Color3.fromRGB(217, 164, 60), Color3.fromRGB(122, 75, 42), Color3.fromRGB(227, 106, 46) }, -- #D9A43C #7A4B2A #E36A2E
+		silhouettes = "Cuellos de pico, coderas, bigotes de hilo",
+		materials = "Punto grueso, pana, terciopelo",
+		availability = "Permanente",
+		items = { "cuerpo_calcetin_rayado", "cuerpo_pana_otonal", "cuerpo_terciopelo_de_gala", "acc_pajarita", "cara_bigote_de_hilo", "acc_gorra_de_visera", "anim_reverencia" },
 	},
 	{
 		id = "monstruos_tela",
 		name = "Monstruos de Tela",
 		theme = "Monstruos de peluche",
-		items = { "cuerpo_peluche_monstruo", "cara_cara_de_monstruo", "acc_antenas_de_limpiapipas", "cele_gusano", "efx_burbujas", "patron_llamas_de_fieltro" },
+		story = "Los peluches olvidados al fondo del cajón",
+		palette = { Color3.fromRGB(123, 75, 183), Color3.fromRGB(143, 209, 79), Color3.fromRGB(242, 108, 167) }, -- #7B4BB7 #8FD14F #F26CA7
+		silhouettes = "Cuernos blandos, colas, pelo largo, dientes de fieltro",
+		materials = "Peluche de pelo largo, fieltro",
+		availability = "Permanente",
+		items = { "cuerpo_peluche_monstruo", "cara_cara_de_monstruo", "acc_antenas_de_limpiapipas", "patron_llamas_de_fieltro", "cele_gusano", "efx_burbujas" },
 	},
 	{
 		id = "retales_espacio",
 		name = "Retales del Espacio",
 		theme = "Espacio acolchado",
-		items = { "cuerpo_traje_espacial_acolchado", "acc_casco_de_burbuja", "efx_constelacion_del_club", "anim_rodar_al_campo", "patron_constelacion" },
+		story = "Retales de un disfraz de astronauta de carnaval",
+		palette = { Color3.fromRGB(191, 198, 207), Color3.fromRGB(30, 42, 90), Color3.fromRGB(242, 117, 43) }, -- #BFC6CF #1E2A5A #F2752B
+		silhouettes = "Cascos de burbuja, mochilas de cohete acolchadas",
+		materials = "Nailon acolchado brillante, costuras emisivas",
+		availability = "Permanente",
+		items = { "cuerpo_traje_espacial_acolchado", "acc_casco_de_burbuja", "patron_constelacion", "efx_constelacion_del_club", "cuerpo_hilo_luminoso", "anim_rodar_al_campo" },
 	},
 	{
 		id = "torneo_almohadas",
 		name = "Torneo de Almohadas",
 		theme = "Medieval",
-		items = { "cuerpo_tapiz_medieval", "acc_casco_vikingo_de_fieltro", "acc_escudo_de_almohada", "cele_desmayo_teatral" },
+		story = "Una pelea de almohadas convertida en torneo de caballería",
+		palette = { Color3.fromRGB(142, 42, 59), Color3.fromRGB(201, 164, 67), Color3.fromRGB(242, 230, 200) }, -- #8E2A3B #C9A443 #F2E6C8
+		silhouettes = "Yelmos de cojín, escudos de almohada, capas de funda",
+		materials = "Tapicería, damasco, borlas",
+		availability = "Permanente",
+		items = { "cuerpo_tapiz_medieval", "acc_casco_vikingo_de_fieltro", "acc_escudo_de_almohada", "cele_desmayo_teatral", "acc_corona_de_carton" },
 	},
 	{
 		id = "verano_hinchable",
 		name = "Verano Hinchable",
 		theme = "Temporada 1",
-		items = { "cuerpo_neopreno_surfero", "cuerpo_toalla_de_playa", "acc_gafas_de_bucear", "acc_flor_de_playa", "patron_ondas_de_playa", "cele_castillo_de_arena", "efx_arena_dorada" },
+		story = "La primera temporada, a la orilla del mar de gelatina",
+		palette = { Color3.fromRGB(255, 122, 89), Color3.fromRGB(95, 211, 201), Color3.fromRGB(244, 217, 160) }, -- #FF7A59 #5FD3C9 #F4D9A0
+		silhouettes = "Flotadores, sombrillas, gafas de bucear",
+		materials = "Rizo de toalla, neopreno, vinilo",
+		availability = "Temporada 1; vuelve un año después con la etiqueta «T1»",
+		items = { "cuerpo_toalla_de_playa", "cuerpo_neopreno_surfero", "patron_ondas_de_playa", "acc_gafas_de_bucear", "acc_flor_de_playa", "cele_castillo_de_arena", "efx_arena_dorada" },
 	},
 }
 
 ---------------------------------------------------------------------------
--- I. Conjuntos (5) — 999 R$, un 25 % menos que por separado (ver P-17)
+-- I. Conjuntos (5) — corregidos por E-11 (DOC 12 §12.19, Vol. II) [D-37]
+-- Regla: un conjunto cuesta como máximo el 75 % de la suma de sus piezas de pago, redondeado hacia abajo a
+-- una cifra acabada en 9, sin pasar de 999 R$ (techo de «Conjuntos 759–999 R$», DOC 07 §7.10). Las piezas
+-- gratuitas no se incluyen en un conjunto de pago. «Completa el conjunto»: quien ya tiene alguna pieza paga
+-- solo la parte proporcional de lo que le falta (Shop elige el tramo de producto inmediatamente inferior).
 ---------------------------------------------------------------------------
 Catalog.Bundles = {
 	{
 		id = "set_capitan_clasico",
 		name = "Capitán Clásico",
-		items = { "cuerpo_terciopelo_de_gala", "acc_pajarita", "cara_ceno_de_capitan", "anim_reverencia", "cele_brazos_al_cielo" },
-		acquisition = { kind = "precio", value = 999, text = "999 R$" },
+		items = { "cuerpo_terciopelo_de_gala", "acc_pajarita", "cara_bigote_de_hilo", "anim_flexion_de_relleno", "anim_baile_de_victoria" },
+		acquisition = { kind = "precio", value = 759, text = "759 R$" }, -- piezas 1.021 R$ → −26 %
 	},
 	{
 		id = "set_rugido_de_trapo",
 		name = "Rugido de Trapo",
 		items = { "cuerpo_peluche_monstruo", "cara_cara_de_monstruo", "acc_antenas_de_limpiapipas", "cele_gusano", "efx_burbujas" },
-		acquisition = { kind = "precio", value = 999, text = "999 R$" },
+		acquisition = { kind = "precio", value = 999, text = "999 R$" }, -- piezas 1.345 R$ → −26 %
 	},
 	{
 		id = "set_astronauta_blandito",
 		name = "Astronauta Blandito",
 		items = { "cuerpo_traje_espacial_acolchado", "acc_casco_de_burbuja", "efx_constelacion_del_club", "anim_rodar_al_campo" },
-		acquisition = { kind = "precio", value = 999, text = "999 R$" },
+		acquisition = { kind = "precio", value = 999, text = "999 R$" }, -- piezas 1.446 R$ → −31 %
 	},
 	{
 		id = "set_caballero_de_almohada",
 		name = "Caballero de Almohada",
 		items = { "cuerpo_tapiz_medieval", "acc_casco_vikingo_de_fieltro", "acc_escudo_de_almohada", "cele_desmayo_teatral" },
-		acquisition = { kind = "precio", value = 999, text = "999 R$" },
+		acquisition = { kind = "precio", value = 969, text = "969 R$" }, -- piezas 1.296 R$ → −25 %
 	},
 	{
 		id = "set_socorrista",
 		name = "Socorrista",
 		items = { "cuerpo_neopreno_surfero", "acc_gafas_de_bucear", "acc_flor_de_playa", "cele_castillo_de_arena", "efx_arena_dorada" },
-		acquisition = { kind = "pase", value = 1, track = "premium", text = "Pase T1 premium" },
+		acquisition = { kind = "pase", value = 1, level = 40, track = "premium", text = "Pase T1 premium (nivel 40)" },
 	},
+}
+Catalog.BundleMaxPrice = 999
+
+-- Precio de la regla E-11: suma de piezas de pago × reparto, redondeado hacia abajo a una cifra acabada en
+-- `ending`, sin pasar de `cap`.
+function Catalog.bundleRulePrice(sumPaid: number, share: number, ending: number, cap: number?): number
+	local raw = math.floor(sumPaid * share)
+	local price = raw - ((raw - ending) % 10)
+	if cap then
+		price = math.min(price, cap)
+	end
+	return price
+end
+
+-- Suma de los precios de referencia de las piezas de pago de un conjunto (total y lo que falta).
+function Catalog.bundlePaidSum(bundle, ownedSet: { [string]: boolean }?): (number, number)
+	local total, missing = 0, 0
+	for _, id in bundle.items do
+		local it = byId[id]
+		if it and it.acquisition.kind == "precio" then
+			total += it.acquisition.value
+			if not (ownedSet and ownedSet[id]) then
+				missing += it.acquisition.value
+			end
+		end
+	end
+	return total, missing
+end
+
+---------------------------------------------------------------------------
+-- J. Pase de Temporada T1 «Verano Hinchable», nivel a nivel (DOC 07 §7.12, Vol. II) [D-38, E-13]
+-- 40 niveles de 600 XP. Impares = pista gratuita; pares = premium. Comprar el pase entrega las 40,
+-- incluidas las de niveles ya alcanzados. Retales de la pista gratuita: 2.000 por temporada.
+---------------------------------------------------------------------------
+Catalog.PassT1 = {
+	[1] = { kind = "badge", id = "insignia_verano_1" },
+	[2] = { kind = "item", id = "acc_flor_de_playa" },
+	[3] = { kind = "retales", amount = 200 },
+	[4] = { kind = "item", id = "patron_ondas_de_playa" },
+	[5] = { kind = "item", id = "acc_gafas_de_bucear" },
+	[6] = { kind = "item", id = "anim_surfista" },
+	[7] = { kind = "item", id = "anim_saludo_con_toalla" },
+	[8] = { kind = "item", id = "acc_sombrilla_de_espalda" },
+	[9] = { kind = "retales", amount = 300 },
+	[10] = { kind = "item", id = "cele_castillo_de_arena" },
+	[11] = { kind = "item", id = "cuerpo_edredon_nordico" },
+	[12] = { kind = "item", id = "cara_gafas_de_sol_cosidas" },
+	[13] = { kind = "title", id = "titulo_banista" },
+	[14] = { kind = "item", id = "anim_llegada_en_colchoneta" },
+	[15] = { kind = "item", id = "patron_cubitos" },
+	[16] = { kind = "title", id = "titulo_socorrista_oficial" },
+	[17] = { kind = "retales", amount = 400 },
+	[18] = { kind = "item", id = "acc_cinturon_flotador" },
+	[19] = { kind = "item", id = "anim_tomando_el_sol" },
+	[20] = { kind = "item", id = "efx_arena_dorada" },
+	[21] = { kind = "badge", id = "insignia_socorrista" },
+	[22] = { kind = "item", id = "anim_postal_de_verano" },
+	[23] = { kind = "item", id = "cele_chapuzon" },
+	[24] = { kind = "item", id = "patron_sandias" },
+	[25] = { kind = "retales", amount = 500 },
+	[26] = { kind = "item", id = "acc_pulseras_de_conchas" },
+	[27] = { kind = "item", id = "acc_gorro_de_bano" },
+	[28] = { kind = "item", id = "anim_fiesta_de_playa" },
+	[29] = { kind = "item", id = "efx_pompas" },
+	[30] = { kind = "item", id = "acc_sombrero_de_paja" },
+	[31] = { kind = "title", id = "titulo_rey_de_la_ola" },
+	[32] = { kind = "item", id = "anim_enterrado_en_la_arena" },
+	[33] = { kind = "retales", amount = 600 },
+	[34] = { kind = "item", id = "patron_hawaiano" },
+	[35] = { kind = "item", id = "cara_quemado_por_el_sol" },
+	[36] = { kind = "item", id = "efx_burbujas_de_gelatina" },
+	[37] = { kind = "banner", id = "banner_atardecer" },
+	[38] = { kind = "item", id = "cuerpo_neopreno_dorado" },
+	[39] = { kind = "item", id = "cuerpo_hinchable_de_pato" },
+	-- Neopreno Surfero completa el conjunto «Socorrista» + título «Socorrista de temporada».
+	[40] = { kind = "set", id = "set_socorrista", item = "cuerpo_neopreno_surfero", title = "titulo_socorrista_temporada" },
 }
 
 -- Asignar colección a cada pieza.
@@ -476,6 +626,11 @@ end
 for _, b in Catalog.Bundles do
 	for _, id in b.items do
 		assert(byId[id], "Conjunto " .. b.id .. " referencia un artículo inexistente: " .. id)
+	end
+end
+for lvl, r in Catalog.PassT1 do
+	if r.kind == "item" then
+		assert(byId[r.id], "Pase T1 nivel " .. lvl .. " referencia un artículo inexistente: " .. r.id)
 	end
 end
 
@@ -549,9 +704,10 @@ function Catalog.howToGet(item): string
 	elseif a.kind == "victorias" then
 		return "Gana " .. a.value .. " partidos"
 	elseif a.kind == "precio" then
-		return a.value .. " R$ en la Tienda"
+		return "En la Tienda" -- el precio real lo pide la interfaz a Roblox (DOC 07 §7.13)
 	elseif a.kind == "pase" then
-		return if a.track == "free" then "Pase de Temporada 1 (vía gratuita)" else "Pase de Temporada 1 (vía premium)"
+		local where = if a.track == "free" then "Pase de Temporada 1 (pista gratuita)" else "Pase de Temporada 1 (pista premium)"
+		return if a.level then where .. ", nivel " .. a.level else where
 	elseif a.kind == "temporada" then
 		return "Juega un partido durante la Temporada " .. a.value
 	elseif a.kind == "evento" then
@@ -559,7 +715,7 @@ function Catalog.howToGet(item): string
 	elseif a.kind == "club" then
 		return "Únete a un club"
 	elseif a.kind == "kitclub" then
-		return "Kit de club (" .. 799 .. " R$)"
+		return "Kit de club"
 	elseif a.kind == "tutorial" then
 		return "Completa el tutorial"
 	elseif a.kind == "logro" then
@@ -568,7 +724,30 @@ function Catalog.howToGet(item): string
 	return a.text or "?"
 end
 
--- Insignias de perfil (DOC 12 §12.3/§12.6): "Técnica en Oro: parche exclusivo", "Club campeón: emblema conmemorativo".
+-- Títulos (DOC 12 §12.17, Vol. II): se eligen entre los ganados; ninguno se compra.
+Catalog.Titles = {
+	{ id = "titulo_la_del_latigo", name = "La del Látigo", source = "tecnica_Latigo_Oro" },
+	{ id = "titulo_muelle_de_oro", name = "Muelle de Oro", source = "catapulta_rebote" }, -- DOC 02 §2.13 nivel 3
+	{ id = "titulo_rescatador", name = "Rescatador", source = "tecnica_Rescate_Oro" },
+	{ id = "titulo_fundador_t1", name = "Fundador T1", source = "temporada_1" },
+	{ id = "titulo_banista", name = "Bañista", source = "pase_1_13" },
+	{ id = "titulo_socorrista_oficial", name = "Socorrista oficial", source = "pase_1_16" },
+	{ id = "titulo_rey_de_la_ola", name = "Rey de la Ola", source = "pase_1_31" },
+	{ id = "titulo_socorrista_temporada", name = "Socorrista de temporada", source = "pase_1_40" },
+	{ id = "titulo_habitual", name = "Habitual", source = "nivel_30" }, -- DOC 07 §7.6
+	{ id = "titulo_veterano", name = "Veterano", source = "nivel_50" },
+}
+Catalog.TitlesById = {}
+for _, t in Catalog.Titles do
+	Catalog.TitlesById[t.id] = t
+end
+
+-- Banners de club ganados en el pase (DOC 07 §7.12, nivel 37).
+Catalog.ClubBanners = {
+	{ id = "banner_atardecer", name = "Atardecer", source = "pase_1_37" },
+}
+
+-- Insignias de perfil (DOC 12 §12.3/§12.6 Vol. I; §12.17 Vol. II): técnicas en Oro, divisiones, competición.
 Catalog.Badges = {}
 for _, tech in { "Catapulta", "Muralla", "Cadena", "Tortuga", "EscalonHumano", "Latigo", "PlacajeDoble", "Rescate", "PaseManoAMano" } do
 	table.insert(Catalog.Badges, { id = "parche_" .. tech, name = "Parche de " .. tech .. " (Oro)", source = "tecnica_" .. tech .. "_Oro" })
@@ -577,5 +756,18 @@ table.insert(Catalog.Badges, { id = "emblema_club_campeon", name = "Emblema de c
 table.insert(Catalog.Badges, { id = "insignia_terciopelo", name = "Equipación competitiva", source = "division_Terciopelo" })
 table.insert(Catalog.Badges, { id = "insignia_veterano", name = "Veterano (1.000 partidos)", source = "partidos_1000" })
 table.insert(Catalog.Badges, { id = "insignia_fundador", name = "Fundador T1", source = "temporada_1" })
+table.insert(Catalog.Badges, { id = "insignia_triple_salto", name = "Triple Salto", source = "catapulta_triple" }) -- DOC 02 §2.13 nivel 4
+table.insert(Catalog.Badges, { id = "insignia_copa_finde", name = "Copa de Fin de Semana", source = "copa_finde_final" })
+table.insert(Catalog.Badges, { id = "insignia_100_trapogoles", name = "100 Trapogoles", source = "trapogoles_100" })
+table.insert(Catalog.Badges, { id = "insignia_verano_1", name = "Verano 1", source = "pase_1_1" })
+table.insert(Catalog.Badges, { id = "insignia_socorrista", name = "Socorrista", source = "pase_1_21" })
+table.insert(Catalog.Badges, { id = "insignia_top100_seda", name = "Top 100 de Seda", source = "seda_top100" })
+for _, div in { "Algodon", "Lana", "Pana", "Terciopelo", "Seda" } do
+	table.insert(Catalog.Badges, { id = "insignia_division_" .. div, name = "División máxima: " .. div, source = "division_max_" .. div })
+end
+Catalog.BadgesById = {}
+for _, b in Catalog.Badges do
+	Catalog.BadgesById[b.id] = b
+end
 
 return Catalog

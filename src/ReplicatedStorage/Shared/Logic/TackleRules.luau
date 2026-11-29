@@ -1,5 +1,5 @@
 --[[
-	TackleRules — tipos de placaje, efectos y legalidad (DOC 02 §2.3, DOC 04 §4.2).
+	TackleRules — tipos de placaje, efectos y legalidad (DOC 02 §2.3; DOC 04 regla 10 y §4.10 del Vol. II).
 
 	| Tipo       | Requisito                       | Efecto                                       | Riesgo                    |
 	| Empujón    | Contacto                        | Tambaleo                                     | Bajo                      |
@@ -49,32 +49,41 @@ function TackleRules.isDouble(prevHitTime: number?, prevTacklerId: any, now: num
 end
 
 --[[
-	Legalidad (DOC 04 §4.2 faltas + DOC 02 §2.3):
-	  - placaje fantasma: placar a quien NO lleva el balón cuando el balón está a más de 6 m;
-	  - placaje por la espalda en sprint (en carrera, desde atrás).
+	Legalidad (DOC 04 regla 10 y §4.10, Vol. II):
+	  - placaje fantasma: placaje con contacto sobre un jugador SIN balón cuando el balón está a más de
+	    21 studs (PH-35 / E-05). Aplica a los cuatro tipos: el empujón es un placaje (botón), no un choque;
+	  - placaje por la espalda: placaje EN CARRERA cuyo vector de impacto cae en el cono trasero de 90°
+	    de un jugador SIN balón (D-16). Al portador sí se le puede placar por la espalda.
 	`targetLook` es el vector de mirada del objetivo; `fromTackler` = objetivo − placador.
 	Devuelve nil si es legal o el FoulKind.
 ]]
-function TackleRules.foulFor(kind: string, targetCarries: boolean, ballDistance: number, targetLook: Vector3, fromTackler: Vector3, cfg): string?
-	if kind == "Empujon" then
-		return nil -- el empujón por contacto no es placaje sancionable
+function TackleRules.isBehind(targetLook: Vector3, fromTackler: Vector3, coneDeg: number): boolean
+	local a = Vector3.new(targetLook.X, 0, targetLook.Z)
+	local b = Vector3.new(fromTackler.X, 0, fromTackler.Z)
+	if a.Magnitude < 1e-3 or b.Magnitude < 1e-3 then
+		return false
 	end
-	if not targetCarries and ballDistance > cfg.Tackle.NonCarrierBallMax then
+	-- Si el vector placador→objetivo apunta hacia donde mira el objetivo, el placador llega por detrás.
+	local ang = math.deg(math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1)))
+	return ang < coneDeg / 2
+end
+
+function TackleRules.foulFor(kind: string, targetCarries: boolean, ballDistance: number, targetLook: Vector3, fromTackler: Vector3, cfg): string?
+	if targetCarries then
+		return nil -- al portador se le puede placar siempre (también por la espalda)
+	end
+	if ballDistance > cfg.Tackle.NonCarrierBallMax then
 		return "PlacajeFantasma"
 	end
-	if kind == "Carrera" then
-		local a = Vector3.new(targetLook.X, 0, targetLook.Z)
-		local b = Vector3.new(fromTackler.X, 0, fromTackler.Z)
-		if a.Magnitude > 1e-3 and b.Magnitude > 1e-3 then
-			local ang = math.deg(math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1)))
-			-- Si el vector placador→objetivo apunta en la misma dirección que mira el objetivo,
-			-- el placador llega por detrás.
-			if ang < cfg.Tackle.BehindAngleDeg then
-				return "PlacajeEspalda"
-			end
-		end
+	if kind == "Carrera" and TackleRules.isBehind(targetLook, fromTackler, cfg.Tackle.BehindConeDeg) then
+		return "PlacajeEspalda"
 	end
 	return nil
+end
+
+-- Un placaje en carrera que golpea un eslabón central rompe la cadena (DOC 02 §2.14).
+function TackleRules.breaksChain(kind: string, targetIsCentralLink: boolean): boolean
+	return kind == "Carrera" and targetIsCentralLink
 end
 
 return TackleRules

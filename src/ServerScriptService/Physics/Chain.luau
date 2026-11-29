@@ -1,13 +1,14 @@
 --[[
-	Chain — cadena, muralla y látigo (DOC 02 §2.4).
+	Chain — cadenas, murallas y látigo (DOC 02 §2.4 Vol. I; DOC 02 §2.14 Vol. II; DOC 06 §6.6 FormationSystem).
 
-	Cadena: de 2 a 4 jugadores. Los extremos dan alcance y el centro, estabilidad.
-	        Sirve para rescatar el balón, sujetar a quien cae o hacer de látigo.
-	Muralla: dura como máximo 4 s y drena resistencia a 1,5×. Un placaje doble la rompe y está
-	        prohibida en el área propia. Se activa al "afianzarse" (botón de placaje dentro de una
-	        cadena) o al sujetar a un rival mientras se está enganchado a un compañero
-	        (matriz: Compañero + Rival = Muralla activa).
-	Látigo: el extremo de una cadena de 3+ suelta en movimiento → el extremo opuesto sale disparado.
+	Cadena (2 a 4): cada eslabón es un muelle de 3 studs. Un eslabón agarrado a una estructura es un ancla y
+	        la cadena gira a su alrededor. Se rompe si un eslabón suelta, si alguien se queda sin
+	        resistencia o si un placaje en carrera golpea un eslabón central.
+	Muralla: se ACTIVA SOLA con 2+ enlazados moviéndose a menos de 4 studs/s (o con la fila 11 de la matriz,
+	        Compañero + Rival). Gasta 1,5×, dura como máximo 4 s y después se suelta (QA-17) con 3 s de
+	        enfriamiento. Se rompe con un placaje doble. Prohibida en el área propia (falta).
+	Látigo: si el ancla gira en sprint (o pulsa «Lanzar»), el último eslabón sale despedido hasta 1,5× la
+	        velocidad de sprint (PH-62) en estado Lanzado.
 ]]
 
 local Chain = {}
@@ -80,6 +81,21 @@ local function startWall(members, reason: string, starter)
 	ctx.Bus.fire("Technique", { actor = starter or members[1], technique = "Muralla" })
 end
 
+-- Suelta los eslabones compañero-compañero de un miembro (la cadena se deshace en él).
+local function releaseLinks(m)
+	for _, h in m.hands do
+		if h.state == "Sujetando" and h.kind == "Companero" then
+			ctx.Grab.release(h, { silent = true })
+		end
+	end
+	for _, h in table.clone(m.heldBy) do
+		if ctx.Actors.teammates(h.owner, m) or m.match == nil then
+			ctx.Grab.release(h, { silent = true })
+		end
+	end
+end
+Chain.releaseLinks = releaseLinks
+
 local function endWall(wall, reason: string)
 	local idx = table.find(walls, wall)
 	if not idx then
@@ -94,15 +110,23 @@ local function endWall(wall, reason: string)
 			ctx.Actors.setAttr(m, "Wall", false)
 		end
 	end
+	-- QA-17: «se suelta a los 4 s». La muralla agotada (tiempo o resistencia) deshace la cadena.
+	if reason == "tiempo" or reason == "resistencia" then
+		for _, m in wall.members do
+			if not m.removed then
+				releaseLinks(m)
+			end
+		end
+	end
 	ctx.Bus.fire("WallEnd", { members = wall.members, reason = reason })
 end
 
--- Botón de placaje dentro de una cadena = afianzarse (muralla).
-function Chain.brace(actor)
-	if not actor.chain or actor.chain.size < Config.Chain.MinMembers or actor.wall then
-		return
+-- Un placaje en carrera sobre un eslabón central rompe la cadena (DOC 02 §2.14).
+function Chain.breakAt(actor, reason: string)
+	if actor.chain and actor.chain.role == "centro" then
+		releaseLinks(actor)
+		ctx.Bus.fire("ChainBroken", { actor = actor, reason = reason })
 	end
-	startWall(actor.chain.members, "afianzar", actor)
 end
 
 function Chain.breakWall(actor, reason: string)
@@ -111,44 +135,57 @@ function Chain.breakWall(actor, reason: string)
 	end
 end
 
--- Látigo: lanza al extremo opuesto de la cadena.
-function Chain.whip(actor, edges, dir: Vector3)
-	local farId, hops = ChainLogic.farthest(edges, actor.id)
-	if not farId or hops < 2 then
-		return
-	end
-	local map = byId(actor.match)
-	local far = map[farId]
-	if not far then
-		return
-	end
-	local n = hops + 1
-	-- Soltar todos los eslabones de esa cadena.
-	for _, id in { farId } do
-		local a = map[id]
-		if a then
-			for _, h in a.hands do
-				if h.kind == "Companero" and h.state == "Sujetando" then
-					ctx.Grab.release(h, { silent = true })
-				end
+-- Ancla de la cadena: el eslabón agarrado a una estructura; si no hay, `actor`.
+local function anchorOf(members, fallback)
+	for _, m in members do
+		for _, h in m.hands do
+			if h.state == "Sujetando" and h.kind == "Estructura" then
+				return m
 			end
 		end
 	end
-	for _, h in table.clone(far.heldBy) do
-		if ctx.Actors.teammates(h.owner, far) or far.match == nil then
-			ctx.Grab.release(h, { silent = true })
-		end
+	return fallback
+end
+
+--[[
+	Látigo (PH-62): el último eslabón (el más lejano del ancla) sale despedido a 1,5× la velocidad de sprint,
+	en la dirección tangencial al giro, y pasa a estado Lanzado.
+]]
+function Chain.whip(actor, edges, dir: Vector3?)
+	local farId, hops = ChainLogic.farthest(edges, actor.id)
+	if not farId or hops < 1 then
+		return false
 	end
-	local f = Geometry.flatUnit(dir)
+	local map = byId(actor.match)
+	local far = map[farId]
+	if not far or far.removed then
+		return false
+	end
+	local n = hops + 1
+	releaseLinks(far)
+	local radial = Geometry.flatUnit(far.root.Position - actor.root.Position)
+	local tangent = Vector3.new(-radial.Z, 0, radial.X)
+	local f = if dir and dir.Magnitude > 0.5 then Geometry.flatUnit(dir) else tangent
 	if f.Magnitude < 0.5 then
 		f = Geometry.flatUnit(actor.root.CFrame.LookVector)
 	end
-	local speed = Config.Chain.WhipBaseSpeed + Config.Chain.WhipPerMember * math.max(n - 2, 0)
-	ctx.Body.push(far, f * speed + Vector3.new(0, Config.Chain.WhipUp, 0), 1.0)
-	ctx.Body.setState(far, "Aire")
-	far.minVy = 0
+	local speed = ChainLogic.whipSpeed(Config.Body.SprintSpeed, Config)
+	ctx.Body.launch(far, f * speed + Vector3.new(0, Config.Chain.WhipUp, 0), "latigo")
 	ctx.Bus.fire("Whip", { actor = actor, target = far, size = n })
 	ctx.Bus.fire("Technique", { actor = actor, technique = "Latigo" })
+	return true
+end
+
+-- «Lanzar» dentro de una cadena: el ancla dispara el látigo hacia donde mira (E-07).
+function Chain.tryWhip(actor): boolean
+	if not actor.chain or actor.chain.size < Config.Chain.TechniqueMinMembers then
+		return false
+	end
+	local anchor = anchorOf(actor.chain.members, actor)
+	if anchor ~= actor then
+		return false
+	end
+	return Chain.whip(actor, Chain.edgesFor(actor.match), nil)
 end
 
 function Chain.step(_dt: number)
@@ -193,12 +230,52 @@ function Chain.step(_dt: number)
 				ctx.Bus.fire("ChainFormed", { members = members })
 				ctx.Bus.fire("Technique", { actor = members[1], technique = "Cadena", members = members })
 			end
-			-- Muralla activa: un eslabón sujeta a un rival.
+			-- Muralla activa (fila 11): un eslabón sujeta a un rival.
 			if not members[1].wall then
 				for _, m in members do
 					if holdsRival(m) then
 						startWall(members, "activa", m)
 						break
+					end
+				end
+			end
+			-- Muralla automática (§2.14): 2+ enlazados casi quietos (< 4 studs/s).
+			if not members[1].wall and size >= Config.Wall.MinMembers then
+				local speeds = {}
+				local cooldownUntil = 0
+				for _, m in members do
+					table.insert(speeds, m.speed or 0)
+					cooldownUntil = math.max(cooldownUntil, m.wallCooldown or 0)
+				end
+				members[1].wallStillSince = members[1].wallStillSince or t
+				if ChainLogic.wallShouldStart(speeds, t, cooldownUntil, Config) then
+					if t - members[1].wallStillSince >= 0.35 then
+						startWall(members, "quietos", members[1])
+					end
+				else
+					members[1].wallStillSince = t
+				end
+			end
+			-- Sin resistencia, el eslabón suelta (§2.14).
+			for _, m in members do
+				if m.stamina <= 0 then
+					releaseLinks(m)
+				end
+			end
+			-- Látigo automático: el ancla gira en sprint.
+			if size >= Config.Chain.TechniqueMinMembers then
+				local anchor = anchorOf(members, nil)
+				for _, m in members do
+					local look = Geometry.flatUnit(m.root.CFrame.LookVector)
+					local prev = m.prevLook
+					m.prevLook = look
+					local lead = anchor or (if m.sprinting then m else nil)
+					if lead == m and prev and m.sprinting then
+						local yawRate = Geometry.angleBetween(prev, look) / math.max(_dt, 1e-3)
+						if yawRate > Config.Chain.WhipTurnRateDeg then
+							Chain.whip(m, edges, nil)
+							break
+						end
 					end
 				end
 			end

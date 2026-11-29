@@ -1,10 +1,12 @@
 --[[
-	Cosmetics — inventario cosmético (DOC 12 §12.12; DOC 06 §6.3 contrato CosmeticInventory).
+	Cosmetics — inventario cosmético (DOC 12 §12.12; DOC 06 §6.6 CosmeticInventory; DOC 12 §12.16–12.17 Vol. II).
 
-	· Jugador: cosmetics{owned[], equipped{slot:itemId}, outfits[6], favorites[]}.
-	· Validación en el servidor: propiedad y compatibilidad de la ranura.
-	· Equipar se ve en los demás clientes en ≤ 1 s (atributo "Cosmetics" replicado).
+	· Perfil: cosmetics{owned, equipped por ranura, outfits (6), favorites, colorVariants, showcase (6)},
+	  titles{owned, equipped}, badges{owned, shown (3)}.
+	· Solo equipa lo que se posee en la ranura correcta (QA-34); un intento ajeno se rechaza.
+	· Equipar se ve en los demás clientes en ≤ 1 s (atributo «Cosmetics», E-06 EquipConfirmed).
 	· Ningún objeto altera la física (QA-05): el servidor nunca lee cosméticos para la simulación.
+	· Ningún título ni insignia se compra.
 ]]
 
 local Cosmetics = {}
@@ -18,9 +20,9 @@ function Cosmetics.init(c)
 	CosmeticRules = require(c.Shared.Logic.CosmeticRules)
 
 	local R = c.Requests
-	R.register("equip", function(player, slot, itemId)
+	R.register("equip", function(player, slot, itemId) -- R-07
 		return Cosmetics.equip(player, slot, itemId)
-	end)
+	end, "EquipItem")
 	R.register("saveOutfit", function(player, index, name)
 		if type(index) ~= "number" or index < 1 or index > Config.Cosmetics.Outfits or index ~= math.floor(index) then
 			return R.fail("indice")
@@ -31,8 +33,9 @@ function Cosmetics.init(c)
 		ctx.PlayerData.update(player, function(d)
 			d.cosmetics.outfits[index] = { name = label, equipped = table.clone(d.cosmetics.equipped) }
 		end)
+		ctx.Telemetry.event(player, "outfit_saved", { index = index })
 		return R.ok()
-	end)
+	end, "SaveOutfit") -- R-08
 	R.register("applyOutfit", function(player, index)
 		local d = ctx.PlayerData.get(player)
 		if not d or type(index) ~= "number" then
@@ -71,12 +74,43 @@ function Cosmetics.init(c)
 		end
 		local shown = {}
 		for _, id in list do
-			if type(id) == "string" and table.find(d.badges.owned, id) and #shown < 3 then
+			if type(id) == "string" and table.find(d.badges.owned, id) and #shown < Config.Cosmetics.ProfileBadges then
 				table.insert(shown, id)
 			end
 		end
 		ctx.PlayerData.update(player, function(dd)
 			dd.badges.shown = shown
+		end)
+		return R.ok()
+	end)
+	-- Título elegido entre los ganados (DOC 12 §12.17).
+	R.register("setTitle", function(player, titleId)
+		local d = ctx.PlayerData.get(player)
+		if not d then
+			return R.fail("sin_perfil")
+		end
+		if titleId ~= nil and (type(titleId) ~= "string" or not table.find(d.titles.owned, titleId)) then
+			return R.fail("no_propio")
+		end
+		ctx.PlayerData.update(player, function(dd)
+			dd.titles.equipped = titleId
+		end)
+		return R.ok()
+	end)
+	-- Vitrina: los 6 elementos que el jugador elige destacar.
+	R.register("setShowcase", function(player, list)
+		local d = ctx.PlayerData.get(player)
+		if not d or type(list) ~= "table" then
+			return R.fail("formato")
+		end
+		local out = {}
+		for _, id in list do
+			if type(id) == "string" and table.find(d.cosmetics.owned, id) and #out < Config.Cosmetics.Showcase then
+				table.insert(out, id)
+			end
+		end
+		ctx.PlayerData.update(player, function(dd)
+			dd.cosmetics.showcase = out
 		end)
 		return R.ok()
 	end)
@@ -107,14 +141,17 @@ function Cosmetics.refreshActor(player: Player)
 	local d = ctx.PlayerData.get(player)
 	local actor = ctx.Actors.fromPlayer(player)
 	if d and actor then
-		actor.cosmetics = CosmeticRules.encode(d.cosmetics.equipped)
+		actor.cosmetics = CosmeticRules.encode(d.cosmetics.equipped, d.cosmetics.colorVariants)
 		ctx.Actors.setAttr(actor, "Cosmetics", actor.cosmetics)
+		ctx.Actors.setAttr(actor, "TitleId", d.titles.equipped or "")
+		ctx.Actors.setAttr(actor, "ClubId", if d.club then d.club.clubId else "")
+		ctx.Actors.setAttr(actor, "GoldenFrame", d.meta.goldenCrestFrame == true)
 	end
 end
 
 function Cosmetics.encodedFor(player: Player): string
 	local d = ctx.PlayerData.get(player)
-	return if d then CosmeticRules.encode(d.cosmetics.equipped) else ""
+	return if d then CosmeticRules.encode(d.cosmetics.equipped, d.cosmetics.colorVariants) else ""
 end
 
 -- Concede un artículo (idempotente). Devuelve true si es nuevo.
@@ -138,14 +175,19 @@ function Cosmetics.grant(player: Player, itemId: string, source: string?): boole
 end
 
 function Cosmetics.grantBadge(player: Player, badgeId: string)
+	local added = false
 	ctx.PlayerData.update(player, function(d)
 		if not table.find(d.badges.owned, badgeId) then
 			table.insert(d.badges.owned, badgeId)
-			if #d.badges.shown < 3 then
+			added = true
+			if #d.badges.shown < Config.Cosmetics.ProfileBadges then
 				table.insert(d.badges.shown, badgeId)
 			end
 		end
 	end)
+	if added then
+		ctx.Requests.notify(player, "newBadge", { badgeId = badgeId })
+	end
 end
 
 return Cosmetics

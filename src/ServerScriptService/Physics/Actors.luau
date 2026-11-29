@@ -73,12 +73,13 @@ function Actors.create(spec)
 		stateSince = os.clock(),
 		stamina = ctx.Config.Body.Stamina.Max,
 		lastDrain = 0,
-		intent = { move = Vector3.zero, seq = 0, at = 0 },
+		intent = { move = Vector3.zero, sprint = false, seq = 0, at = 0 },
 		hands = {},
 		heldBy = {},
-		momentum = 0,
-		sprintDir = Vector3.zero,
 		sprinting = false,
+		protectedUntil = 0,
+		lastInputAt = os.clock(),
+		movementStrikes = 0,
 		claims = {},
 		claimTimers = {},
 		serverOwned = false,
@@ -110,6 +111,9 @@ function Actors.create(spec)
 	model:SetAttribute("Wall", false)
 	model:SetAttribute("Chain", 0)
 	model:SetAttribute("Zone", "")
+	model:SetAttribute("Protected", false)
+	model:SetAttribute("ReachL", 0)
+	model:SetAttribute("ReachR", 0)
 	model:SetAttribute("UserId", actor.userId or 0)
 	for _, side in { "L", "R" } do
 		local ov = Instance.new("ObjectValue")
@@ -137,7 +141,8 @@ function Actors.spawn(actor, floorCFrame: CFrame)
 end
 
 function Actors.teleport(actor, floorCFrame: CFrame)
-	if actor.state == "Caido" or actor.state == "Levantandose" then
+	local st = actor.state
+	if st == "Caido" or st == "Levantandose" or st == "Arrastrado" or st == "Lanzado" or st == "Colgado" or st == "Aire" then
 		ctx.Body.forceUpright(actor)
 	end
 	ctx.Grab.releaseAll(actor, { silent = true })

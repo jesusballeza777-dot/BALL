@@ -1,10 +1,13 @@
 --[[
-	ChainLogic — cadena y muralla como grafo (DOC 02 §2.4).
+	ChainLogic — cadenas y murallas como grafo (DOC 02 §2.4 Vol. I; DOC 02 §2.14 Vol. II).
 
-	Cadena: de 2 a 4 jugadores. Los extremos dan alcance y el centro, estabilidad.
-	Sirve para rescatar el balón, sujetar a quien cae o hacer de látigo.
-	Muralla: dura como máximo 4 s y drena resistencia a 1,5×. Un placaje doble la rompe y está
-	prohibida en el área propia.
+	Cadena (2 a 4 Blanditos): cada eslabón es un muelle de 3 studs con holgura. Un eslabón agarrado a una
+	estructura es un ancla y la cadena gira a su alrededor. Látigo: si el ancla gira en sprint, el último
+	eslabón sale despedido hasta 1,5× la velocidad de sprint. Se rompe si un eslabón suelta, si alguien se
+	queda sin resistencia o si un placaje en carrera golpea un eslabón central.
+	Muralla: se ACTIVA SOLA cuando hay 2 o más enlazados moviéndose a menos de 4 studs/s. Resiste empujones,
+	gasta 1,5×, dura como máximo 4 s y después tiene 3 s de enfriamiento. Se rompe con un placaje doble.
+	Prohibida en el área propia (falta).
 
 	Nodos = jugadores; aristas = una mano de un jugador sobre un compañero.
 ]]
@@ -105,6 +108,27 @@ function ChainLogic.farthest(edges: { { any } }, from: any)
 		end
 	end
 	return best, bestD
+end
+
+-- ¿Se activa la muralla? (§2.14) `speeds` = velocidad horizontal de cada miembro enlazado.
+function ChainLogic.wallShouldStart(speeds: { number }, now: number, cooldownUntil: number?, cfg): boolean
+	if #speeds < cfg.Wall.MinMembers or #speeds > cfg.Chain.MaxMembers then
+		return false
+	end
+	if cooldownUntil and now < cooldownUntil then
+		return false
+	end
+	for _, v in speeds do
+		if v >= cfg.Wall.AutoMaxSpeed then
+			return false
+		end
+	end
+	return true
+end
+
+-- Velocidad de salida del látigo (PH-62).
+function ChainLogic.whipSpeed(sprintSpeed: number, cfg): number
+	return sprintSpeed * cfg.Chain.WhipMultiplier
 end
 
 -- Estado de la muralla para un instante (puro).

@@ -1,5 +1,5 @@
 --[[
-	BlanditoRig — construye el cuerpo físico de un Blandito (DOC 02 §2.6, DOC 03).
+	BlanditoRig — construye el cuerpo físico de un Blandito (DOC 02 §2.6 Vol. I; DOC 02 §2.10 y DOC 03 §3.2 Vol. II).
 
 	Rig: R15 de 15 partes (humanoide de 15 partes) para cumplir la tarifa DevEx de adultos
 	("R15 o Custom human-form characters con 12 limb parts") y permitir ragdoll nativo.
@@ -16,54 +16,80 @@ local Config = require(script.Parent.Config)
 local BlanditoRig = {}
 
 -- Partes: tamaño y centro (rig de pie, suelo en y = 0, mirando a −Z; derecha = +X).
+-- Medidas del DOC 02 §2.10 (Vol. II, E-02): Blandito de 6 studs; cabeza esfera de 2,1; torso superior
+-- 2,2 × 1,2 × 1,4; torso inferior (lastre de arena) 2,0 × 0,8 × 1,4; brazo 0,9 + antebrazo 0,8;
+-- manoplas esferas de 0,9; muslo 0,8 + pierna 0,7; pie 0,4 × 0,5 × 0,8.
+local BP = Config.BodyParts
+local function sz(def): Vector3
+	return Vector3.new(def.size[1], def.size[2], def.size[3])
+end
 local PARTS = {
-	HumanoidRootPart = { size = Vector3.new(2, 1.6, 1), pos = Vector3.new(0, 1.75, 0) },
-	LowerTorso = { size = Vector3.new(2.0, 0.6, 1.25), pos = Vector3.new(0, 1.75, 0) },
-	UpperTorso = { size = Vector3.new(2.4, 1.6, 1.45), pos = Vector3.new(0, 2.85, 0) },
-	Head = { size = Vector3.new(2.6, 2.6, 2.6), pos = Vector3.new(0, 4.85, 0), ball = true },
-	LeftUpperArm = { size = Vector3.new(0.6, 0.7, 0.6), pos = Vector3.new(-1.5, 3.1, 0) },
-	LeftLowerArm = { size = Vector3.new(0.55, 0.6, 0.55), pos = Vector3.new(-1.5, 2.45, 0) },
-	LeftHand = { size = Vector3.new(1.0, 1.0, 1.0), pos = Vector3.new(-1.5, 1.75, 0), ball = true },
-	RightUpperArm = { size = Vector3.new(0.6, 0.7, 0.6), pos = Vector3.new(1.5, 3.1, 0) },
-	RightLowerArm = { size = Vector3.new(0.55, 0.6, 0.55), pos = Vector3.new(1.5, 2.45, 0) },
-	RightHand = { size = Vector3.new(1.0, 1.0, 1.0), pos = Vector3.new(1.5, 1.75, 0), ball = true },
-	LeftUpperLeg = { size = Vector3.new(0.8, 0.6, 0.8), pos = Vector3.new(-0.55, 1.15, 0) },
-	LeftLowerLeg = { size = Vector3.new(0.75, 0.55, 0.75), pos = Vector3.new(-0.55, 0.575, 0) },
-	LeftFoot = { size = Vector3.new(0.85, 0.3, 1.1), pos = Vector3.new(-0.55, 0.15, -0.1) },
-	RightUpperLeg = { size = Vector3.new(0.8, 0.6, 0.8), pos = Vector3.new(0.55, 1.15, 0) },
-	RightLowerLeg = { size = Vector3.new(0.75, 0.55, 0.75), pos = Vector3.new(0.55, 0.575, 0) },
-	RightFoot = { size = Vector3.new(0.85, 0.3, 1.1), pos = Vector3.new(0.55, 0.15, -0.1) },
+	HumanoidRootPart = { size = Vector3.new(2.0, 1.6, 1.0), pos = Vector3.new(0, 2.1, 0) },
+	LowerTorso = { size = sz(BP.LowerTorso), pos = Vector3.new(0, 2.1, 0), mass = BP.LowerTorso.mass },
+	UpperTorso = { size = sz(BP.UpperTorso), pos = Vector3.new(0, 3.1, 0), mass = BP.UpperTorso.mass },
+	Head = { size = Vector3.one * BP.Head.size, pos = Vector3.new(0, 6 - BP.Head.size / 2, 0), ball = true, mass = BP.Head.mass },
+	LeftUpperArm = { size = Vector3.new(0.45, BP.UpperArm.length, 0.45), pos = Vector3.new(-1.35, 3.0, 0), mass = BP.UpperArm.mass },
+	LeftLowerArm = { size = Vector3.new(0.42, BP.LowerArm.length, 0.42), pos = Vector3.new(-1.35, 2.15, 0), mass = BP.LowerArm.mass },
+	LeftHand = { size = Vector3.one * BP.Mitt.size, pos = Vector3.new(-1.35, 1.4, 0), ball = true, mass = BP.Mitt.mass },
+	RightUpperArm = { size = Vector3.new(0.45, BP.UpperArm.length, 0.45), pos = Vector3.new(1.35, 3.0, 0), mass = BP.UpperArm.mass },
+	RightLowerArm = { size = Vector3.new(0.42, BP.LowerArm.length, 0.42), pos = Vector3.new(1.35, 2.15, 0), mass = BP.LowerArm.mass },
+	RightHand = { size = Vector3.one * BP.Mitt.size, pos = Vector3.new(1.35, 1.4, 0), ball = true, mass = BP.Mitt.mass },
+	LeftUpperLeg = { size = Vector3.new(0.65, BP.UpperLeg.length, 0.65), pos = Vector3.new(-0.5, 1.5, 0), mass = BP.UpperLeg.mass },
+	LeftLowerLeg = { size = Vector3.new(0.6, BP.LowerLeg.length, 0.6), pos = Vector3.new(-0.5, 0.75, 0), mass = BP.LowerLeg.mass },
+	LeftFoot = { size = Vector3.new(BP.Foot.size[2], BP.Foot.size[1], BP.Foot.size[3]), pos = Vector3.new(-0.5, 0.2, -0.15), mass = BP.Foot.mass },
+	RightUpperLeg = { size = Vector3.new(0.65, BP.UpperLeg.length, 0.65), pos = Vector3.new(0.5, 1.5, 0), mass = BP.UpperLeg.mass },
+	RightLowerLeg = { size = Vector3.new(0.6, BP.LowerLeg.length, 0.6), pos = Vector3.new(0.5, 0.75, 0), mass = BP.LowerLeg.mass },
+	RightFoot = { size = Vector3.new(BP.Foot.size[2], BP.Foot.size[1], BP.Foot.size[3]), pos = Vector3.new(0.5, 0.2, -0.15), mass = BP.Foot.mass },
 }
 BlanditoRig.Parts = PARTS
+BlanditoRig.Height = 6 -- [E-02]
+BlanditoRig.TotalMass = 10 -- [PROTO] masa total de referencia; las proporciones son las del §2.10
 
--- Articulaciones: {nombre, Part0, Part1, posición mundial de la articulación}
+-- Densidad para que cada parte tenga su masa relativa (DOC 02 §2.10). Volumen de esfera para las bolas.
+function BlanditoRig.densityFor(def): number
+	if not def.mass then
+		return 0.05
+	end
+	local volume
+	if def.ball then
+		local r = def.size.X / 2
+		volume = 4 / 3 * math.pi * r * r * r
+	else
+		volume = def.size.X * def.size.Y * def.size.Z
+	end
+	return math.clamp(def.mass * BlanditoRig.TotalMass / volume, 0.01, 100)
+end
+
+-- Articulaciones: {nombre, Part0, Part1, posición mundial de la articulación} — 14 + raíz (E-06).
 local JOINTS = {
-	{ "Root", "HumanoidRootPart", "LowerTorso", Vector3.new(0, 1.75, 0) },
-	{ "Waist", "LowerTorso", "UpperTorso", Vector3.new(0, 2.05, 0) },
-	{ "Neck", "UpperTorso", "Head", Vector3.new(0, 3.65, 0) },
-	{ "LeftShoulder", "UpperTorso", "LeftUpperArm", Vector3.new(-1.5, 3.35, 0) },
-	{ "LeftElbow", "LeftUpperArm", "LeftLowerArm", Vector3.new(-1.5, 2.75, 0) },
-	{ "LeftWrist", "LeftLowerArm", "LeftHand", Vector3.new(-1.5, 2.15, 0) },
-	{ "RightShoulder", "UpperTorso", "RightUpperArm", Vector3.new(1.5, 3.35, 0) },
-	{ "RightElbow", "RightUpperArm", "RightLowerArm", Vector3.new(1.5, 2.75, 0) },
-	{ "RightWrist", "RightLowerArm", "RightHand", Vector3.new(1.5, 2.15, 0) },
-	{ "LeftHip", "LowerTorso", "LeftUpperLeg", Vector3.new(-0.55, 1.45, 0) },
-	{ "LeftKnee", "LeftUpperLeg", "LeftLowerLeg", Vector3.new(-0.55, 0.85, 0) },
-	{ "LeftAnkle", "LeftLowerLeg", "LeftFoot", Vector3.new(-0.55, 0.3, 0) },
-	{ "RightHip", "LowerTorso", "RightUpperLeg", Vector3.new(0.55, 1.45, 0) },
-	{ "RightKnee", "RightUpperLeg", "RightLowerLeg", Vector3.new(0.55, 0.85, 0) },
-	{ "RightAnkle", "RightLowerLeg", "RightFoot", Vector3.new(0.55, 0.3, 0) },
+	{ "Root", "HumanoidRootPart", "LowerTorso", Vector3.new(0, 2.1, 0) },
+	{ "Waist", "LowerTorso", "UpperTorso", Vector3.new(0, 2.5, 0) },
+	{ "Neck", "UpperTorso", "Head", Vector3.new(0, 3.8, 0) },
+	{ "LeftShoulder", "UpperTorso", "LeftUpperArm", Vector3.new(-1.35, 3.45, 0) },
+	{ "LeftElbow", "LeftUpperArm", "LeftLowerArm", Vector3.new(-1.35, 2.55, 0) },
+	{ "LeftWrist", "LeftLowerArm", "LeftHand", Vector3.new(-1.35, 1.75, 0) },
+	{ "RightShoulder", "UpperTorso", "RightUpperArm", Vector3.new(1.35, 3.45, 0) },
+	{ "RightElbow", "RightUpperArm", "RightLowerArm", Vector3.new(1.35, 2.55, 0) },
+	{ "RightWrist", "RightLowerArm", "RightHand", Vector3.new(1.35, 1.75, 0) },
+	{ "LeftHip", "LowerTorso", "LeftUpperLeg", Vector3.new(-0.5, 1.9, 0) },
+	{ "LeftKnee", "LeftUpperLeg", "LeftLowerLeg", Vector3.new(-0.5, 1.1, 0) },
+	{ "LeftAnkle", "LeftLowerLeg", "LeftFoot", Vector3.new(-0.5, 0.4, 0) },
+	{ "RightHip", "LowerTorso", "RightUpperLeg", Vector3.new(0.5, 1.9, 0) },
+	{ "RightKnee", "RightUpperLeg", "RightLowerLeg", Vector3.new(0.5, 1.1, 0) },
+	{ "RightAnkle", "RightLowerLeg", "RightFoot", Vector3.new(0.5, 0.4, 0) },
 }
 BlanditoRig.Joints = JOINTS
 
--- Límites del ragdoll ligero (solo 6 articulaciones: presupuesto < 40 constraints, DOC 06 §6.4).
+-- Límites del ragdoll del servidor (6 articulaciones; con la opción B del spike las de brazos y piernas
+-- se simulan en cada cliente, E-06). Ángulos de la tabla del DOC 02 §2.10 [HIP].
+local J = BP.Joints
 local SOCKET_LIMITS = {
-	Neck = { upper = 40, twist = 30 },
-	Waist = { upper = 35, twist = 25 },
-	LeftShoulder = { upper = 95, twist = 60 },
-	RightShoulder = { upper = 95, twist = 60 },
-	LeftHip = { upper = 60, twist = 20 },
-	RightHip = { upper = 60, twist = 20 },
+	Neck = { upper = J.Neck.cone, twist = J.Neck.twist },
+	Waist = { upper = J.Waist.cone, twist = J.Waist.twist },
+	LeftShoulder = { upper = J.Shoulder.cone, twist = J.Shoulder.twist },
+	RightShoulder = { upper = J.Shoulder.cone, twist = J.Shoulder.twist },
+	LeftHip = { upper = J.Hip.cone, twist = J.Hip.twist },
+	RightHip = { upper = J.Hip.cone, twist = J.Hip.twist },
 }
 
 BlanditoRig.HipHeight = PARTS.HumanoidRootPart.pos.Y - PARTS.HumanoidRootPart.size.Y / 2
@@ -96,7 +122,7 @@ function BlanditoRig.build(name: string, opts: { color: Color3?, teamColor: Colo
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Color = if string.find(partName, "Hand") and o.teamColor then o.teamColor else (o.color or Color3.fromRGB(226, 205, 160))
 		p.CanCollide = partName ~= "HumanoidRootPart"
-		p.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.6, 0.1, 1, 1)
+		p.CustomPhysicalProperties = PhysicalProperties.new(BlanditoRig.densityFor(def), 0.6, 0.1, 1, 1)
 		p.CollisionGroup = "TB_Character"
 		if partName == "HumanoidRootPart" then
 			p.Transparency = 1

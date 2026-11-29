@@ -1,9 +1,13 @@
 --[[
-	Matchmaking — emparejamiento (DOC 04 §4.5; DOC 06 §6.1 "cola propia en MemoryStore y servidor reservado").
+	Matchmaking — emparejamiento (DOC 04 §4.12; DOC 06 §6.6 MatchmakingService y §6.9–6.10, Vol. II).
 
-	Casual: por MMR y ping, ventana ampliada cada 10 s y bots a los 45 s.
-	Ranked: solo humanos, espera máxima de 90 s. Entreno: inmediato con bots pasivos.
-	Grupos (party): juegan juntos en el mismo equipo ("Invitar a amigos", DOC 01 §1.3).
+	Casual: ventana de ±100 de MMR que se amplía cada 10 s; bots a los 45 s.
+	Ranked: solo humanos; ±150 que crece hasta ±400 a los 90 s; después se ofrece Casual. Acceso: nivel 10 y
+	20 partidas (D-29); las 3 funciones ordenadas por preferencia (R-03) deciden el reparto de posiciones.
+	Entreno: inmediato con bots pasivos. Grupos: juntos en el mismo equipo; un grupo de 4 sin rivales en grupo
+	juega con +100 de MMR. Mientras espera, QueueStatus (E-05) a 1 Hz con la espera estimada.
+	Claves de MemoryStore (§6.9): mm:{modo}:{región} (tickets, 120 s), mm:lock:{modo}:{región} (5 s),
+	mm:assign:{ticketId} (60 s). Teletransporte con 2 reintentos y vuelta a la cola sin perder el sitio.
 
 	Modos de despliegue (atributo Workspace.TB_PlaceRole puesto por el proyecto de Rojo):
 	  "All"   → vestuario y partidos en el mismo servidor (Studio, pruebas, lugar único).
@@ -21,7 +25,13 @@ local Workspace = game:GetService("Workspace")
 
 local Matchmaking = {}
 
-local ctx, Config, MatchmakingLogic
+local ctx, Config, MatchmakingLogic, LeagueLogic
+local REGION = "global" -- [PROTO] regiones vecinas unidas mientras la población sea baja (§4.12.7)
+local waitSamples: { [string]: { number } } = { Casual = {}, Ranked = {} }
+
+local function mmKey(mode: string): string
+	return "mm:" .. mode .. ":" .. REGION -- DOC 06 §6.9
+end
 local tickets: { [Player]: any } = {}
 local parties: { [Player]: { leader: Player, members: { Player } } } = {}
 local partyInvites: { [Player]: Player } = {}
@@ -31,16 +41,21 @@ function Matchmaking.init(c)
 	ctx = c
 	Config = c.Config
 	MatchmakingLogic = require(c.Shared.Logic.MatchmakingLogic)
+	LeagueLogic = require(c.Shared.Logic.LeagueLogic)
 	role = Workspace:GetAttribute("TB_PlaceRole") or "All"
 
 	local R = c.Requests
-	R.register("queueJoin", function(player, mode)
+	R.register("queueJoin", function(player, mode, prefs) -- R-10
+		if type(prefs) == "table" then
+			ctx.MatchService.setPositionPreference(player, prefs)
+		end
 		return Matchmaking.join(player, mode)
-	end)
-	R.register("queueLeave", function(player)
+	end, "QueueJoin")
+	R.register("queueLeave", function(player) -- R-11
 		Matchmaking.leave(player)
+		ctx.Telemetry.event(player, "queue_cancel", {})
 		return R.ok()
-	end)
+	end, "QueueLeave")
 	R.register("leaveMatch", function(player)
 		ctx.MatchService.leave(player)
 		return R.ok()
@@ -75,6 +90,10 @@ function Matchmaking.init(c)
 		Matchmaking.leaveParty(player)
 		return R.ok()
 	end)
+end
+
+function Matchmaking.partyOf(player: Player)
+	return parties[player]
 end
 
 function Matchmaking.partyNames(party)
@@ -119,8 +138,13 @@ function Matchmaking.join(player: Player, mode: any)
 	if ctx.Tutorial.isActive(player) or ctx.MatchService.forPlayer(player) then
 		return R.fail("ocupado")
 	end
-	if mode == "Ranked" and d.ranked.lockUntil > os.time() then
-		return R.fail("ranked_bloqueado")
+	if mode == "Ranked" then
+		if not LeagueLogic.canPlayRanked(d.level, d.stats.matches or 0, Config) then
+			return R.fail("ranked_requisito") -- nivel 10 y 20 partidas (la pantalla muestra el requisito)
+		end
+		if (d.moderation.rankedBanUntil or 0) > os.time() then
+			return R.fail("ranked_bloqueado")
+		end
 	end
 	local party = parties[player]
 	if party and party.leader ~= player then
@@ -145,8 +169,11 @@ function Matchmaking.join(player: Player, mode: any)
 			wallJoined = os.time(),
 			mode = mode,
 			party = if #partyIds > 1 then partyIds else nil,
+			prefs = ctx.MatchService.positionPreference(m.UserId),
+			region = REGION,
 		}
 		m:SetAttribute("Queue", mode)
+		ctx.Telemetry.event(m, "queue_join", { mode = mode })
 	end
 	if crossServer() then
 		task.spawn(Matchmaking.publishTicket, tickets[player])
@@ -163,8 +190,8 @@ function Matchmaking.leave(player: Player)
 		if crossServer() then
 			task.spawn(function()
 				pcall(function()
-					MemoryStoreService:GetSortedMap("TB_MM_Casual"):RemoveAsync(tostring(m.UserId))
-					MemoryStoreService:GetSortedMap("TB_MM_Ranked"):RemoveAsync(tostring(m.UserId))
+					MemoryStoreService:GetSortedMap(mmKey("Casual")):RemoveAsync(tostring(m.UserId))
+					MemoryStoreService:GetSortedMap(mmKey("Ranked")):RemoveAsync(tostring(m.UserId))
 				end)
 			end)
 		end
@@ -214,12 +241,25 @@ local function formLocal()
 						end
 					end
 				end
-				ctx.MatchService.create({ mode = mode, teams = teams })
+				local prefs = {}
+				for _, team in { "A", "B" } do
+					for _, p in teams[team] do
+						prefs[p.UserId] = ctx.MatchService.positionPreference(p.UserId)
+					end
+				end
+				for _, t in list do
+					if not tickets[t.player] then
+						Matchmaking.recordWait(mode, now - t.joinedAt)
+						ctx.Telemetry.event(t.player, "queue_match_found", { mode = mode, wait = math.floor(now - t.joinedAt) })
+					end
+				end
+				ctx.MatchService.create({ mode = mode, teams = teams, prefs = prefs })
 			else
 				for _, t in list do
 					local waited = math.floor(now - t.joinedAt)
-					ctx.Requests.notify(t.player, "queue", { mode = mode, waited = waited, status = status })
-					if status == "ranked_timeout" then
+					-- QueueStatus (E-05): estado, jugadores encontrados y espera estimada.
+					ctx.Requests.notify(t.player, "queue", { mode = mode, waited = waited, status = status, found = #list, estimate = Matchmaking.estimate(mode) })
+					if status == "ofrecer_casual" then
 						tickets[t.player] = nil
 						t.player:SetAttribute("Queue", "")
 					end
@@ -229,19 +269,43 @@ local function formLocal()
 	end
 end
 
+-- Espera estimada (DOC 05 P-03/P-04): media de las últimas esperas registradas por modo.
+function Matchmaking.recordWait(mode: string, seconds: number)
+	local list = waitSamples[mode]
+	if not list then
+		return
+	end
+	table.insert(list, seconds)
+	while #list > 20 do
+		table.remove(list, 1)
+	end
+end
+
+function Matchmaking.estimate(mode: string): number
+	local list = waitSamples[mode] or {}
+	if #list == 0 then
+		return if mode == "Ranked" then Config.Matchmaking.RankedMaxWait / 2 else Config.Matchmaking.BotFillAt / 2
+	end
+	local s = 0
+	for _, v in list do
+		s += v
+	end
+	return math.floor(s / #list + 0.5)
+end
+
 ---------------------------------------------------------------------------
 -- Cola entre servidores (MemoryStore + servidor reservado)
 ---------------------------------------------------------------------------
 function Matchmaking.publishTicket(t)
 	pcall(function()
-		local map = MemoryStoreService:GetSortedMap("TB_MM_" .. t.mode)
-		map:SetAsync(tostring(t.id), { mmr = t.mmr, ping = t.ping, t = t.wallJoined, job = game.JobId, party = t.party }, Config.Matchmaking.TicketTTL, t.wallJoined)
+		local map = MemoryStoreService:GetSortedMap(mmKey(t.mode))
+		map:SetAsync(tostring(t.id), { mmr = t.mmr, ping = t.ping, t = t.wallJoined, job = game.JobId, party = t.party, prefs = t.prefs }, Config.Matchmaking.TicketTTL, t.wallJoined)
 	end)
 end
 
-local function acquireLock(): boolean
+local function acquireLock(mode: string): boolean
 	local ok, got = pcall(function()
-		local map = MemoryStoreService:GetSortedMap("TB_MM_Lock")
+		local map = MemoryStoreService:GetSortedMap("mm:lock:" .. mode .. ":" .. REGION)
 		local mine = false
 		map:UpdateAsync("lock", function(old)
 			if old and old.job ~= game.JobId and os.time() - old.t < Config.Matchmaking.LockTTL then
@@ -256,17 +320,19 @@ local function acquireLock(): boolean
 end
 
 local function formCross()
-	if not acquireLock() then
-		return
-	end
 	for _, mode in { "Casual", "Ranked" } do
+		if not acquireLock(mode) then
+			continue
+		end
 		pcall(function()
-			local map = MemoryStoreService:GetSortedMap("TB_MM_" .. mode)
+			local map = MemoryStoreService:GetSortedMap(mmKey(mode))
 			local items = map:GetRangeAsync(Enum.SortDirection.Ascending, 100)
 			local list = {}
+			local prefs = {}
 			for _, it in items do
 				local v = it.value
 				table.insert(list, { id = tonumber(it.key), mmr = v.mmr, ping = v.ping, joinedAt = v.t, mode = mode, party = v.party })
+				prefs[tonumber(it.key)] = v.prefs
 			end
 			local res = MatchmakingLogic.tryForm(list, mode, os.time(), Config)
 			if not res then
@@ -276,8 +342,35 @@ local function formCross()
 				map:RemoveAsync(tostring(id))
 			end
 			local code = TeleportService:ReserveServer(Config.Places.MatchPlaceId)
-			MessagingService:PublishAsync("TB_MM_Match", { code = code, mode = mode, teams = res.teams })
+			local payload = { code = code, mode = mode, teams = res.teams, prefs = prefs, config = Config.VERSION }
+			-- mm:assign:{ticketId} (60 s): partido asignado y código del servidor reservado.
+			local assign = MemoryStoreService:GetSortedMap("mm:assign")
+			for _, id in res.used do
+				assign:SetAsync(tostring(id), payload, Config.Matchmaking.AssignTTL)
+			end
+			MessagingService:PublishAsync("TB_MM_Match", payload)
 		end)
+	end
+end
+
+-- Teletransporte con reintentos (DOC 05 P-04): 2 reintentos y vuelta a la cola sin perder el sitio.
+local function teleportWithRetry(players: { Player }, options, mode: string)
+	for attempt = 1, Config.Matchmaking.TeleportRetries + 1 do
+		local ok = pcall(function()
+			TeleportService:TeleportAsync(Config.Places.MatchPlaceId, players, options)
+		end)
+		if ok then
+			return
+		end
+		if attempt <= Config.Matchmaking.TeleportRetries then
+			task.wait(1.5 * attempt)
+		end
+	end
+	for _, p in players do
+		if p.Parent then
+			Matchmaking.join(p, mode)
+			ctx.Requests.notify(p, "notice", { key = "teleport_reintento" })
+		end
 	end
 end
 
@@ -301,10 +394,9 @@ local function onMatchMessage(message)
 	end
 	local options = Instance.new("TeleportOptions")
 	options.ReservedServerAccessCode = data.code
-	options:SetTeleportData({ mode = data.mode, teams = data.teams })
-	pcall(function()
-		TeleportService:TeleportAsync(Config.Places.MatchPlaceId, mine, options)
-	end)
+	-- Datos del teletransporte (DOC 06 §6.10): partido, equipos, modo y versión de Config.
+	options:SetTeleportData({ mode = data.mode, teams = data.teams, prefs = data.prefs, config = data.config })
+	task.spawn(teleportWithRetry, mine, options, data.mode)
 end
 
 ---------------------------------------------------------------------------
@@ -346,10 +438,17 @@ local function startMatchPlace()
 		if force or count >= total then
 			started = true
 			local mode = if expected then expected.mode else "Casual"
+			local prefs = {}
+			if expected and expected.prefs then
+				for id, list in expected.prefs do
+					prefs[tonumber(id) or id] = list
+				end
+			end
 			local function launch(t)
 				ctx.MatchService.create({
 					mode = mode,
 					teams = t,
+					prefs = prefs,
 					onFinished = function(_, rematch, nextTeams)
 						if rematch then
 							launch(nextTeams)
@@ -379,7 +478,8 @@ local function startMatchPlace()
 			return
 		end
 		tryStart(false)
-		task.delay(if RunService:IsStudio() then 3 else 20, function()
+		-- §6.10: espera a los jugadores hasta 15 s; los que no lleguen se sustituyen por bots.
+		task.delay(if RunService:IsStudio() then 3 else Config.Match.LoadWaitMax, function()
 			tryStart(true)
 		end)
 	end)

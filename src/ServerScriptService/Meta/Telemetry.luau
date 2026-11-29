@@ -1,11 +1,14 @@
 --[[
-	Telemetry — analítica (DOC 08 Eventos; DOC 10 DoD "tiene telemetría").
+	Telemetry — catálogo de eventos de analítica (DOC 08 §8.6, Vol. II; DOC 06 §6.6 AnalyticsService).
 
-	Entrada y primeras acciones: session_start, tutorial_step, first_grab, first_tackle, first_pass,
-	                             first_catapult, first_goal, match_end, second_match_start
-	Social: club_join, club_invite_sent · Progresión: technique_tier
-	Economía: purchase, rewarded_ad · Clips: capture_shared
-	Técnica: misprediction_rate, server_hb
+	Todos los eventos llevan: identificador de sesión, plataforma, versión de Config, grupo de experimento y,
+	si procede, identificador de partido. Ninguno lleva datos personales. Cada evento se emite una vez (US-34).
+	session_start · tutorial_step · tutorial_complete/tutorial_skip · first_grab · first_two_hand_grab ·
+	first_tackle/first_pass/first_catapult/first_goal · first_trapogol · match_start/match_end ·
+	second_match_start · rematch_vote · technique_used/technique_tier · fall · gesture_used · foul_called ·
+	queue_join/queue_match_found/queue_cancel · club_create/club_join/club_invite_sent ·
+	shop_view/item_try_on/purchase · outfit_saved · pass_level/reward_claimed · rewarded_ad ·
+	replay_viewed/capture_saved/capture_shared · settings_changed · misprediction_rate · server_hb/client_fps.
 	Se envían con AnalyticsService (eventos personalizados y embudo de onboarding).
 ]]
 
@@ -14,16 +17,68 @@ local Players = game:GetService("Players")
 
 local Telemetry = {}
 
-local ctx, Config
+local ctx, Config, ChallengeLogic
 local buffer: { any } = {}
+local sessions: { [Player]: { id: string, platform: string } } = {}
 
 function Telemetry.init(c)
 	ctx = c
 	Config = c.Config
+	ChallengeLogic = require(c.Shared.Logic.ChallengeLogic)
+	-- El cliente informa de su plataforma al empezar (para el campo común «plataforma»).
+	c.Requests.register("hello", function(player, platform)
+		local s = sessions[player]
+		if s and type(platform) == "string" and #platform <= 16 then
+			s.platform = platform
+		end
+		return c.Requests.ok({ session = s and s.id })
+	end)
+	-- client_fps cada minuto (DOC 08 §8.6) y repeticiones/capturas (R-19, solo analítica).
+	c.Requests.register("clientStats", function(player, fps, tier)
+		if type(fps) == "number" and fps == fps then
+			Telemetry.event(player, "client_fps", { fps = math.floor(math.clamp(fps, 0, 240)), tier = if type(tier) == "string" then string.sub(tier, 1, 16) else "?" })
+		end
+		return c.Requests.ok()
+	end, "CaptureShared")
+	c.Requests.register("captureEvent", function(player, kind, highlightId, score)
+		if kind == "replay_viewed" or kind == "capture_saved" or kind == "capture_shared" then
+			Telemetry.event(player, kind, { highlightId = tostring(highlightId):sub(1, 40), score = tonumber(score) or 0 })
+		end
+		return c.Requests.ok()
+	end, "CaptureShared")
+end
+
+-- Grupo de experimento estable por jugador (50/50, DOC 08 §8.3 C4) para los experimentos activos.
+function Telemetry.experimentGroup(player: Player): string
+	local parts = {}
+	for key, exp in Config.Experiments do
+		if exp.active then
+			local idx = ChallengeLogic.hash(tostring(player.UserId) .. ":" .. key) % #exp.variants + 1
+			table.insert(parts, key .. "=" .. exp.variants[idx])
+		end
+	end
+	table.sort(parts)
+	return if #parts > 0 then table.concat(parts, ",") else "control"
+end
+
+-- Campos comunes de todos los eventos (§8.6).
+local function common(player: Player?)
+	if not player then
+		return { config = Config.VERSION }
+	end
+	local s = sessions[player]
+	local actor = ctx.Actors and ctx.Actors.fromPlayer(player)
+	return {
+		session = s and s.id or "",
+		platform = s and s.platform or "?",
+		config = Config.VERSION,
+		experiment = Telemetry.experimentGroup(player),
+		match = if actor and actor.match then actor.match.id else nil,
+	}
 end
 
 local function log(player: Player?, name: string, fields: { [string]: any }?)
-	table.insert(buffer, { t = os.time(), user = player and player.UserId or 0, name = name, fields = fields })
+	table.insert(buffer, { t = os.time(), name = name, fields = fields, common = common(player) })
 	if #buffer > 500 then
 		table.remove(buffer, 1)
 	end
@@ -124,7 +179,51 @@ function Telemetry.start()
 		local p = playerOf(e.scorer)
 		if p and not e.ownGoal then
 			Telemetry.first(p, "first_goal", { trapogol = e.trapogol })
+			if e.trapogol then
+				Telemetry.first(p, "first_trapogol", {})
+			end
 		end
+	end)
+	-- Primera vez con las dos manos ocupadas (H-05).
+	Bus.on("Grab", function(e)
+		local a = e.actor
+		local p = playerOf(a)
+		if p and a.hands.L.state == "Sujetando" and a.hands.R.state == "Sujetando" then
+			Telemetry.first(p, "first_two_hand_grab", { combo = ctx.Grab.comboOf(a) })
+		end
+	end)
+	Bus.on("Technique", function(e)
+		local p = playerOf(e.actor)
+		if p then
+			Telemetry.event(p, "technique_used", { technique = e.technique })
+		end
+	end)
+	Bus.on("Fall", function(e)
+		local p = playerOf(e.actor)
+		if p then
+			Telemetry.event(p, "fall", { cause = e.reason or "?" })
+		end
+	end)
+	Bus.on("GetUp", function(e)
+		local p = playerOf(e.actor)
+		if p then
+			Telemetry.event(p, "fall_ground", { seconds = math.floor((e.downFor or 0) * 10) / 10 })
+		end
+	end)
+	Bus.on("Gesture", function(e)
+		local p = playerOf(e.actor)
+		if p then
+			Telemetry.event(p, "gesture_used", { gesture = e.name })
+		end
+	end)
+	Bus.on("Foul", function(e)
+		local p = playerOf(e.actor)
+		if p then
+			Telemetry.event(p, "foul_called", { kind = e.kind })
+		end
+	end)
+	Bus.on("RematchVote", function(e)
+		Telemetry.event(e.player, "rematch_vote", { accepted = e.accepted })
 	end)
 	Bus.on("MatchStart", function(e)
 		for _, p in e.match:humans() do
@@ -141,8 +240,22 @@ function Telemetry.start()
 		end
 	end)
 
-	Players.PlayerAdded:Connect(function(p)
-		Telemetry.event(p, "session_start", { place = workspace:GetAttribute("TB_PlaceRole") })
+	local HttpService = game:GetService("HttpService")
+	local function onAdded(p: Player)
+		sessions[p] = { id = string.sub(HttpService:GenerateGUID(false), 1, 8), platform = "?" }
+		local origin = "organico"
+		local ok, joinData = pcall(function()
+			return p:GetJoinData()
+		end)
+		if ok and joinData and joinData.LaunchData and joinData.LaunchData ~= "" then
+			origin = "enlace"
+		end
+		local d = ctx.PlayerData.get(p)
+		Telemetry.event(p, "session_start", { firstTime = d == nil or (d.stats.matches or 0) == 0, origin = origin })
+	end
+	Players.PlayerAdded:Connect(onAdded)
+	Players.PlayerRemoving:Connect(function(p)
+		sessions[p] = nil
 	end)
 
 	-- Técnica: heartbeat y correcciones por minuto (DOC 06 §6.4; DOC 09 alerta "Heartbeat < 59").

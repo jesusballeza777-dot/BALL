@@ -1,10 +1,10 @@
 --[[
-	MatchStateMachine — estados del partido (DOC 06 §6.2, diagrama de MatchState).
+	MatchStateMachine — estados del partido (DOC 06 §6.2 Vol. I; regla 16 del DOC 04 Vol. II).
 
 	Lobby → Emparejando → Presentacion → Saque → EnJuego
-	EnJuego → Falta | Descanso | Gol | GolDeOro (empate a 5:00) | Final
+	EnJuego → Falta | Descanso | Gol | GolDeOro (empate al final) | Final
 	Falta → Saque      Descanso → Saque      Gol → Repeticion → Saque
-	GolDeOro → Penaltis | Final              Penaltis → Final
+	GolDeOro → Tiros (Ranked y torneos) | Final (gol, o empate en Casual: D-25)      Tiros → Final
 	Final → Resultados → Lobby
 
 	Contrato (DOC 06 §6.3): "Solo el servidor transiciona" — aceptación "100 % de cobertura del diagrama".
@@ -25,7 +25,7 @@ MatchStateMachine.States = {
 	"Gol",
 	"Repeticion",
 	"GolDeOro",
-	"Penaltis",
+	"Tiros",
 	"Final",
 	"Resultados",
 }
@@ -44,9 +44,9 @@ MatchStateMachine.Edges = {
 	{ "Descanso", "Saque" },
 	{ "Gol", "Repeticion" },
 	{ "Repeticion", "Saque" },
-	{ "GolDeOro", "Penaltis" },
+	{ "GolDeOro", "Tiros" },
 	{ "GolDeOro", "Final" },
-	{ "Penaltis", "Final" },
+	{ "Tiros", "Final" },
 	{ "Final", "Resultados" },
 	{ "Resultados", "Lobby" },
 }
@@ -111,10 +111,21 @@ function MatchStateMachine:coverage(): (number, number)
 	return used, #MatchStateMachine.Edges
 end
 
--- Decide el estado tras el tiempo reglamentario (DOC 04 §4.2).
+-- Decide el estado tras el tiempo reglamentario (regla 16.1–16.2).
 function MatchStateMachine.afterFullTime(scoreA: number, scoreB: number): string
 	if scoreA == scoreB then
 		return "GolDeOro"
+	end
+	return "Final"
+end
+
+-- Tras un gol de oro sin gol (regla 16.3–16.4): Casual acaba en empate; Ranked y torneos van a tiros 1v1.
+function MatchStateMachine.afterGoldenGoal(scoreA: number, scoreB: number, mode: string, shootoutModes): string
+	if scoreA ~= scoreB then
+		return "Final"
+	end
+	if shootoutModes and shootoutModes[mode] then
+		return "Tiros"
 	end
 	return "Final"
 end

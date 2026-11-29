@@ -48,14 +48,24 @@ function ReceiptLedger.process(store, purchaseId: string, grantFn: () -> boolean
 	return "Granted"
 end
 
--- Concesión idempotente sobre el perfil: no repite si el recibo ya está en `receipts`.
+-- Concesión idempotente sobre el perfil: no repite si el recibo ya está en la lista reciente del perfil
+-- (`shop.recentReceipts`, segunda red de seguridad además de `receipts_{userId}_{purchaseId}`).
 function ReceiptLedger.applyOnce(profile, purchaseId: string, apply: (any) -> ()): boolean
-	if table.find(profile.receipts, purchaseId) then
+	local list = if profile.shop and profile.shop.recentReceipts then profile.shop.recentReceipts else profile.receipts
+	if table.find(list, purchaseId) then
 		return false -- ya aplicado
 	end
 	apply(profile)
-	table.insert(profile.receipts, purchaseId)
+	table.insert(list, purchaseId)
+	while #list > 100 do
+		table.remove(list, 1)
+	end
 	return true
+end
+
+-- Clave del recibo en su almacén (DOC 06 §6.8).
+function ReceiptLedger.key(userId: number, purchaseId: string): string
+	return "receipts_" .. tostring(userId) .. "_" .. purchaseId
 end
 
 return ReceiptLedger

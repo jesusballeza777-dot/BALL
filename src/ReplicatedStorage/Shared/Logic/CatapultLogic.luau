@@ -1,22 +1,32 @@
 --[[
-	CatapultLogic — catapulta (DOC 02 §2.4, DOC 04 §4.1–4.3).
+	CatapultLogic — la catapulta en detalle (DOC 02 §2.4 Vol. I; DOC 02 §2.13 Vol. II).
 
-	El lanzador sujeta al proyectil con las dos manos.
-	  1. Carga de 0,4 a 1,2 s, con el arco de vuelo visible.
-	  2. Suelta.
-	  3. El proyectil puede llevar el balón.
-	Durante los primeros 0,3 s el proyectil puede cancelar. Un placaje al lanzador la interrumpe.
-	Niveles: básica → con balón → con rebote en colchoneta → triple.
-	El Muelle carga un 20 % más rápido. El Trapogol (catapulta con balón) vale 2 y solo cuenta a ≤ 15 m.
+	Roles: el lanzador agarra al compañero con las dos manos, apunta con la cámara y carga; el proyectil
+	puede cancelar en 0,3 s y en vuelo usa las manos; un tercero opcional ancla al lanzador (triple, +20 %).
 
-	Diagrama: Propuesta → (proyectil suelta ≤0,3 s) Cancelada | Carga → (placaje al lanzador) Interrumpida | (soltar) Vuelo
+	Trayectoria (PROP §2.13): la carga fija el ALCANCE entre 15 y 50 studs (55 si el lanzador es Muelle).
+	El ángulo sale de la inclinación de la cámara, limitado a 25°–60°. El servidor calcula la velocidad de
+	salida a partir de la gravedad configurada: el alcance se diseña en studs, no en fuerzas (QA-32).
+
+	Límites anti-abuso (PH-54): el lanzador no vuelve a lanzar en 3 s; el proyectil no puede ser lanzado
+	hasta 2 s después de aterrizar.
+
+	Trapogol (regla 7.3): el último jugador que tocó el balón antes de entrar era un proyectil en vuelo,
+	lanzado por un compañero que estaba en CAMPO RIVAL al soltarlo (E-05).
+
+	Diagrama: Propuesta → (proyectil suelta ≤ 0,3 s) Cancelada | Carga → (placaje al lanzador) Interrumpida
+	          | (soltar) Vuelo
 ]]
 
 local CatapultLogic = {}
 
 CatapultLogic.Phases = { "Propuesta", "Carga", "Cancelada", "Interrumpida", "Vuelo" }
 
--- Factor de velocidad de carga según la posición del lanzador.
+-- Niveles de dominio (§2.13): 1 Básica (Bronce) · 2 Con balón (Plata, habilita el Trapogol) ·
+-- 3 Con rebote («Muelle de Oro») · 4 Triple («Triple Salto»).
+CatapultLogic.Levels = { "basica", "balon", "rebote", "triple" }
+
+-- Factor de velocidad de carga según la posición del lanzador (PH-52).
 function CatapultLogic.chargeRate(position: string?, cfg): number
 	if position == "Muelle" then
 		return 1 + cfg.Catapult.MuelleChargeBonus
@@ -32,9 +42,9 @@ function CatapultLogic.phase(elapsed: number, cfg): string
 	return "Carga"
 end
 
--- ¿Puede cancelar el proyectil ahora?
+-- ¿Puede cancelar el proyectil ahora? (PH-53; QA-14: cancela a 0,29 s, no a 0,31 s)
 function CatapultLogic.canCancel(elapsed: number, cfg): boolean
-	return elapsed <= cfg.Catapult.CancelWindow
+	return elapsed < cfg.Catapult.CancelWindow
 end
 
 -- Fracción de carga 0..1 (0 = 0,4 s, 1 = 1,2 s; ajustado por el Muelle).
@@ -48,29 +58,81 @@ function CatapultLogic.chargeFraction(elapsed: number, rate: number, cfg): numbe
 	return math.clamp((effective - cfg.Catapult.ChargeMin) / span, 0, 1)
 end
 
--- Velocidad de lanzamiento (vector) a partir de la fracción y la dirección horizontal.
-function CatapultLogic.launchVelocity(fraction: number, forward: Vector3, cfg): Vector3
-	local speed = cfg.Catapult.MinSpeed + (cfg.Catapult.MaxSpeed - cfg.Catapult.MinSpeed) * fraction
+-- Alcance en studs para una carga (PH-51/PH-52 y triple +20 %).
+function CatapultLogic.range(fraction: number, position: string?, triple: boolean?, cfg): number
+	local C = cfg.Catapult
+	local maxRange = C.RangeMax + (if position == "Muelle" then C.MuelleRangeBonus else 0)
+	local r = C.RangeMin + (maxRange - C.RangeMin) * math.clamp(fraction, 0, 1)
+	if triple then
+		r *= 1 + C.TripleRangeBonus
+	end
+	return r
+end
+
+-- Ángulo de salida a partir de la inclinación de la cámara (grados; positivo = mirando hacia arriba).
+-- La cámara mira hacia abajo en juego normal, así que se usa el valor absoluto acotado a 25°–60°.
+function CatapultLogic.pitchFromCamera(cameraPitchDeg: number?, cfg): number
+	local C = cfg.Catapult
+	local p = cameraPitchDeg
+	if type(p) ~= "number" or p ~= p then
+		p = (C.PitchMinDeg + C.PitchMaxDeg) / 2
+	end
+	return math.clamp(math.abs(p :: number), C.PitchMinDeg, C.PitchMaxDeg)
+end
+
+-- Velocidad de salida para recorrer `range` studs en suelo llano con `pitchDeg` y la gravedad configurada:
+-- R = v² · sin(2θ) / g  ⇒  v = √(R · g / sin 2θ).
+function CatapultLogic.launchSpeed(range: number, pitchDeg: number, gravity: number): number
+	local s2 = math.sin(math.rad(2 * pitchDeg))
+	return math.sqrt(math.max(range, 0) * gravity / math.max(s2, 1e-3))
+end
+
+-- Vector de velocidad de lanzamiento.
+function CatapultLogic.launchVelocity(range: number, pitchDeg: number, forward: Vector3, gravity: number): Vector3
 	local f = Vector3.new(forward.X, 0, forward.Z)
 	if f.Magnitude < 1e-3 then
 		f = Vector3.new(0, 0, -1)
 	end
 	f = f.Unit
-	local pitch = math.rad(cfg.Catapult.PitchDeg)
+	local speed = CatapultLogic.launchSpeed(range, pitchDeg, gravity)
+	local pitch = math.rad(pitchDeg)
 	return f * (speed * math.cos(pitch)) + Vector3.new(0, speed * math.sin(pitch), 0)
 end
 
--- ¿Cuenta como Trapogol? (DOC 04 §4.2/§4.3)
--- Requiere: proyectil del equipo que marca, con balón al despegar, dentro del vuelo o del margen
--- tras aterrizar, y lanzamiento a ≤ 15 m de la línea de gol rival.
+-- Alcance real (suelo llano) de una velocidad: el servidor lo usa para rechazar fuerzas falsificadas (QA-32).
+function CatapultLogic.rangeOf(velocity: Vector3, gravity: number): number
+	local h = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+	return 2 * h * math.max(velocity.Y, 0) / gravity
+end
+
+-- ¿Está la posición `x` en campo rival para el equipo de lado `side` (−1 izquierda, +1 derecha)?
+function CatapultLogic.inRivalHalf(x: number, side: number): boolean
+	return x * side < 0
+end
+
+-- Enfriamientos (PH-54).
+function CatapultLogic.launcherReady(lastLaunchAt: number?, now: number, cfg): boolean
+	return lastLaunchAt == nil or now - lastLaunchAt >= cfg.Catapult.LauncherCooldown
+end
+
+function CatapultLogic.projectileReady(lastLandedAt: number?, now: number, cfg): boolean
+	return lastLandedAt == nil or now - lastLandedAt >= cfg.Catapult.ProjectileCooldown
+end
+
+--[[
+	¿Cuenta como Trapogol? (regla 7.3)
+	flight = { team, touchedBall (llevó o atrapó el balón en vuelo), launchedFromRivalHalf, landedAt? }
+	La entrada del balón tiene que llegar mientras el proyectil vuela (con un margen de FlightGrace tras
+	aterrizar para el balón que ya iba hacia la portería [PROTO]). Un gol en propia puerta nunca es Trapogol.
+]]
 function CatapultLogic.isTrapogol(flight, scoringTeam: string, now: number, cfg): boolean
-	if not flight or not flight.hadBall then
+	if not flight or not flight.touchedBall then
 		return false
 	end
 	if flight.team ~= scoringTeam then
 		return false
 	end
-	if flight.launchDistanceToGoal > cfg.Catapult.TrapogolMaxDistance then
+	if not flight.launchedFromRivalHalf then
 		return false
 	end
 	if flight.landedAt and (now - flight.landedAt) > cfg.Catapult.FlightGrace then
@@ -79,16 +141,16 @@ function CatapultLogic.isTrapogol(flight, scoringTeam: string, now: number, cfg)
 	return true
 end
 
--- Nivel de maestría de la catapulta (para técnicas y comentarios).
+-- Nivel de dominio alcanzado por un vuelo (§2.13).
 function CatapultLogic.level(flight): string
 	if not flight then
 		return "basica"
 	end
-	if flight.hadBall and flight.bounced and flight.scored then
-		return "triple" -- P-07: balón + rebote + gol
+	if flight.triple then
+		return "triple"
 	elseif flight.bounced then
 		return "rebote"
-	elseif flight.hadBall then
+	elseif flight.touchedBall then
 		return "balon"
 	end
 	return "basica"

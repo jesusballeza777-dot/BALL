@@ -146,6 +146,10 @@ function Ball.attach(ball, actor, side: string): boolean
 	end
 	ball.lastTouch = actor
 	ball.lastTouchAt = os.clock()
+	ball.lastTouchPos = actor.root.Position
+	if actor.flight and not actor.flight.landedAt then
+		actor.flight.touchedBall = true -- atrapa el balón en vuelo: nivel «con balón» y Trapogol posible
+	end
 	ball.stuckSince = nil
 	setAttrs(ball)
 	ctx.Bus.fire("BallHeld", { ball = ball, actor = actor, mode = ball.mode })
@@ -197,25 +201,39 @@ function Ball.detach(ball, velocity: Vector3?)
 	ctx.Bus.fire("BallFree", { ball = ball, from = holder })
 end
 
--- Lanzamiento ("soltar moviendo", DOC 05).
-function Ball.throw(ball, actor, dir: Vector3, twoHands: boolean)
+--[[
+	Pase (PH-44, E-07): «Lanzar» mantenido de 0,2 a 0,8 s fija el alcance entre 12 y 30 studs. El servidor
+	calcula la velocidad a partir de la gravedad configurada (el cliente solo manda la dirección y la carga).
+]]
+function Ball.passRange(charge: number): number
 	local H = Config.Hands
+	local f = math.clamp((charge - H.PassChargeMin) / (H.PassChargeMax - H.PassChargeMin), 0, 1)
+	return H.PassRangeMin + (H.PassRangeMax - H.PassRangeMin) * f
+end
+
+function Ball.pass(ball, actor, range: number, dir: Vector3)
 	local flat = Geometry.flatUnit(dir)
 	if flat.Magnitude < 0.5 then
 		flat = Geometry.flatUnit(actor.root.CFrame.LookVector)
 	end
-	local speed = if twoHands then H.ThrowSpeedTwo else H.ThrowSpeedOne
-	local up = if twoHands then H.ThrowUpTwo else H.ThrowUpOne
-	local carrierVel = actor.root.AssemblyLinearVelocity
-	local v = flat * speed + Vector3.new(0, up, 0) + Vector3.new(carrierVel.X, 0, carrierVel.Z) * 0.3
+	local theta = math.rad(Config.Hands.PassAngleDeg)
+	local g = Config.Physics.Gravity
+	local speed = math.min(math.sqrt(range * g / math.sin(2 * theta)), Config.Ball.MaxSpeed)
+	local v = flat * (speed * math.cos(theta)) + Vector3.new(0, speed * math.sin(theta), 0)
+	local twoHands = ball.mode == "hug"
 	-- Separar del cuerpo para no chocar con el lanzador.
 	Ball.detach(ball, v)
-	ball.part.CFrame = CFrame.new(actor.root.Position + flat * (ball.radius + 1.6) + Vector3.new(0, ball.radius + 0.4 - 1.75, 0))
+	ball.part.CFrame = CFrame.new(actor.root.Position + flat * (ball.radius + 1.6) + Vector3.new(0, ball.radius * 0.5, 0))
 	ball.thrownBy = actor
 	ball.thrownAt = os.clock()
 	ball.lastTouch = actor
 	ball.lastTouchAt = ball.thrownAt
-	ctx.Bus.fire("Throw", { ball = ball, actor = actor, twoHands = twoHands })
+	ctx.Bus.fire("Throw", { ball = ball, actor = actor, twoHands = twoHands, range = range })
+end
+
+-- Compatibilidad: lanzar sin carga = pase corto.
+function Ball.throw(ball, actor, dir: Vector3, _twoHands: boolean?)
+	Ball.pass(ball, actor, Config.Hands.PassRangeMin, dir)
 end
 
 function Ball.place(ball, worldPos: Vector3)
@@ -231,11 +249,17 @@ function Ball.place(ball, worldPos: Vector3)
 	ctx.Ownership.serverOwnPart(ball.part)
 end
 
--- Bote neutral (DOC 02 §2.5).
+-- Bote neutral (DOC 04 regla 6): el balón cae desde 10 studs y nadie puede tocarlo antes de que toque el suelo.
 function Ball.neutralDrop(ball, worldFloorPos: Vector3)
 	Ball.place(ball, worldFloorPos + Vector3.new(0, Config.Ball.NeutralDropHeight, 0))
 	ball.lastTouch = nil
+	ball.neutralUntilGround = true
 	ctx.Bus.fire("NeutralDrop", { ball = ball })
+end
+
+-- ¿Se puede tocar ya? (bote neutral: no hasta tocar el suelo)
+function Ball.touchable(ball): boolean
+	return not ball.neutralUntilGround
 end
 
 function Ball.setDead(ball, dead: boolean)
@@ -278,6 +302,10 @@ function Ball.step(ball, dt: number)
 	end
 	part.AssemblyAngularVelocity = w
 
+	if ball.neutralUntilGround and onFieldFloor(ball) then
+		ball.neutralUntilGround = nil
+	end
+
 	-- Encajado más de 3 s → bote neutral.
 	if v.Magnitude < B.StuckSpeed and not onFieldFloor(ball) then
 		ball.stuckSince = ball.stuckSince or t
@@ -301,6 +329,10 @@ function Ball.step(ball, dt: number)
 			if rel > 2 then
 				ball.lastTouch = actor
 				ball.lastTouchAt = t
+				ball.lastTouchPos = actor.root.Position
+				if actor.flight and not actor.flight.landedAt then
+					actor.flight.touchedBall = true -- el proyectil toca el balón en vuelo (regla 7.3)
+				end
 			end
 			local thrower = ball.thrownBy
 			local catching = actor.hands.L.state == "Buscando" or actor.hands.R.state == "Buscando"

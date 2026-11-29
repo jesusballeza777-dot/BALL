@@ -1,10 +1,11 @@
 --[[
-	MatchClock — reloj del partido (DOC 04 §4.2/§4.4).
+	MatchClock — reloj del partido (DOC 04 regla 4, Vol. II).
 
-	· Dos mitades de 2:30.
-	· El reloj se detiene en goles y faltas, hasta 30 s en total; agotado ese margen, corre.
-	· 4:30–5:00 = minuto de oro.
-	· Empate a 5:00 → gol de oro 60 s.
+	· Dos mitades de 2:30 con un descanso de 10 s (PH-70).
+	· El reloj se detiene en goles y faltas, hasta 30 s en total por partido; agotado ese margen, corre (PH-71).
+	· Los últimos 30 s son la «Recta final» (E-08 / D-41): cambian la música, la cámara y los comentaristas,
+	  nunca las reglas.
+	· Empate al final → gol de oro de 60 s (PH-72).
 	Puro y determinista: el servidor lo avanza con dt.
 ]]
 
@@ -16,14 +17,14 @@ local STOPPABLE = { Gol = true, Repeticion = true, Falta = true, Saque = true }
 -- Estados en los que el reloj corre siempre.
 local RUNNING = { EnJuego = true }
 
-function MatchClock.new(halfDuration: number, stoppageCap: number, goldenMinuteStart: number?)
+function MatchClock.new(halfDuration: number, stoppageCap: number, rectaFinalDuration: number?)
 	local self = setmetatable({}, MatchClock)
 	self.half = 1
 	self.halfDuration = halfDuration
 	self.elapsed = 0 -- tiempo de juego total (0..2·half)
 	self.stoppageCap = stoppageCap
 	self.stoppageUsed = 0
-	self.goldenMinuteStart = goldenMinuteStart or (2 * halfDuration - 30)
+	self.rectaFinalStart = 2 * halfDuration - (rectaFinalDuration or 30)
 	return self
 end
 
@@ -70,8 +71,9 @@ function MatchClock:isFullTime(): boolean
 	return self.half == 2 and self.elapsed >= 2 * self.halfDuration
 end
 
-function MatchClock:isGoldenMinute(): boolean
-	return self.elapsed >= self.goldenMinuteStart and self.elapsed < 2 * self.halfDuration
+-- Recta final (E-08): solo ambiente; ninguna regla consulta esta función.
+function MatchClock:isRectaFinal(): boolean
+	return self.elapsed >= self.rectaFinalStart and self.elapsed < 2 * self.halfDuration
 end
 
 -- Texto mm:ss del tiempo jugado.
