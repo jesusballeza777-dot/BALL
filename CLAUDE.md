@@ -13,8 +13,8 @@ Estructura del DOC 10; textos, comentarios y documentación en **español**.
 - Reglas: DOC 04. Física: DOC 02 + `src/ReplicatedStorage/Shared/Config.luau`. Catálogo: DOC 12 (`CatalogDefinitions.luau`).
 - **Todos los valores de diseño viven en `Config.luau`** (v3.0.0, congelada en ejecución), con su etiqueta
   `[E-xx]`, `[D-xx]`, `[PH-xx]`, `[U-xx]` (petición del propietario) o `[PROTO]`. Nada de números mágicos en el código.
-- Unidad única: **stud** (1 stud = 28 cm). Blandito de 6 studs, balón de 8, mapa base de 112 × 64 jugado siempre a escala
-  `Field.PlayScale` = 2 (solo el campo grande, U-09), porterías de 40 × 21 (U-01…U-04, U-09) y área de 64 × 14 (U-05). Modo arcade (U-06, ampliado por U-07: porterías que
+- Unidad única: **stud** (1 stud = 28 cm). Blandito de 6 studs, balón de 8, mapa base de 112 × 64 jugado en la vista previa a
+  escala 3 (Amplio, 336 × 192) o 4 (Gigante, 448 × 256) según `Field.PlaySizes` (U-12; en Roblox sigue `Field.PlayScale` = 2), porterías de 40 × 21 (U-01…U-04, U-09) y área de 64 × 14 (U-05). Modo arcade (U-06, ampliado por U-07: porterías que
   cambian de tamaño, retos de la cancha, tiros con estilo, despeje del portero y reparto del balón): `Config.Arcade`,
   `Logic/ArcadeRules`, `Physics/Abilities`; en la vista previa, `preview/src/04b_arcade.js` y `05c_fx.js`. Los estadios son datos con coordenadas del mapa (§3.23).
 - El código no cambia reglas ni identidad: lo que el documento no fija o contradice se anota en
@@ -66,6 +66,8 @@ Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
 - U-09 (balón vivo, 4 habilidades por posición con desbloqueo, artefactos, modos del campo, pase apuntado y controles
   clásicos): motor en `preview/src/04c_u09.js` (pruebas de invariantes en `simtest.js`), efectos y público vivo en
   `05i_u09fx.js`; reglas puras en `Logic/ArcadeRules` (`u09.spec`); decisiones P-75…P-84 en `docs/DECISION_LOG.md` (§11).
+- U-12 (canchas Amplio y Gigante, obstáculos vivos que derivan y saltan en parejas espejo, carretes y todo de tela): reglas en
+  `Logic/ArcadeRules` (`u12.spec`), motor en `preview/src/04d_u12.js`, dibujo en `05n_u12fx.js`; P-89…P-98 (§14).
 - U-10 (cámara al balón, ayudas para leer el balón, controles más finos): `Config.Arcade.Feel` y `Config.Arcade.Camera`;
   `View.autoYaw` (05_render), `buildReadability`/`updateReadability` (05i), joystick flotante (06_ui); P-85…P-88 (§12).
 

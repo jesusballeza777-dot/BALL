@@ -261,3 +261,28 @@ aspectos que encajan con TRAPOBALL:
 | D-79 | Utilería de mano fuera del juego activo | Mapa, fuego de hilo, sable de tela y pergamino solo en la animación firma y el escaparate | §6.9 |
 | D-80 | Colecciones nuevas | Los del Estante, Invierno de Lana y Baúl de Disfraces | §6.15 |
 
+
+## 14. Decisiones de U-12: canchas más grandes, obstáculos vivos y todo de tela (pendientes de validar)
+
+Petición del propietario (30-11-2026): «Los estadios quiero que sean más grandes… lo importante es que la pelota tenga mayor
+movilidad… el primer estadio, la mitad más; el otro, el doble de largo y el doble de ancho; las porterías del mismo tamaño… que
+los obstáculos puedan moverse poco a poco; de repente aparece, desaparece y aparece en otro lado… todo basado en los diseños que
+te pasé». También pide que el productor decida los detalles pequeños de los personajes (sección «Decisiones del productor» de
+`docs/personajes/CONFLICTOS.md`).
+
+| ID | Decisión | Valor | Config |
+|---|---|---|---|
+| P-89 | Dos canchas sobre el mismo mapa base | Amplio = escala 3 (336 × 192, ×1,5 la de U-09); Gigante = escala 4 (448 × 256, ×2). Porterías 40 × 21 sin cambio | `Field.PlaySizes` |
+| P-90 | Velocidad en las canchas grandes | Todos (también los bots) corren ×1,12 en Amplio y ×1,25 en Gigante; el balón no cambia | `PlaySizes.*.speedMult` |
+| P-91 | Más setas en las canchas grandes | Amplio +1 pareja, Gigante +2 parejas (espejo) | `FieldFeatures.ExtraBumpers` |
+| P-92 | Obstáculos que derivan | Figura de Lissajous lenta (≤ 3,5 studs/s), recortada para no entrar nunca en un área | `LiveObstacles.Drift`, `ArcadeRules.driftOffset/clampObstacle` |
+| P-93 | Obstáculos que desaparecen y reaparecen | Cada 10–16 s una pareja avisa 1,2 s con una marca de puntadas, se deshilacha 0,6 s, desaparece 0,8 s y se cose 0,6 s en el sitio nuevo; no choca mientras no es sólida; nunca encima de alguien ni en un área | `LiveObstacles.Hop`, `ArcadeRules.hopPhase/pickHop` |
+| P-94 | Placas de turbo que cambian de sitio | Cada 14–20 s, con un fundido corto | `LiveObstacles.Pads` |
+| P-95 | Carretes de hilo rodantes | Amplio 1 pareja, Gigante 2; ruedan de banda a banda a 6 studs/s, paran 1,5–3 s y rebotan balón y jugadores | `LiveObstacles.Spools` |
+| P-96 | Todo en parejas espejo | (x, z) ↔ (−x, −z): ningún equipo sale beneficiado | — |
+| P-97 | Estructuras del estadio fijas | Torres, muñecos y antenas del §3.23 no se mueven (identidad del estadio) | — |
+| P-98 | Rediseño de tela | Cancha (puntadas, porterías acolchadas, red de punto), elementos del campo, efectos y balón con el lenguaje de las láminas del prompt 24 | vista previa |
+
+Efecto medido (simtest, 12 partidos por cancha): el balón recorre unos 2.300–2.500 studs por minuto, hay ~30 cambios de posesión
+por partido y menos de un jugador de media a menos de 12 studs del balón (nadie se amontona). Los goles bajan de ~8 por partido
+(escala 2) a ~3 (Amplio) y ~1,5 (Gigante): pendiente de ajustar con la auditoría del jugador automático.

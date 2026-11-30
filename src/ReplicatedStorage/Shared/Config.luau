@@ -116,6 +116,7 @@ Config.CHANGELOG = {
 			"U-09",
 			"U-10",
 			"U-11",
+			"U-12", -- canchas Amplio (×1,5) y Gigante (×2) con porterías fijas; obstáculos vivos y carretes; rediseño de tela
 		},
 	},
 }
