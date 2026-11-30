@@ -26,3 +26,14 @@ el propietario decida.
 | C-19 | Ojos en «X» del panda: sello de una marca de arte urbano | REF-05…07; QA-57 | Ojos de botón crema (aplicado en la maqueta) o media luna | El propietario elige |
 | C-20 | Gafas de aviador repetidas en conejo, gato, tortuga y reno; huella repetida en gato y lobo | Fichas | Gafa de una sola lente para el conejo; la huella solo en el gato | Pendiente |
 | C-21 | Colas del lobo y del ajolote, branquias del ajolote y orejas del conejo pasan de la envolvente en las láminas | REF-08, REF-21, REF-24; §6.3 | Recortadas e inclinadas en la ficha y en la maqueta (conejo 7,15, branquias 3,24) | Aplicado |
+| C-22 | Gafas de la tortuga sobre los dos ojos | REF-27; §3.16 | Subidas a la frente, en cuero marrón #8A5A32 con lentes ámbar (no el naranja de la lámina) | Aplicado en Config y maqueta |
+| C-23 | Guantes y manos con dedos (pirata, dragón, robot «V») | REF-37, REF-40, REF-47; regla de oro | Manopla común; la «V» pasa a pulgar arriba | Aplicado en fichas |
+| C-24 | Dragón todo rojo, robot con chaleco rojo y tramos marino, gorguera azul del bufón, cristales cian de VR-02: colores de equipo en un mismo personaje | Fichas M-10, M-11, CJ-03, VR-02; US-64, QA-48 | Dragón granate #8A1C28 (aplicado); gorguera crema en partido (aplicado); robot y VR-02 se miden en QA-48 | En parte aplicado |
+| C-25 | Calavera del tricornio pirata choca con «nunca violencia» (DOC 13) | REF-47, REF-48 | Botón con agujas cruzadas (aplicado en la maqueta); alternativa: carrete con alfileres | Aplicado |
+| C-26 | «Deslizarse de barriga» del pingüino no está en REF-31 | REF-31; Config sig | Se define por escrito en la ficha M-08 | Pendiente del animador |
+| C-27 | VR-02 solo cambia ropa: ¿variante o conjunto? | REF-39; §5 | Variante con escarcha en el pelo o se registra como conjunto | El propietario elige |
+| C-28 | Ojos en «X» del bufón: la «X» ya es el Guiño y se lee como «noqueado» | REF-52; catálogo | Puntada «+» (aplicada en la maqueta) o «=» | Aplicado |
+| C-29 | Manoplas verdes con traje morado del bufón recuerdan a un villano conocido | REF-52, QA-57 | Manoplas amarillas o crudas fuera del partido (en partido son del equipo) | Pendiente |
+| C-30 | Astas del reno: 3,76 de ancho en la lámina; cola «bola» y astas claras en Config | REF-32; §6.3 | Astas enderezadas, sin cola, astas #8E4F26, sombreros «Aplasta» salvo los que chocan | Aplicado en Config |
+| C-31 | Antenas del alien frente a «Antenas de Limpiapipas» (C-11) | Ficha M-12 | «Sustituyen», no incompatibles; sombreros del alien «Aplasta»; naranja del traje → ocre #D9A03A | Aplicado en Config |
+| C-32 | Huesos extra `Ala_*` y presupuesto de VR-01 (1.860 en el bloque molde) | ENC-M-00 §1.4; §6.6 | Añadir `Ala_*`; en moldes con apéndice mayor solo cuenta el total | Pendiente del artista-tecnico |

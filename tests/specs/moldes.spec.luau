@@ -85,8 +85,11 @@ return function(H)
 		it("orejas bajo sombrero: aplasta, encima o incompatible", function()
 			expect(MR.hatRule("M03", Config)).toBe("Aplasta")
 			expect(MR.hatRule("M01", Config)).toBe("Encima")
-			expect(MR.hatRule("M09", Config)).toBe("Incompatible")
-			expect(MR.hatRule("M12", Config)).toBe("Incompatible")
+			-- Fichas M-09 §8 y M-12 §8 (C-30, C-31): astas y antenas se pliegan bajo el gorro.
+			expect(MR.hatRule("M09", Config)).toBe("Aplasta")
+			expect(MR.hatRule("M12", Config)).toBe("Aplasta")
+			-- Sin dato, la regla por defecto es «Encima»; «Incompatible» sigue siendo un valor válido.
+			expect(MR.hatRule("M00", Config) ~= "Incompatible").toBeTruthy()
 		end)
 		it("apéndices desplegados solo fuera del juego activo", function()
 			expect(MR.appendixOpen("Gol")).toBeTruthy()

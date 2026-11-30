@@ -10,7 +10,8 @@
 
 > **Marco de medida.** Hoja de modelo: suelo y = 0, mira a −Z. Piernas 0–1,9; torso 1,9–3,9 (2,2 × 1,4; espalda en z = +0,7);
 > cabeza esfera de 2,1 de 3,9 a 6,0 (cara en z = −1,05); hombros x = ±1,35 a 3,45; brazo 2,2; manoplas 0,9. **Frontal** = 2,2 ×
-> 2,0 = 4,4 st². **Anchura del molde** sin los brazos del cuerpo compartido. **Etiqueta del número** 0,8 × 0,9 a 3,0 [PROP].
+> 2,0 = 4,4 st². **Anchura del molde** sin los brazos del cuerpo compartido. **Etiqueta del número** 0,9 × 1,1 a 2,95 y
+> **brazalete** de 0,3 a 3,25 (convenciones de la ficha M-00 §1) [PROP].
 
 ## 1 · Qué dicen las láminas
 
@@ -94,7 +95,7 @@
 | Hombreras | 0 % | Sobre los hombros |
 | **Total** | **13,8 %** | ≤ 15 % |
 
-- Manoplas: equipo. Brazalete: banda de 0,25 en el brazo superior izquierdo, sobre la manga de la casaca.
+- Manoplas: equipo. Brazalete: banda de 0,3 a 3,25 en el brazo superior izquierdo, sobre la manga de la casaca.
 - **Alas plegadas** en todo el juego activo (3,2 × 1,2). Se despliegan solo en entrada, gol, celebración y Vestidor (QA-55).
 - **Número:** etiqueta canónica en la espalda de la casaca (sustituye al escudo de REF-43). Las alas se pliegan hacia los flancos y
   dejan libre la franja central x ±0,5: el número se lee de espaldas (QA-56). Si la prueba de 40 studs falla en ¾, el número pasa a

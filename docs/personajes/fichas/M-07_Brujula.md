@@ -9,12 +9,13 @@
 | Oleada | 3 |
 
 > **Marco de medida (igual en todas las fichas).** Hoja de modelo (`Config.ModelSheet`, `BlanditoRig`): suelo y = 0, mira a −Z,
-> derecha +X. Piernas 0–1,9; torso 1,9–3,9 (2,2 de ancho × 1,4 de fondo; espalda en z = +0,7); cabeza esfera de 2,1 de 3,9 a 6,0
+> derecha +X. Piernas 0–1,9; torso 1,9–3,9 (inferior 1,9–2,7 y superior 2,7–3,9; 2,2 de ancho × 1,4 de fondo; espalda en z = +0,7); cabeza esfera de 2,1 de 3,9 a 6,0
 > (centro 4,95; cara en z = −1,05); hombros en x = ±1,35 a 3,45; brazo 2,2; manoplas de 0,9 centradas en x = ±1,35, y = 1,4.
 > **Frontal** = cara delantera del torso, 2,2 × 2,0 = 4,4 st². **Anchura del molde** = cabeza, apéndices y ropa, sin los brazos del
 > cuerpo compartido (el M-00 en reposo ya mide 3,6 con las manoplas, `CosmeticRules.EnvelopeMin/Max`: ver choque B-1).
-> **Etiqueta del número**: 0,8 × 0,9 centrada a 3,0 de altura (medida en REF-01) [PROP]. Paletas medidas a ojo sobre las láminas;
-> se confirman con `tools/arte/paleta.py` (A2-1, aún sin hacer).
+> **Etiqueta del número** 0,9 × 1,1 centrada a 2,95 y **brazalete** de 0,3 centrado a 3,25 en el brazo superior izquierdo
+> (convenciones comunes de la ficha M-00 §1 y de ENC-M-00 §1) [PROP]. Paletas medidas a ojo sobre las láminas; se confirman con
+> `tools/arte/paleta.py` (A2-1, aún sin hacer).
 
 ## 1 · Qué dicen las láminas
 
@@ -37,14 +38,14 @@
 | Costura central | Hilo ocre, puntada 0,15 | Frente → nuca | Molde |
 | Peto | 2,0 × 1,9, 3 × 4 celdas acolchadas, relieve 0,06 | Frontal, y 1,95–3,85 | Molde (es el frontal: toma el equipo) |
 | Caparazón | Domo 2,6 de ancho × 2,4 de alto × **1,1** de fondo; reborde de 0,12 | y 1,6–4,0; de z +0,7 a +1,8 | Molde (apéndice) |
-| Placas | 7 hexágonos de 0,7 (la central = parche del número) | Sobre el domo | Molde |
+| Placas | 6 hexágonos de 0,7 alrededor de un parche central de 0,95 × 1,15 (el del número) | Sobre el domo | Molde |
 | Asas del caparazón | Cinta de 0,15 × 0,04 | Del borde superior del caparazón, sobre los hombros, bajan bajo las solapas | Molde |
 | Chaleco | Ancho 2,4; solapas de 0,15 dentro del frontal; bajo a 1,9 | Torso y flancos | Cuerpo |
 | Insignia de brújula | Disco de 0,35 | Hombrera izquierda del chaleco (fuera del frontal) | Cuerpo |
 | Bolsillos | 0,45 × 0,4 con botón de 0,1 | Flancos, y 2,1 | Cuerpo |
 | Rodilleras | 0,45 × 0,4, relieve 0,05 | Rodillas, y 1,1 | Cuerpo |
 | Botas | Pie 0,6 × 0,95, caña hasta 0,55 | Pies | Cuerpo |
-| Gafas | Dos óvalos de 0,75 × 0,55, puente 0,15, ancho total 1,75; montura de 0,12; correa de 0,18 | **En la frente**, centro y 5,55; sobresalen 0,2 | Accesorio `rostro_acc` |
+| Gafas | Dos óvalos de 0,75 × 0,55, puente 0,15, ancho total 1,75; montura de 0,12; correa de 0,18 | **En la frente**, centro y 5,65 (de 5,375 a 5,925); sobresalen 0,2 | Accesorio `rostro_acc` |
 | Mapa | 1,2 × 0,8 abierto, doblado en tres | Manopla derecha | Utilería |
 
 ## 3 · Envolvente (§6.3)
@@ -99,21 +100,21 @@ Con el caparazón, la ranura `espalda` está ocupada: «Mochila Mini» y «Escud
 | Asas del caparazón | 0 % adicional | Pasan bajo las solapas |
 | **Total** | **13,6 %** | ≤ 15 % (QA-47) |
 
-- Manoplas: color del equipo. Brazalete: banda de 0,25 en el brazo superior izquierdo, color del equipo.
+- Manoplas: color del equipo. Brazalete: banda de 0,3 a 3,25 en el brazo superior izquierdo, color del equipo.
 - Caparazón: igual que fuera del partido (1,1 de fondo, dentro de 1,4).
-- **Número (QA-56):** parche cosido de 0,8 × 0,9 sobre la placa central del caparazón, centro a 3,0 de altura y a z = +1,8, tela
+- **Número (QA-56):** parche cosido de 0,9 × 1,1 sobre la placa central del caparazón, centro a 2,95 de altura y a z = +1,8, tela
   `#EFE3C8` con costura ocre; el número es dinámico (tamaño y tipografía canónicos). Se lee de espaldas a 40 studs.
 - Accesorios en partido: 1 (gafas). El mapa nunca aparece en el juego activo.
 
 ## 7 · Lienzo de rostro (§6.6)
 
-- Zona UV frontal de la cabeza entre y 4,35 y 5,35 (las gafas en la frente ocupan 5,3–5,8; el lienzo no las invade).
-- Ojos: centros en x = ±0,35, y = 5,05; óvalo base de 0,32 × 0,40. Cejas a 5,30. Boca: centro y 4,55, ancho 0,6.
+- Zona UV frontal de la cabeza entre y 4,35 y 5,35 (las gafas en la frente ocupan 5,375–5,925; el lienzo no las invade).
+- Ojos: centros en x = ±0,35, y = 5,02; óvalo base de 0,32 × 0,40. Cejas a 5,28. Boca: centro y 4,55, ancho 0,6.
 - Tinta del molde: `#2A2420` (contorno), boca `#3A2414`. La cicatriz es fija y no se mueve con la expresión.
 - Reacciones automáticas (las 5 obligatorias):
   - **Espiral** (caído): espirales de tinta de 0,4 en los ojos.
   - **Sorpresa «O»** (lanzado, falta): ojos redondos de 0,4 y boca en «O» de 0,3.
-  - **Ceño de Capitán** (carga de catapulta): cejas inclinadas a 5,30, bajo el borde de las gafas.
+  - **Ceño de Capitán** (carga de catapulta): cejas inclinadas a 5,28, bajo el borde de las gafas.
   - **Estrellas** (gol, 3 s): estrellas Amarillo Botón `#FFC23C` con contorno de tinta.
   - **Dormilón** (expulsado): ojos en arco cerrado y burbuja de tela.
 - Las gafas **nunca bajan** sobre los ojos durante una reacción ni en ninguna animación (§3.16).
@@ -165,13 +166,13 @@ Formato igual que REF-02 y REF-32: cuatro vistas en fila (frente, perfil derecho
 fondo gris cálido `#B9B2AA`, luz de estudio suave desde arriba a la izquierda, sombra de contacto. Todas con la versión de serie
 fuera del partido (peto crudo, manoplas marrones) y las gafas **en la frente**.
 
-1. **Frente.** Cabeza esfera de 2,1 con seis manchas, costura central ocre, gafas subidas (montura de 1,75 a y 5,55; lentes
-   ahumadas con un brillo), ojos de botón a 5,05, cicatriz en la mejilla derecha del personaje, sonrisa marrón. Asas del
+1. **Frente.** Cabeza esfera de 2,1 con seis manchas, costura central ocre, gafas subidas (montura de 1,75 centrada a 5,65; lentes
+   ahumadas con un brillo), ojos de botón a 5,02, cicatriz en la mejilla derecha del personaje, sonrisa marrón. Asas del
    caparazón asomando sobre los hombros. Chaleco abierto con solapas de 0,15 sobre el peto acolchado (3 × 4 celdas). El
    caparazón asoma 0,2 por cada lado del torso. Brazos verdes en reposo, manoplas marrones, rodilleras verdes, botas marrones.
 2. **Perfil derecho.** Caparazón en domo de 1,1 por detrás de la espalda, de 1,6 a 4,0, reborde marrón visible; la correa de las
    gafas rodea la cabeza; bolsillo del chaleco en el flanco; la nuca no toca el caparazón (hueco de 0,1 para que la cabeza gire).
-3. **Espalda.** Siete placas; la central es el parche crudo con el número (0,8 × 0,9 a 3,0 de altura); la «X» de la correa queda en
+3. **Espalda.** Siete placas; la central es el parche crudo con el número (0,9 × 1,1 a 2,95 de altura); la «X» de la correa queda en
    la nuca, sobre la costura central; sin cola.
 4. **¾ frontal izquierdo.** Igual que REF-28, pose 1, con las gafas en la frente: se ven la insignia de brújula en la hombrera
    izquierda y el grosor del caparazón.

@@ -11,7 +11,8 @@
 
 > **Marco de medida.** Hoja de modelo: suelo y = 0, mira a −Z. Piernas 0–1,9; torso 1,9–3,9 (2,2 × 1,4; espalda en z = +0,7);
 > cabeza esfera de 2,1 de 3,9 a 6,0; hombros x = ±1,35 a 3,45; brazo 2,2; manoplas 0,9. **Frontal** = 2,2 × 2,0 = 4,4 st².
-> **Anchura del molde** sin los brazos del cuerpo compartido. **Etiqueta del número** 0,8 × 0,9 a 3,0 [PROP].
+> **Anchura del molde** sin los brazos del cuerpo compartido. **Etiqueta del número** 0,9 × 1,1 a 2,95 y
+> **brazalete** de 0,3 a 3,25 (convenciones de la ficha M-00 §1) [PROP].
 
 ## 1 · Qué dice la lámina (REF-38)
 
@@ -36,18 +37,17 @@ estrellas.
 | Alas de cordón plegadas | Tres bucles recogidos; ancho total **3,2**; fondo total con la capa **1,2** | Raíz en x ±0,4, y 3,6 | Molde (apéndice, 2 huesos por ala) |
 | Alas de cordón desplegadas | Envergadura **5,6**; puntas a 5,4 | Solo fuera del juego activo | Molde (LOD propio) |
 | Estrellas colgantes | Estrella de fieltro de 0,3 con cordón; plegadas: 3 por ala, cordón 0,2; desplegadas: 5 por ala, cordón 0,3–0,6 | Bucles inferiores | Molde (piezas rígidas con muelle en el cliente) |
-| Corona | Banda de 1,0 de diámetro × 0,25; 4 lóbulos que abren a 1,2; medallón de 0,3; 8 perlas de 0,08 | Asentada a 5,85; arriba a **6,6** | Accesorio `cabeza` |
-| Bandolera | Cinta de 0,18 con hebilla de 0,25 | Fuera del partido: en diagonal; en partido: bajo la capa | Accesorio `cintura` (con la riñonera) |
-| Riñonera | 0,45 × 0,4 × 0,2 | Flanco derecho, y 1,8 | Accesorio `cintura` |
+| Corona | Banda de 0,9 de diámetro × 0,25; 4 lóbulos que abren a 1,0 (las orejas del M-01 empiezan en x ±0,46: no se tocan); medallón de 0,3; 8 perlas de 0,08 | Asentada a 5,85; arriba a **6,6** | Accesorio `cabeza` |
+| Bandolera y riñoneras | Las del M-01 (`ACC_M01_Bandolera`), con una posición más: correa bajo la capa | Fuera del partido: en diagonal; en partido: bajo la capa | Accesorio `cintura` (el del M-01) |
 | Pantalón corto con remiendo | Remiendo «X» de 0,4 | Pierna izquierda | Cuerpo |
 
 ## 3 · Envolvente
 
 | Límite | Cifra | Pieza | ¿Cumple? |
 |---|---|---|---|
-| Altura ≤ 7,2 | **6,6** | Corona (orejas del M-01 ≈ 6,25, medidas en REF-02) | Sí |
+| Altura ≤ 7,2 | **6,6** (partido: 6,35, las orejas del M-01; la corona estrecha llega a 6,3) | Corona completa | Sí |
 | Anchura ≤ 3,4 | **3,2** | Alas de cordón plegadas y bajo de la capa completa | Sí |
-| Cola ≤ 1,0 | 0,3 | Cola de bola del M-01 (asoma bajo la capa corta) | Sí |
+| Cola ≤ 1,0 | ≤ 0,2 | La del M-01, si se aprueba (ficha M-01); asomaría bajo la capa corta | Sí |
 | Apéndice plegado ≤ 1,4 | **1,2** | Capa (0,35) + alas de cordón | Sí |
 | Alas desplegadas ≤ 6 (fuera del juego activo) | **5,6** | Alas de cordón | Sí |
 | Accesorios en partido ≤ 0,3 | Corona 0,6 sobre la cabeza | La corona sobresale más de 0,3 | **Variante estrecha en partido:** lóbulos recogidos, arriba a 6,3 |
@@ -89,9 +89,9 @@ estrellas.
 | **Total** | **1,4 %** | ≤ 15 % |
 
 - Capa **corta** (hasta 2,0) y alas de cordón **plegadas** en todo el juego activo (§6.7, QA-55).
-- **Número (QA-56):** parche cosido de 0,8 × 0,9 sobre la capa, centro a 3,0, tela crudo `#EFE3C8` con costura dorada, en la capa
+- **Número (QA-56):** parche cosido de 0,9 × 1,1 sobre la capa, centro a 2,95, tela crudo `#EFE3C8` con costura dorada, en la capa
   corta y en la completa (el laurel de REF-38 baja a 1,4 en la capa completa y no se ve en la corta).
-- Manoplas: equipo. Brazalete: banda de 0,25 en el brazo superior izquierdo (la capa no lo tapa: abre por encima del hombro).
+- Manoplas: equipo. Brazalete: banda de 0,3 a 3,25 en el brazo superior izquierdo (la capa no lo tapa: abre por encima del hombro).
 - Accesorios en partido: 2 (corona estrecha, bandolera con riñonera).
 
 ## 7 · Lienzo de rostro

@@ -10,7 +10,8 @@
 
 > **Marco de medida.** Hoja de modelo: suelo y = 0, mira a −Z. Piernas 0–1,9; torso 1,9–3,9 (2,2 × 1,4; espalda en z = +0,7);
 > cabeza esfera de 2,1 de 3,9 a 6,0; hombros x = ±1,35 a 3,45; brazo 2,2; manoplas 0,9. **Frontal** = 2,2 × 2,0 = 4,4 st².
-> **Anchura del molde** sin los brazos del cuerpo compartido. **Etiqueta del número** 0,8 × 0,9 a 3,0 [PROP].
+> **Anchura del molde** sin los brazos del cuerpo compartido. **Etiqueta del número** 0,9 × 1,1 a 2,95 y
+> **brazalete** de 0,3 a 3,25 (convenciones de la ficha M-00 §1) [PROP].
 
 ## 1 · Qué dicen las láminas
 
@@ -43,7 +44,7 @@
 | Pantalón cargo | Bolsillos laterales 0,4 × 0,4 | 1,0–1,9 | Cuerpo |
 | Calentadores | Anillo de 0,25 | Tobillo, y 0,45 | Cuerpo |
 | Botas | Pie 0,6 × 0,95 | Pies | Cuerpo |
-| Gafas de aviador | Dos aros de 0,6, puente 0,12, ancho 1,4; correa de 0,15 | Frente, y 5,6; sobresalen 0,22 | Accesorio `rostro_acc` |
+| Gafas de aviador | Dos aros de 0,6, puente 0,12, ancho 1,4; correa de 0,15 | Frente, centro y 5,7 (de 5,4 a 6,0); sobresalen 0,22 | Accesorio `rostro_acc` |
 | Pañuelo | Triángulo delantero (ver §6) | Cuello, 3,8–4,1 | Accesorio `cuello` |
 
 ## 3 · Envolvente
@@ -96,12 +97,12 @@
 | Cinturón y hebilla | 0 % | Borde superior a 1,9 |
 | **Total** | **14,4 %** | ≤ 15 % |
 
-Manoplas: equipo. Brazalete: banda de 0,25 en el brazo superior izquierdo. Número: etiqueta canónica sobre la espalda del chaleco.
+Manoplas: equipo. Brazalete: banda de 0,3 a 3,25 en el brazo superior izquierdo. Número: etiqueta canónica sobre la espalda del chaleco.
 Accesorios en partido: 2 (gafas, pañuelo).
 
 ## 7 · Lienzo de rostro
 
-- Lienzo = máscara crema. Ojos: x = ±0,42, y = 5,1, base 0,30; cejas a 5,4 (bajo la montura de las gafas, que empieza en 5,45).
+- Lienzo = máscara crema. Ojos: x = ±0,42, y = 5,05, base 0,30; cejas a 5,3 (bajo la montura de las gafas, que empieza en 5,4).
   Boca: y 4,5, ancho 0,5, bajo la nariz.
 - Tinta del molde: `#2A2420`.
 - Reacciones: **Espiral**, **Sorpresa «O»** (boca en «O» bajo la nariz), **Ceño de Capitán**, **Estrellas** (`#FFC23C`) y

@@ -10,7 +10,8 @@
 
 > **Marco de medida.** Hoja de modelo: suelo y = 0, mira a −Z. Piernas 0–1,9; torso 1,9–3,9 (2,2 × 1,4; espalda en z = +0,7);
 > cabeza esfera de 2,1 de 3,9 a 6,0; hombros en x = ±1,35 a 3,45; brazo 2,2; manoplas de 0,9 en x = ±1,35, y = 1,4.
-> **Frontal** = 2,2 × 2,0 = 4,4 st². **Anchura del molde** sin los brazos. **Etiqueta del número** 0,8 × 0,9 a 3,0 [PROP].
+> **Frontal** = 2,2 × 2,0 = 4,4 st². **Anchura del molde** sin los brazos. **Etiqueta del número** 0,9 × 1,1 a 2,95 y
+> **brazalete** de 0,3 a 3,25 (convenciones de la ficha M-00 §1) [PROP].
 > Hitbox (cápsula 2,6 × 5,6, esfera de cabeza, esferas de manoplas) **idéntica** a la del M-00.
 
 ## 1 · Qué dicen las láminas
@@ -90,10 +91,10 @@ z = +1,0, no en +0,7); `cintura` incompatibles al principio (el huevo mide 2,6 e
 | Bufanda: caída con flecos | **0 %** | Versión corta: la caída pasa al hombro izquierdo, por el flanco (no tapa el número) |
 | **Total** | **2,5 %** | Fuera del partido la caída delantera tapa un 11 % (no se usa en partido) |
 
-- Manoplas = puntas de aleta con el color del equipo; el resto de la aleta sigue negro. Brazalete: banda de 0,25 en la aleta
-  izquierda, a 3,0.
+- Manoplas = puntas de aleta con el color del equipo; el resto de la aleta sigue negro. Brazalete: banda de 0,3 en la aleta
+  izquierda, a 3,25.
 - Gorro: en partido el pompón baja a 0,3 por encima de la copa (variante estrecha) y bota solo en el cliente.
-- Número: en la etiqueta canónica de la espalda (0,8 × 0,9 a 3,0); el huevo no la tapa. Accesorios en partido: 2.
+- Número: en la etiqueta canónica de la espalda (0,9 × 1,1 a 2,95); el huevo no la tapa. Accesorios en partido: 2.
 
 ## 7 · Lienzo de rostro
 

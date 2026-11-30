@@ -10,7 +10,8 @@
 
 > **Marco de medida.** Hoja de modelo: suelo y = 0, mira a −Z. Piernas 0–1,9; torso 1,9–3,9 (2,2 × 1,4; espalda en z = +0,7);
 > cabeza esfera de 2,1 de 3,9 a 6,0 (centro 4,95); hombros x = ±1,35 a 3,45; brazo 2,2; manoplas 0,9. **Frontal** = 2,2 × 2,0 =
-> 4,4 st². **Anchura del molde** sin los brazos del cuerpo compartido. **Etiqueta del número** 0,8 × 0,9 a 3,0 [PROP].
+> 4,4 st². **Anchura del molde** sin los brazos del cuerpo compartido. **Etiqueta del número** 0,9 × 1,1 a 2,95 y
+> **brazalete** de 0,3 a 3,25 (convenciones de la ficha M-00 §1) [PROP].
 
 ## 1 · Qué dicen las láminas
 
@@ -37,7 +38,7 @@
 | Cuerpo | Lino beige con costura central (textura sobre el cuerpo compartido) | — | Molde (textura) |
 | Panel del pecho | Es el frontal; la «R» desaparece (C-03, ver §15) | Frontal | Cuerpo |
 | Chaleco | Solapas de 0,15 dentro del frontal; botones de 0,18 en los flancos | Torso, hasta 2,0 | Cuerpo |
-| Tramos | Anillos de 0,25 de alto, sobresalen 0,05 | Brazo sup. (3,1), codo (2,55), muñeca (1,85), rodilla (1,1), tobillo (0,45) | Cuerpo |
+| Tramos | Anillos de 0,25 de alto (el del brazo superior, 0,3), sobresalen 0,05 | Brazo sup. (3,25), codo (2,55), muñeca (1,85), rodilla (1,1), tobillo (0,45) | Cuerpo |
 | Pantalón corto y botas | Botas 0,6 × 0,95 con suela de 0,12 | 1,3–1,9 y pies | Cuerpo |
 
 **Regla propuesta para cabezas no esféricas:** el área frontal visible se queda en ±5 % de la de la esfera de 2,1 (3,46 st²), para
