@@ -178,3 +178,11 @@ Recomendación del director-de-arte: B (no cambia la identidad que ya conoce el 
 
 **Pendiente de revisión legal.** El conjunto «muñeco de tela con costuras» frente al personaje de arpillera citado; el emoji de
 ojos de estrella es genérico. Firma: director-de-arte, 30-11-2026.
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- El número salía diminuto: el dorsal de la espalda iba en una textura con la fuente mal escrita. Ahora lleva la etiqueta
+  canónica cruda (`Molds.BackLabel`) con el número a tamaño legible sobre el color y el patrón del equipo.
+- **C-17:** pantalón y calcetas rojos `#C8323A` (ΔE 14 frente a Tomate) y botas `#B02A30` → en partido, pantalón carbón
+  `#4A4A52`, calcetas crema `#E9D8B4` y botas granate oscuro `#6E1A26` (`matchColors`). Fuera del partido, los de REF-01.
+- **C-33:** si el jugador lleva pantalón o botas del catálogo (no los de salida), se respetan los suyos.

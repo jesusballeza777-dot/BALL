@@ -199,3 +199,13 @@ el peto pasa a color de equipo en partido; chaleco de explorador y mapa refuerza
 asocia a una marca registrada; revisar el nombre «Brújula» en las tiendas de Roblox.
 
 Firmado: director-de-arte, 30-11-2026 (borrador; espera la elección del propietario entre A y B).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- **Número dentro del caparazón**: el parche estaba a 0,88 del origen del caparazón y el domo llegaba a 1,32 (por eso no se veía). Ahora las 7 placas y el parche del número se
+  cosen **sobre la superficie del domo** (se adaptan a su curva, con la normal hacia fuera y 0,02–0,04 de holgura); el número va en
+  la placa central y se ve de espaldas en el partido. Apéndice plegado: 1,33 (≤ 1,4).
+- `front = peto`: peto acolchado crudo de 3 × 4 celdas entre el chaleco de explorador.
+- **C-17:** placas ocre `#D08A2A` (ΔE 15,6 frente al naranja de daltonismo) → mostaza apagada en partido.

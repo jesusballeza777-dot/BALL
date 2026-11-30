@@ -283,6 +283,13 @@ te pasé». También pide que el productor decida los detalles pequeños de los 
 | P-97 | Estructuras del estadio fijas | Torres, muñecos y antenas del §3.23 no se mueven (identidad del estadio) | — |
 | P-98 | Rediseño de tela | Cancha (puntadas, porterías acolchadas, red de punto), elementos del campo, efectos y balón con el lenguaje de las láminas del prompt 24 | vista previa |
 
+| P-99 | Nada en el círculo central | Obstáculos fuera del círculo central (+3); la deriva se recorta a un máximo de 6 studs y los vecinos quedan a ≥ 22 | `LiveObstacles.Drift.maxAmp`, `Hop.centerMargin/clearOther` (auditoría) |
+| P-100 | Carretes que no atraviesan | Carriles libres de estructuras; el carrete se da la vuelta ante un obstáculo sólido; golpe a jugadores 10 | `Spools.playerKnock` |
+| P-101 | Juego parado | Con el juego parado no derivan ni saltan; al coserse, si alguien pisa el sitio, esperan 0,3 s (hasta 3 veces) | `Hop.sewWait/sewRetries` (jugador automático) |
+| P-102 | Placas que se alejan | Cada salto de placa, a ≥ 24 studs del sitio anterior | `Pads.minMove` |
+| P-103 | Goles en las canchas grandes | Balón caliente ×1,25/×1,5, patada al balón suelto ×1,06/×1,12, bots que tiran desde ×1,1/×1,2 y 3 a por el balón en la Gigante: ~3 goles por partido en las dos | `PlaySizes.*` |
+| P-104 | Interfaz de tela | La interfaz neón de U-08 pasa a fieltro, lona y pespuntes; marcador y presentación con el tono oscuro de cada equipo (contraste AA) | `preview/template.html` |
+| P-105 | Público ligero | La densidad del público no crece con la cancha; en móviles, más espaciado (QA-51) | `05i_u09fx.js` |
+
 Efecto medido (simtest, 12 partidos por cancha): el balón recorre unos 2.300–2.500 studs por minuto, hay ~30 cambios de posesión
-por partido y menos de un jugador de media a menos de 12 studs del balón (nadie se amontona). Los goles bajan de ~8 por partido
-(escala 2) a ~3 (Amplio) y ~1,5 (Gigante): pendiente de ajustar con la auditoría del jugador automático.
+por partido y menos de un jugador de media a menos de 12 studs del balón (nadie se amontona). Tras P-103, unos 3 goles por partido en las dos canchas (antes ~8 en la escala 2, con todos más amontonados).

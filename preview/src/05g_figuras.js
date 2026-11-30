@@ -131,11 +131,11 @@ function jerseyTex(team, jl, number, side, emblemId, clubName) {
 			g.fillStyle = shade(T.color, -0.45); polyPath(g, [[w / 2 - 44, 0], [w / 2 + 44, 0], [w / 2, 40]]); g.fill();
 			g.strokeStyle = jl.gold ? '#ffc23c' : '#ffffff'; g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2 - 44, 0); g.lineTo(w / 2, 40); g.lineTo(w / 2 + 44, 0); g.stroke();
 			const e = LOOK[emblemId]; if (e) drawShield(g, w * 0.8, h * 0.28, 46, e);
-			if (jl.design !== 'corona') { g.font = '900 76px Exo 2, Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.strokeStyle = 'rgba(10,5,30,.8)'; g.strokeText(String(number), w * 0.44, h * 0.66); g.fillStyle = jl.gold ? '#ffd23c' : '#ffffff'; g.fillText(String(number), w * 0.44, h * 0.66); }
+			if (jl.design !== 'corona') { g.font = '900 76px "Exo 2", Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.strokeStyle = 'rgba(10,5,30,.8)'; g.strokeText(String(number), w * 0.44, h * 0.66); g.fillStyle = jl.gold ? '#ffd23c' : '#ffffff'; g.fillText(String(number), w * 0.44, h * 0.66); }
 		} else {
 			g.textAlign = 'center'; g.textBaseline = 'middle';
-			g.font = '800 26px Exo 2, Arial, sans-serif'; g.lineWidth = 5; g.strokeStyle = 'rgba(10,5,30,.75)'; const nm = String(clubName || 'TRAPO').toUpperCase(); g.strokeText(nm, w / 2, h * 0.2); g.fillStyle = jl.gold ? '#ffd23c' : '#ffffff'; g.fillText(nm, w / 2, h * 0.2);
-			g.font = '900 128px Exo 2, Arial Black, sans-serif'; g.lineWidth = 12; g.strokeStyle = 'rgba(10,5,30,.85)'; g.strokeText(String(number), w / 2, h * 0.6); g.fillStyle = jl.gold ? '#ffd23c' : '#ffffff'; g.fillText(String(number), w / 2, h * 0.6);
+			g.font = '800 26px "Exo 2", Arial, sans-serif'; g.lineWidth = 5; g.strokeStyle = 'rgba(10,5,30,.75)'; const nm = String(clubName || 'TRAPO').toUpperCase(); g.strokeText(nm, w / 2, h * 0.2); g.fillStyle = jl.gold ? '#ffd23c' : '#ffffff'; g.fillText(nm, w / 2, h * 0.2);
+			g.font = '900 128px "Exo 2", Arial Black, sans-serif'; g.lineWidth = 12; g.strokeStyle = 'rgba(10,5,30,.85)'; g.strokeText(String(number), w / 2, h * 0.6); g.fillStyle = jl.gold ? '#ffd23c' : '#ffffff'; g.fillText(String(number), w / 2, h * 0.6);
 		}
 	}));
 }

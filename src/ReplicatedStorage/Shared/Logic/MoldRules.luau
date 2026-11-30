@@ -22,6 +22,22 @@ function MoldRules.spec(id: string, cfg)
 	for k, v in d do
 		out[k] = v
 	end
+	-- [C-17] Las versiones de partido (matchColors, matchAcc) se heredan del molde base campo a campo; si la variante
+	-- redefine un color sin dar su versión neutra, la del base deja de valer (era para el color del base).
+	if d.base then
+		for _, key in { "matchColors", "matchAcc" } do
+			local merged = {}
+			for k, v in M[d.base][key] or {} do
+				if d[k] == nil then
+					merged[k] = v
+				end
+			end
+			for k, v in d[key] or {} do
+				merged[k] = v
+			end
+			out[key] = if next(merged) then merged else nil
+		end
+	end
 	out.id = id
 	return out
 end
@@ -101,6 +117,153 @@ function MoldRules.canEquip(id: any, switchOn: boolean, cfg): (boolean, string?)
 		return false, "moldes apagados"
 	end
 	return true, nil
+end
+
+-- ── [C-17] Colores de partido ────────────────────────────────────────────────────────────────────────
+-- Color "#RRGGBB" o Color3 (R, G, B en 0..1) → r, g, b en 0..1.
+function MoldRules.rgb(c: any): (number, number, number)
+	if type(c) == "string" then
+		local h = string.gsub(c, "#", "")
+		return tonumber(string.sub(h, 1, 2), 16) / 255,
+			tonumber(string.sub(h, 3, 4), 16) / 255,
+			tonumber(string.sub(h, 5, 6), 16) / 255
+	end
+	return c.R, c.G, c.B
+end
+
+local function linear(u: number): number
+	return if u <= 0.04045 then u / 12.92 else ((u + 0.055) / 1.055) ^ 2.4
+end
+
+-- CIE L*a*b* (D65) de un color sRGB.
+function MoldRules.lab(c: any): (number, number, number)
+	local r, g, b = MoldRules.rgb(c)
+	r, g, b = linear(r), linear(g), linear(b)
+	local x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+	local y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+	local z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+	local function f(t: number): number
+		return if t > 0.008856 then t ^ (1 / 3) else 7.787 * t + 16 / 116
+	end
+	local fx, fy, fz = f(x), f(y), f(z)
+	return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
+end
+
+-- ΔE*ab (CIE76): distancia en L*a*b*.
+function MoldRules.deltaE(c1: any, c2: any): number
+	local l1, a1, b1 = MoldRules.lab(c1)
+	local l2, a2, b2 = MoldRules.lab(c2)
+	return math.sqrt((l1 - l2) ^ 2 + (a1 - a2) ^ 2 + (b1 - b2) ^ 2)
+end
+
+-- Colores de equipo contra los que se mide (Config.Teams × Molds.TeamRefs: normal y daltonismo).
+function MoldRules.teamRefs(cfg): { { name: string, color: any } }
+	local out = {}
+	local keys = {}
+	for k in cfg.Teams do
+		table.insert(keys, k)
+	end
+	table.sort(keys)
+	for _, k in keys do
+		for _, field in cfg.Molds.TeamRefs do
+			table.insert(out, { name = cfg.Teams[k].name .. "." .. field, color = cfg.Teams[k][field] })
+		end
+	end
+	return out
+end
+
+local function isHex(v: any): boolean
+	return type(v) == "string" and string.match(v, "^#%x%x%x%x%x%x$") ~= nil
+end
+
+-- Color efectivo en partido de un campo del molde ("jacket") o de un accesorio ("acc:bufanda").
+function MoldRules.matchColor(id: string, field: string, cfg): string?
+	local s = MoldRules.spec(id, cfg)
+	local kind = string.match(field, "^acc:(.+)$")
+	if kind then
+		if s.matchAcc and s.matchAcc[kind] then
+			return s.matchAcc[kind]
+		end
+		for _, a in (if type(s.acc) == "table" then s.acc else {}) do
+			local k, col = string.match(a, "^([^:]+):?(.*)$")
+			if k == kind then
+				return if isHex(col) then col else nil
+			end
+		end
+		return nil
+	end
+	if s.matchColors and s.matchColors[field] then
+		return s.matchColors[field]
+	end
+	local v = s[field]
+	return if isHex(v) then v else nil
+end
+
+-- Todos los colores de serie que se ven en partido: campos de color del molde (menos los SerieOnly) y accesorios.
+function MoldRules.matchPalette(id: string, cfg): { { field: string, color: string } }
+	local s = MoldRules.spec(id, cfg)
+	local skip = {}
+	for _, f in cfg.Molds.SerieOnly do
+		skip[f] = true
+	end
+	local fields = {}
+	for k, v in s do
+		if isHex(v) and not skip[k] then
+			table.insert(fields, k)
+		end
+	end
+	table.sort(fields)
+	for _, a in (if type(s.acc) == "table" then s.acc else {}) do
+		table.insert(fields, "acc:" .. string.match(a, "^([^:]+)"))
+	end
+	local out = {}
+	for _, f in fields do
+		local c = MoldRules.matchColor(id, f, cfg)
+		if c then
+			table.insert(out, { field = f, color = c })
+		end
+	end
+	return out
+end
+
+-- ΔE mínimo de la paleta de partido frente a los colores de equipo, con el campo y el equipo que lo dan.
+function MoldRules.matchMinDeltaE(id: string, cfg): (number, string?, string?)
+	local best, bestField, bestRef = math.huge, nil, nil
+	local refs = MoldRules.teamRefs(cfg)
+	for _, p in MoldRules.matchPalette(id, cfg) do
+		for _, r in refs do
+			local d = MoldRules.deltaE(p.color, r.color)
+			if d < best then
+				best, bestField, bestRef = d, p.field, r.name
+			end
+		end
+	end
+	return best, bestField, bestRef
+end
+
+-- ── [QA-56] Tinta del número: la de mayor contraste WCAG con el fondo de la etiqueta ──────────────────
+function MoldRules.luminance(c: any): number
+	local r, g, b = MoldRules.rgb(c)
+	return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+end
+
+function MoldRules.contrast(c1: any, c2: any): number
+	local l1, l2 = MoldRules.luminance(c1), MoldRules.luminance(c2)
+	return (math.max(l1, l2) + 0.05) / (math.min(l1, l2) + 0.05)
+end
+
+function MoldRules.inkFor(bg: any, cfg): string
+	local ink = cfg.Molds.NumberInk
+	return if MoldRules.contrast(bg, ink.dark) >= MoldRules.contrast(bg, ink.light) then ink.dark else ink.light
+end
+
+-- ── [C-33] ¿Quién manda en el pantalón y las botas? ──────────────────────────────────────────────────
+-- "Molde" si el jugador lleva los de salida (o ninguno); "Jugador" si lleva otros del catálogo.
+function MoldRules.kitOwner(equipped: string?, starter: string?): string
+	if equipped == nil or equipped == starter then
+		return "Molde"
+	end
+	return "Jugador"
 end
 
 return MoldRules

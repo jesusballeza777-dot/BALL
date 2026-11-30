@@ -186,3 +186,11 @@ personaje; B un engranaje de ocho dientes con una estrella en el centro. Los dos
 **Pendiente de la revisión legal del estudio.** Cara de pantalla con iconos frente a Astro Bot y BMO con la opción elegida.
 
 Firmado: director-de-arte, 30-11-2026 (borrador; espera la elección de ojos y emblema).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- `front = tuerca`: panel crudo con la tuerca bordada (no la «R», C-03) entre el chaleco rojo con botones amarillos.
+- **C-17 / C-24:** chaleco rojo → mostaza, pantalón, botas y **auriculares** azules `#2E5DB0` (ΔE 19,8 frente al azul de
+  daltonismo; antes iban fijos en el código) → gris carbón en partido (`matchColors.cups`).

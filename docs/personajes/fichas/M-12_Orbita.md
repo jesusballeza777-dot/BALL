@@ -165,3 +165,9 @@ almendrados con pupila de botón crudo en vez de negros enteros.
 **Pendiente de la revisión legal del estudio.** Que el parche de planeta no coincida con ningún logotipo de misión espacial.
 
 Firmado: director-de-arte, 30-11-2026 (borrador).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- `front = pechera`: traje plateado con cremallera, remaches y el parche de planeta ocre; manoplas verdes fuera del partido.

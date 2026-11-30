@@ -5,7 +5,7 @@
 | ID | M-03 |
 | Clase (§6.2) | **Cabeza** |
 | Referencias | REF-08 (giro), REF-09 (despiece y primeros planos de arpillera, punto rojo y costura), REF-10 (seis poses) |
-| Look de serie | Cuerpo «Cazadora Universitaria» (cazadora roja con ribetes crema, pantalón corto crema con franjas rojas, zapatillas rojas y crema) · Gafas de Aviador Rojas (cabeza) |
+| Look de serie | Cuerpo «Cazadora Universitaria» (cazadora roja con ribetes crema, pantalón corto crema con franjas rojas, zapatillas rojas y crema) · Gafa de Carreras de una lente (`gafa_una`, cabeza; C-20) |
 | Estado | [PROP] pendiente del punto de control 2 · director-de-arte, 30-11-2026 |
 
 Convenciones de medida, frontal (4,4 studs²), brazalete y envolvente: ver `M-00_Blandito.md` §0.
@@ -20,7 +20,7 @@ Convenciones de medida, frontal (4,4 studs²), brazalete y envolvente: ver `M-00
 | Nariz | Triángulo rosa de 0,14 | 4,72 | — |
 | Bigotes | Tres puntadas rosas de 0,25 por lado, bordadas planas | 4,6, x = ±0,75 | En REF-08 son bordado: sin relieve |
 | Cola | Pompón de arpillera de Ø 0,5 | Centro a 1,85, asoma **0,45** por detrás del pantalón | REF-08, perfil y espalda |
-| Gafas de aviador (accesorio) | Dos copas de Ø 0,48 con lente de Ø 0,36, sobresalen 0,25; correa de 0,18 de alto | Sobre la frente, centro de las copas a 5,7; correa alrededor de la cabeza a 5,6 | Nunca bajan a los ojos (§3.16: nunca tapan los dos ojos) |
+| Gafa de carreras (accesorio, `gafa_una`) | **Una sola** copa de Ø 0,54 con lente de Ø 0,44, sobresale 0,25; correa de 0,18 de alto | Sobre la frente, encima del ojo izquierdo del personaje (x −0,3), centro de la copa a 5,7; correa alrededor de la cabeza a 5,6 | Nunca bajan a los ojos (§3.16: nunca tapan los dos ojos) |
 
 **Envolvente (look de serie, en reposo)**
 
@@ -48,9 +48,9 @@ El muelle de las orejas (solo cliente) no puede subir la punta: oscilación late
 | Estrella y parches del pecho | #EFE0C4 | Fieltro |
 | Pantalón | #EBDCC0, franjas #B52228 | Lino |
 | Zapatillas | #B52228 y #EFE0C4 | Punto grueso, suela de fieltro |
-| Gafas: montura | #B5202A | Cuero cosido |
-| Gafas: lentes | #3A3A3E con brillo pintado #9A9AA0 | Nailon acolchado (liso y brillante) |
-| Gafas: correa | #4A2E1E con «x» #D9A54A | Cuero cosido |
+| Gafa: montura | #7A1622 (granate; igual en partido, ΔE 40 frente a Tomate) | Cuero cosido |
+| Gafa: lente | #3A3A44 con brillo pintado #9A9AA0 | Nailon acolchado (liso y brillante) |
+| Gafa: correa | #4A2E1C con «x» #D9A54A | Cuero cosido |
 
 ## 3 · Despiece
 
@@ -59,7 +59,7 @@ El muelle de las orejas (solo cliente) no puede subir la punta: oscilación late
 | Cabeza, orejas largas, orejas plegadas, nariz, bigotes bordados, cola pompón, lienzo | Molde | `molde` |
 | Textura de pelaje para el cuerpo común | Molde | `molde` |
 | Cazadora universitaria (con estrella y parches), pantalón con franjas, zapatillas | Cuerpo | `cuerpo` |
-| Gafas de Aviador Rojas | Accesorio | `cabeza` |
+| Gafa de Carreras (una lente) | Accesorio | `cabeza` |
 | Frontal, manoplas, brazalete | Zonas reservadas | — |
 
 ## 4 · Versión de partido (§6.4)
@@ -71,7 +71,8 @@ El muelle de las orejas (solo cliente) no puede subir la punta: oscilación late
   granate #6B2A2A** (variante de partido), y el rojo solo vuelve fuera del partido. Regla general propuesta: toda superficie no
   reservada de más del 10 % de la silueta con ΔE < 25 frente a cualquiera de los colores de equipo (y sus variantes de
   daltonismo) usa una variante neutra en partido.
-- Gafas sobre la frente, sobresalen 0,25 (≤ 0,3). Accesorios en partido: 1 de 3.
+- Gafa sobre la frente, sobresale 0,25 (≤ 0,3; QA-45 mide 0,25). Accesorios en partido: 1 de 3.
+- **Aplicado (C-17):** en partido, cazadora crema `#E9D8B4` con franjas y zapatillas granate `#6E1A26` (`matchColors`); ΔE mínimo 40,4.
 
 | Pieza sobre el frontal | Medida | Área | % del frontal |
 |---|---|---|---|
@@ -156,11 +157,19 @@ de animación japonesas y mascotas de marcas de deporte; cazadoras universitaria
 **Qué se cambió.**
 - Sin letra ni escudo en la cazadora: solo una estrella de fieltro y parches lisos.
 - Sin zanahoria, sin guantes blancos, sin dientes de conejo: el gesto es de corredor, no de bromista.
-- Gafas de aviador **rojas y redondas de carreras**; se diferencian de las de cuero marrón con botones del gato.
+- Gafa de carreras **de una sola lente**, granate; se diferencia de las de cuero marrón con botones del gato.
 
 **Dos alternativas para el rasgo de riesgo «gafas de aviador repetidas en cuatro moldes» (conejo, gato, tortuga, reno):**
-- A) Turbo cambia a **gafas de carreras de una sola lente** (visera curva roja de 1,1 × 0,35), muy distinta en silueta (recomendada).
+- A) Turbo cambia a **gafas de carreras de una sola lente** (visera curva roja de 1,1 × 0,35), muy distinta en silueta (recomendada). **Elegida (C-20)**: `gafa_una`.
 - B) Mantener las dos copas rojas y reservar las gafas de copa de cuero solo para el gato; tortuga y reno usan otro tipo.
 
 **Pendiente de revisión legal.** Ninguna marca en el diseño; revisar la cazadora universitaria (sin letras, sin colores de un
 equipo real). Firma: director-de-arte, 30-11-2026.
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Ya no lleva gafas de aviador de dos lentes: lleva `gafa_una` (C-20), una sola copa sobre la frente. El reno ya no lleva gafas; las
+  de aviador quedan solo en el gato (cuero y lente violeta) y la tortuga (cuero marrón, ámbar).
+- Fuera del partido el frontal es el de la lámina (`front = cazadora`: cremallera cruda, estrella y canalé) y las manoplas son
+  rojas (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D en la espalda (0,9 × 0,65 en la zona plana del torso de la maqueta), tinta por contraste.

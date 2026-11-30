@@ -178,3 +178,11 @@ por la riñonera del costado.
 
 **Pendiente de revisión legal.** Ninguna marca concreta en el diseño; revisar el conjunto «osito con parche y estrella» frente a
 peluches comerciales. Firma: director-de-arte, 30-11-2026.
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- `front = estrella`: chaleco con bolsillos, remiendo en «X» y la estrella amarilla en un parche rojo (C-02).
+- **C-17:** bufanda roja `#C8323A` → granate oscuro `#6E1A26` en partido (`matchAcc.bufanda`).
+- Cola: nace más baja (0,05 bajo la cadera) para no tapar la etiqueta; la bandolera pasa por debajo de la etiqueta.

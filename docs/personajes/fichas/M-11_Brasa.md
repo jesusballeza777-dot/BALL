@@ -176,3 +176,16 @@ vez de llamas; sin bigotes largos (Mushu) ni llama en la cola (Charmander).
 **Pendiente de la revisión legal del estudio.** Nombre «Brasa»; comprobar que la diadema de REF-41 no copia un emblema existente.
 
 Firmado: director-de-arte, 30-11-2026 (borrador).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- **Hocico** (REF-37, REF-43): alargado y del color de la piel (`muzzle = fur`), con dos fosas oscuras y colmillos; ya no es una bola
+  roja de payaso.
+- **Ribete dorado** de la casaca (`trim = #E8A93A`): solapas, hombreras, puños y bajo de la espalda; escudo bordado con el número
+  en la espalda (REF-43), entre las alas plegadas.
+- `front = escamas`: chaleco de escamas bordadas en oro con hebilla de estrella.
+- **C-17:** el cuerpo granate `#8A1C28` ya cumple (ΔE 34,9 frente a Tomate); la membrana naranja de las alas `#E8622A` (ΔE 17,3)
+  pasa a mostaza apagada en partido. Dorados a ΔE 20,2: justo por encima del mínimo.
+- Cola: baja y se curva hacia un lado, por debajo del escudo (≤ 1,0 por detrás).

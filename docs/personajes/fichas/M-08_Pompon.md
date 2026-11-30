@@ -165,3 +165,12 @@ A) gorro de orejeras con borla en vez de pompón; B) bufanda de rayas crudo y az
 conviene que el personaje no se confunda con el artículo en la tienda y en las búsquedas).
 
 Firmado: director-de-arte, 30-11-2026 (borrador).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- `front = babero`: peto crudo de esquinas redondeadas sobre el cuerpo negro.
+- **C-17 (B-3 resuelto):** gorro y bufanda `#2F6FD0` (ΔE 14,7 frente al azul de daltonismo) → azul marino `#1E2F5C` en partido
+  (`matchAcc`); pico y patas `#F2A33A` (ΔE 13,3 frente al naranja de daltonismo) → mostaza apagada `#C9A24A` en partido.
+- Pompón del gorro en partido más pequeño (r 0,15) y pegado: sobresale 0,29 (≤ 0,3).

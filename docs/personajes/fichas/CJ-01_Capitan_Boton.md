@@ -164,3 +164,13 @@ LEGO y Playmobil, el pirata de las botellas de ron (marca comercial) y la bander
 marca concreta.
 
 Firmado: director-de-arte, 30-11-2026 (borrador; espera la elección del emblema).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- **Tricornio** (REF-47/48): copa de fieltro y **ala levantada en tres paneles con las esquinas altas** (tres picos claros) y ribete
+  ocre; botón con agujas cruzadas en el panel delantero. Ancho de punta a punta 3,24 (≤ 3,4). En partido, versión estrecha: copa
+  pequeña y los tres picos asomando por encima de la cabeza (saliente 0,28 ≤ 0,3).
+- **C-17:** pañuelo rojo `#C0222C` (ΔE 13,9 frente a Tomate) → granate oscuro en partido (`matchAcc.panuelo_cabeza`).
+- `front = camisa_cordon`: camisa cruda con cordón entre los faldones de la casaca.

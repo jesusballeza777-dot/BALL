@@ -2774,6 +2774,17 @@ Config.Arcade = {
 -- es la misma para todos (QA-05/QA-46). Zonas reservadas (frontal del torso, manoplas y brazalete) siempre con el
 -- color del equipo. La economía (precios, obtención) se decidirá al final: aquí no hay ni un precio.
 ---------------------------------------------------------------------------
+-- [C-17] Paleta neutra de partido de los moldes: lejos (ΔE ≥ Molds.MatchDeltaE) de los colores de los dos equipos.
+local MOLD_NEUTRAL = {
+	crema = "#E9D8B4",
+	crudo = "#F1E6D0",
+	mostaza = "#C9A24A", -- mostaza apagada
+	granate = "#6E1A26", -- granate oscuro
+	carbon = "#4A4A52", -- gris carbón
+	morado = "#6A3F8E",
+	plata = "#B8C4CC",
+	marino = "#1E2F5C", -- azul marino oscuro (ficha M-08 B-3)
+}
 Config.Molds = {
 	Switch = "moldes_activos", -- interruptor del DOC 14 §14.3: apagado, todos se ven como el M-00
 	Default = "M00",
@@ -2784,84 +2795,133 @@ Config.Molds = {
 	MatchProtrusion = 0.3, -- …a no más de 0,3 studs de la silueta
 	FrontCoverMax = 0.15, -- [§6.4 / QA-47] nada tapa más del 15 % del frontal
 	LapelWidth = 0.15, -- solapas de chaqueta en el frontal: 2 × 0,15 / 2,2 = 13,6 %
+	-- [C-17] Regla única de partido: todo color de serie a menos de MatchDeltaE (ΔE*ab, CIE76) de un color de equipo
+	-- (Config.Teams, campos TeamRefs: normal y daltonismo) lleva su versión neutra en matchColors (campos del molde) o
+	-- matchAcc (accesorios, por tipo). Lo comprueba MoldRules.matchPalette en moldes.spec.
+	MatchDeltaE = 20,
+	TeamRefs = { "color", "colorblind" },
+	Neutral = MOLD_NEUTRAL,
+	SerieOnly = { "gloves" }, -- colores que solo se ven fuera del partido (en partido, la zona es del equipo)
+	-- [QA-56 / C-08] Etiqueta canónica del número (ficha M-00 §1) y tinta elegida por contraste (WCAG ≥ 4,5:1).
+	BackLabel = { width = 0.9, height = 1.1, centerY = 2.95, color = "#F1E4CC", appendixScale = 0.8 },
+	NumberInk = { dark = "#2A1A10", light = "#F8F1E4", minContrast = 4.5 },
+	-- [C-33] Pantalón y botas: manda la versión de serie del molde salvo que el jugador lleve unos del catálogo
+	-- distintos de los de salida (MoldRules.kitOwner).
+	KitRule = "MoldeSalvoCatalogo",
 	-- Clases (§6.2 / D-72): Cabeza, Apendice (caparazón, alas o capa en la espalda), Completo (malla propia).
 	-- ears: forma de las orejas · hats: cómo se comporta un sombrero (Encima / Aplasta / Incompatible) (§6.3 / D-68).
 	-- face: estilo del lienzo de rostro (§6.6) · eyes: color del ojo · tail: cola (≤ 1 stud) · appendix: apéndice mayor.
 	-- acc: look de serie (como máximo 3 en partido) · sig: animación firma (celebración).
+	-- front: frontal de serie de la lámina (solo fuera del partido; en partido el frontal es del equipo) · gloves: manoplas
+	-- de serie fuera del partido · matchColors / matchAcc: versión neutra de partido (C-17).
 	List = {
 		M00 = { name = "Blandito", class = "Cabeza", refs = { "REF-01" }, collection = "Clasica de Liga",
 			fur = "#D9B98A", muzzle = nil, eyes = "#1b1626", face = "boton", ears = "ninguna", hats = "Encima", tail = "ninguna",
-			jacket = nil, pants = "#C8323A", legs = "#C8323A", boots = "#B02A30", bootsToe = "#B02A30", acc = {}, sig = "salto_estrella" },
+			jacket = nil, pants = "#C8323A", legs = "#C8323A", boots = "#B02A30", bootsToe = "#B02A30", acc = {}, sig = "salto_estrella",
+			-- [C-17] pantalón y botas rojos de REF-01 se leen como Tomate: en partido, carbón, crema y granate oscuro.
+			matchColors = { pants = MOLD_NEUTRAL.carbon, legs = MOLD_NEUTRAL.crema, boots = MOLD_NEUTRAL.granate, bootsToe = MOLD_NEUTRAL.granate } },
 		M01 = { name = "Remiendo", species = "Oso", class = "Cabeza", refs = { "REF-02", "REF-03", "REF-04" }, collection = "Los del Estante",
 			fur = "#8A4A24", muzzle = "#E6C9A0", inner = "#E6C9A0", eyes = "#1b1626", face = "boton", ears = "redondas", hats = "Encima",
 			tail = "bola", jacket = "#C9A15A", pants = "#8C6B4A", legs = "#8A4A24", boots = "#4A2E1C", bootsToe = "#E6C9A0",
-			acc = { "bufanda:#C8323A", "bandolera:#5A3A22" }, sig = "abrazo_oso" },
+			acc = { "bufanda:#C8323A", "bandolera:#5A3A22" }, sig = "abrazo_oso", gloves = "#8A4A24",
+			front = { kind = "estrella", base = "#C9A15A", side = "#8A5A30", detail = "#F2C14E", detail2 = "#B8323A" }, -- [C-02] estrella en el parche
+			matchAcc = { bufanda = MOLD_NEUTRAL.granate } }, -- [C-17] bufanda roja → granate oscuro
 		M02 = { name = "Bafle", species = "Panda", class = "Cabeza", refs = { "REF-05", "REF-06", "REF-07" }, collection = "Los del Estante",
 			fur = "#F2EDE2", dark = "#26232A", muzzle = "#F2EDE2", inner = "#26232A", eyes = "#F2EDE2", face = "panda", ears = "redondas_oscuras",
 			hats = "Encima", tail = "bola_oscura", jacket = "#6E9A2A", pants = "#2E2E36", stripe = "#6E9A2A", legs = "#26232A", boots = "#26232A",
-			bootsToe = "#F2EDE2", arms = "#26232A", acc = { "cascos_balon:#26232A", "munequeras:#F2C14E" }, sig = "baile_cascos" },
+			bootsToe = "#F2EDE2", arms = "#26232A", acc = { "cascos_balon:#26232A", "munequeras:#F2C14E" }, sig = "baile_cascos",
+			gloves = "#26232A", front = { kind = "chaleco", base = "#F2EDE2", side = "#6E9A2A", detail = "#F2C14E" } },
 		M03 = { name = "Turbo", species = "Conejo", class = "Cabeza", refs = { "REF-08", "REF-09", "REF-10" }, collection = "Los del Estante",
 			fur = "#EADCC2", muzzle = "#F4EAD6", inner = "#E98AA0", eyes = "#1b1626", face = "risa", ears = "largas", hats = "Aplasta",
 			tail = "pompon", jacket = "#B8232E", trim = "#F1E4CC", pants = "#EADCC2", stripe = "#B8232E", legs = "#EADCC2", boots = "#B8232E",
-			bootsToe = "#F1E4CC", acc = { "gafa_una:#7A1622" }, sig = "remolino_orejas",
+			bootsToe = "#F1E4CC", acc = { "gafa_una:#7A1622" }, sig = "remolino_orejas", gloves = "#B8232E",
+			front = { kind = "cazadora", base = "#B8232E", side = "#F1E4CC", detail = "#F1E4CC" },
 			-- [C-17] la cazadora roja se lee como Tomate: en partido, crema con ribete granate.
-			matchColors = { jacket = "#E9D8B4", stripe = "#7A1622", boots = "#7A1622" } },
+			matchColors = { jacket = MOLD_NEUTRAL.crema, stripe = MOLD_NEUTRAL.granate, boots = MOLD_NEUTRAL.granate } },
 		M04 = { name = "Ovillo", species = "Gato", class = "Cabeza", refs = { "REF-11", "REF-12", "REF-20" }, collection = "Los del Estante",
 			fur = "#6E6A70", muzzle = "#E9D9B6", inner = "#E9D9B6", eyes = "#1b1626", face = "risa", ears = "puntiagudas", hats = "Aplasta",
 			tail = "rayada", tail2 = "#E9D9B6", jacket = "#3A3640", pants = "#3A3640", legs = "#E9D9B6", boots = "#3A3640", bootsToe = "#E9D9B6",
-			acc = { "gafas_aviador:#7A4520", "bufanda:#7A2FB0" }, sig = "saludo_bigotes" },
+			acc = { "gafas_aviador:#7A4520", "bufanda:#7A2FB0" }, sig = "saludo_bigotes", gloves = "#5A2F7A",
+			front = { kind = "camiseta_abierta", base = "#E0902A", side = "#3A3640", detail = "#E9D9B6" } }, -- la huella solo en el gato (C-20)
 		M05 = { name = "Colmillo", species = "Lobo", class = "Cabeza", refs = { "REF-21", "REF-22", "REF-23" }, collection = "Los del Estante",
 			fur = "#5E5C66", muzzle = "#CFC6BC", inner = "#E39A92", eyes = "#F2A900", face = "lobo", ears = "puntiagudas", hats = "Aplasta",
 			tail = "tupida", tail2 = "#CFC6BC", mane = "#5E5C66", jacket = "#3B3940", trim = "#F28C1E", pants = "#3B3940", stripe = "#F28C1E",
-			legs = "#8A8790", boots = "#3B3940", bootsToe = "#CFC6BC", mark = "zigzag_mejilla", acc = {}, sig = "aullido",
-			-- [C-17] el naranja casi igual al naranja de daltonismo: en partido, mostaza apagada.
-			matchColors = { trim = "#C9A24A", stripe = "#C9A24A" } },
+			legs = "#8A8790", boots = "#3B3940", bootsToe = "#CFC6BC", mark = "zigzag_mejilla", markColor = "#F28C1E", acc = {},
+			sig = "aullido", gloves = "#3B3940", front = { kind = "camiseta_x", base = "#F28C1E", side = "#3B3940", detail = "#2A2626" },
+			-- [C-17] el naranja casi igual al naranja de daltonismo: en partido, mostaza apagada (ribete, franja y zigzag).
+			matchColors = { trim = MOLD_NEUTRAL.mostaza, stripe = MOLD_NEUTRAL.mostaza, markColor = MOLD_NEUTRAL.mostaza } },
 		M06 = { name = "Axo", species = "Ajolote", class = "Cabeza", refs = { "REF-24", "REF-25", "REF-26" }, collection = "Los del Estante",
 			fur = "#F4A9B8", muzzle = "#F8C6D0", inner = "#E8558A", eyes = "#1b1626", face = "risa", ears = "branquias", hats = "Encima",
 			tail = "ninguna", jacket = "#2D5DA8", hood = "#7A3FA0", pants = "#F07FA0", legs = "#F4A9B8", boots = "#F4A9B8", bootsToe = "#E8558A",
-			acc = {}, sig = "ola_branquias",
+			acc = {}, sig = "ola_branquias", gloves = "#F4A9B8",
+			front = { kind = "sudadera", base = "#2D5DA8", side = "#F4F1EA", detail = "#F07FA0" },
 			-- [C-17] la sudadera azul se lee como Cielo: en partido, morada como la capucha.
-			matchColors = { jacket = "#6A3F8E" } },
+			matchColors = { jacket = MOLD_NEUTRAL.morado } },
 		M07 = { name = "Brujula", species = "Tortuga", class = "Apendice", refs = { "REF-27", "REF-28" }, collection = "Los del Estante",
 			fur = "#8BC34A", muzzle = "#C5E08A", eyes = "#1b1626", face = "boton", ears = "ninguna", hats = "Encima", tail = "ninguna",
 			appendix = "caparazon", shell = "#6E8B2E", shell2 = "#D08A2A", jacket = "#6B5428", trim = "#8C3B22", pants = "#6E5232", legs = "#8BC34A",
-			boots = "#5A4028", bootsToe = "#C9A66B", acc = { "gafas_aviador:#8A5A32" }, prop = "mapa", sig = "mapa" },
+			boots = "#5A4028", bootsToe = "#C9A66B", acc = { "gafas_aviador:#8A5A32" }, prop = "mapa", sig = "mapa", gloves = "#5A4028",
+			front = { kind = "peto", base = "#E6D6AE", side = "#6B5428", detail = "#C9A66B" },
+			matchColors = { shell2 = MOLD_NEUTRAL.mostaza } }, -- [C-17] placas ocre ≈ naranja de daltonismo
 		M08 = { name = "Pompon", species = "Pinguino", class = "Completo", refs = { "REF-29", "REF-30", "REF-31" }, collection = "Invierno de Lana",
 			fur = "#1E1E26", muzzle = "#F4F1EA", eyes = "#1b1626", face = "pinguino", ears = "ninguna", hats = "Encima", tail = "pinguino",
 			beak = "#F2A33A", pants = "#1E1E26", legs = "#1E1E26", boots = "#F2A33A", bootsToe = "#F2A33A",
-			acc = { "gorro_pompon:#2F6FD0", "bufanda:#2F6FD0" }, sig = "deslizar" },
+			acc = { "gorro_pompon:#2F6FD0", "bufanda:#2F6FD0" }, sig = "deslizar", gloves = "#1E1E26",
+			front = { kind = "babero", base = "#F4F1EA", side = "#1E1E26" },
+			-- [C-17] gorro y bufanda #2F6FD0 ≈ Cielo; pico y patas ≈ naranja de daltonismo (ficha M-08 B-3).
+			matchColors = { beak = MOLD_NEUTRAL.mostaza, boots = MOLD_NEUTRAL.mostaza, bootsToe = MOLD_NEUTRAL.mostaza },
+			matchAcc = { gorro_pompon = MOLD_NEUTRAL.marino, bufanda = MOLD_NEUTRAL.marino } },
 		M09 = { name = "Cascabel", species = "Reno", class = "Cabeza", refs = { "REF-32", "REF-33", "REF-34" }, collection = "Invierno de Lana",
 			fur = "#9A6234", muzzle = "#E2C7A0", inner = "#E2C7A0", eyes = "#1b1626", face = "boton", ears = "astas", hats = "Aplasta",
 			tail = "ninguna", antler = "#8E4F26", nose = "#4A2E1C", jacket = "#C9A66B", pants = "#6E5232", legs = "#9A6234", boots = "#5A4028",
-			bootsToe = "#E2C7A0", acc = { "panuelo:#B8232E", "gafas_aviador:#7A4520" }, sig = "cascabeleo" },
+			bootsToe = "#E2C7A0", acc = { "panuelo:#B8232E" }, sig = "cascabeleo", gloves = "#B8232E", -- sin gafas (C-20)
+			front = { kind = "chaleco_brujula", base = "#7A4A2A", side = "#C9A66B", detail = "#E8B23A" },
+			matchAcc = { panuelo = MOLD_NEUTRAL.granate } }, -- [C-17] pañuelo rojo → granate oscuro
 		M10 = { name = "Tuerca", species = "Robot", class = "Cabeza", refs = { "REF-35", "REF-36", "REF-40" }, collection = "Retales del Espacio",
 			fur = "#D9C6A2", muzzle = nil, eyes = "#43E5F0", face = "pantalla", ears = "auriculares", hats = "Encima", tail = "ninguna",
 			screen = "#14202C", jacket = "#C8323A", pants = "#2E5DB0", legs = "#D9C6A2", boots = "#2E5DB0", bootsToe = "#D9C6A2",
+			cups = "#2E5DB0", gloves = "#2E5DB0", front = { kind = "tuerca", base = "#D9C6A2", side = "#C8323A", detail = "#2E5DB0", detail2 = "#F2C14E" },
 			-- [C-24] chaleco rojo y tramos azules: los dos equipos en uno. En partido, mostaza y gris carbón.
-			matchColors = { jacket = "#C9A24A", pants = "#4A4A52", boots = "#4A4A52" },
+			matchColors = { jacket = MOLD_NEUTRAL.mostaza, pants = MOLD_NEUTRAL.carbon, boots = MOLD_NEUTRAL.carbon, cups = MOLD_NEUTRAL.carbon },
 			antenna = "#F2C14E", acc = {}, sig = "baile_robot" },
 		M11 = { name = "Brasa", species = "Dragon", class = "Apendice", refs = { "REF-37", "REF-41", "REF-42", "REF-43" }, collection = "Monstruos de Tela",
-			fur = "#8A1C28", muzzle = "#D9572A", inner = "#E8A93A", eyes = "#1b1626", face = "dragon", ears = "cuernos", hats = "Aplasta",
-			tail = "dragon", appendix = "alas", wing = "#E8622A", gold = "#E8A93A", jacket = "#7A1622", pants = "#8A1C28", legs = "#8A1C28",
-			boots = "#7A1622", bootsToe = "#8A1C28", acc = { "cinturon_estrella:#6B4A2E" }, prop = "fuego_hilo", sig = "aliento_hilo" },
+			-- Hocico del color de la piel con fosas (no una bola roja) y casaca con ribete dorado (REF-37, REF-41…43).
+			fur = "#8A1C28", muzzle = "#8A1C28", nose = "#3A0C12", inner = "#E8A93A", eyes = "#1b1626", face = "dragon", ears = "cuernos",
+			hats = "Aplasta", tail = "dragon", appendix = "alas", wing = "#E8622A", gold = "#E8A93A", jacket = "#7A1622", trim = "#E8A93A",
+			pants = "#8A1C28", legs = "#8A1C28", boots = "#7A1622", bootsToe = "#8A1C28", acc = { "cinturon_estrella:#6B4A2E" },
+			prop = "fuego_hilo", sig = "aliento_hilo", gloves = "#8A1C28",
+			front = { kind = "escamas", base = "#8A1C28", side = "#7A1622", detail = "#E8A93A" },
+			matchColors = { wing = MOLD_NEUTRAL.mostaza } }, -- [C-17] membrana naranja ≈ Tomate
 		M12 = { name = "Orbita", species = "Alien", class = "Cabeza", refs = { "REF-44", "REF-45" }, collection = "Retales del Espacio",
 			fur = "#8CC63F", muzzle = nil, eyes = "#14141a", face = "alien", ears = "antenas", hats = "Aplasta", tail = "ninguna",
-			jacket = "#B8BCC4", pants = "#B8BCC4", legs = "#B8BCC4", boots = "#8A8E98", bootsToe = "#B8BCC4", patch = "#D9A03A", acc = {}, sig = "flotar" },
+			jacket = "#B8BCC4", pants = "#B8BCC4", legs = "#B8BCC4", boots = "#8A8E98", bootsToe = "#B8BCC4", patch = "#D9A03A", acc = {}, sig = "flotar",
+			gloves = "#8CC63F", front = { kind = "pechera", base = "#B8BCC4", side = "#8A8E98", detail = "#D9A03A" } },
 		VR01 = { name = "Remiendo Real", base = "M01", class = "Apendice", refs = { "REF-38" }, collection = "Los del Estante",
-			appendix = "capa", cape = "#8E1E2E", gold = "#E8B23A", acc = { "corona_terciopelo:#8E1E2E", "bandolera:#5A3A22" }, sig = "coronacion" },
+			appendix = "capa", cape = "#8E1E2E", gold = "#E8B23A", acc = { "corona_terciopelo:#8E1E2E", "bandolera:#5A3A22" }, sig = "coronacion",
+			tail = "ninguna", -- la cola del oso asomaba a través de la capa abierta (REF-38 no la muestra)
+			front = { kind = "estola", base = "#C9A15A", side = "#8E1E2E", detail = "#E8B23A" } },
 		VR02 = { name = "Colmillo de Hielo", base = "M05", class = "Cabeza", refs = { "REF-39" }, collection = "Los del Estante",
-			jacket = "#1B2550", trim = "#3FD6E8", pants = "#1B2550", stripe = "#3FD6E8", boots = "#1B2550", acc = { "cuello_cristal:#3FD6E8" }, sig = "aullido",
+			jacket = "#1B2550", trim = "#3FD6E8", pants = "#1B2550", stripe = "#3FD6E8", boots = "#1B2550", acc = { "cuello_cristal:#3FD6E8" }, sig = "aullido_hielo",
 			frost = "#DCEFF5", -- [C-27] variante con escarcha en el pelo (no solo ropa)
-			matchColors = { trim = "#B8C4CC", stripe = "#B8C4CC" } }, -- [C-24] cian cerca de Cielo: en partido, plata
+			front = { kind = "galones", base = "#1B2550", side = "#1B2550", detail = "#3FD6E8" },
+			matchColors = { trim = MOLD_NEUTRAL.plata, stripe = MOLD_NEUTRAL.plata } }, -- [C-24] cian cerca de Cielo: en partido, plata
 		CJ01 = { name = "Capitan Boton", base = "M00", class = "Cabeza", refs = { "REF-47", "REF-48" }, collection = "Baul de Disfraces",
 			jacket = "#2B2622", trim = "#D9A23A", pants = "#D7C29A", legs = "#D7C29A", boots = "#6B3F22", bootsToe = "#6B3F22",
-			acc = { "tricornio:#2B2622", "panuelo_cabeza:#C0222C", "parche:#1b1626" }, prop = "sable_tela", sig = "abordaje" },
+			acc = { "tricornio:#2B2622", "panuelo_cabeza:#C0222C", "parche:#1b1626" }, prop = "sable_tela", sig = "abordaje",
+			gloves = "#6B3F22", front = { kind = "camisa_cordon", base = "#EADBC0", side = "#2B2622", detail = "#6B3F22" },
+			matchAcc = { panuelo_cabeza = MOLD_NEUTRAL.granate } }, -- [C-17] pañuelo rojo → granate oscuro
 		CJ02 = { name = "Hilvan", base = "M00", class = "Cabeza", refs = { "REF-49", "REF-50", "REF-51" }, collection = "Baul de Disfraces",
 			face = "ninja", jacket = "#2A2626", trim = "#2E3A6A", pants = "#2A2626", legs = "#2A2626", boots = "#2A2626", bootsToe = "#2A2626",
-			acc = { "capucha_ninja:#2E2A55", "faja:#6E4A5A" }, prop = "pergamino", sig = "humo_hilo" },
+			acc = { "capucha_ninja:#2E2A55", "faja:#6E4A5A" }, prop = "pergamino", sig = "humo_hilo", gloves = "#2A2626",
+			front = { kind = "kimono", base = "#2A2626", side = "#2E3A6A", detail = "#D9A23A" } },
 		CJ03 = { name = "Pirueta", base = "M00", class = "Cabeza", refs = { "REF-52", "REF-53" }, collection = "Baul de Disfraces",
 			fur = "#F1E6D0", face = "payaso", jacket = "#6A2FA0", jacket2 = "#C0222C", pants = "#6A2FA0", legs = "#C0222C", boots = "#C0222C",
-			bootsToe = "#F1E6D0", acc = { "gorro_bufon:#6A2FA0", "gorguera:#2A6FC0" }, sig = "voltereta" },
+			bootsToe = "#F1E6D0", acc = { "gorro_bufon:#6A2FA0", "gorguera:#2A6FC0" }, sig = "voltereta",
+			gloves = "#FFC23C", -- [C-29] manoplas amarillas fuera del partido (no las verde lima de la lámina)
+			front = { kind = "bufon", base = "#6A2FA0", side = "#C0222C", detail = "#F2B82A" },
+			-- [C-17] rojo del mono, piernas, zapatos y cuerno ≈ Tomate → granate oscuro; gorguera azul ≈ Cielo → crudo.
+			matchColors = { jacket2 = MOLD_NEUTRAL.granate, legs = MOLD_NEUTRAL.granate, boots = MOLD_NEUTRAL.granate },
+			matchAcc = { gorguera = MOLD_NEUTRAL.crudo } },
 	},
 }
 

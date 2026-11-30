@@ -179,3 +179,12 @@ de terciopelo con una sola estrella grande en la frente.
 **Pendiente de la revisión legal del estudio.** Que el conjunto oso + corona + capa no se asocie a una mascota de marca concreta.
 
 Firmado: director-de-arte, 30-11-2026 (borrador).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- Número en un parche cosido sobre la capa, a la altura de la etiqueta y por delante de la capa recogida o abierta.
+- `front = estola`: estola granate con estrellas doradas sobre el chaleco.
+- Corona de terciopelo en partido más baja: sobresale 0,22 (≤ 0,3).
+- Sin cola (`tail = "ninguna"`): la bola del oso asomaba a través de la capa abierta y REF-38 no la muestra.

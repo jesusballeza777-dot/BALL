@@ -162,3 +162,11 @@ logotipos de marcas de mascotas y de ropa deportiva.
 - B) La bufanda del gato cambia la huella por un **ovillo de lana** bordado de 0,35 (encaja con el nombre «Ovillo»).
 
 **Pendiente de revisión legal.** Huella genérica frente a logotipos registrados de huellas. Firma: director-de-arte, 30-11-2026.
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- `front = camiseta_abierta`: camiseta naranja bajo la chaqueta gris y la huella cosida (la huella solo en el gato, C-20).
+- **Cola**: tapaba el «7». Ahora nace bajo la etiqueta y sube poco hacia atrás (punta a 2,5 del suelo; etiqueta desde 2,8).
+- Gafas: el aro salía girado (0,47 de saliente); orientado hacia fuera: 0,25.

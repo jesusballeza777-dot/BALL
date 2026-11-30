@@ -184,3 +184,13 @@ partido.
 **Pendiente de la revisión legal del estudio.** Partido bicolor con gorro de dos cuernos frente a Harley Quinn; nombre «Pirueta».
 
 Firmado: director-de-arte, 30-11-2026 (borrador; espera la elección de manoplas y ojos).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- **C-17:** mitad roja del mono, piernas, zapatos y **cuerno rojo** `#C0222C` (ΔE 13,9 frente a Tomate) → granate oscuro en
+  partido; gorguera azul → cruda (`matchAcc.gorguera`). La banda del gorro y el cuerno toman los colores del mono (`jacket`, `jacket2`).
+- **C-29 aplicado:** manoplas amarillas `#FFC23C` fuera del partido.
+- Gorro en partido: cuernos cortos recogidos hacia arriba y cascabeles pegados (saliente 0,28 ≤ 0,3, QA-45).
+- `front = bufon`: mono morado y rojo con estrellas y tres botones-pompón.

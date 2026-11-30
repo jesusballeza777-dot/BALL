@@ -170,3 +170,10 @@ marca de arte urbano citada. Se cambia.
 
 **Pendiente de revisión legal.** Ojos en «X» (eliminados del diseño; confirmar que no quedan en la textura de serie ni en
 iconos), y la combinación panda + auriculares frente a mascotas de marcas de audio. Firma: director-de-arte, 30-11-2026.
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- `front = chaleco`: camiseta cruda con el chaleco verde abierto y la estrella amarilla.
+- Cascos en partido algo más pegados (x 1,08): sobresalen 0,27 (≤ 0,3, QA-45).

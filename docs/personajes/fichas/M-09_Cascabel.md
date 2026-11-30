@@ -44,7 +44,6 @@
 | Pantalón cargo | Bolsillos laterales 0,4 × 0,4 | 1,0–1,9 | Cuerpo |
 | Calentadores | Anillo de 0,25 | Tobillo, y 0,45 | Cuerpo |
 | Botas | Pie 0,6 × 0,95 | Pies | Cuerpo |
-| Gafas de aviador | Dos aros de 0,6, puente 0,12, ancho 1,4; correa de 0,15 | Frente, centro y 5,7 (de 5,4 a 6,0); sobresalen 0,22 | Accesorio `rostro_acc` |
 | Pañuelo | Triángulo delantero (ver §6) | Cuello, 3,8–4,1 | Accesorio `cuello` |
 
 ## 3 · Envolvente
@@ -55,7 +54,7 @@
 | Anchura ≤ 3,4 | **3,3** | Orejas (astas 3,2; cabeza 2,1) | Sí (la lámina daba 3,76) |
 | Cola ≤ 1,0 | 0 | Sin cola: REF-32 no la tiene (`Config` dice `bola`: **quitar**) | Sí |
 | Apéndice | — | — | — |
-| Accesorios en partido ≤ 0,3 | 0,22 (gafas) · 0,15 (pañuelo) | — | Sí |
+| Accesorios en partido ≤ 0,3 | 0,15 (pañuelo) | — | Sí |
 
 ## 4 · Paleta y telas
 
@@ -84,7 +83,6 @@
 |---|---|---|---|
 | Cabeza, máscara, nariz, orejas (normal y plegada), astas (normal y plegada), lienzo | Molde | `molde` | No |
 | Camiseta con medallón, chaleco de explorador, cinturón, pantalón cargo, calentadores, botas | Cuerpo | `cuerpo` | Sí |
-| Gafas de aviador cobrizas | Accesorio | `rostro_acc` | Sí |
 | Pañuelo de explorador | Accesorio | `cuello` | Sí |
 
 ## 6 · Versión de partido
@@ -98,7 +96,7 @@
 | **Total** | **14,4 %** | ≤ 15 % |
 
 Manoplas: equipo. Brazalete: banda de 0,3 a 3,25 en el brazo superior izquierdo. Número: etiqueta canónica sobre la espalda del chaleco.
-Accesorios en partido: 2 (gafas, pañuelo).
+Accesorios en partido: 1 (pañuelo, granate oscuro `#6E1A26` en partido: C-17).
 
 ## 7 · Lienzo de rostro
 
@@ -175,3 +173,11 @@ iconografía navideña; nada de gorro de Papá Noel ni trineo.
 cambiada la nariz; revisar «Cascabel» como nombre en Roblox.
 
 Firmado: director-de-arte, 30-11-2026 (borrador; espera la elección entre A y B).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- **Sin gafas** (C-20): tres moldes repetían la misma gafa de aviador. Cascabel queda con pañuelo y chaleco; el gesto
+  «Gafas listas» de la presentación pasa a «ajustarse el pañuelo» (para el animador).
+- Pañuelo rojo `#B8232E` (ΔE 17 frente a Tomate) → en partido, granate oscuro `#6E1A26` (`matchAcc.panuelo`).
+- Fuera del partido: frontal de la lámina (`front = chaleco_brujula`: camisa marrón, chaleco crudo y medallón de brújula) y
+  manoplas rojas; en partido, frontal, manoplas y brazalete del equipo.

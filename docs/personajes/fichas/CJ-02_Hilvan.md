@@ -175,3 +175,10 @@ caracteres japoneses inventados; sin rasgos faciales estereotipados (los ojos so
 Ninjago.
 
 Firmado: director-de-arte, 30-11-2026 (borrador).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- El número salía en tinta oscura sobre la etiqueta marino `#2E3A6A`: ahora la tinta se elige por contraste (crema).
+- `front = kimono`: kimono cruzado con ribete marino y pespunte ocre.

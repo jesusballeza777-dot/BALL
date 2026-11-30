@@ -168,3 +168,14 @@ parece a logotipos de huellas. Si el propietario la prefiere, que sea la del gat
 
 **Pendiente de revisión legal.** Confirmar que no queda ningún rayo en texturas, iconos ni tarjetas del lobo; el zigzag elegido
 debe revisarse junto a la cicatriz citada. Firma: director-de-arte, 30-11-2026.
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- `front = camiseta_x`: camiseta naranja con la «X» cosida bajo la chaqueta oscura (REF-21).
+- **Gorguera** (REF-21…23): mechones **crema** (`muzzle`), suaves y hacia abajo en las mejillas; la melena de la nuca también cae
+  hacia abajo. Antes eran púas grises hacia fuera y se leía como un erizo.
+- **Cola** tupida colgando hacia abajo desde debajo de la etiqueta, con la punta clara (REF-21); ya no tapa el número.
+- **C-17:** ribete, franja y zigzag naranjas `#F28C1E` (ΔE 2,6 frente al naranja de daltonismo) → mostaza apagada `#C9A24A` en
+  partido (`matchColors.trim`, `stripe` y `markColor`; el zigzag de la mejilla ya no se pinta fijo en naranja).

@@ -80,6 +80,7 @@ return function(H)
 			expect(MR.matchAccessories("M04", 0, Config)).toBe(2)
 			expect(MR.matchAccessories("M04", 2, Config)).toBe(1)
 			expect(MR.matchAccessories("M04", 3, Config)).toBe(0)
+			expect(MR.matchAccessories("M09", 0, Config)).toBe(1) -- el reno ya no lleva gafas (C-20)
 			expect(MR.matchAccessories("M05", 0, Config)).toBe(0)
 		end)
 		it("orejas bajo sombrero: aplasta, encima o incompatible", function()
@@ -100,6 +101,75 @@ return function(H)
 			expect(MR.propVisible("CJ01", "Celebracion", Config)).toBeTruthy()
 			expect(MR.propVisible("CJ01", "EnJuego", Config)).toBeFalsy()
 			expect(MR.propVisible("M03", "Celebracion", Config)).toBeFalsy()
+		end)
+	end)
+
+	describe("C-17 · colores de serie en partido (ΔE ≥ Molds.MatchDeltaE)", function()
+		it("ΔE*ab conocido: blanco/negro 100 y un color consigo mismo 0", function()
+			expect(MR.deltaE("#FFFFFF", "#000000")).toBeNear(100, 0.01)
+			expect(MR.deltaE("#2F8FE0", "#2F8FE0")).toBeNear(0, 1e-9)
+			-- Color3 de Config.Teams y cadena #RRGGBB dan lo mismo
+			expect(MR.deltaE(Config.Teams.A.color, "#E8483B")).toBeNear(0, 0.5)
+		end)
+		it("se mide contra los colores normales y de daltonismo de los dos equipos", function()
+			local refs = MR.teamRefs(Config)
+			expect(#refs).toBe(4)
+		end)
+		it("cada molde, en partido, queda lejos de los colores de equipo", function()
+			for _, id in M.Order do
+				for _, p in MR.matchPalette(id, Config) do
+					for _, r in MR.teamRefs(Config) do
+						local d = MR.deltaE(p.color, r.color)
+						if d < M.MatchDeltaE then
+							error(string.format("%s.%s %s a ΔE %.1f de %s", id, p.field, p.color, d, r.name))
+						end
+					end
+				end
+				expect(MR.matchMinDeltaE(id, Config) >= M.MatchDeltaE).toBeTruthy()
+			end
+		end)
+		it("la versión de partido sustituye al color de serie (campos y accesorios)", function()
+			expect(MR.matchColor("M05", "markColor", Config)).toBe(M.Neutral.mostaza)
+			expect(MR.matchColor("M08", "acc:bufanda", Config)).toBe(M.Neutral.marino)
+			expect(MR.matchColor("M01", "acc:bufanda", Config)).toBe(M.Neutral.granate)
+			expect(MR.matchColor("M02", "acc:cascos_balon", Config)).toBe("#26232A")
+			expect(MR.matchColor("M00", "fur", Config)).toBe("#D9B98A")
+		end)
+		it("las variantes heredan la versión neutra del base salvo en lo que redefinen", function()
+			-- VR-02 hereda el zigzag mostaza del lobo; su ribete cian tiene su propia versión (plata).
+			expect(MR.matchColor("VR02", "markColor", Config)).toBe(M.Neutral.mostaza)
+			expect(MR.matchColor("VR02", "trim", Config)).toBe(M.Neutral.plata)
+		end)
+		it("las manoplas de serie (solo fuera del partido) no entran en la paleta de partido", function()
+			for _, p in MR.matchPalette("CJ03", Config) do
+				expect(p.field ~= "gloves").toBeTruthy()
+			end
+		end)
+	end)
+
+	describe("QA-56 · número de la espalda", function()
+		it("la tinta se elige por contraste ≥ 4,5:1 en todas las etiquetas", function()
+			local ink = M.NumberInk
+			expect(MR.inkFor("#2E3A6A", Config)).toBe(ink.light) -- CJ-02: etiqueta marino → tinta clara
+			expect(MR.inkFor(M.BackLabel.color, Config)).toBe(ink.dark)
+			for _, id in M.Order do
+				local s = MR.spec(id, Config)
+				for _, bg in { s.trim or M.BackLabel.color, MR.matchColor(id, "trim", Config) or M.BackLabel.color } do
+					expect(MR.contrast(bg, MR.inkFor(bg, Config)) >= ink.minContrast).toBeTruthy()
+				end
+			end
+		end)
+		it("contraste WCAG: blanco sobre negro 21:1", function()
+			expect(MR.contrast("#FFFFFF", "#000000")).toBeNear(21, 1e-6)
+		end)
+	end)
+
+	describe("C-33 · pantalón y botas", function()
+		it("manda el molde con los de salida; si el jugador lleva otros del catálogo, se respetan", function()
+			expect(MR.kitOwner(nil, "pant_equipo")).toBe("Molde")
+			expect(MR.kitOwner("pant_equipo", "pant_equipo")).toBe("Molde")
+			expect(MR.kitOwner("pant_dorado", "pant_equipo")).toBe("Jugador")
+			expect(M.KitRule).toBe("MoldeSalvoCatalogo")
 		end)
 	end)
 

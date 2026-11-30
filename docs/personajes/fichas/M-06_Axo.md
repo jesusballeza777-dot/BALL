@@ -162,3 +162,9 @@ Recomendación del director-de-arte: ninguna de las dos es imprescindible (el aj
 propia); si la revisión legal pide cambio, A.
 
 **Pendiente de revisión legal.** Paleta rosa y magenta frente al ajolote del juego de bloques. Firma: director-de-arte, 30-11-2026.
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- `front = sudadera`: sudadera azul con cremallera, cordones y bolsillo canguro rosa. En partido, la sudadera es morada (C-17).

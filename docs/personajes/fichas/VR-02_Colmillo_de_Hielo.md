@@ -149,3 +149,11 @@ B) cuello de borrego blanco con tres cristales pequeños.
 **Pendiente de la revisión legal del estudio.** La marca de la frente (C-04).
 
 Firmado: director-de-arte, 30-11-2026 (borrador; espera la decisión B-3).
+
+## Revisión del auditor (30-11-2026) · aplicada en la maqueta y en `Config.Molds`
+
+- Fuera del partido (Vestidor, tarjetas, escaparate) el frontal es el de la lámina (`front`) y las manoplas las de serie (`gloves`); en partido, frontal, manoplas y brazalete del equipo.
+- Número: etiqueta 3D sobre la espalda (por encima de correas y bandoleras), tinta elegida por contraste ≥ 4,5:1 (`Molds.NumberInk`).
+- `front = galones`: camiseta marino con galones cian y cordón en «X».
+- Hereda del lobo la gorguera crema, la cola colgante y el zigzag mostaza en partido (las versiones de partido se heredan campo a
+  campo; las de los colores que la variante redefine, como el ribete cian → plata, son suyas).
