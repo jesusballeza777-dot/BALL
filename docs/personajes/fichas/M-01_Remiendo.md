@@ -108,6 +108,7 @@ plegadas** (malla propia, pegadas hacia atrás, punta a 6,1).
 | Gorra de Visera, Diadema de Sudor, Corona de Cartón, Hélice de Gorro, Flor de Playa, Antenas de Limpiapipas, Orejeras | Por encima |
 | Gorro con Pompón (de serie en el inventario), Gorro de Baño, Casco Vikingo de Fieltro, Sombrero de Paja | Aplasta |
 | Casco de Burbuja | Aplasta (orejas plegadas dentro de la burbuja) |
+| Cascos de Balón (del panda) | Por encima (el arco pasa entre las orejas) |
 | Gafas de Bucear (rostro) | Compatible: se apoyan en el hocico |
 
 **Prohibido en este molde:** Silbato Colgante (§6.13: Remiendo nunca lleva silbato) y cualquier gorra roja con letra.

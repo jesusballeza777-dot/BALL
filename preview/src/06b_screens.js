@@ -12,6 +12,45 @@ const coinIco = () => img(URL_COIN(48), 'ic');
 const gemIco = () => img(URL_GEM(48), 'ic');
 const tierColor = (t) => CHEST_ICON[t];
 
+// ── [U-11] Vestidor de personajes (prompt 24 §6.10 · US-63, US-64, US-66): textos de la ficha en palabras de niño ──
+// Los datos salen de Config.Molds (moldSpec); aquí solo se ponen las tildes que la Config guarda sin ellas y se explican
+// las reglas. Sin precios ni rarezas: la economía de los moldes se decide al final del prompt 24.
+const MOLD_TILDE = { 'Clasica de Liga': 'Clásica de Liga', 'Baul de Disfraces': 'Baúl de Disfraces', Brujula: 'Brújula', Pompon: 'Pompón', Orbita: 'Órbita', Hilvan: 'Hilván', 'Capitan Boton': 'Capitán Botón', Pinguino: 'Pingüino', Dragon: 'Dragón' };
+const tilde = (s) => MOLD_TILDE[s] || s;
+const MOLD_COLL = {
+	'Clasica de Liga': { icon: '⚽', desc: 'El Blandito de toda la vida, el de la liga.' },
+	'Los del Estante': { icon: '🧸', desc: 'Peluches que bajaron de la estantería para jugar.' },
+	'Invierno de Lana': { icon: '❄️', desc: 'De temporada (invierno): abrigados con lana para el frío.' },
+	'Retales del Espacio': { icon: '🚀', desc: 'Llegaron de otro planeta, cosidos con retales.' },
+	'Monstruos de Tela': { icon: '🐉', desc: 'Monstruos que dan más risa que miedo.' },
+	'Baul de Disfraces': { icon: '🎭', desc: 'Lo que los Blanditos encontraron en el baúl del trastero.' },
+};
+const MOLD_APPX = { caparazon: 'un caparazón', alas: 'unas alas', capa: 'una capa' };
+const MOLD_EARS = { largas: 'Las orejas', redondas: 'Las orejas', redondas_oscuras: 'Las orejas', puntiagudas: 'Las orejas', cuernos: 'Los cuernos', astas: 'Las astas', antenas: 'Las antenas', branquias: 'Las branquias', auriculares: 'Los cascos' };
+function moldClassInfo(S) {
+	if (S.class === 'Completo') return { icon: '🐧', label: 'Cuerpo completo', kid: 'Todo el cuerpo es distinto (aletas en lugar de manos), pero ocupa el mismo sitio que un Blandito.' };
+	if (S.class === 'Apendice') {
+		const what = MOLD_APPX[S.appendix] || 'algo grande';
+		return { icon: '🎒', label: 'Apéndice mayor', kid: S.appendix === 'caparazon' ? `Lleva ${what} en la espalda, pegado como una mochila. Es igual aquí y en el partido, y tu número va cosido en un parche.` : `Lleva ${what} en la espalda. En el partido va plegado para no tapar a nadie y se abre al marcar y al celebrar.` };
+	}
+	return { icon: '🙂', label: 'Cabeza', kid: 'Solo cambia la cabeza: orejas, cara y hocico. Del cuello para abajo es como un Blandito.' };
+}
+function moldHatInfo(S) {
+	const ears = MOLD_EARS[S.ears] || 'Lo que lleva en la cabeza', rule = S.hats || 'Encima';
+	if (rule === 'Aplasta') return { icon: '🎩', label: ears === 'Los cuernos' ? 'Aplasta los cuernos' : 'Aplasta las orejas', kid: `${ears} se doblan debajo del sombrero para que quepa, y vuelven a su sitio al quitártelo.` };
+	if (rule === 'Incompatible') return { icon: '🚫', label: 'No se puede', kid: `${ears} ocupan todo el sitio de arriba: el sombrero no cabría o las taparía. Si llevas uno, se guarda solo mientras juegues con este personaje.`, blocked: true };
+	return { icon: '🎩', label: 'Encima', kid: S.ears && S.ears !== 'ninguna' ? `El sombrero se pone encima de la cabeza y ${ears.toLowerCase()} quedan por fuera.` : 'El sombrero se pone encima de la cabeza sin aplastar nada.' };
+}
+// Tipo de pieza: molde (M-xx), variante (VR-xx, mismo esqueleto) o conjunto de disfraz (CJ-xx, el M-00 disfrazado).
+function moldKind(id, S) {
+	const code = id.replace(/^([A-Z]+)(\d+)$/, '$1-$2');
+	if (id.startsWith('VR')) return { code, label: 'Variante de ' + tilde(moldSpec(S.baseId).name), kid: 'El mismo personaje con otro traje: mismo cuerpo y mismo tamaño.' };
+	if (id.startsWith('CJ')) return { code, label: 'Disfraz del Blandito', kid: 'Es el Blandito disfrazado: cada pieza del disfraz se podrá poner suelta en otros personajes.' };
+	return { code, label: 'Molde', kid: '' };
+}
+const moldAccCount = (S) => (Array.isArray(S.acc) ? S.acc.length : 0);
+const PLAYER_ACC_SLOTS = ['cabeza', 'gafas', 'cuello', 'munecas', 'espalda', 'cintura'];
+
 Object.assign(Game, {
 	// ── Piezas comunes ──────────────────────────────────────────────────
 	xpNeed() { return Profile.xpForLevel(Profile.data.level); },
@@ -39,7 +78,7 @@ Object.assign(Game, {
 			<section><h3>${img(URL_CHEST('Oro', 64), 'ic')} Cofres</h3><ul><li>Cada nivel (mejores en el 5, 10 y 25)</li><li>Cada medalla</li><li>Copa Trapo y ascensos de Ranked</li></ul></section></div>
 			<p class="muted">Todo se gana jugando. <b>Nada se compra con dinero</b> y todo es estético: no da ventaja en el campo.</p>`);
 	},
-	stopShow() { if (this.sc) { this.sc.dispose(); this.sc = null; } },
+	stopShow() { if (this.sc) { this.sc.dispose(); this.sc = null; } if (this.vRO) { this.vRO.disconnect(); this.vRO = null; } },
 
 	// ── Inicio ──────────────────────────────────────────────────────────
 	showMenu() {
@@ -201,11 +240,12 @@ Object.assign(Game, {
 	},
 	scr_vestidor(root) {
 		const tab = LOCKER_TABS.find((t) => t.id === this.lockerTab) || LOCKER_TABS[0], D = Profile.data;
+		if (tab.id === 'personajes') { this.scr_personajes(root, tab); return; } // [U-11] selector de moldes (§6.10)
 		const owned = ROSTER.filter((f) => Profile.owns('fig_' + f[0])).length;
 		root.innerHTML = `<div class="locker"><div class="lstage"><div class="stage" id="stage"></div>
 			<div class="stageBar"><button class="mini" id="cel">🎉 Celebración</button><span class="dorsal"><button class="mini" id="dm">−</button><b id="dn">${D.dorsal}</b><button class="mini" id="dp">+</button><small>dorsal</small></span></div>
 			<p class="figName"><b>${figOf(D.equip.personaje).name}</b> · ${figOf(D.equip.personaje).design}</p></div>
-			<div class="side"><div class="tabs">${LOCKER_TABS.map((t) => `<button class="tabb${t.id === tab.id ? ' on' : ''}" data-t="${t.id}"><span>${t.icon}</span>${t.label}</button>`).join('')}</div>
+			<div class="side">${this.lockerTabs(tab)}
 			<div class="sections" id="secs">${tab.slots.map((s) => { const sl = SLOTS.find((q) => q.id === s), list = CATALOG.filter((x) => x.slot === s); const n = list.filter((x) => Profile.owns(x.id)).length; return `<h4>${sl.icon} ${sl.label} <small>${n}/${list.length}${s === 'personaje' ? ' · ' + owned + ' de ' + ROSTER.length : ''}${sl.req ? '' : ' · opcional'}</small></h4><div class="items">${list.map((x) => this.itemCard(x, 'locker')).join('')}</div>`; }).join('')}</div>
 			<p class="muted">Todo es estético: ningún artículo cambia tu velocidad, tu tamaño de choque ni tu fuerza. Los colores del equipo (camiseta, manoplas y aro) siempre se ven.</p></div></div>`;
 		const sc = this.sc = new Showcase({ cam: 'single', spin: true });
@@ -226,6 +266,235 @@ Object.assign(Game, {
 			const y = $('#sbody').scrollTop; const ly = root.querySelector('.side').scrollTop;
 			this.refreshLockerCards(root); root.querySelector('.figName').innerHTML = `<b>${figOf(D.equip.personaje).name}</b> · ${figOf(D.equip.personaje).design}`; void y; void ly;
 		}));
+	},
+	// Pestañas del inventario (lista de pestañas accesible).
+	lockerTabs(tab) {
+		return `<div class="tabs" role="tablist" aria-label="Partes del inventario">${LOCKER_TABS.map((t) => `<button class="tabb${t.id === tab.id ? ' on' : ''}" role="tab" aria-selected="${t.id === tab.id}" data-t="${t.id}"><span aria-hidden="true">${t.icon}</span>${t.label}</button>`).join('')}</div>`;
+	},
+
+	// ── [U-11] Personajes (§6.10 · US-63, US-64, US-66): selector de moldes por colección, giro de 360°, interruptor
+	// «Así te verán en el partido» y ficha. Tocar una tarjeta solo enseña el personaje; «Elegir» lo equipa.
+	// Estados: cargando (escaparate y miniaturas), vacío (colección sin personajes) y error (sin WebGL o contexto perdido).
+	// Para pruebas: __tb.vForce = 'cargando' | 'vacio' | 'error' fuerza cada estado.
+	vFigs() { return this.vForce === 'vacio' ? [] : MOLD_FIGS.filter((f) => FIGS[f.id]); },
+	vLook() {
+		const L = humanLook(), f = FIGS[this.vPick] || L.fig;
+		L.fig = f; L.equip = Object.assign({}, L.equip, { personaje: 'fig_' + f.id });
+		if (this.vMatch) L.match = true;
+		return L;
+	},
+	scr_personajes(root, tab) {
+		const D = Profile.data, figs = MOLD_FIGS.filter((f) => FIGS[f.id]);
+		this.vRoot = root;
+		if (!this.vPick || !FIGS[this.vPick] || !FIGS[this.vPick].mold) { const cur = figOf(D.equip.personaje); this.vPick = cur.mold ? cur.id : (figs[0] || {}).id; }
+		this.vTeam = this.vTeam || 'A'; this.vColl = this.vColl || 'all'; this.vMatch = !!this.vMatch;
+		const teamBtn = (k) => { const T = C.Teams[k], pat = String(T.pattern || '').toLowerCase(); return `<button class="vteam" role="radio" aria-checked="${this.vTeam === k}" data-team="${k}" style="--tc:${T.color}"><i class="pat ${pat}" aria-hidden="true"></i><b>${T.name}</b><small>${pat}</small></button>`; };
+		root.innerHTML = `<div class="locker vp">
+			<div class="lstage">
+				<div class="vstick">
+					<div class="stage" id="stage" tabindex="0" role="group" aria-roledescription="escaparate">
+						<span class="vph" title="Maqueta provisional (PH): no es el arte final">Maqueta provisional</span>
+						<span class="vmode" id="vMode"></span>
+						<div class="vload" id="vLoad" role="status"><i class="spin" aria-hidden="true"></i><b>Cargando el escaparate…</b></div>
+						<p class="vhint" id="vHint" aria-hidden="true">↔ Arrastra para girarlo 360°</p>
+						<button class="vrot l" id="vRotL" aria-label="Girar a la izquierda"><span aria-hidden="true">⟲</span></button>
+						<button class="vrot r" id="vRotR" aria-label="Girar a la derecha"><span aria-hidden="true">⟳</span></button>
+						<button class="vequip" id="vEquip"></button>
+					</div>
+					<button class="vswitch" id="vMatch" role="switch" aria-checked="${this.vMatch}"><span class="track" aria-hidden="true"><i></i></span><span class="vsl"><b>Así te verán en el partido</b><small id="vMatchSub"></small></span><em id="vMatchState"></em></button>
+				</div>
+				<div class="vmatch" id="vMatchBox"${this.vMatch ? '' : ' hidden'}>
+					<p class="vlbl" id="vTeamLbl">Prueba con cada equipo:</p>
+					<div class="vteams" role="radiogroup" aria-labelledby="vTeamLbl">${teamBtn('A')}${teamBtn('B')}</div>
+					<ul class="vfacts" id="vFacts"></ul>
+				</div>
+				<div class="stageBar"><button class="mini" id="cel"><span aria-hidden="true">🎉</span> Celebrar</button><span class="dorsal" role="group" aria-label="Dorsal"><button class="mini" id="dm" aria-label="Bajar el dorsal">−</button><b id="dn" aria-live="polite">${D.dorsal}</b><button class="mini" id="dp" aria-label="Subir el dorsal">+</button><small>dorsal</small></span></div>
+				<section class="vficha" id="vFicha" aria-live="polite"></section>
+			</div>
+			<div class="side">${this.lockerTabs(tab)}
+				<p class="vnote"><span aria-hidden="true">🧵</span> Son <b>maquetas provisionales</b> hechas a partir de las láminas: sirven para elegir y probar. El arte final llegará más adelante.</p>
+				<div class="vcolls" id="vColls" role="group" aria-label="Colecciones"></div>
+				<div id="vList"></div>
+				<p class="muted">Todos los personajes miden lo mismo y chocan igual: ninguno corre más, salta más ni chuta más fuerte. El frontal de la camiseta, las manoplas y el brazalete siempre llevan el color de tu equipo.</p>
+			</div></div>`;
+		// Pestañas, interruptor, equipos, giro, celebración y dorsal.
+		root.querySelectorAll('.tabb').forEach((b) => b.addEventListener('click', () => { Sound.click(); this.lockerTab = b.dataset.t; this.stopShow(); this.scr_vestidor(root); }));
+		$('#vMatch').addEventListener('click', () => { Sound.click(); this.vMatch = !this.vMatch; $('#vMatchBox').hidden = !this.vMatch; this.vDress(true); this.vRefresh(); });
+		root.querySelectorAll('.vteam').forEach((b) => b.addEventListener('click', () => { Sound.click(); this.vTeam = b.dataset.team; root.querySelectorAll('.vteam').forEach((q) => q.setAttribute('aria-checked', String(q === b))); this.vDress(true); this.vRefresh(); }));
+		$('#vRotL').addEventListener('click', () => this.vRotate(-1)); $('#vRotR').addEventListener('click', () => this.vRotate(1));
+		$('#stage').addEventListener('keydown', (e) => { if (e.target.id !== 'stage') return; if (e.key === 'ArrowLeft') { e.preventDefault(); this.vRotate(-0.5); } else if (e.key === 'ArrowRight') { e.preventDefault(); this.vRotate(0.5); } else if (e.key === 'Home') { e.preventDefault(); this.vRotate(0, true); } });
+		$('#vEquip').addEventListener('click', () => this.vEquip());
+		$('#cel').addEventListener('click', () => { Sound.goal(); if (this.sc) this.sc.celebrate(0); });
+		const dors = (d) => { Profile.setDorsal(D.dorsal + d); $('#dn').textContent = D.dorsal; this.vDress(false); };
+		$('#dm').addEventListener('click', () => { Sound.click(); dors(-1); }); $('#dp').addEventListener('click', () => { Sound.click(); dors(1); });
+		this.vRenderList();
+		this.vStageInit();
+		this.vRefresh();
+	},
+	// Selector: filtro por colección («páginas de colección») y tarjetas agrupadas.
+	vRenderList() {
+		const root = this.vRoot, figs = this.vFigs(), colls = [];
+		for (const f of figs) if (!colls.includes(f.collection)) colls.push(f.collection);
+		if (this.vColl !== 'all' && !colls.includes(this.vColl) && figs.length) this.vColl = 'all';
+		const chip = (c, label, n) => `<button class="vcol${this.vColl === c ? ' on' : ''}" aria-pressed="${this.vColl === c}" data-c="${c}">${label} <small>${n}</small></button>`;
+		$('#vColls').innerHTML = chip('all', 'Todas', figs.length) + colls.map((c) => chip(c, `<span aria-hidden="true">${(MOLD_COLL[c] || {}).icon || '📚'}</span> ${tilde(c)}`, figs.filter((f) => f.collection === c).length)).join('');
+		const show = colls.filter((c) => this.vColl === 'all' || c === this.vColl);
+		const groups = show.map((c, i) => { const list = figs.filter((f) => f.collection === c), M = MOLD_COLL[c] || {}; return `<section class="vgroup" aria-labelledby="vg${i}"><h4 id="vg${i}"><span aria-hidden="true">${M.icon || '📚'}</span> ${tilde(c)} <small>${list.length} ${list.length === 1 ? 'personaje' : 'personajes'}</small></h4>${M.desc ? `<p class="vgdesc">${M.desc}</p>` : ''}<div class="vgrid">${list.map((f) => this.vCard(f)).join('')}</div></section>`; }).join('');
+		$('#vList').innerHTML = groups || `<div class="vempty" role="status"><b><span aria-hidden="true">🧺</span> Aquí no hay personajes todavía</b><p>${figs.length ? 'Esta colección aún está vacía. Prueba con otra o mira todas.' : 'Todavía no hay personajes que enseñar. Vuelve a mirar más tarde.'}</p>${figs.length ? '<button class="mini" data-c="all">Ver todas</button>' : ''}</div>`;
+		root.querySelectorAll('.vcol, .vempty [data-c]').forEach((b) => b.addEventListener('click', () => { Sound.click(); this.vColl = b.dataset.c; this.vRenderList(); }));
+		root.querySelectorAll('.vcard').forEach((b) => b.addEventListener('click', () => this.vSelect(b.dataset.fig)));
+		// Miniaturas: «cargando» hasta que llega la imagen; si no hay WebGL para dibujarlas, «sin imagen».
+		root.querySelectorAll('.vcard img[data-snap]').forEach((im) => im.addEventListener('load', () => im.parentElement.classList.remove('loading'), { once: true }));
+		if (this.vForce === 'cargando') return;
+		Snap.attach($('#vList'), null);
+		if (Snap.failed || !Snap.r) root.querySelectorAll('.vcard .thw.loading').forEach((w) => { w.classList.remove('loading'); w.classList.add('err'); });
+	},
+	vCard(f) {
+		const D = Profile.data, own = Profile.owns('fig_' + f.id), eq = figOf(D.equip.personaje).id === f.id, sel = this.vPick === f.id;
+		const S = moldSpec(f.mold), K = moldKind(f.mold, S), name = tilde(f.name), sp = tilde(f.species), M = MOLD_COLL[f.collection] || {};
+		const tag = f.mold.startsWith('VR') ? 'Variante' : f.mold.startsWith('CJ') ? 'Disfraz' : '';
+		return `<button class="vcard${eq ? ' eq' : ''}${sel ? ' sel' : ''}${own ? '' : ' locked'}" data-fig="${f.id}" aria-pressed="${sel}" aria-label="${name}, ${sp}, ${tilde(f.collection)}${tag ? ', ' + K.label : ''}. ${this.vCardState(own, eq, sel)}">
+			${D.newItems['fig_' + f.id] ? '<i class="newtag">nuevo</i>' : ''}<i class="mq" aria-hidden="true">maqueta</i>${tag ? `<i class="vk" aria-hidden="true">${tag}</i>` : ''}
+			<span class="thw loading" aria-hidden="true"><img class="th" data-snap="personaje|fig_${f.id}" alt=""></span>
+			<b>${name}</b><span class="sp">${sp}</span><span class="co"><span aria-hidden="true">${M.icon || '📚'}</span> ${tilde(f.collection)}</span>
+			<span class="st" aria-hidden="true">${this.vCardState(own, eq, sel, true)}</span></button>`;
+	},
+	vCardState(own, eq, sel, icon) {
+		if (!own) return (icon ? '🔒 ' : '') + 'Aún no lo tienes';
+		if (eq) return (icon ? '✔ ' : '') + 'Lo llevas';
+		if (sel) return (icon ? '👁 ' : '') + 'Lo estás viendo';
+		return 'Toca para verlo';
+	},
+	vSelect(id) {
+		if (!FIGS[id]) return;
+		Sound.click();
+		this.vPick = id; this.vDress(false); this.vRefresh();
+	},
+	vEquip() {
+		const f = FIGS[this.vPick];
+		if (!f || !Profile.owns('fig_' + f.id)) { Sound.tick(); this.toast('🔒 Aún no tienes a ' + tilde(f ? f.name : '')); return; }
+		if (!Profile.equip('personaje', 'fig_' + f.id)) return;
+		Sound.unlock(); this.toast('¡' + tilde(f.name) + ' es tu personaje!');
+		if (this.sc) this.sc.celebrate(0);
+		this.vRefresh();
+	},
+	// Actualiza todo lo que depende del personaje elegido, del interruptor y del equipo.
+	vRefresh() {
+		const root = this.vRoot, D = Profile.data, f = FIGS[this.vPick];
+		if (!root || !f) return;
+		const own = Profile.owns('fig_' + f.id), eq = figOf(D.equip.personaje).id === f.id, name = tilde(f.name), T = C.Teams[this.vTeam];
+		root.querySelectorAll('.vcard').forEach((b) => {
+			const id = b.dataset.fig, o = Profile.owns('fig_' + id), e = figOf(D.equip.personaje).id === id, s = id === this.vPick, ff = FIGS[id];
+			b.classList.toggle('sel', s); b.classList.toggle('eq', e); b.setAttribute('aria-pressed', String(s));
+			b.querySelector('.st').textContent = this.vCardState(o, e, s, true);
+			b.setAttribute('aria-label', `${tilde(ff.name)}, ${b.querySelector('.sp').textContent}, ${b.querySelector('.co').textContent.trim()}. ${this.vCardState(o, e, s)}`);
+			const n = b.querySelector('.newtag'); if (n && !D.newItems['fig_' + id]) n.remove();
+		});
+		const btn = $('#vEquip');
+		btn.disabled = eq || !own; btn.className = 'vequip' + (eq ? ' on' : own ? '' : ' lk');
+		btn.innerHTML = eq ? '<span aria-hidden="true">✔</span> Lo llevas puesto' : own ? `Elegir a ${name}` : '<span aria-hidden="true">🔒</span> Aún no lo tienes';
+		const sw = $('#vMatch'); sw.setAttribute('aria-checked', String(this.vMatch));
+		$('#vMatchState').textContent = this.vMatch ? 'Sí' : 'No';
+		$('#vMatchSub').textContent = this.vMatch ? `Ahora: en el partido, con el equipo ${T.name}` : 'Ahora: como en el Vestidor, todo desplegado';
+		$('#vMode').textContent = this.vMatch ? `Vista de partido · ${T.name}` : 'Vestidor';
+		$('#vMode').classList.toggle('on', this.vMatch);
+		$('#stage').setAttribute('aria-label', `Escaparate 3D de ${name}${this.vMatch ? ', tal y como se verá en el partido con el equipo ' + T.name : ''}. Arrástralo o usa las flechas del teclado para girarlo.`);
+		$('#vFacts').innerHTML = this.vMatchFacts(f);
+		$('#vFicha').innerHTML = this.vFicha(f);
+	},
+	// Lo que cambia en la versión de partido (§6.4, §6.7, QA-49, QA-55).
+	vMatchFacts(f) {
+		const S = moldSpec(f.mold), E = Profile.data.equip, T = C.Teams[this.vTeam], max = C.Molds.MatchAccessories;
+		const own = PLAYER_ACC_SLOTS.filter((sl) => E[sl]).length, mAcc = moldAccCount(S), hatOff = E.cabeza && S.hats === 'Incompatible' ? 1 : 0;
+		const total = own + mAcc, shown = Math.max(0, own - hatOff + Math.min(mAcc, Math.max(0, max - own)));
+		const li = (ic, txt) => `<li><span aria-hidden="true">${ic}</span><span>${txt}</span></li>`;
+		const out = [li('🎽', `El frontal de la camiseta, las manoplas y el brazalete llevan el color de tu equipo (<b>${T.name}</b>, con ${String(T.pattern || '').toLowerCase()}).`)];
+		out.push(li('🎒', total ? `Accesorios: se ven <b>${shown} de ${total}</b> (en el partido, como máximo ${max}).` : `Sin accesorios extra (en el partido, como máximo ${max}).`));
+		if (S.appendix === 'caparazon') out.push(li('🐢', 'El caparazón no cambia: va pegado a la espalda y tu número se lee en su parche.'));
+		else if (S.appendix) out.push(li('🪽', `${S.appendix === 'capa' ? 'La capa va corta' : 'Las alas van plegadas'} mientras juegas; se ${S.appendix === 'capa' ? 'despliega' : 'despliegan'} al marcar y al celebrar.`));
+		out.push(li('📏', 'Mismo tamaño de choque que todos los demás.'));
+		return out.join('');
+	},
+	vFicha(f) {
+		const S = moldSpec(f.mold), K = moldKind(f.mold, S), Ci = moldClassInfo(S), H = moldHatInfo(S), M = MOLD_COLL[f.collection] || {}, E = Profile.data.equip;
+		const row = (ic, dt, dd, kid) => `<div><dt><span aria-hidden="true">${ic}</span> ${dt}</dt><dd><b>${dd}</b>${kid ? `<small>${kid}</small>` : ''}</dd></div>`;
+		const hatWarn = H.blocked && E.cabeza && CATALOG_BY[E.cabeza] ? `<p class="vwarn"><span aria-hidden="true">ℹ️</span> Tu «${CATALOG_BY[E.cabeza].name}» se guardará mientras juegues con ${tilde(f.name)}.</p>` : '';
+		return `<header><h3>${tilde(f.name)}</h3><span class="vcode">${K.code} · ${K.label}</span></header>
+			<dl>${row('🐾', 'Especie', tilde(f.species))}${row(Ci.icon, 'Clase', Ci.label, Ci.kid)}${row(H.icon, 'Con sombrero', H.label, H.kid)}${row(M.icon || '📚', 'Colección', tilde(f.collection), M.desc)}</dl>
+			${hatWarn}${K.kid ? `<p class="vkid">${K.kid}</p>` : ''}
+			<p class="vrefs"><span aria-hidden="true">🧵</span> Maqueta provisional hecha a partir de ${(f.refs || []).length > 1 ? 'las láminas' : 'la lámina'} ${(f.refs || []).join(', ')}.</p>`;
+	},
+	// Escaparate 3D con giro de 360° (ratón, dedo, botones y flechas del teclado).
+	vStageInit() {
+		const stage = $('#stage');
+		if (!stage) return;
+		const reduce = Profile.data.settings.reduceMotion || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+		this.vReduce = !!reduce;
+		let sc = null;
+		if (this.vForce !== 'error') { try { sc = new Showcase({ cam: 'single', spin: !reduce }); } catch (e) { sc = null; } }
+		if (!sc || !sc.renderer) { this.vStageError(); return; }
+		this.sc = sc; this.vYawTo = null; this.vGlowMatch = null;
+		stage.insertBefore(sc.canvas, stage.firstChild); sc.canvas.setAttribute('aria-hidden', 'true');
+		this.vDress(true);
+		const frame0 = sc.frame.bind(sc);
+		sc.frame = (dt) => {
+			this.vTick(dt); frame0(dt);
+			if (!this.vReady && this.vForce !== 'cargando') { this.vReady = true; const l = $('#vLoad'); if (l) l.hidden = true; }
+		};
+		this.vReady = false;
+		const cv = sc.canvas;
+		cv.addEventListener('pointerdown', (e) => { this.vYawTo = null; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } const h = $('#vHint'); if (h) h.classList.add('off'); });
+		cv.addEventListener('pointercancel', () => { sc.drag = null; });
+		cv.addEventListener('lostpointercapture', () => { sc.drag = null; });
+		cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.vStageError(); });
+		const bar = this.menu && this.menu.querySelector('.screen .bar'), scr = stage.closest('.screen');
+		const fit = () => { if (this.sc) this.sc.resize(); if (bar && scr) scr.style.setProperty('--barH', bar.offsetHeight + 'px'); };
+		if (window.ResizeObserver) { this.vRO = new ResizeObserver(fit); this.vRO.observe(stage); if (bar) this.vRO.observe(bar); }
+		fit(); sc.start();
+	},
+	vStageError() {
+		const stage = $('#stage');
+		this.stopShow();
+		if (!stage) return;
+		stage.classList.add('err');
+		for (const id of ['vLoad', 'vHint', 'vRotL', 'vRotR']) { const e = $('#' + id); if (e) e.hidden = true; }
+		const c = stage.querySelector('canvas'); if (c) c.remove();
+		if (stage.querySelector('.verr')) return;
+		const box = el('div', 'verr'); box.setAttribute('role', 'alert');
+		box.innerHTML = '<b><span aria-hidden="true">😿</span> No se pudo mostrar el personaje en 3D</b><p>Tu navegador no deja dibujar en 3D ahora mismo. Puedes seguir eligiendo con las tarjetas.</p><button class="mini" id="vRetry">↻ Reintentar</button>';
+		stage.appendChild(box);
+		$('#vRetry').addEventListener('click', () => { Sound.click(); this.vForce = null; this.stopShow(); this.scr_vestidor(this.vRoot); });
+	},
+	// Viste el escaparate: con otro equipo o al cambiar el interruptor se rehace la figura (color del aro y del frontal).
+	vDress(full) {
+		const sc = this.sc;
+		if (!sc) return;
+		const team = this.vMatch ? this.vTeam : 'A', it0 = sc.items[0];
+		if (full || !it0 || it0.m.team !== team || this.vGlowMatch !== this.vMatch) { sc.setLooks([{ look: this.vLook(), team, glow: this.vMatch ? undefined : '#ffc23c' }]); this.vGlowMatch = this.vMatch; }
+		else dressFigura(it0.m, this.vLook());
+	},
+	vRotate(dir, reset) {
+		const sc = this.sc;
+		if (!sc) return;
+		Sound.tick();
+		const base = this.vYawTo === null ? sc.yaw : this.vYawTo;
+		this.vYawTo = reset ? Math.round(base / TWO_PI) * TWO_PI : base + dir * Math.PI / 4;
+		sc.userSpin = performance.now();
+		const h = $('#vHint'); if (h) h.classList.add('off');
+	},
+	// Cada cuadro: giro suave hacia el objetivo y apéndice mayor plegado (partido) o desplegado (Vestidor y celebración).
+	// Contrato con el animador (05l_anim_moldes.js): m.appendix.hold = 0 | 1 es lo que pide el Vestidor.
+	vTick(dt) {
+		const sc = this.sc, it0 = sc && sc.items[0];
+		if (!it0) return;
+		if (this.vYawTo !== null) { const d = this.vYawTo - sc.yaw; sc.yaw += this.vReduce ? d : d * Math.min(1, dt * 9); sc.userSpin = performance.now(); if (Math.abs(this.vYawTo - sc.yaw) < 0.002) { sc.yaw = this.vYawTo; this.vYawTo = null; } }
+		const ap = it0.m.appendix;
+		if (ap && ap.setOpen) {
+			const want = this.vMatch && !(it0.cele >= 0 && it0.cele < 3) ? 0 : 1;
+			ap.hold = want;
+			const k = ap.vk === undefined || this.vReduce ? want : ap.vk + clamp(want - ap.vk, -dt * 2.5, dt * 2.5);
+			if (k !== ap.vk) { ap.vk = k; ap.setOpen(k); ap.open = k; }
+		}
 	},
 	refreshLockerCards(root) {
 		const D = Profile.data;

@@ -2712,7 +2712,8 @@ Config.Arcade = {
 ---------------------------------------------------------------------------
 -- [U-11] Prompt 24 «Los del Estante» (petición del propietario, 30-11-2026): los personajes de las láminas
 -- (docs/arte/referencias, índice REFERENCIAS.md) como MOLDES sobre la hoja de modelo del Blandito. Datos [PROP]
--- pendientes de aprobación (D-62…D-80): paletas medidas a ojo sobre las láminas, se ajustan con tools/arte/paleta.py.
+-- pendientes de aprobación (D-62…D-80): paletas medidas sobre las láminas y ajustadas con las fichas de docs/personajes/fichas
+-- (oso en canela, lejos de la pana de Don Relleno; panda en verde oliva).
 -- Regla de oro (§6.1): del cuello hacia abajo todos comparten malla, articulaciones y anclajes del M-00; la hitbox
 -- es la misma para todos (QA-05/QA-46). Zonas reservadas (frontal del torso, manoplas y brazalete) siempre con el
 -- color del equipo. La economía (precios, obtención) se decidirá al final: aquí no hay ni un precio.
@@ -2736,12 +2737,12 @@ Config.Molds = {
 			fur = "#D9B98A", muzzle = nil, eyes = "#1b1626", face = "boton", ears = "ninguna", hats = "Encima", tail = "ninguna",
 			jacket = nil, pants = "#C8323A", legs = "#C8323A", boots = "#B02A30", bootsToe = "#B02A30", acc = {}, sig = "salto_estrella" },
 		M01 = { name = "Remiendo", species = "Oso", class = "Cabeza", refs = { "REF-02", "REF-03", "REF-04" }, collection = "Los del Estante",
-			fur = "#7A4A2C", muzzle = "#D8B48A", inner = "#D8B48A", eyes = "#1b1626", face = "boton", ears = "redondas", hats = "Encima",
-			tail = "bola", jacket = "#C9A15A", pants = "#8C6B4A", legs = "#7A4A2C", boots = "#4A2E1C", bootsToe = "#D8B48A",
+			fur = "#8A4A24", muzzle = "#E6C9A0", inner = "#E6C9A0", eyes = "#1b1626", face = "boton", ears = "redondas", hats = "Encima",
+			tail = "bola", jacket = "#C9A15A", pants = "#8C6B4A", legs = "#8A4A24", boots = "#4A2E1C", bootsToe = "#E6C9A0",
 			acc = { "bufanda:#C8323A", "bandolera:#5A3A22" }, sig = "abrazo_oso" },
 		M02 = { name = "Bafle", species = "Panda", class = "Cabeza", refs = { "REF-05", "REF-06", "REF-07" }, collection = "Los del Estante",
 			fur = "#F2EDE2", dark = "#26232A", muzzle = "#F2EDE2", inner = "#26232A", eyes = "#F2EDE2", face = "panda", ears = "redondas_oscuras",
-			hats = "Encima", tail = "bola_oscura", jacket = "#3E8E5A", pants = "#2E2E36", stripe = "#F2C14E", legs = "#26232A", boots = "#26232A",
+			hats = "Encima", tail = "bola_oscura", jacket = "#6E9A2A", pants = "#2E2E36", stripe = "#6E9A2A", legs = "#26232A", boots = "#26232A",
 			bootsToe = "#F2EDE2", arms = "#26232A", acc = { "cascos_balon:#26232A", "munequeras:#F2C14E" }, sig = "baile_cascos" },
 		M03 = { name = "Turbo", species = "Conejo", class = "Cabeza", refs = { "REF-08", "REF-09", "REF-10" }, collection = "Los del Estante",
 			fur = "#EADCC2", muzzle = "#F4EAD6", inner = "#E98AA0", eyes = "#1b1626", face = "risa", ears = "largas", hats = "Aplasta",
