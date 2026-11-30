@@ -25,14 +25,16 @@ const MOLD_COLL = {
 	'Monstruos de Tela': { icon: '🐉', desc: 'Monstruos que dan más risa que miedo.' },
 	'Baul de Disfraces': { icon: '🎭', desc: 'Lo que los Blanditos encontraron en el baúl del trastero.' },
 };
-const MOLD_APPX = { caparazon: 'un caparazón', alas: 'unas alas', capa: 'una capa' };
+// Apéndice mayor: [cómo se nombra, cómo va en el partido, cómo se abre].
+const MOLD_APPX = { caparazon: ['un caparazón'], alas: ['unas alas', 'van plegadas', 'se abren'], capa: ['una capa', 'va recogida', 'se despliega'] };
 const MOLD_EARS = { largas: 'Las orejas', redondas: 'Las orejas', redondas_oscuras: 'Las orejas', puntiagudas: 'Las orejas', cuernos: 'Los cuernos', astas: 'Las astas', antenas: 'Las antenas', branquias: 'Las branquias', auriculares: 'Los cascos' };
 function moldClassInfo(S) {
 	if (S.class === 'Completo') return { icon: '🐧', label: 'Cuerpo completo', kid: 'Todo el cuerpo es distinto (aletas en lugar de manos), pero ocupa el mismo sitio que un Blandito.' };
 	if (S.class === 'Apendice') {
-		const what = MOLD_APPX[S.appendix] || 'algo grande';
-		return { icon: '🎒', label: 'Apéndice mayor', kid: S.appendix === 'caparazon' ? `Lleva ${what} en la espalda, pegado como una mochila. Es igual aquí y en el partido, y tu número va cosido en un parche.` : `Lleva ${what} en la espalda. En el partido va plegado para no tapar a nadie y se abre al marcar y al celebrar.` };
+		const A = MOLD_APPX[S.appendix] || ['algo grande', 'va plegado', 'se abre'];
+		return { icon: '🎒', label: 'Apéndice mayor', kid: S.appendix === 'caparazon' ? `Lleva ${A[0]} en la espalda, pegado como una mochila. Es igual aquí y en el partido, y tu número va cosido en un parche.` : `Lleva ${A[0]} en la espalda. En el partido ${A[1]} para no tapar a nadie y ${A[2]} al marcar y al celebrar.` };
 	}
+	if (!S.species) return { icon: '🙂', label: 'Cabeza', kid: 'La cabeza redonda del Blandito; todo lo demás es ropa y accesorios.' };
 	return { icon: '🙂', label: 'Cabeza', kid: 'Solo cambia la cabeza: orejas, cara y hocico. Del cuello para abajo es como un Blandito.' };
 }
 function moldHatInfo(S) {
@@ -78,7 +80,7 @@ Object.assign(Game, {
 			<section><h3>${img(URL_CHEST('Oro', 64), 'ic')} Cofres</h3><ul><li>Cada nivel (mejores en el 5, 10 y 25)</li><li>Cada medalla</li><li>Copa Trapo y ascensos de Ranked</li></ul></section></div>
 			<p class="muted">Todo se gana jugando. <b>Nada se compra con dinero</b> y todo es estético: no da ventaja en el campo.</p>`);
 	},
-	stopShow() { if (this.sc) { this.sc.dispose(); this.sc = null; } if (this.vRO) { this.vRO.disconnect(); this.vRO = null; } },
+	stopShow() { if (this.sc) { this.sc.vGone = true; this.sc.dispose(); this.sc = null; } if (this.vRO) { this.vRO.disconnect(); this.vRO = null; } },
 
 	// ── Inicio ──────────────────────────────────────────────────────────
 	showMenu() {
@@ -277,6 +279,7 @@ Object.assign(Game, {
 	// Estados: cargando (escaparate y miniaturas), vacío (colección sin personajes) y error (sin WebGL o contexto perdido).
 	// Para pruebas: __tb.vForce = 'cargando' | 'vacio' | 'error' fuerza cada estado.
 	vFigs() { return this.vForce === 'vacio' ? [] : MOLD_FIGS.filter((f) => FIGS[f.id]); },
+	vMold(id) { return MOLD_FIGS.find((f) => f.id === id); },
 	vLook() {
 		const L = humanLook(), f = FIGS[this.vPick] || L.fig;
 		L.fig = f; L.equip = Object.assign({}, L.equip, { personaje: 'fig_' + f.id });
@@ -286,14 +289,14 @@ Object.assign(Game, {
 	scr_personajes(root, tab) {
 		const D = Profile.data, figs = MOLD_FIGS.filter((f) => FIGS[f.id]);
 		this.vRoot = root;
-		if (!this.vPick || !FIGS[this.vPick] || !FIGS[this.vPick].mold) { const cur = figOf(D.equip.personaje); this.vPick = cur.mold ? cur.id : (figs[0] || {}).id; }
+		if (!this.vPick || !this.vMold(this.vPick)) { const cur = figOf(D.equip.personaje); this.vPick = cur.mold ? cur.id : (figs[0] || {}).id; }
 		this.vTeam = this.vTeam || 'A'; this.vColl = this.vColl || 'all'; this.vMatch = !!this.vMatch;
-		const teamBtn = (k) => { const T = C.Teams[k], pat = String(T.pattern || '').toLowerCase(); return `<button class="vteam" role="radio" aria-checked="${this.vTeam === k}" data-team="${k}" style="--tc:${T.color}"><i class="pat ${pat}" aria-hidden="true"></i><b>${T.name}</b><small>${pat}</small></button>`; };
+		const teamBtn = (k) => { const T = C.Teams[k], pat = String(T.pattern || '').toLowerCase(); return `<button class="vteam" role="radio" aria-checked="${this.vTeam === k}" data-team="${k}" style="--tc:${T.color}"><i class="vpat ${pat}" aria-hidden="true"></i><span class="vtn"><b>${T.name}</b><small>con ${pat}</small></span></button>`; };
 		root.innerHTML = `<div class="locker vp">
 			<div class="lstage">
 				<div class="vstick">
 					<div class="stage" id="stage" tabindex="0" role="group" aria-roledescription="escaparate">
-						<span class="vph" title="Maqueta provisional (PH): no es el arte final">Maqueta provisional</span>
+						<span class="vph" title="Maqueta provisional (PH): no es el arte final">Maqueta<span class="vlong"> provisional</span></span>
 						<span class="vmode" id="vMode"></span>
 						<div class="vload" id="vLoad" role="status"><i class="spin" aria-hidden="true"></i><b>Cargando el escaparate…</b></div>
 						<p class="vhint" id="vHint" aria-hidden="true">↔ Arrastra para girarlo 360°</p>
@@ -357,7 +360,7 @@ Object.assign(Game, {
 			${D.newItems['fig_' + f.id] ? '<i class="newtag">nuevo</i>' : ''}<i class="mq" aria-hidden="true">maqueta</i>${tag ? `<i class="vk" aria-hidden="true">${tag}</i>` : ''}
 			<span class="thw loading" aria-hidden="true"><img class="th" data-snap="personaje|fig_${f.id}" alt=""></span>
 			<b>${name}</b><span class="sp">${sp}</span><span class="co"><span aria-hidden="true">${M.icon || '📚'}</span> ${tilde(f.collection)}</span>
-			<span class="st" aria-hidden="true">${this.vCardState(own, eq, sel, true)}</span></button>`;
+			<span class="vst" aria-hidden="true">${this.vCardState(own, eq, sel, true)}</span></button>`;
 	},
 	vCardState(own, eq, sel, icon) {
 		if (!own) return (icon ? '🔒 ' : '') + 'Aún no lo tienes';
@@ -366,7 +369,7 @@ Object.assign(Game, {
 		return 'Toca para verlo';
 	},
 	vSelect(id) {
-		if (!FIGS[id]) return;
+		if (!FIGS[id] || !this.vMold(id)) return;
 		Sound.click();
 		this.vPick = id; this.vDress(false); this.vRefresh();
 	},
@@ -380,13 +383,13 @@ Object.assign(Game, {
 	},
 	// Actualiza todo lo que depende del personaje elegido, del interruptor y del equipo.
 	vRefresh() {
-		const root = this.vRoot, D = Profile.data, f = FIGS[this.vPick];
+		const root = this.vRoot, D = Profile.data, f = this.vMold(this.vPick);
 		if (!root || !f) return;
 		const own = Profile.owns('fig_' + f.id), eq = figOf(D.equip.personaje).id === f.id, name = tilde(f.name), T = C.Teams[this.vTeam];
 		root.querySelectorAll('.vcard').forEach((b) => {
 			const id = b.dataset.fig, o = Profile.owns('fig_' + id), e = figOf(D.equip.personaje).id === id, s = id === this.vPick, ff = FIGS[id];
 			b.classList.toggle('sel', s); b.classList.toggle('eq', e); b.setAttribute('aria-pressed', String(s));
-			b.querySelector('.st').textContent = this.vCardState(o, e, s, true);
+			b.querySelector('.vst').textContent = this.vCardState(o, e, s, true);
 			b.setAttribute('aria-label', `${tilde(ff.name)}, ${b.querySelector('.sp').textContent}, ${b.querySelector('.co').textContent.trim()}. ${this.vCardState(o, e, s)}`);
 			const n = b.querySelector('.newtag'); if (n && !D.newItems['fig_' + id]) n.remove();
 		});
@@ -396,7 +399,7 @@ Object.assign(Game, {
 		const sw = $('#vMatch'); sw.setAttribute('aria-checked', String(this.vMatch));
 		$('#vMatchState').textContent = this.vMatch ? 'Sí' : 'No';
 		$('#vMatchSub').textContent = this.vMatch ? `Ahora: en el partido, con el equipo ${T.name}` : 'Ahora: como en el Vestidor, todo desplegado';
-		$('#vMode').textContent = this.vMatch ? `Vista de partido · ${T.name}` : 'Vestidor';
+		$('#vMode').textContent = this.vMatch ? `Partido · ${T.name}` : 'Vestidor';
 		$('#vMode').classList.toggle('on', this.vMatch);
 		$('#stage').setAttribute('aria-label', `Escaparate 3D de ${name}${this.vMatch ? ', tal y como se verá en el partido con el equipo ' + T.name : ''}. Arrástralo o usa las flechas del teclado para girarlo.`);
 		$('#vFacts').innerHTML = this.vMatchFacts(f);
@@ -411,7 +414,7 @@ Object.assign(Game, {
 		const out = [li('🎽', `El frontal de la camiseta, las manoplas y el brazalete llevan el color de tu equipo (<b>${T.name}</b>, con ${String(T.pattern || '').toLowerCase()}).`)];
 		out.push(li('🎒', total ? `Accesorios: se ven <b>${shown} de ${total}</b> (en el partido, como máximo ${max}).` : `Sin accesorios extra (en el partido, como máximo ${max}).`));
 		if (S.appendix === 'caparazon') out.push(li('🐢', 'El caparazón no cambia: va pegado a la espalda y tu número se lee en su parche.'));
-		else if (S.appendix) out.push(li('🪽', `${S.appendix === 'capa' ? 'La capa va corta' : 'Las alas van plegadas'} mientras juegas; se ${S.appendix === 'capa' ? 'despliega' : 'despliegan'} al marcar y al celebrar.`));
+		else if (S.appendix) out.push(li('🪽', `${S.appendix === 'capa' ? 'La capa va recogida (corta)' : 'Las alas van plegadas'} mientras juegas; ${S.appendix === 'capa' ? 'se despliega' : 'se abren'} al marcar y al celebrar.`));
 		out.push(li('📏', 'Mismo tamaño de choque que todos los demás.'));
 		return out.join('');
 	},
@@ -422,7 +425,7 @@ Object.assign(Game, {
 		return `<header><h3>${tilde(f.name)}</h3><span class="vcode">${K.code} · ${K.label}</span></header>
 			<dl>${row('🐾', 'Especie', tilde(f.species))}${row(Ci.icon, 'Clase', Ci.label, Ci.kid)}${row(H.icon, 'Con sombrero', H.label, H.kid)}${row(M.icon || '📚', 'Colección', tilde(f.collection), M.desc)}</dl>
 			${hatWarn}${K.kid ? `<p class="vkid">${K.kid}</p>` : ''}
-			<p class="vrefs"><span aria-hidden="true">🧵</span> Maqueta provisional hecha a partir de ${(f.refs || []).length > 1 ? 'las láminas' : 'la lámina'} ${(f.refs || []).join(', ')}.</p>`;
+			<p class="vrefs"><span aria-hidden="true">🧵</span> Maqueta provisional hecha a partir de ${(f.refs || []).length > 1 ? 'las láminas' : 'la lámina'} ${(f.refs || []).map((r) => `<span class="nw">${r}</span>`).join(', ')}.</p>`;
 	},
 	// Escaparate 3D con giro de 360° (ratón, dedo, botones y flechas del teclado).
 	vStageInit() {
@@ -434,7 +437,16 @@ Object.assign(Game, {
 		if (this.vForce !== 'error') { try { sc = new Showcase({ cam: 'single', spin: !reduce }); } catch (e) { sc = null; } }
 		if (!sc || !sc.renderer) { this.vStageError(); return; }
 		this.sc = sc; this.vYawTo = null; this.vGlowMatch = null;
+		// Encuadre: cabe la envolvente más alta (7,2 studs, Molds.Envelope) con las alas abiertas, y el botón «Elegir»
+		// queda sobre la peana, sin tapar al personaje.
+		// Se reserva arriba el sitio de las etiquetas y abajo el del botón, según la altura real del escaparate.
+		sc.frameCamera = () => {
+			const c = sc.camera, H = Math.max(160, stage.clientHeight || 400), top = 34 / H, bot = 62 / H, tall = C.Molds.Envelope.height + 0.3;
+			const V = tall / (1 - top - bot), d = V / (2 * Math.tan(15 * RAD)), cy = tall + top * V - V / 2;
+			c.fov = 30; c.position.set(0, cy + 0.6, -d); c.lookAt(0, cy, 0); c.updateProjectionMatrix();
+		};
 		stage.insertBefore(sc.canvas, stage.firstChild); sc.canvas.setAttribute('aria-hidden', 'true');
+		clearTimeout(this.vHintT); this.vHintT = setTimeout(() => { const h = $('#vHint'); if (h) h.classList.add('off'); }, 4500);
 		this.vDress(true);
 		const frame0 = sc.frame.bind(sc);
 		sc.frame = (dt) => {
@@ -446,9 +458,9 @@ Object.assign(Game, {
 		cv.addEventListener('pointerdown', (e) => { this.vYawTo = null; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } const h = $('#vHint'); if (h) h.classList.add('off'); });
 		cv.addEventListener('pointercancel', () => { sc.drag = null; });
 		cv.addEventListener('lostpointercapture', () => { sc.drag = null; });
-		cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.vStageError(); });
+		cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!sc.vGone && this.sc === sc) this.vStageError(); }); // al cerrarlo nosotros, no es un error
 		const bar = this.menu && this.menu.querySelector('.screen .bar'), scr = stage.closest('.screen');
-		const fit = () => { if (this.sc) this.sc.resize(); if (bar && scr) scr.style.setProperty('--barH', bar.offsetHeight + 'px'); };
+		const fit = () => { if (this.sc) { this.sc.resize(); this.sc.frameCamera(); } if (bar && scr) scr.style.setProperty('--barH', bar.offsetHeight + 'px'); };
 		if (window.ResizeObserver) { this.vRO = new ResizeObserver(fit); this.vRO.observe(stage); if (bar) this.vRO.observe(bar); }
 		fit(); sc.start();
 	},
@@ -482,18 +494,31 @@ Object.assign(Game, {
 		sc.userSpin = performance.now();
 		const h = $('#vHint'); if (h) h.classList.add('off');
 	},
-	// Cada cuadro: giro suave hacia el objetivo y apéndice mayor plegado (partido) o desplegado (Vestidor y celebración).
-	// Contrato con el animador (05l_anim_moldes.js): m.appendix.hold = 0 | 1 es lo que pide el Vestidor.
+	// Cada cuadro: giro suave hacia el objetivo; en la vista de partido, apéndice mayor plegado (salvo al celebrar) y
+	// utilería de mano guardada (§6.7, §6.9, QA-55, QA-59).
+	// Contrato con el animador (05l_anim_moldes.js): el escaparate despliega el apéndice con m.appendix.setOpen(k); el
+	// Vestidor pone un tope (sc.matchView, m.appendix.hold = 0 | 1) envolviendo setOpen, así manda sin tocar su archivo.
 	vTick(dt) {
 		const sc = this.sc, it0 = sc && sc.items[0];
 		if (!it0) return;
 		if (this.vYawTo !== null) { const d = this.vYawTo - sc.yaw; sc.yaw += this.vReduce ? d : d * Math.min(1, dt * 9); sc.userSpin = performance.now(); if (Math.abs(this.vYawTo - sc.yaw) < 0.002) { sc.yaw = this.vYawTo; this.vYawTo = null; } }
-		const ap = it0.m.appendix;
+		const m = it0.m, celebrating = it0.cele >= 0 && it0.cele < 3, match = this.vMatch;
+		sc.matchView = match;
+		const ap = m.appendix;
 		if (ap && ap.setOpen) {
-			const want = this.vMatch && !(it0.cele >= 0 && it0.cele < 3) ? 0 : 1;
+			const want = match && !celebrating ? 0 : 1;
 			ap.hold = want;
-			const k = ap.vk === undefined || this.vReduce ? want : ap.vk + clamp(want - ap.vk, -dt * 2.5, dt * 2.5);
-			if (k !== ap.vk) { ap.vk = k; ap.setOpen(k); ap.open = k; }
+			if (!ap.vOrig) { const orig = ap.setOpen; ap.vOrig = orig; ap.vReq = 1; ap.vCap = want; ap.setOpen = (k) => { ap.vReq = k; orig(Math.min(k, ap.vCap)); }; orig(Math.min(ap.vReq, want)); }
+			const cap = this.vReduce ? want : ap.vCap + clamp(want - ap.vCap, -dt * 2.5, dt * 2.5);
+			if (cap !== ap.vCap) { ap.vCap = cap; ap.vOrig(Math.min(ap.vReq, cap)); }
+		}
+		// Utilería de mano (mapa, sable, pergamino): en la vista de partido no se ve (salvo en la celebración).
+		const S = m._ma;
+		if (S && S.props) for (const pr of S.props) {
+			const g = pr.g;
+			if (!g || pr.fx) continue;
+			if (!g.vWrap) { let v = g.visible; Object.defineProperty(g, 'visible', { configurable: true, get: () => v && !g.vOff, set: (x) => { v = x; } }); g.vWrap = true; }
+			g.vOff = match && !celebrating;
 		}
 	},
 	refreshLockerCards(root) {
