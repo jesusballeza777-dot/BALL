@@ -37,3 +37,19 @@ el propietario decida.
 | C-30 | Astas del reno: 3,76 de ancho en la lámina; cola «bola» y astas claras en Config | REF-32; §6.3 | Astas enderezadas, sin cola, astas #8E4F26, sombreros «Aplasta» salvo los que chocan | Aplicado en Config |
 | C-31 | Antenas del alien frente a «Antenas de Limpiapipas» (C-11) | Ficha M-12 | «Sustituyen», no incompatibles; sombreros del alien «Aplasta»; naranja del traje → ocre #D9A03A | Aplicado en Config |
 | C-32 | Huesos extra `Ala_*` y presupuesto de VR-01 (1.860 en el bloque molde) | ENC-M-00 §1.4; §6.6 | Añadir `Ala_*`; en moldes con apéndice mayor solo cuenta el total | Pendiente del artista-tecnico |
+
+## Decisiones del productor (30-11-2026)
+
+El propietario pide que los detalles pequeños los decida el productor, eligiendo «lo mejor que combine y favorezca el juego».
+
+| Conflicto | Decisión | Dónde |
+|---|---|---|
+| C-17 | Versión de partido neutra (`matchColors`): conejo crema con ribete granate, lobo mostaza apagada, ajolote morado; fuera del partido, los colores de la lámina | `Config.Molds.List.*.matchColors`, `dressMolde` |
+| C-18 | La envolvente de 3,4 no cuenta los brazos del cuerpo común (QA-45 lo mide así) | Ficha M-00, `moldtest_anim.js` |
+| C-19 | Ojos de botón crema para el panda (sin «X») | Maqueta |
+| C-20 | El conejo lleva una gafa de una sola lente (`gafa_una`); la huella queda solo para el gato | Config, `buildMoldAcc` |
+| C-24 | Robot en partido: chaleco mostaza y tramos gris carbón; VR-02 en partido: cristales plata | `matchColors` |
+| C-26 | «Deslizarse de barriga» se queda como firma del pingüino (F-DESLIZAR), definida por escrito | `B_animacion.md` |
+| C-27 | VR-02 sigue siendo variante: escarcha de fieltro en el pelo además de la ropa | `frost` en Config |
+| C-29 | Manoplas del bufón amarillas fuera del partido (en partido, color del equipo) | Para el encargo CJ-03 |
+| C-32 | Se permiten huesos `Ala_*`; en moldes con apéndice mayor cuenta el total del presupuesto | Para el artista-tecnico |

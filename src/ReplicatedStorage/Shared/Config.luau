@@ -2794,7 +2794,9 @@ Config.Molds = {
 		M03 = { name = "Turbo", species = "Conejo", class = "Cabeza", refs = { "REF-08", "REF-09", "REF-10" }, collection = "Los del Estante",
 			fur = "#EADCC2", muzzle = "#F4EAD6", inner = "#E98AA0", eyes = "#1b1626", face = "risa", ears = "largas", hats = "Aplasta",
 			tail = "pompon", jacket = "#B8232E", trim = "#F1E4CC", pants = "#EADCC2", stripe = "#B8232E", legs = "#EADCC2", boots = "#B8232E",
-			bootsToe = "#F1E4CC", acc = { "gafas_aviador:#C0222C" }, sig = "remolino_orejas" },
+			bootsToe = "#F1E4CC", acc = { "gafa_una:#7A1622" }, sig = "remolino_orejas",
+			-- [C-17] la cazadora roja se lee como Tomate: en partido, crema con ribete granate.
+			matchColors = { jacket = "#E9D8B4", stripe = "#7A1622", boots = "#7A1622" } },
 		M04 = { name = "Ovillo", species = "Gato", class = "Cabeza", refs = { "REF-11", "REF-12", "REF-20" }, collection = "Los del Estante",
 			fur = "#6E6A70", muzzle = "#E9D9B6", inner = "#E9D9B6", eyes = "#1b1626", face = "risa", ears = "puntiagudas", hats = "Aplasta",
 			tail = "rayada", tail2 = "#E9D9B6", jacket = "#3A3640", pants = "#3A3640", legs = "#E9D9B6", boots = "#3A3640", bootsToe = "#E9D9B6",
@@ -2802,11 +2804,15 @@ Config.Molds = {
 		M05 = { name = "Colmillo", species = "Lobo", class = "Cabeza", refs = { "REF-21", "REF-22", "REF-23" }, collection = "Los del Estante",
 			fur = "#5E5C66", muzzle = "#CFC6BC", inner = "#E39A92", eyes = "#F2A900", face = "lobo", ears = "puntiagudas", hats = "Aplasta",
 			tail = "tupida", tail2 = "#CFC6BC", mane = "#5E5C66", jacket = "#3B3940", trim = "#F28C1E", pants = "#3B3940", stripe = "#F28C1E",
-			legs = "#8A8790", boots = "#3B3940", bootsToe = "#CFC6BC", mark = "zigzag_mejilla", acc = {}, sig = "aullido" },
+			legs = "#8A8790", boots = "#3B3940", bootsToe = "#CFC6BC", mark = "zigzag_mejilla", acc = {}, sig = "aullido",
+			-- [C-17] el naranja casi igual al naranja de daltonismo: en partido, mostaza apagada.
+			matchColors = { trim = "#C9A24A", stripe = "#C9A24A" } },
 		M06 = { name = "Axo", species = "Ajolote", class = "Cabeza", refs = { "REF-24", "REF-25", "REF-26" }, collection = "Los del Estante",
 			fur = "#F4A9B8", muzzle = "#F8C6D0", inner = "#E8558A", eyes = "#1b1626", face = "risa", ears = "branquias", hats = "Encima",
 			tail = "ninguna", jacket = "#2D5DA8", hood = "#7A3FA0", pants = "#F07FA0", legs = "#F4A9B8", boots = "#F4A9B8", bootsToe = "#E8558A",
-			acc = {}, sig = "ola_branquias" },
+			acc = {}, sig = "ola_branquias",
+			-- [C-17] la sudadera azul se lee como Cielo: en partido, morada como la capucha.
+			matchColors = { jacket = "#6A3F8E" } },
 		M07 = { name = "Brujula", species = "Tortuga", class = "Apendice", refs = { "REF-27", "REF-28" }, collection = "Los del Estante",
 			fur = "#8BC34A", muzzle = "#C5E08A", eyes = "#1b1626", face = "boton", ears = "ninguna", hats = "Encima", tail = "ninguna",
 			appendix = "caparazon", shell = "#6E8B2E", shell2 = "#D08A2A", jacket = "#6B5428", trim = "#8C3B22", pants = "#6E5232", legs = "#8BC34A",
@@ -2822,6 +2828,8 @@ Config.Molds = {
 		M10 = { name = "Tuerca", species = "Robot", class = "Cabeza", refs = { "REF-35", "REF-36", "REF-40" }, collection = "Retales del Espacio",
 			fur = "#D9C6A2", muzzle = nil, eyes = "#43E5F0", face = "pantalla", ears = "auriculares", hats = "Encima", tail = "ninguna",
 			screen = "#14202C", jacket = "#C8323A", pants = "#2E5DB0", legs = "#D9C6A2", boots = "#2E5DB0", bootsToe = "#D9C6A2",
+			-- [C-24] chaleco rojo y tramos azules: los dos equipos en uno. En partido, mostaza y gris carbón.
+			matchColors = { jacket = "#C9A24A", pants = "#4A4A52", boots = "#4A4A52" },
 			antenna = "#F2C14E", acc = {}, sig = "baile_robot" },
 		M11 = { name = "Brasa", species = "Dragon", class = "Apendice", refs = { "REF-37", "REF-41", "REF-42", "REF-43" }, collection = "Monstruos de Tela",
 			fur = "#8A1C28", muzzle = "#D9572A", inner = "#E8A93A", eyes = "#1b1626", face = "dragon", ears = "cuernos", hats = "Aplasta",
@@ -2833,7 +2841,9 @@ Config.Molds = {
 		VR01 = { name = "Remiendo Real", base = "M01", class = "Apendice", refs = { "REF-38" }, collection = "Los del Estante",
 			appendix = "capa", cape = "#8E1E2E", gold = "#E8B23A", acc = { "corona_terciopelo:#8E1E2E", "bandolera:#5A3A22" }, sig = "coronacion" },
 		VR02 = { name = "Colmillo de Hielo", base = "M05", class = "Cabeza", refs = { "REF-39" }, collection = "Los del Estante",
-			jacket = "#1B2550", trim = "#3FD6E8", pants = "#1B2550", stripe = "#3FD6E8", boots = "#1B2550", acc = { "cuello_cristal:#3FD6E8" }, sig = "aullido" },
+			jacket = "#1B2550", trim = "#3FD6E8", pants = "#1B2550", stripe = "#3FD6E8", boots = "#1B2550", acc = { "cuello_cristal:#3FD6E8" }, sig = "aullido",
+			frost = "#DCEFF5", -- [C-27] variante con escarcha en el pelo (no solo ropa)
+			matchColors = { trim = "#B8C4CC", stripe = "#B8C4CC" } }, -- [C-24] cian cerca de Cielo: en partido, plata
 		CJ01 = { name = "Capitan Boton", base = "M00", class = "Cabeza", refs = { "REF-47", "REF-48" }, collection = "Baul de Disfraces",
 			jacket = "#2B2622", trim = "#D9A23A", pants = "#D7C29A", legs = "#D7C29A", boots = "#6B3F22", bootsToe = "#6B3F22",
 			acc = { "tricornio:#2B2622", "panuelo_cabeza:#C0222C", "parche:#1b1626" }, prop = "sable_tela", sig = "abordaje" },
