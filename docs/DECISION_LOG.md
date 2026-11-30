@@ -90,3 +90,70 @@
 | P-32 profundidad de la portería | E-02 + P-40 | Portería 20 × 14 × 6 y red de 9. |
 | Minuto de oro | E-08 | «Recta final» sin cambios de reglas. |
 | Rotación de posiciones | E-09 | Propuesta en el descanso, 5 s. |
+
+---
+
+# Volumen III aplicado (Config v3.0.0)
+
+> **Aplicación.** El propietario pidió *«Lee el documento y ejecuta el volumen 3, hazlo con precisión»*
+> (29-11-2026). El Vol. III (DOC 11 §11.9) marca sus erratas y decisiones como **pendientes de aprobación**; se
+> aplican por instrucción del usuario y quedan anotadas aquí para su validación. Prevalencia: **Vol. III > Vol. II
+> > Vol. I**. Las figuras F-01…F-26 son *briefs* de arte (D-43): sus medidas, colores y posiciones son
+> vinculantes; el estilo de dibujo, no.
+
+## 5. Fe de erratas del Vol. II (E-16…E-18)
+
+| ID | Corrección | Dónde |
+|---|---|---|
+| E-16 | La matriz de las manos tiene **16** combinaciones (15 parejas de tipos + mismo compañero / dos compañeros). | `Logic/HandMatrix` (ya tenía 16 filas); prueba en `vol3.spec`. |
+| E-17 | Debilidad del Corredor: «Sus catapultas son más lentas de cargar y más cortas que las del Muelle». | `Strings.pos_debil_Corredor` (ES/EN/PT). |
+| E-18 | Nivel 11 del pase «Verano Hinchable» = **Toalla de Rayas Marineras** (Común, corporal). El Edredón Nórdico pasa a la pista gratuita de la **T3** («Invierno de Fieltro»). | `CatalogDefinitions` (artículo nuevo con su arte en `ArtKit`), `PassT1[11]`, obtención «Pase gratis T3». |
+
+## 6. Decisiones D-43…D-61 (pendientes de aprobación humana)
+
+| ID | Decisión | Dónde vive |
+|---|---|---|
+| D-43 | Figuras del atlas = briefs: medidas, colores y posiciones vinculantes. | `Config.ModelSheet`, `Config.Kits`, `Config.UIKit.Palette`, `Config.Stadiums` |
+| D-44 | Nombres localizados (Coach Stuffing, Seu Recheio, Stripes/Argyle, Listra/Losango…). | Glosario en `docs/BIBLIA_TRAPOBALL_Vol3.md`; textos en `Strings` |
+| D-45 | Sin pausa de impacto global: solo realce local (pulso 5 % / 0,1 s; micro-zoom 3 % / 0,12 s). | `Config.Feedback`, `Logic/FeedbackRules`, `Feedback/FeedbackDirector` |
+| D-46 | Vibración (0–100 %, 60 %) y «reducir movimiento» son ajustes independientes. | `Config.Settings.vibracion`, `reducirMovimiento` |
+| D-47 | Condiciones exactas de las técnicas y una cuenta cada 10 s por jugador y técnica. | `Config.Mastery.Rules/CountCooldown`, `Logic/TechniqueDetector`, `Physics/Techniques` |
+| D-48 | El Patio y la Liga de Amigos no cuentan para los niveles de técnica. | `Config.Mastery.CountsInModes` |
+| D-49 | Partido de entrenamiento del tutorial de 3 minutos (2 × 1:30). | `Config.Tutorial.MatchHalf = 90` |
+| D-50 | Gol en propia puerta guionizado solo en el tutorial, tras el primer placaje (acierte o falle). | `Match/Tutorial` (`tutorialFirstTackle`) |
+| D-51 | Desbloqueo progresivo: tienda de pago y pase tras 3 partidos. | `Config.Unlocks`, `Logic/UnlockRules`, `Shop.buy`, `Menu` |
+| D-52 | Nuevo ajuste de accesibilidad «reducir movimiento». | `Config.UIKit.Motion`, `CameraController` |
+| D-53 | Catálogo de avisos N-01…N-24; uno a la vez. | `Config.Notices`, `Strings.aviso_N-xx`, `Logic/NoticeQueue`, `Requests.notice` |
+| D-54 | Sin servidor oficial de Discord en el lanzamiento. | `docs/BIBLIA_TRAPOBALL_Vol3.md` (comunidad) |
+| D-55 | Publicación solo de martes a jueves; nunca viernes, fin de semana ni víspera de evento (salvo SEV1). | `Config.LiveOps.ReleaseDays`, `scripts/check_release.luau --dia` |
+| D-56 | Interruptores de emergencia por función, leídos cada 60 s. | `Config.LiveOps.Switches`, `Logic/LiveSwitches`, `Meta/LiveOps` |
+| D-57 | Niveles de incidente SEV1…SEV3 con tiempos de respuesta. | `Config.LiveOps.Incidents`, `docs/RUNBOOK.md` |
+| D-58 | Icono sin texto; tres miniaturas en rotación con texto alternativo. | `Content/Brand` |
+| D-59 | Estadios definidos como datos (`StadiumDefinition`) con coordenadas en studs. | `Config.Stadiums`, `Logic/StadiumDefinition` |
+| D-60 | Colores de rareza fijos y reservados a marcos y etiquetas. | `Catalog.RarityColors`, `Config.UIKit.Palette.Rarezas` |
+| D-61 | El retorno del público menor de 13 años no depende de notificaciones. | `docs/BIBLIA_TRAPOBALL_Vol3.md` (lanzamiento) |
+
+## 7. Peticiones del propietario que cambian el canon (U-xx)
+
+| ID | Petición | Valor | Consecuencias derivadas |
+|---|---|---|---|
+| U-01 | «Que las porterías sean 3 veces más altas y 2 veces más largas» (29-11-2026). | Portería de **40 × 42** (antes 20 × 14, DOC 04 §4.8); fondo 6 y red de 9 sin cambios. | Más goles por partido (bots en la vista previa: ~14,7 frente a ~12,7). Reevaluar el ritmo en las compuertas C0/C1. |
+| U-02 | Derivado de U-01. | Área de **52 × 14** (6 studs de margen por lado, como antes) y techo de juego a **60** (límite invisible a 80). | Sin el ensanche, la portería quedaría fuera del área y la regla 12 (solo el Ancla abraza en su área) no cubriría su boca. |
+
+«Largas» se interpretó como el ancho de la boca (la dimensión larga de una portería); si se quería decir el
+fondo, basta cambiar `GoalWidth`/`GoalDepth` en `Config.Field`.
+
+## 8. Decisiones tomadas al implementar el Vol. III (pendientes de validar)
+
+| ID | Tipo | Hallazgo | Qué hace hoy el código | Qué decidir |
+|---|---|---|---|---|
+| P-48 | HUECO | El §3.23 fija el chorro del cañón (6 studs) y la diana (radio 4) pero no la duración del vuelo. | Trayectoria fija con **1,3 s** de vuelo [PROTO] desde donde esté el cuerpo hasta la diana (`flightTime`). | Afinar en Studio. |
+| P-49 | HUECO | «Fricción al 25 %» del hielo no dice cómo se aplica. | Se usa como factor de tracción (0,25) del giro y la aceleración en el hielo. | Validar la sensación. |
+| P-50 | HUECO | El §2.20 no define cuándo un rival «choca» con la muralla. | Contacto = rival a ≤ 3,2 studs de un miembro mientras la muralla está activa. | Validar. |
+| P-51 | HUECO | «Supera los 8 studs de altura» (escalón humano) no dice qué parte del cuerpo. | Altura de los **pies** sobre el suelo del campo. | Validar. |
+| P-52 | SIMPLIFICACIÓN | Los ejercicios del Patio piden bots entrenadores con comportamiento propio. | Bots entrenadores quietos (o caídos en «Levanta al equipo»); en «Placaje sincronizado» la luz del bot marca la ventana del placaje doble (0,3 s). | Sustituir por bots con guion en Studio. |
+| P-53 | HUECO | Requests del Patio (entrar / salir de la zona) no estaban en R-01…R-20. | R-21 `YardJoin` y R-22 `YardLeave` (2 cada 3 s). | Validar límites. |
+| P-54 | HUECO | El §2.21 pide «inflar» el cuerpo un 5 %, pero los Motor6D no escalan. | En Roblox, un impulso visual de la raíz y de los hombros; en la vista previa, escala del cuerpo. | Sustituir por un `Scale` de la malla de arte. |
+| P-55 | HUECO | El tutorial del Vol. III añade dos cojines y una cesta pequeña que el recorrido del Vol. II no tenía. | Cojines y cesta a 6 studs creados por el guion; el pasillo del balón tiene un muñeco que empuja hasta los 15 s. | — |
+| P-56 | CONTRADICCIÓN LEVE | T-11 (Recta final) a las 4:30 y T-12 a las ~4:40 con un partido de 3 min que empieza en 1:30. | El partido termina a ~4:35 (con 5 s de descanso); la Recta final son sus últimos 30 s; el total previsto es 4:55 (dentro de 5:00 ± 0:20). | — |
+| P-57 | HUECO | Las alertas de denuncias, espera, errores de cliente y D1 necesitan datos de toda la experiencia. | El servidor mide compras, almacén, latido y correcciones (`Meta/Alerts`); el resto, en el panel de analítica con los mismos umbrales (`docs/ALERTAS.md`). | — |

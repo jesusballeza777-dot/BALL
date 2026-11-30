@@ -55,6 +55,23 @@ Todas las distancias en studs (E-01). Studio: *Test → Clients and Servers* con
 | QA-43 | Pase | Comprar el premium en el nivel 20 | ✅ | Entrega inmediata de las 10 recompensas premium alcanzadas. |
 | QA-44 | Economía | Precio mostrado = cobrado | ✅ + 🟡 | Los precios se piden en tiempo real (`shopPrices`) por clave de producto; tramos coherentes. |
 
+### Ampliaciones del Vol. III
+
+| ID | Área | Caso | Estado | Cómo |
+|---|---|---|---|---|
+| QA-05+ | Sensación | Ningún realce cambia la raíz física ni los tiempos (§2.21, D-45) | ✅ + 🟡 | `FeedbackRules.forEvent` solo devuelve datos visuales; el pulso y el micro-zoom viven en la capa visual. Confirmar en Studio. |
+| QA-21+ | Estadios | Simetría de los datos del §3.23 (US-62) | ✅ | `StadiumDefinition.checkSymmetry` para Playa y Nieve (espejo) y Tejado (giro de 180°); los dos cañones disparan a la vez. |
+| QA-V3-01 | Técnicas | Cada técnica: un caso que cuenta y uno que no (§2.20) | ✅ | `TechniqueDetector.evaluate` en `vol3.spec`. |
+| QA-V3-02 | Técnicas | Repetir una técnica 5 veces en 10 s suma 1 uso (D-47) | ✅ | `TechniqueDetector.tryCount`. |
+| QA-V3-03 | Patio | Los usos del Patio no cambian los niveles de técnica (D-48) | ✅ | `countsIn(nil)` es falso: `Technique.counts = false` fuera de partido. |
+| QA-V3-04 | Patio | Dos jugadores no ocupan la misma zona | ✅ | `TrainingYardLogic.request` con cola de 3. |
+| QA-V3-05 | Tutorial | Termina en 5:00 ± 0:20 en 10 pruebas seguidas con bots | ✅ + 🟡 | Duración prevista 4:55 (`TutorialScript.plannedEnd`); la prueba de 10 partidas se hace en Studio. |
+| QA-V3-06 | Desbloqueo | La tienda de pago no aparece antes del tercer partido (D-51) | ✅ | `UnlockRules.feature("Tienda")`; `Shop.buy` lo rechaza y el menú oculta el botón. |
+| QA-V3-07 | Accesibilidad | Con «reducir movimiento», la cámara no tiembla y las transiciones son fundidos | ✅ + 🟡 | `FeedbackRules`, `CameraController.shake/microZoom`; ver en Studio. |
+| QA-V3-08 | Operación | Apagar la tienda deja de ofrecer compras en < 90 s sin publicar (US-59) | ✅ + 🟡 | Lectura cada 60 s (`LiveSwitches`); probar con un DataStore real. |
+| QA-V3-09 | Operación | Si el almacenamiento de configuración no responde, ningún interruptor cambia | ✅ | `LiveSwitches.apply` con lectura fallida. |
+| QA-V3-10 | Operación | El script de publicación se niega a publicar si hay un caso que impide salir | ✅ | `scripts/check_release.luau` busca la cruz roja o la palabra «bloqueante» en el estado de esta tabla. |
+
 ## Otras verificaciones automáticas
 
 - PH-01…PH-77 dentro de sus rangos; Config de solo lectura; ninguna ruta de Config rota (`check_config`).

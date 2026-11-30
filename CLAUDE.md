@@ -4,11 +4,17 @@ Juego de Roblox en Luau construido a partir de la *Biblia de Diseño Integral* (
 Estructura del DOC 10; textos, comentarios y documentación en **español**.
 
 ## Fuentes de verdad
-- **Vol. II prevalece sobre el Vol. I** (Fe de erratas E-01…E-15). Decisiones aplicadas: `docs/DECISION_LOG.md`.
+- **Fuente de verdad = Vol. I + Vol. II + Vol. III**; las erratas aprobadas prevalecen (Vol. III > Vol. II > Vol. I;
+  E-01…E-18). Decisiones aplicadas: `docs/DECISION_LOG.md`. Resumen del Vol. III: `docs/BIBLIA_TRAPOBALL_Vol3.md`;
+  qué módulo implementa cada parte: `docs/VOL3_IMPACTO.md`.
+- Las figuras F-01…F-26 del Vol. III son briefs de arte: medidas, colores y posiciones vinculantes; el estilo, no.
+- Identificadores oficiales: V-xx (efectos), VB-xx (vibración), A-xx (animaciones), T-xx (pasos del tutorial) y
+  N-xx (avisos); todos con sus datos en `Config` (`Feedback`, `Animation`, `Tutorial.Script`, `Notices`).
 - Reglas: DOC 04. Física: DOC 02 + `src/ReplicatedStorage/Shared/Config.luau`. Catálogo: DOC 12 (`CatalogDefinitions.luau`).
-- **Todos los valores de diseño viven en `Config.luau`** (v2.0.0, congelada en ejecución), con su etiqueta
-  `[E-xx]`, `[D-xx]`, `[PH-xx]` o `[PROTO]`. Nada de números mágicos en el código.
-- Unidad única: **stud** (1 stud = 28 cm). Blandito de 6 studs, balón de 8, campo de 112 × 64.
+- **Todos los valores de diseño viven en `Config.luau`** (v3.0.0, congelada en ejecución), con su etiqueta
+  `[E-xx]`, `[D-xx]`, `[PH-xx]`, `[U-xx]` (petición del propietario) o `[PROTO]`. Nada de números mágicos en el código.
+- Unidad única: **stud** (1 stud = 28 cm). Blandito de 6 studs, balón de 8, campo de 112 × 64,
+  porterías de 40 × 42 (U-01) y área de 52 × 14 (U-02). Los estadios son datos con coordenadas del mapa (§3.23).
 - El código no cambia reglas ni identidad: lo que el documento no fija o contradice se anota en
   `docs/DECISION_LOG.md` (sección 3) o `docs/DOC11_PENDIENTES.md` con su línea de Config.
 
@@ -23,11 +29,19 @@ Estructura del DOC 10; textos, comentarios y documentación en **español**.
   `UI/Theme` y `UI/UIRoot` (pantallas registradas por nombre).
 - Los comentaristas se eligen **en cada cliente** (`ClientState` + `CommentaryDirector`); el servidor solo
   envía `commentEvent`.
+- Sensación de juego: el servidor sella cada acción en el modelo (`Act`/`ActAt`) y envía `fx` (Match/FeedbackRelay);
+  el cliente responde con `Feedback/FeedbackDirector` y anima por capas (`RagdollVisual/GameplayAnimations`). Nunca
+  se pausa la simulación (D-45).
+- Técnicas: los sistemas físicos disparan `TechniqueCandidate`; `Physics/Techniques` las confirma con
+  `TechniqueDetector` y emite `Technique{counts}`. Solo las que cuentan llegan a maestría y retos.
+- Funciones arriesgadas: pregunta `ctx.LiveOps.switchOn(nombre)` (interruptores del DOC 14 §14.3). Avisos al
+  jugador: `ctx.Requests.notice(player, "N-xx")`.
 
 ## Comandos
 ```bash
 ./scripts/build.sh                 # sintaxis, referencias, rutas de Config, selene, pruebas y 3 lugares
-lune run tests/run.luau            # 198 pruebas (tests/specs/*.spec.luau)
+lune run tests/run.luau            # 279 pruebas (tests/specs/*.spec.luau)
+lune run scripts/check_release.luau --dia=N   # lista de publicación del DOC 14 §14.2 (1 = lunes)
 lune run scripts/check_config.luau # toda ruta Config.X.Y existe
 python3 scripts/check_refs.py      # toda llamada ctx.Modulo.fn existe
 selene src                         # lint (debe dar 0 errores y 0 avisos)

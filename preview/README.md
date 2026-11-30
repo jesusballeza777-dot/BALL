@@ -32,9 +32,21 @@ con 112 × 64 hasta que se decida cambiarlo (tendría que registrarse en `docs/D
 Los bots son el `BotBrain` real, sin retocar: en el campo Grande hacen ~8 goles por partido (12 en el
 reglamentario) y casi no usan la catapulta, porque solo el Muelle la usa y solo en el área rival.
 
+## Volumen III en la vista previa
+
+- Estadios con las coordenadas del §3.23: torres con flotador (Playa), muñecos de nieve y pista de hielo (Nieve), antenas,
+  chimeneas y los cañones A y B con su chorro y su zona de aterrizaje (Tejado).
+- Porterías de 40 × 42 (petición del propietario).
+- Blandito articulado (cadera, cintura, cuello, codos, rodillas y tobillos) animado con los clips A-01…A-40 de la biblia
+  de animación: reposo, andar, correr y sprint con mezclas y pisadas ajustadas a la velocidad, placajes, pases,
+  catapulta, saltos, aterrizajes, golpes, levantarse, gestos y taparse la cara tras un gol en propia.
+- Caras automáticas del §3.18 (espiral al caer, sorpresa al volar o al cometer falta, ceño al cargar la catapulta,
+  estrellas al marcar, dormilón en el banquillo), parpadeo cada 3–5 s y la cabeza que sigue al balón.
+- Realce local del §2.21: el cuerpo golpeado se infla un 5 % durante 0,1 s.
+
 ## Qué incluye
 
-- Campo con paredes hinchables, porterías con red de 9 studs, banquillos, público y los estadios **Playa**
+- Campo con paredes hinchables, porterías de 40 × 42 con red de 9 studs, banquillos, público y los estadios **Playa**
   (ola cada 30 s), **Nieve** (hielo en el círculo central) y **Tejado** (cañón de aire cada 20 s), todos anunciados.
 - Blanditos con torso y manoplas del equipo (rayas Tomate, lunares Cielo), 11 estados del cuerpo (tambaleo, caída,
   levantarse con protección…), resistencia y sprint, giro brusco, choques por umbrales (18 / 30).

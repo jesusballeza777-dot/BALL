@@ -31,10 +31,13 @@ end
 -- 1. Casos bloqueantes abiertos en el QA.
 local qa = fs.readFile("docs/QA.md")
 for line in string.gmatch(qa, "[^\n]+") do
-	if
-		string.match(line, "^| QA%-") and (string.find(line, "❌") or string.find(string.lower(line), "bloqueante"))
-	then
-		fail("caso bloqueante abierto: " .. string.sub(line, 1, 80))
+	if string.match(line, "^| QA%-") then
+		-- Solo cuenta la columna «Estado» (la cuarta): | ID | Área | Caso | Estado | Cómo |
+		local cells = string.split(line, "|")
+		local estado = string.lower(cells[5] or "")
+		if string.find(estado, "❌") or string.find(estado, "bloqueante") then
+			fail("caso bloqueante abierto: " .. string.sub(line, 1, 80))
+		end
 	end
 end
 
