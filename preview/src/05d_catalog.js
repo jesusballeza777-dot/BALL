@@ -66,9 +66,15 @@ const ROSTER = [
 	['rey', 'Rey', 'lado', '#f5c542', '#f2c9a0', '#3a2a1a', 'Legendario', ACQ.logro('trotamundos'), 'Rubio dorado de corona. Gana en los 8 estadios.', 'glow'],
 	['estrella', 'Estrella', 'coletas', '#ffd700', '#f6d0b6', '#ff4fa3', 'Legendario', ACQ.logro('campeon_copa'), 'Coletas de oro. Campeona de la Copa.', 'glow'],
 ];
+// [U-11] Prompt 24: los personajes son los de las láminas (moldes de Config.Molds, con su arquetipo de peluche).
+// Las 26 figuras de U-08 quedan guardadas como histórico (ROSTER_U08) y ya no se eligen. Economía pendiente: todos disponibles.
+const ROSTER_U08 = ROSTER.slice();
+ROSTER.length = 0;
+for (const mid of C.Molds.Order) { const d = C.Molds.List[mid], b = d.base ? C.Molds.List[d.base] : d; ROSTER.push(['m_' + mid.toLowerCase(), d.name, 'corto', '#000000', d.fur || b.fur, d.eyes || b.eyes || '#1b1626', 'Comun', ACQ.ini, (d.species || b.species || 'Blandito') + ' · ' + (d.collection || b.collection), null]); }
 const FIGS = Object.fromEntries(ROSTER.map(([id, name, hair, hairColor, skin, eyes, rarity, acq, design, sig]) => [id, { id, name, hair, hairColor, skin, eyes, rarity, acq, design, sig: sig || null }]));
 
 const CATALOG = [];
+for (const mid of C.Molds.Order) FIGS['m_' + mid.toLowerCase()].mold = mid;
 for (const f of ROSTER) CATALOG.push(it('fig_' + f[0], 'personaje', f[1], f[6], f[7], f[8]));
 CATALOG.push(
 	// Camisetas (diseño sobre el color del equipo, que siempre manda)
@@ -229,13 +235,13 @@ CATALOG.push(
 );
 const CATALOG_BY = Object.fromEntries(CATALOG.map((x) => [x.id, x]));
 const DEFAULT_EQUIP = {
-	personaje: 'fig_rayo', cuerpo: 'cuerpo_lona_de_entreno', pantalon: 'pant_equipo', botas: 'bot_rojas', rostro: 'cara_sonrisa_cosida',
+	personaje: 'fig_m_m00', cuerpo: 'cuerpo_lona_de_entreno', pantalon: 'pant_equipo', botas: 'bot_rojas', rostro: 'cara_sonrisa_cosida',
 	cabeza: null, gafas: null, cuello: null, munecas: null, espalda: null, cintura: null, aura: null, efecto: null,
 	balon: 'bal_trapo', rastro: 'ras_estandar', gol: 'gol_confeti', celebracion: 'cele_brazos_al_cielo', emote: 'emo_gg', emblema: 'emb_estrella_oro', titulo: 'tit_novato',
 };
 const slotOf = (id) => (CATALOG_BY[id] || {}).slot;
 const isReq = (slot) => !!(SLOTS.find((s) => s.id === slot) || {}).req;
-const figOf = (itemId) => FIGS[String(itemId || 'fig_rayo').replace('fig_', '')] || FIGS.rayo;
+const figOf = (itemId) => FIGS[String(itemId || 'fig_m_m00').replace('fig_', '')] || FIGS.m_m00;
 
 // ── Parámetros de dibujo (aparte del catálogo) ───────────────────────────────────────────────────────
 const LOOK = {

@@ -84,7 +84,7 @@ Object.assign(View.prototype, {
 		for (const p of sim.players) {
 			const m = this.models.get(p);
 			if (!m) continue;
-			dressFigura(m, p.human && prof ? humanLook() : botLook(p, used, humanFigId, p.team));
+			dressFigura(m, Object.assign(p.human && prof ? humanLook() : botLook(p, used, humanFigId, p.team), { match: true })); // [U-11] versión de partido (§6.4)
 			if (prof && prof.settings.legible) this.addOutline(m);
 			// Los bots que no son del equipo llevan su emblema en el pecho igual: ya está en la camiseta.
 		}

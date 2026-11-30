@@ -1355,6 +1355,7 @@ Config.CHANGELOG = {
 			"U-08",
 			"U-09",
 			"U-10",
+			"U-11",
 		},
 	},
 }
@@ -3943,6 +3944,95 @@ Config.Arcade = {
 			Pases = { label = "Cadena: ¡3 pases seguidos sin perderlo!", count = 3 },
 			Diana = { label = "Diana: ¡dale con el balón a la diana de la banda!", radius = 4, height = 6 },
 		},
+	},
+}
+
+---------------------------------------------------------------------------
+-- [U-11] Prompt 24 «Los del Estante» (petición del propietario, 30-11-2026): los personajes de las láminas
+-- (docs/arte/referencias, índice REFERENCIAS.md) como MOLDES sobre la hoja de modelo del Blandito. Datos [PROP]
+-- pendientes de aprobación (D-62…D-80): paletas medidas a ojo sobre las láminas, se ajustan con tools/arte/paleta.py.
+-- Regla de oro (§6.1): del cuello hacia abajo todos comparten malla, articulaciones y anclajes del M-00; la hitbox
+-- es la misma para todos (QA-05/QA-46). Zonas reservadas (frontal del torso, manoplas y brazalete) siempre con el
+-- color del equipo. La economía (precios, obtención) se decidirá al final: aquí no hay ni un precio.
+---------------------------------------------------------------------------
+Config.Molds = {
+	Switch = "moldes_activos", -- interruptor del DOC 14 §14.3: apagado, todos se ven como el M-00
+	Default = "M00",
+	Order = { "M00", "M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12", "VR01", "VR02", "CJ01", "CJ02", "CJ03" },
+	-- [§6.3 / D-67] Envolvente del molde en studs (el cuerpo mide 6).
+	Envelope = { height = 7.2, width = 3.4, tailBack = 1.0, appendixDepth = 1.4, wingsOpenWidth = 6 },
+	MatchAccessories = 3, -- [§4] como máximo 3 accesorios en partido…
+	MatchProtrusion = 0.3, -- …a no más de 0,3 studs de la silueta
+	FrontCoverMax = 0.15, -- [§6.4 / QA-47] nada tapa más del 15 % del frontal
+	LapelWidth = 0.15, -- solapas de chaqueta en el frontal: 2 × 0,15 / 2,2 = 13,6 %
+	-- Clases (§6.2 / D-72): Cabeza, Apendice (caparazón, alas o capa en la espalda), Completo (malla propia).
+	-- ears: forma de las orejas · hats: cómo se comporta un sombrero (Encima / Aplasta / Incompatible) (§6.3 / D-68).
+	-- face: estilo del lienzo de rostro (§6.6) · eyes: color del ojo · tail: cola (≤ 1 stud) · appendix: apéndice mayor.
+	-- acc: look de serie (como máximo 3 en partido) · sig: animación firma (celebración).
+	List = {
+		M00 = { name = "Blandito", class = "Cabeza", refs = { "REF-01" }, collection = "Clasica de Liga",
+			fur = "#D9B98A", muzzle = nil, eyes = "#1b1626", face = "boton", ears = "ninguna", hats = "Encima", tail = "ninguna",
+			jacket = nil, pants = "#C8323A", legs = "#C8323A", boots = "#B02A30", bootsToe = "#B02A30", acc = {}, sig = "salto_estrella" },
+		M01 = { name = "Remiendo", species = "Oso", class = "Cabeza", refs = { "REF-02", "REF-03", "REF-04" }, collection = "Los del Estante",
+			fur = "#7A4A2C", muzzle = "#D8B48A", inner = "#D8B48A", eyes = "#1b1626", face = "boton", ears = "redondas", hats = "Encima",
+			tail = "bola", jacket = "#C9A15A", pants = "#8C6B4A", legs = "#7A4A2C", boots = "#4A2E1C", bootsToe = "#D8B48A",
+			acc = { "bufanda:#C8323A", "bandolera:#5A3A22" }, sig = "abrazo_oso" },
+		M02 = { name = "Bafle", species = "Panda", class = "Cabeza", refs = { "REF-05", "REF-06", "REF-07" }, collection = "Los del Estante",
+			fur = "#F2EDE2", dark = "#26232A", muzzle = "#F2EDE2", inner = "#26232A", eyes = "#F2EDE2", face = "panda", ears = "redondas_oscuras",
+			hats = "Encima", tail = "bola_oscura", jacket = "#3E8E5A", pants = "#2E2E36", stripe = "#F2C14E", legs = "#26232A", boots = "#26232A",
+			bootsToe = "#F2EDE2", arms = "#26232A", acc = { "cascos_balon:#26232A", "munequeras:#F2C14E" }, sig = "baile_cascos" },
+		M03 = { name = "Turbo", species = "Conejo", class = "Cabeza", refs = { "REF-08", "REF-09", "REF-10" }, collection = "Los del Estante",
+			fur = "#EADCC2", muzzle = "#F4EAD6", inner = "#E98AA0", eyes = "#1b1626", face = "risa", ears = "largas", hats = "Aplasta",
+			tail = "pompon", jacket = "#B8232E", trim = "#F1E4CC", pants = "#EADCC2", stripe = "#B8232E", legs = "#EADCC2", boots = "#B8232E",
+			bootsToe = "#F1E4CC", acc = { "gafas_aviador:#C0222C" }, sig = "remolino_orejas" },
+		M04 = { name = "Ovillo", species = "Gato", class = "Cabeza", refs = { "REF-11", "REF-12", "REF-20" }, collection = "Los del Estante",
+			fur = "#6E6A70", muzzle = "#E9D9B6", inner = "#E9D9B6", eyes = "#1b1626", face = "risa", ears = "puntiagudas", hats = "Aplasta",
+			tail = "rayada", tail2 = "#E9D9B6", jacket = "#3A3640", pants = "#3A3640", legs = "#E9D9B6", boots = "#3A3640", bootsToe = "#E9D9B6",
+			acc = { "gafas_aviador:#7A4520", "bufanda:#7A2FB0" }, sig = "saludo_bigotes" },
+		M05 = { name = "Colmillo", species = "Lobo", class = "Cabeza", refs = { "REF-21", "REF-22", "REF-23" }, collection = "Los del Estante",
+			fur = "#5E5C66", muzzle = "#CFC6BC", inner = "#E39A92", eyes = "#F2A900", face = "lobo", ears = "puntiagudas", hats = "Aplasta",
+			tail = "tupida", tail2 = "#CFC6BC", mane = "#5E5C66", jacket = "#3B3940", trim = "#F28C1E", pants = "#3B3940", stripe = "#F28C1E",
+			legs = "#8A8790", boots = "#3B3940", bootsToe = "#CFC6BC", mark = "zigzag_mejilla", acc = {}, sig = "aullido" },
+		M06 = { name = "Axo", species = "Ajolote", class = "Cabeza", refs = { "REF-24", "REF-25", "REF-26" }, collection = "Los del Estante",
+			fur = "#F4A9B8", muzzle = "#F8C6D0", inner = "#E8558A", eyes = "#1b1626", face = "risa", ears = "branquias", hats = "Encima",
+			tail = "ninguna", jacket = "#2D5DA8", hood = "#7A3FA0", pants = "#F07FA0", legs = "#F4A9B8", boots = "#F4A9B8", bootsToe = "#E8558A",
+			acc = {}, sig = "ola_branquias" },
+		M07 = { name = "Brujula", species = "Tortuga", class = "Apendice", refs = { "REF-27", "REF-28" }, collection = "Los del Estante",
+			fur = "#8BC34A", muzzle = "#C5E08A", eyes = "#1b1626", face = "boton", ears = "ninguna", hats = "Encima", tail = "ninguna",
+			appendix = "caparazon", shell = "#8D6E3F", shell2 = "#C9A66B", jacket = "#C9A66B", pants = "#6E5232", legs = "#8BC34A",
+			boots = "#5A4028", bootsToe = "#C9A66B", acc = { "gafas_aviador:#7A4520" }, prop = "mapa", sig = "mapa" },
+		M08 = { name = "Pompon", species = "Pinguino", class = "Completo", refs = { "REF-29", "REF-30", "REF-31" }, collection = "Invierno de Lana",
+			fur = "#1E1E26", muzzle = "#F4F1EA", eyes = "#1b1626", face = "pinguino", ears = "ninguna", hats = "Encima", tail = "pinguino",
+			beak = "#F2A33A", pants = "#1E1E26", legs = "#1E1E26", boots = "#F2A33A", bootsToe = "#F2A33A",
+			acc = { "gorro_pompon:#2F6FD0", "bufanda:#2F6FD0" }, sig = "deslizar" },
+		M09 = { name = "Cascabel", species = "Reno", class = "Cabeza", refs = { "REF-32", "REF-33", "REF-34" }, collection = "Invierno de Lana",
+			fur = "#9A6234", muzzle = "#E2C7A0", inner = "#E2C7A0", eyes = "#1b1626", face = "boton", ears = "astas", hats = "Incompatible",
+			tail = "bola", antler = "#C9965A", nose = "#4A2E1C", jacket = "#C9A66B", pants = "#6E5232", legs = "#9A6234", boots = "#5A4028",
+			bootsToe = "#E2C7A0", acc = { "panuelo:#B8232E", "gafas_aviador:#7A4520" }, sig = "cascabeleo" },
+		M10 = { name = "Tuerca", species = "Robot", class = "Cabeza", refs = { "REF-35", "REF-36", "REF-40" }, collection = "Retales del Espacio",
+			fur = "#E9E1CF", muzzle = nil, eyes = "#43E5F0", face = "pantalla", ears = "auriculares", hats = "Encima", tail = "ninguna",
+			screen = "#14202C", jacket = "#C8323A", pants = "#2E5DB0", legs = "#E9E1CF", boots = "#2E5DB0", bootsToe = "#E9E1CF",
+			antenna = "#F2C14E", acc = {}, sig = "baile_robot" },
+		M11 = { name = "Brasa", species = "Dragon", class = "Apendice", refs = { "REF-37", "REF-41", "REF-42", "REF-43" }, collection = "Monstruos de Tela",
+			fur = "#B81E24", muzzle = "#E8622A", inner = "#E8A93A", eyes = "#1b1626", face = "dragon", ears = "cuernos", hats = "Aplasta",
+			tail = "dragon", appendix = "alas", wing = "#E8622A", gold = "#E8A93A", jacket = "#9E1A20", pants = "#B81E24", legs = "#B81E24",
+			boots = "#9E1A20", bootsToe = "#B81E24", acc = { "cinturon_estrella:#6B4A2E" }, prop = "fuego_hilo", sig = "aliento_hilo" },
+		M12 = { name = "Orbita", species = "Alien", class = "Cabeza", refs = { "REF-44", "REF-45" }, collection = "Retales del Espacio",
+			fur = "#8CC63F", muzzle = nil, eyes = "#14141a", face = "alien", ears = "antenas", hats = "Incompatible", tail = "ninguna",
+			jacket = "#B8BCC4", pants = "#B8BCC4", legs = "#B8BCC4", boots = "#8A8E98", bootsToe = "#B8BCC4", patch = "#F2752B", acc = {}, sig = "flotar" },
+		VR01 = { name = "Remiendo Real", base = "M01", class = "Apendice", refs = { "REF-38" }, collection = "Los del Estante",
+			appendix = "capa", cape = "#8E1E2E", gold = "#E8B23A", acc = { "corona_terciopelo:#8E1E2E", "bandolera:#5A3A22" }, sig = "coronacion" },
+		VR02 = { name = "Colmillo de Hielo", base = "M05", class = "Cabeza", refs = { "REF-39" }, collection = "Los del Estante",
+			jacket = "#1B2550", trim = "#3FD6E8", pants = "#1B2550", stripe = "#3FD6E8", boots = "#1B2550", acc = { "cuello_cristal:#3FD6E8" }, sig = "aullido" },
+		CJ01 = { name = "Capitan Boton", base = "M00", class = "Cabeza", refs = { "REF-47", "REF-48" }, collection = "Baul de Disfraces",
+			jacket = "#2B2622", trim = "#D9A23A", pants = "#D7C29A", legs = "#D7C29A", boots = "#6B3F22", bootsToe = "#6B3F22",
+			acc = { "tricornio:#2B2622", "panuelo_cabeza:#C0222C", "parche:#1b1626" }, prop = "sable_tela", sig = "abordaje" },
+		CJ02 = { name = "Hilvan", base = "M00", class = "Cabeza", refs = { "REF-49", "REF-50", "REF-51" }, collection = "Baul de Disfraces",
+			face = "ninja", jacket = "#22263E", pants = "#22263E", legs = "#22263E", boots = "#1A1D30", bootsToe = "#1A1D30",
+			acc = { "capucha_ninja:#232845", "faja:#4A3A6A" }, prop = "pergamino", sig = "humo_hilo" },
+		CJ03 = { name = "Pirueta", base = "M00", class = "Cabeza", refs = { "REF-52", "REF-53" }, collection = "Baul de Disfraces",
+			fur = "#F1E6D0", face = "payaso", jacket = "#6A2FA0", jacket2 = "#C0222C", pants = "#6A2FA0", legs = "#C0222C", boots = "#C0222C",
+			bootsToe = "#F1E6D0", acc = { "gorro_bufon:#6A2FA0", "gorguera:#2A6FC0" }, sig = "voltereta" },
 	},
 }
 

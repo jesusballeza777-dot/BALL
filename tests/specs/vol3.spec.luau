@@ -611,13 +611,13 @@ return function(H)
 	end)
 
 	describe("Operación en vivo (Vol. III DOC 14 §14.1–14.5, D-55…D-57, US-59…US-61)", function()
-		it("diez interruptores; si la lectura falla, ninguno cambia", function()
+		it("once interruptores (U-11: moldes_activos); si la lectura falla, ninguno cambia", function()
 			local st = LS.defaults(Config)
 			local n = 0
 			for _ in Config.LiveOps.Switches do
 				n += 1
 			end
-			expect(n).toBe(10)
+			expect(n).toBe(11)
 			expect(LS.isOn(st, "Tienda")).toBeTruthy()
 			local ch = LS.apply(st, false, "timeout", 10, Config)
 			expect(next(ch)).toBe(nil)

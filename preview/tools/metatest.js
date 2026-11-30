@@ -78,12 +78,13 @@ ok('retos diarios de cancha y despejes completados', r.challenges.filter((c) => 
 eq('tiro perfecto con nombre', momentOf({ shot: { quality: 'perfecto' }, goals: 1, dist: 20, since: 30 }).title, '✨ ¡TIRO PERFECTO!');
 
 // ═══ [U-08] Tablero «Proyecto Alejandría» ═══
-// Catálogo: 26 personajes, ranuras con valor por defecto, y todo artículo tiene su parámetro de dibujo.
-eq('26 personajes', ROSTER.length, 26);
-eq('26 personajes en el catálogo', CATALOG.filter((x) => x.slot === 'personaje').length, 26);
-ok('ids de personaje únicos', new Set(ROSTER.map((f) => f[0])).size === 26);
+// [U-11] Catálogo: los 18 personajes de las láminas (Config.Molds), ranuras con valor por defecto y su dibujo.
+eq('18 personajes de las láminas', ROSTER.length, C.Molds.Order.length);
+eq('18 personajes en el catálogo', CATALOG.filter((x) => x.slot === 'personaje').length, C.Molds.Order.length);
+ok('ids de personaje únicos', new Set(ROSTER.map((f) => f[0])).size === C.Molds.Order.length);
+ok('cada personaje es un molde', ROSTER.every((f) => !!FIGS[f[0]].mold && !!C.Molds.List[FIGS[f[0]].mold]));
 ok('todo personaje inicial es Común', CATALOG.filter((x) => x.slot === 'personaje' && x.acq.kind === 'inicial').every((x) => x.rarity === 'Comun'));
-ok('hay 5 personajes de salida', CATALOG.filter((x) => x.slot === 'personaje' && x.acq.kind === 'inicial').length === 5);
+ok('economía pendiente: los 18 personajes están disponibles', CATALOG.filter((x) => x.slot === 'personaje' && x.acq.kind === 'inicial').length === C.Molds.Order.length);
 ok('los ids del catálogo no se repiten', new Set(CATALOG.map((x) => x.id)).size === CATALOG.length);
 ok('cada ranura obligatoria tiene un artículo inicial puesto por defecto', SLOTS.filter((s) => s.req).every((s) => CATALOG_BY[DEFAULT_EQUIP[s.id]] && CATALOG_BY[DEFAULT_EQUIP[s.id]].acq.kind === 'inicial' && CATALOG_BY[DEFAULT_EQUIP[s.id]].slot === s.id));
 ok('todo artículo con dibujo parametrizado tiene sus parámetros en LOOK', CATALOG.filter((x) => ['cuerpo', 'pantalon', 'botas', 'rostro', 'balon', 'rastro', 'gol', 'emote', 'emblema', 'aura', 'efecto'].includes(x.slot) || (x.slot === 'espalda' && x.id.startsWith('acc_alas'))).every((x) => LOOK[x.id] !== undefined));
@@ -124,10 +125,10 @@ d = fresh(); d.xp = Profile.xpForLevel(1) - 1; const lv = Profile.applyMatch(mat
 ok('subir de nivel da gemas y el cofre del nivel', lv.levelUps.length >= 1 && lv.gems >= C.Gems.PerLevel && lv.chests.includes('Madera'));
 // Personajes por nivel: Hielo (nivel 3).
 d = fresh(); Profile.addXP(Profile.xpForLevel(1) + Profile.xpForLevel(2) + 5); const got2 = []; Profile.checkEarned(got2);
-ok('el nivel 3 da el personaje Hielo', got2.includes('fig_hielo'));
+ok('subir de nivel no regala personajes (todos de salida)', !got2.some((id) => CATALOG_BY[id].slot === 'personaje'));
 // Coleccionista: 10 personajes.
 d = fresh(); for (const f of ROSTER.slice(0, 10)) Profile.grant('fig_' + f[0]); const col = []; Profile.checkCollection(col);
-ok('10 personajes dan la medalla Coleccionista', col.includes('coleccionista') && !!d.ach.coleccionista);
+ok('los personajes de salida no dan la medalla Coleccionista', !col.includes('coleccionista'));
 // Códigos.
 d = fresh();
 ok('código desconocido', !Profile.redeem('NOEXISTE').ok);
@@ -154,7 +155,7 @@ ok('un empate se decide por tiros a puerta', cr.state === 'next');
 localStorage.setItem('tb_profile', JSON.stringify({ v: 1, created: 1, level: 7, xp: 5, totalXP: 100, retales: 300, matches: 4, wins: 2, owned: { cuerpo_lona_de_entreno: true, cuerpo_pana_otonal: true }, equip: { cuerpo: 'cuerpo_pana_otonal', rostro: 'cara_sonrisa_cosida', cabeza: null }, challenges: { reserve: [], lastDay: null, rerollDay: null }, settings: { master: 0.5 } }));
 Profile.load(); d = Profile.data;
 ok('perfil antiguo: conserva nivel, Retales y camiseta', d.level === 7 && d.retales === 300 && d.equip.cuerpo === 'cuerpo_pana_otonal');
-ok('perfil antiguo: gana gemas, cofres, escudo y personaje', d.gems === 0 && d.chests.Oro === 0 && d.equip.emblema === 'emb_estrella_oro' && d.equip.personaje === 'fig_rayo' && d.dorsal === 10);
+ok('perfil antiguo: gana gemas, cofres, escudo y personaje', d.gems === 0 && d.chests.Oro === 0 && d.equip.emblema === 'emb_estrella_oro' && d.equip.personaje === 'fig_m_m00' && d.dorsal === 10);
 
 // Jugadas con nombre.
 eq('gol de oro', momentOf({ golden: true }).title, '✨ ¡GOL DE ORO!');

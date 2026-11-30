@@ -88,6 +88,7 @@ function drawFigFace(kind, blink, eyes) {
 	});
 }
 function faceTexture(kind, blink, eyes) {
+	if (eyes && String(eyes).startsWith('mold:')) return moldFaceTexture(kind, blink, eyes); // [U-11] rostro del molde
 	const key = kind + (blink ? '_b' : '') + (eyes || '');
 	return FIG_FACES[key] || (FIG_FACES[key] = drawFigFace(kind, blink, eyes));
 }
@@ -380,14 +381,19 @@ function dressFigura(m, look) {
 	const bl = LOOK[E.botas] || LOOK.bot_rojas; M.boot.color.set(bl.color); M.sole.color.set(bl.sole || '#ffffff'); M.boot.emissive.set(bl.glow || '#000000'); M.boot.emissiveIntensity = bl.glow ? 0.5 : 0;
 	M.sock.color.set('#f4f4f8');
 	m.baseFace = (LOOK[E.rostro] || {}).face || 'alegre'; m.faceKind = '';
-	// Pelo
+	// Pelo (las figuras de U-08) o molde del prompt 24 (U-11).
 	if (m.hair) m.headG.remove(m.hair);
 	m.hair = buildHair(fig); m.headG.add(m.hair);
+	const playerAcc = ['cabeza', 'gafas', 'cuello', 'munecas', 'espalda', 'cintura'].filter((sl) => E[sl]).length;
+	if (fig.mold) dressMolde(m, fig.mold, Object.assign({}, look, { ownAcc: playerAcc }));
 	// Accesorios
 	for (const a of m.cos) { if (a.g.userData.multi) a.g.userData.multi.forEach((o) => o.parent && o.parent.remove(o)); if (a.g.parent) a.g.parent.remove(a.g); }
 	m.cos = []; let hide = false;
-	for (const slot of ['cabeza', 'gafas', 'cuello', 'munecas', 'espalda', 'cintura']) { const id = E[slot]; const a = id && buildAcc(m, id); if (a) { m.cos.push(a); hide = hide || a.hideHair; } }
-	m.hair.userData.top.visible = !hide;
+	const earRule = fig.mold && m.ears ? m.ears.userData.rule : null; // [U-11] orejas bajo sombrero (§6.3)
+	for (const slot of ['cabeza', 'gafas', 'cuello', 'munecas', 'espalda', 'cintura']) { const id = E[slot]; if (slot === 'cabeza' && id && earRule === 'Incompatible') { m.hatBlocked = id; continue; } const a = id && buildAcc(m, id); if (a) { m.cos.push(a); hide = hide || a.hideHair; } }
+	m.hair.userData.top.visible = !hide && !fig.mold;
+	if (fig.mold && m.ears) m.ears.scale.y = E.cabeza && earRule === 'Aplasta' ? 0.45 : 1;
+	if (fig.mold) m.hair.visible = false;
 	// Aura (la elegida o la de firma del personaje) y alas
 	if (m.aura) { m.root.remove(m.aura.g); m.aura = null; }
 	const auraId = E.aura, al = auraId && LOOK[auraId];

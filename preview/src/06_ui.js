@@ -75,7 +75,7 @@ const Game = {
 		this.bg = !!bg;
 		this.opts = prefs;
 		const half = prefs.length === 'Corta' ? 60 : C.Match.HalfDuration;
-		const sim = new Sim({ watch: prefs.watch, humanRole: prefs.role, level: prefs.level, ranked: !!prefs.ranked, stadium: prefs.stadium, halfDur: bg ? 150 : half, seed: Math.floor(Math.random() * 1e6), autoGrab: true, stickyGrip: false, abilityCount: unlockedAbilities((Profile.data && Profile.data.positions[prefs.role]) || 0) }); // [U-09] controles clásicos: el balón se agarra solo
+		const sim = new Sim({ watch: prefs.watch, humanRole: prefs.role, level: prefs.level, ranked: !!prefs.ranked, stadium: prefs.stadium, halfDur: bg ? 150 : half, seed: Math.floor(Math.random() * 1e6), ballDesign: prefs.ballDesign || null, autoGrab: true, stickyGrip: false, abilityCount: unlockedAbilities((Profile.data && Profile.data.positions[prefs.role]) || 0) }); // [U-09] controles clásicos: el balón se agarra solo
 		this.sim = sim;
 		if (bg) sim.setReady();
 		this.view.build(sim);
@@ -271,9 +271,10 @@ const Game = {
 			case 'bounceUp': Sound.boing(); break;
 			case 'whiff': if (d.p === me) this.notice('💨 ¡Al aire! El balón estaba lejos', 0.9); break;
 			case 'xballs': break;
-			case 'kickoff': this.lastCountdown = -1; Sound.whistle(); break;
+			case 'kickoff': this.lastCountdown = -1; Sound.whistle(); if (this.view.ballDesignGlow) this.view.ballDesignGlow(false); break;
 			case 'go': this.banner(T('ya'), '', BRAND.VerdeFieltro, 0.7); Sound.whistle(); break;
 			case 'goal': {
+				if (this.view.ballDesignGlow) this.view.ballDesignGlow(true); // [P24] brillo del balón de diseño solo en el gol y la celebración
 				const col = C.Teams[d.team].color;
 				if (d.scorer && !this.view.reduceMotion) this.view.goalCam = { t0: this.view.t, until: this.view.t + C.Match.GoalCelebration - 0.2, x: d.scorer.x, z: d.scorer.z, a0: Math.atan2(this.view.camPos.z - d.scorer.z, this.view.camPos.x - d.scorer.x) };
 				if (me && d.team !== me.team && !d.own) Sound.danger();

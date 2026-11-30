@@ -136,6 +136,7 @@ const Profile = {
 		} else d = base;
 		this.data = d;
 		for (const x of CATALOG) if (x.acq.kind === 'inicial') d.owned[x.id] = true;
+		if (!CATALOG_BY[d.equip.personaje]) d.equip.personaje = DEFAULT_EQUIP.personaje; // [U-11] las figuras de U-08 pasan al personaje de serie
 		for (const slot in d.equip) { const id = d.equip[slot]; if (id && (!d.owned[id] || slotOf(id) !== slot)) d.equip[slot] = DEFAULT_EQUIP[slot] || null; }
 		for (const s of SLOTS) if (s.req && !d.equip[s.id]) d.equip[s.id] = DEFAULT_EQUIP[s.id];
 		this.grantDaily();
@@ -196,7 +197,7 @@ const Profile = {
 	setDorsal(n) { this.data.dorsal = clamp(Math.round(n), 0, 99); this.save(); },
 	setClub(name) { const t = String(name || '').replace(/[^\p{L}\p{N} ·.\-]/gu, '').trim().slice(0, 16); if (t.length < 3) return false; this.data.club.name = t; this.save(); return true; },
 	checkCollection(out) {
-		const n = ROSTER.filter((f) => this.owns('fig_' + f[0])).length;
+		const n = ROSTER.filter((f) => this.owns('fig_' + f[0]) && f[7].kind !== 'inicial').length; // [U-11] los de salida no cuentan (economía pendiente)
 		if (n >= 10) this.unlockAch('coleccionista', out || [], []);
 		return n;
 	},

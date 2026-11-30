@@ -109,6 +109,8 @@ class View {
 		this.buildArcade(sim); // [U-06] estadios nuevos, obstáculos, estelas, auras
 		this.buildCosmetics(sim); // vestidor del jugador y alta legibilidad
 		this.buildU09(sim); // [U-09] cañones, setas, placas, artefactos, lava, rayos, segundo balón y público vivo
+		if (this.dressStadium) this.dressStadium(sim.opts.stadium, skin); // [P24] piel del estadio (05m_estadios.js)
+		if (sim.opts.ballDesign && this.applyBallDesign) this.applyBallDesign(sim.opts.ballDesign); // [P24] balón de diseño (05k_balones.js)
 	}
 	buildGround(skin) {
 		const g = new THREE.Mesh(new THREE.PlaneGeometry(900 * Math.max(1, KX), 700 * Math.max(1, KX)), new THREE.MeshLambertMaterial({ color: skin.ground }));
@@ -123,6 +125,7 @@ class View {
 			for (let i = 0; i < bands; i++) { g.fillStyle = gr[i % 2]; g.fillRect((i * w) / bands, 0, w / bands, h); }
 			// Fieltro: motas.
 			for (let i = 0; i < 9000 * KX * KX; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.035)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+			if (this.floorPainter) this.floorPainter(name, g, w, h, PPS); // [P24] suelo propio de cada estadio (05m_estadios.js)
 			const S = (v) => v * PPS, cx = w / 2, cy = h / 2;
 			if (name === 'Nieve') {
 				const el = st.elements[0];
@@ -529,6 +532,7 @@ class View {
 		this.updateArcade(dt);
 		this.updateCosmetics(dt);
 		this.updateU09(dt);
+		if (this.updateMoldAnim) this.updateMoldAnim(dt); // [P24] movimiento secundario y animaciones firma (05l_anim_moldes.js)
 		this.updateCamera(dt, input);
 		this.renderer.render(this.scene, this.camera);
 	}

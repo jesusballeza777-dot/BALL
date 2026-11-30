@@ -92,6 +92,7 @@ local keep = {
 	"TrainingYard",
 	"Arcade", -- [U-06] modo arcade
 	"Gems", -- [U-08] gemas, cofres, Copa y códigos
+	"Molds", -- [U-11] personajes del prompt 24
 	"Chests",
 	"Cup",
 	"Codes",
