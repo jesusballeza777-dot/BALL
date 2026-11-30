@@ -109,6 +109,7 @@ class View {
 		this.buildArcade(sim); // [U-06] estadios nuevos, obstáculos, estelas, auras
 		this.buildCosmetics(sim); // vestidor del jugador y alta legibilidad
 		this.buildU09(sim); // [U-09] cañones, setas, placas, artefactos, lava, rayos, segundo balón y público vivo
+		if (this.buildU12) this.buildU12(sim); // [U-12] obstáculos vivos y carretes (05n_u12fx.js)
 		if (this.dressStadium) this.dressStadium(sim.opts.stadium, skin); // [P24] piel del estadio (05m_estadios.js)
 		if (sim.opts.ballDesign && this.applyBallDesign) this.applyBallDesign(sim.opts.ballDesign); // [P24] balón de diseño (05k_balones.js)
 	}
@@ -118,7 +119,7 @@ class View {
 		this.scene.add(g);
 	}
 	buildField(name, st) {
-		const PPS = Math.min(14, 4096 / (2 * HL)); // píxeles por stud (la textura nunca pasa de 4096 px)
+		const PPS = Math.min(14, (LOW_END ? 2048 : 4096) / (2 * HL)); // píxeles por stud (nunca más de 4096 px; 2048 en móviles, U-12)
 		const tex = canvasTex(Math.round(2 * HL * PPS), Math.round(2 * HW * PPS), (g, w, h) => {
 			const bands = Math.max(10, Math.round((2 * HL) / 11.2 / 2) * 2);
 			const gr = (SKINS[name] && SKINS[name].grass) || ['#52b874', '#5cc47f']; // césped más vivo y saturado
@@ -532,6 +533,7 @@ class View {
 		this.updateArcade(dt);
 		this.updateCosmetics(dt);
 		this.updateU09(dt);
+		if (this.updateU12) this.updateU12(dt, sim); // [U-12]
 		if (this.updateMoldAnim) this.updateMoldAnim(dt); // [P24] movimiento secundario y animaciones firma (05l_anim_moldes.js)
 		this.updateCamera(dt, input);
 		this.renderer.render(this.scene, this.camera);

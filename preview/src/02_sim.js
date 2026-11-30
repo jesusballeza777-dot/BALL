@@ -49,7 +49,11 @@ class Player {
 class Sim {
 	constructor(opts) {
 		this.opts = Object.assign({ watch: false, humanRole: 'Corredor', level: 'Boton', stadium: 'Playa', halfDur: C.Match.HalfDuration, seed: 7, autoGrab: true, speed: 1 }, opts || {});
-		setFieldScale(F.PlayScale || 2); // [U-09] solo el campo grande
+		// [U-12] Dos canchas: Amplio (×1,5 la de U-09) y Gigante (×2). Las porterías no cambian.
+		const PS = F.PlaySizes;
+		this.sizeName = PS && PS[this.opts.fieldSize] ? this.opts.fieldSize : PS ? PS.Default : null;
+		setFieldScale(this.sizeName ? PS[this.sizeName].scale : F.PlayScale || 2);
+		this.fieldSpeed = this.sizeName ? PS[this.sizeName].speedMult || 1 : 1;
 		this.rng = mkRng(this.opts.seed);
 		this.keysHeld = { L: false, R: false }; this.sticky = { L: false, R: false }; this.humanPitch = 40;
 		this.listeners = [];

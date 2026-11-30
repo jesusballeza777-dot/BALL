@@ -456,6 +456,17 @@ Config.Field = {
 	-- [U-09] «Quiero que solo exista el campo grande»: el mapa base (112 × 64, coordenadas del §3.23) se juega
 	-- siempre a escala 2 (224 × 128). Porterías, áreas, círculo central y Blanditos no se escalan.
 	PlayScale = 2,
+	-- [U-12] (30-nov) «Son muy pequeñas las canchas… el primer estadio, la mitad más de lo de ahorita; el otro, el doble
+	-- de largo y el doble de ancho. Las porterías, del mismo tamaño.» Dos canchas sobre el mismo mapa base:
+	-- Amplio = 1,5 × la actual (escala 3 → 336 × 192) y Gigante = 2 × la actual (escala 4 → 448 × 256).
+	-- Porterías, áreas, círculo central y Blanditos no se escalan. `speedMult` acelera un poco a todos (también a
+	-- los bots) para que cruzar la cancha siga siendo una carrera y no una caminata; el balón no cambia.
+	PlaySizes = {
+		Order = { "Amplio", "Gigante" },
+		Default = "Amplio",
+		Amplio = { scale = 3, label = "Amplio", speedMult = 1.12, extraBumpers = 1 },
+		Gigante = { scale = 4, label = "Gigante", speedMult = 1.25, extraBumpers = 2 },
+	},
 	-- Los equipos: Tomate en el campo izquierdo (−X), Cielo en el derecho (+X) (DOC 04 §4.8).
 }
 
@@ -2608,6 +2619,42 @@ Config.Arcade = {
 		Bumpers = { at = { { 40, 32 }, { 72, 32 } }, radius = 3.2, ballBoost = 1.5, playerKnock = 22 },
 		BoostPads = { at = { { 56, 8 }, { 56, 56 }, { 28, 32 }, { 84, 32 } }, radius = 3, duration = 1.6, mult = 1.5 },
 		SkyDrop = { height = 34 }, -- el balón del saque neutral cae desde el cielo y bota
+		-- [U-12] Setas extra por pareja (mapa base, espejo por el centro) para llenar las canchas grandes.
+		ExtraBumpers = { { 28, 14 }, { 30, 50 } },
+	},
+	-- [U-12] Obstáculos vivos (petición del propietario: «que no solo estén estáticos… que puedan moverse poco a poco;
+	-- de repente aparece, desaparece y aparece en otro lado»). Valen para setas, placas de turbo, postes del evento
+	-- Obstáculos y los carretes nuevos. Siempre en parejas espejo (nadie sale beneficiado) y nunca dentro de un área,
+	-- en el círculo central durante un saque ni encima de un jugador o del balón.
+	LiveObstacles = {
+		Drift = {
+			speed = 3.5, -- studs/s como máximo: se ve venir
+			amplitude = { 0.1, 0.16 }, -- fracción del medio largo y del medio ancho que recorre cada seta
+			period = { 16, 26 }, -- segundos por vuelta (figura de Lissajous, distinta en cada pareja)
+		},
+		Hop = {
+			every = { 10, 16 }, -- cada pareja salta a otro sitio cada tanto
+			warn = 1.2, -- antes aparece una marca de tela en el sitio nuevo
+			fadeOut = 0.6, -- se deshilacha y deja de chocar al empezar
+			gone = 0.8, -- tiempo sin obstáculo
+			fadeIn = 0.6, -- se cose de nuevo; vuelve a chocar al terminar
+			clearPlayer = 6, -- distancia libre a cualquier jugador o al balón para reaparecer
+			clearOther = 14, -- distancia libre a otro obstáculo
+			edgeMargin = 10, -- distancia libre a las bandas
+			areaMargin = 6, -- distancia extra fuera de cada área
+			tries = 24, -- intentos de sitio; si no hay, se queda donde estaba
+		},
+		Pads = { every = { 14, 20 } }, -- las placas de turbo también cambian de sitio (sin choque: no avisan)
+		-- Carretes: bobinas de hilo que ruedan despacio de banda a banda y rebotan balón y jugadores.
+		Spools = {
+			count = { Amplio = 2, Gigante = 4 }, -- en parejas espejo
+			radius = 3.4,
+			speed = 6, -- studs/s
+			lanes = { 0.6, 0.4 }, -- fracción del medio largo de cada pareja (Amplio usa la primera; lejos de áreas y setas)
+			ballBoost = 1.25,
+			playerKnock = 16,
+			pause = { 1.5, 3 }, -- se paran un momento en la banda antes de volver
+		},
 	},
 	-- [U-09] Artefactos: aparecen en el campo y el primero que los toca desata su poder.
 	Artifacts = {

@@ -75,7 +75,7 @@ const Game = {
 		this.bg = !!bg;
 		this.opts = prefs;
 		const half = prefs.length === 'Corta' ? 60 : C.Match.HalfDuration;
-		const sim = new Sim({ watch: prefs.watch, humanRole: prefs.role, level: prefs.level, ranked: !!prefs.ranked, stadium: prefs.stadium, halfDur: bg ? 150 : half, seed: Math.floor(Math.random() * 1e6), ballDesign: prefs.ballDesign || null, autoGrab: true, stickyGrip: false, abilityCount: unlockedAbilities((Profile.data && Profile.data.positions[prefs.role]) || 0) }); // [U-09] controles clásicos: el balón se agarra solo
+		const sim = new Sim({ watch: prefs.watch, humanRole: prefs.role, level: prefs.level, ranked: !!prefs.ranked, stadium: prefs.stadium, halfDur: bg ? 150 : half, seed: Math.floor(Math.random() * 1e6), ballDesign: prefs.ballDesign || null, fieldSize: prefs.fieldSize || null, autoGrab: true, stickyGrip: false, abilityCount: unlockedAbilities((Profile.data && Profile.data.positions[prefs.role]) || 0) }); // [U-09] controles clásicos: el balón se agarra solo
 		this.sim = sim;
 		if (bg) sim.setReady();
 		this.view.build(sim);
@@ -262,6 +262,7 @@ const Game = {
 			case 'quake': Sound.quake(); this.view.shake = Math.max(this.view.shake, d.global ? 0.45 : 0.35); break;
 			case 'cannon': Sound.cannon(); if (d.p === me) this.notice('🔫 ¡Al campo rival!', 1); break;
 			case 'bumper': if (d.x !== undefined) Sound.bumper(); break;
+			case 'spool': Sound.bumper(); break; // [U-12] carrete
 			case 'lavaBurn': if (d.p === me) this.notice('🌋 ¡Quema! Esquiva la lava', 1.1); Sound.boing(); break;
 			case 'lavaBall': Sound.boing(); break;
 			case 'wallBlock': Sound.thud(); break;

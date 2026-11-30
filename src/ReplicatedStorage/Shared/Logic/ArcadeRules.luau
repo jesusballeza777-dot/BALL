@@ -410,4 +410,95 @@ function ArcadeRules.maxPlayerX(x: number, side: number, inMouth: boolean, halfL
 	return halfLength - 1.3
 end
 
+-- [U-12] Obstáculos vivos ----------------------------------------------------------------------------------------
+
+-- Desplazamiento de una seta respecto a su ancla: figura de Lissajous lenta. La amplitud se recorta para que la
+-- velocidad nunca pase de Drift.speed (se ve venir). Devuelve dx, dz.
+function ArcadeRules.driftOffset(t: number, phase: number, period: number, halfLength: number, halfWidth: number, cfg): (number, number)
+	local D = cfg.Arcade.LiveObstacles.Drift
+	local w = 2 * math.pi / period
+	-- dx = ax·sin(wt+φ) → |v| ≤ ax·w ; dz = az·sin(2wt+φ) → |v| ≤ 2·az·w
+	local ax = math.min(halfLength * D.amplitude[1], D.speed / w)
+	local az = math.min(halfWidth * D.amplitude[2], D.speed / (2 * w))
+	return ax * math.sin(w * t + phase), az * math.sin(2 * w * t + phase)
+end
+
+-- Fase de un salto que empezó hace `elapsed` s: Aviso (sigue sólido en el sitio viejo, marca en el nuevo),
+-- Deshilando y Ausente (no chocan), Cosiendo (ya en el sitio nuevo, aún sin choque) y Solido.
+-- Devuelve fase, sólido, enSitioNuevo.
+function ArcadeRules.hopPhase(elapsed: number, cfg): (string, boolean, boolean)
+	local H = cfg.Arcade.LiveObstacles.Hop
+	if elapsed < H.warn then
+		return "Aviso", true, false
+	elseif elapsed < H.warn + H.fadeOut then
+		return "Deshilando", false, false
+	elseif elapsed < H.warn + H.fadeOut + H.gone then
+		return "Ausente", false, false
+	elseif elapsed < H.warn + H.fadeOut + H.gone + H.fadeIn then
+		return "Cosiendo", false, true
+	end
+	return "Solido", true, true
+end
+
+function ArcadeRules.hopDuration(cfg): number
+	local H = cfg.Arcade.LiveObstacles.Hop
+	return H.warn + H.fadeOut + H.gone + H.fadeIn
+end
+
+-- ¿Puede aparecer un obstáculo de radio r en (x, z)? Lejos de bandas, de las dos áreas, de los ocupantes
+-- (jugadores y balón: {x, z}) y de los demás obstáculos ({x, z}).
+function ArcadeRules.hopSpotOk(x: number, z: number, r: number, halfLength: number, halfWidth: number, occupants, others, cfg): boolean
+	local H = cfg.Arcade.LiveObstacles.Hop
+	if math.abs(z) > halfWidth - H.edgeMargin - r then
+		return false
+	end
+	if math.abs(x) > halfLength - cfg.Field.AreaDepth - H.areaMargin - r then
+		return false
+	end
+	if math.abs(x) < r + 2 then
+		return false -- nunca en la línea central: la pareja espejo chocaría consigo misma
+	end
+	for _, o in occupants do
+		if math.sqrt((o.x - x) ^ 2 + (o.z - z) ^ 2) < H.clearPlayer + r then
+			return false
+		end
+	end
+	for _, o in others do
+		if math.sqrt((o.x - x) ^ 2 + (o.z - z) ^ 2) < H.clearOther then
+			return false
+		end
+	end
+	return true
+end
+
+-- Sitio nuevo para una pareja espejo: (x, z) y (−x, −z) tienen que valer los dos. nil si no hay sitio.
+function ArcadeRules.pickHop(rng: () -> number, r: number, halfLength: number, halfWidth: number, occupants, others, cfg): (number?, number?)
+	local H = cfg.Arcade.LiveObstacles.Hop
+	for _ = 1, H.tries do
+		local x = (rng() * 2 - 1) * halfLength
+		local z = (rng() * 2 - 1) * halfWidth
+		if
+			ArcadeRules.hopSpotOk(x, z, r, halfLength, halfWidth, occupants, others, cfg)
+			and ArcadeRules.hopSpotOk(-x, -z, r, halfLength, halfWidth, occupants, others, cfg)
+		then
+			return x, z
+		end
+	end
+	return nil, nil
+end
+
+-- La deriva nunca mete un obstáculo en un área ni en la banda (el recorte es simétrico: la pareja sigue en espejo).
+function ArcadeRules.clampObstacle(x: number, z: number, r: number, halfLength: number, halfWidth: number, cfg): (number, number)
+	local mx = halfLength - cfg.Field.AreaDepth - r - 1
+	local mz = halfWidth - cfg.Arcade.LiveObstacles.Hop.edgeMargin / 2 - r
+	return math.clamp(x, -mx, mx), math.clamp(z, -mz, mz)
+end
+
+-- Escala de la cancha y multiplicador de velocidad para un tamaño (por defecto, el de Config).
+function ArcadeRules.playSize(name: string?, cfg): (number, number)
+	local P = cfg.Field.PlaySizes
+	local s = P[name or P.Default] or P[P.Default]
+	return s.scale, s.speedMult
+end
+
 return ArcadeRules

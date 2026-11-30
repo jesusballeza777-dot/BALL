@@ -313,6 +313,7 @@ Object.assign(Sim.prototype, {
 		}
 		// Obstáculos: cuerpos y balón rebotan.
 		for (const o of ev.obstacles) {
+			if (o.solid === false) continue; // [U-12] deshilándose o ausente: no choca
 			for (const p of this.players) {
 				const dx = p.x - o.x, dz = p.z - o.z, d = hyp(dx, dz), R = o.r + 1.3;
 				if (d < R && d > 1e-6 && p.y < o.h) { p.x = o.x + dx / d * R; p.z = o.z + dz / d * R; const vn = p.vx * dx / d + p.vz * dz / d; if (vn < 0) { p.vx -= 1.6 * vn * dx / d; p.vz -= 1.6 * vn * dz / d; } }

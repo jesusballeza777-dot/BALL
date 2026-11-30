@@ -53,6 +53,7 @@ Object.assign(Sim.prototype, {
 			p.act = {}; p.stunUntil = 0; p.kickStart = null; p.passStart = null;
 		}
 		void t;
+		if (this.u12Init) this.u12Init(); // [U-12] obstáculos vivos y carretes
 	},
 	ballRest() {
 		if (this.bm.restitution !== null && this.bm.restitution !== undefined) return this.bm.restitution;
@@ -69,7 +70,7 @@ Object.assign(Sim.prototype, {
 	isProtected(p) { return this.t < p.protectUntil || p.state === 'Levantandose' || this.abilityActive(p, 'Fantasma') || this.shielded(p); },
 	speedMult(p) {
 		if (this.isStunned(p)) return 0;
-		let m = 1;
+		let m = this.fieldSpeed || 1; // [U-12] en las canchas grandes todos corren un poco más
 		if (this.abilityActive(p, 'Turbo')) m *= AB.Turbo.speedMult;
 		if (p.boostUntil > this.t) m *= FF.BoostPads.mult;
 		if (this.abilityActive(p, 'Gigante')) m *= 0.85;
@@ -412,6 +413,7 @@ Object.assign(Sim.prototype, {
 	u09Step(dt) {
 		const t = this.t, b = this.ball, g = GRAV * this.gMul;
 		const prevX = this._bpx === undefined ? b.x : this._bpx;
+		if (this.u12Step) this.u12Step(dt); // [U-12] setas que derivan y saltan, placas que cambian de sitio, carretes
 		// Balón caliente: quien lo lleva más de carryMax s lo pierde (sale disparado hacia delante).
 		if (b.holder && this.playing) {
 			const h = b.holder;
@@ -581,6 +583,7 @@ Object.assign(Sim.prototype, {
 		}
 		// Setas de pinball: devuelven el balón con más fuerza y apartan a los jugadores.
 		for (const s of this.features.bumpers) {
+			if (s.solid === false) continue; // [U-12] deshilándose o ausente: no choca
 			const dx = b.x - s.x, dz = b.z - s.z, d = hyp(dx, dz), R = s.r + BR;
 			if (!b.holder && d < R && d > 1e-4 && b.y - BR < 6) {
 				const nx = dx / d, nz = dz / d, vn = b.vx * nx + b.vz * nz;
