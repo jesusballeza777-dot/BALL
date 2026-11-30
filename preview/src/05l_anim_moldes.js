@@ -7,12 +7,13 @@
 // · Apéndices mayores (§6.7, QA-55): plegados en el juego activo; desplegados en la presentación (entrada), el gol,
 //   la celebración, el final y el escaparate (Vestidor), con una transición suave.
 // · Tus propias orejas se vuelven semitransparentes si la cámara se acerca mucho a tu cabeza.
-// · Animaciones firma (§4): una por `sig` de Config.Molds, todas con la misma duración fija (la de las celebraciones
-//   del vestidor). Solo en celebración (gol, si no hay otra celebración elegida o es la de serie), victoria y escaparate.
+// · Animaciones firma (§4): una por molde (la de su `sig` en Config.Molds; las variantes que aún comparten la de su base
+//   tienen la suya en SIG_VARIANT), todas con la misma duración fija (la de las celebraciones del vestidor). Solo en celebración (gol, si no hay otra celebración elegida o es la de serie), victoria y escaparate.
 // · Utilería de mano (§6.9, QA-59): mapa, fuego de hilo, sable de tela con punta redonda y pergamino. Sin colisión ni
 //   masa; visibles solo durante su animación firma o en el escaparate, nunca en el juego activo.
 // Parámetros [PROTO] (blocking de la vista previa): al pasar a Roblox irán a Config.Animation (Secondary / Signature).
-// Paridad A-01…A-40, envolvente, firmas, utilería y reacciones: preview/tools/moldtest_anim.js (QA-45).
+// · A-16 Escalar: clip común que faltaba en la vista previa (se registra aquí si 05b_anim.js no lo trae).
+// Paridad A-01…A-40, envolvente, salientes, firmas, utilería y reacciones: preview/tools/moldtest_anim.js (QA-45).
 // ═══════════════════════════════════════════════════════════════════════════
 const MOLD_ANIM = (() => {
 	// ── Duración fija e igual para todas las firmas: la de las celebraciones del vestidor (05e_cosmetics.js) ──
@@ -37,6 +38,10 @@ const MOLD_ANIM = (() => {
 	};
 	const SEC_SUB = 1 / 120, SEC_SMOOTH = 0.06, SEC_MAX_DV = 12, SEC_TELEPORT = 60; // paso, suavizado (s), Δv máx., teletransporte (studs/s)
 	const TWITCH = { every: [2.5, 6.5], kick: 3.2 }; // las orejas se mueven solas de vez en cuando
+
+	// ── A-16 Escalar (bucle 0,7 s, agarre en 0,35): mano sobre mano. Común a todos los moldes; misma intención que
+	// RagdollVisual/GameplayAnimations.luau (convenios de la vista previa: z del hombro hacia fuera, rodilla x positiva).
+	if (!CLIPS['A-16']) CLIPS['A-16'] = (t, d) => { const s = Math.sin((t / d) * TWO_PI); return P({ shL: [Math.PI * 0.75 + 0.4 * s, 0, 0.15], shR: [Math.PI * 0.75 - 0.4 * s, 0, -0.15], hipL: [0.6 - 0.5 * s, 0, 0], hipR: [0.6 + 0.5 * s, 0, 0], knL: [0.9 - 0.4 * s, 0, 0], knR: [0.9 + 0.4 * s, 0, 0] }); };
 
 	// ── Utilidades de los clips ─────────────────────────────────────────────────────────────────────────
 	const ramp = (u, a, b) => ease((u - a) / (b - a));
@@ -100,10 +105,18 @@ const MOLD_ANIM = (() => {
 			const u = t / d, wh = bump(u, 0, 0.1, 0.4, 0.5), sal = bump(u, 0.48, 0.58, 0.9, 1), pull = Math.sin(t * 9) * wh;
 			return P({ shL: [2.05 * wh - 0.15 * sal, 0, (-0.2 + 0.18 * pull) * wh + 0.8 * sal], elL: [-2.1 * wh - 1.5 * sal, 0, 0], shR: [2.05 * wh + 2.35 * sal, 0, (0.2 - 0.18 * pull) * wh - 0.8 * sal], elR: [-2.1 * wh - 2.35 * sal, 0, 0], neck: [0.1 * wh - 0.15 * sal, 0, 0.12 * Math.sin(t * 4.5) * wh], waist: [-0.1 * sal, 0.2 * sal, 0], hipL: [0, 0, 0.08 * sal], hipR: [0, 0, -0.08 * sal], y: 0.12 * sal + 0.05 * Math.abs(pull) });
 		} },
-		// M-05 / VR-02 · REF-23: se recoge, arquea la espalda y aúlla mirando arriba (cola alta, extra); puño al final.
+		// M-05 · REF-23: se recoge, arquea la espalda y aúlla mirando arriba (cola alta, extra); puño al final.
 		aullido: { id: 'F-AULLIDO', name: 'Aullido', fn: (t, d) => {
 			const u = t / d, g = bump(u, 0, 0.12, 0.2, 0.3), h = bump(u, 0.24, 0.36, 0.78, 0.9), f = bump(u, 0.86, 0.92, 0.96, 1), tr = Math.sin(t * 38) * 0.04 * h;
 			return P({ waist: [0.35 * g - 0.32 * h, 0, 0], neck: [0.25 * g - 0.8 * h, 0, tr], shL: [0.5 * g - 0.55 * h, 0, -0.1 * g + 0.55 * h], elL: [-0.9 * g - 0.35 * h, 0, 0], shR: [0.5 * g - 0.55 * h + 2.7 * f, 0, 0.1 * g - 0.55 * h - 0.3 * f], elR: [-0.9 * g - 0.35 * h - 0.3 * f, 0, 0], knL: [0.6 * g + 0.15 * h, 0, 0], knR: [0.6 * g + 0.15 * h, 0, 0], hipL: [-0.3 * g, 0, 0], hipR: [-0.3 * g, 0, 0], y: -0.35 * g + 0.08 * h + 0.3 * f });
+		} },
+		// VR-02 · REF-39: variante de hielo del aullido. Tirita frotándose los brazos (0–0,22), abre los brazos como si
+		// sacudiera la chaqueta de cristales y aúlla (0,24–0,82) mientras cae escarcha (extra) y acaba de brazos cruzados,
+		// con la cabeza ladeada y un escalofrío (0,84–1).
+		aullido_hielo: { id: 'F-AULLIDO_HIELO', name: 'Aullido de Hielo', fx: [0.26, 0.84], fn: (t, d) => {
+			const u = t / d, sv = bump(u, 0, 0.06, 0.18, 0.26), h = bump(u, 0.22, 0.34, 0.76, 0.86), f = bump(u, 0.82, 0.9, 0.97, 1), shiv = Math.sin(t * 42) * 0.06, rub = Math.sin(t * 16) * 0.18 * sv;
+			const cross = sv + f; // brazos cruzados (tiritando y al final)
+			return P({ waist: [0.12 * sv - 0.36 * h + 0.05 * f, 0, shiv * (sv + 0.5 * f)], neck: [0.3 * sv - 0.85 * h + 0.1 * f, 0, 0.3 * f + shiv * sv], shL: [1.25 * cross + rub - 0.45 * h, 0, -0.55 * cross + 1.0 * h], elL: [-1.85 * cross - 0.15 * h, 0, 0], shR: [1.25 * cross - rub - 0.45 * h, 0, 0.55 * cross - 1.0 * h], elR: [-1.85 * cross - 0.15 * h, 0, 0], knL: [0.35 * sv + 0.2 * h, 0, 0], knR: [0.35 * sv + 0.2 * h, 0, 0], hipL: [-0.12 * sv, 0, -0.08 * sv + 0.12 * h], hipR: [-0.12 * sv, 0, 0.08 * sv - 0.12 * h], y: -0.18 * sv + 0.1 * h + 0.04 * Math.abs(shiv) * f });
 		} },
 		// M-06 · REF-26: ola con los brazos y el cuerpo, branquias en onda (extra); acaba con las manos en la mejilla.
 		ola_branquias: { id: 'F-OLA_BRANQUIAS', name: 'Ola de Branquias', fn: (t, d) => {
@@ -173,7 +186,10 @@ const MOLD_ANIM = (() => {
 		CELE_CLIP['firma:' + sig] = s.id; // la celebración «de firma» del molde (ver prepareCele)
 	}
 	const CELE_IDS = new Set(Object.values(CELE_CLIP));
-	const sigOf = (m) => (m.moldSpec && m.moldSpec.sig) || null;
+	// Firma propia de una variante que en Config aún comparte la de su base [PROP]: VR-02 tenía el F-AULLIDO del M-05.
+	// Cuando Config.Molds.List.VR02.sig pase a "aullido_hielo", esta tabla sobra (pendiente fuera de este carril).
+	const SIG_VARIANT = { VR02: 'aullido_hielo' };
+	const sigOf = (m) => { const s = m.moldSpec; if (!s) return null; const v = SIG_VARIANT[s.id]; return v && SIGS[v] ? v : s.sig || null; };
 	// Si el jugador no eligió otra celebración (vacía o la de serie), la del gol es la firma de su molde.
 	function prepareCele(m) {
 		const sig = sigOf(m);
@@ -427,6 +443,16 @@ const MOLD_ANIM = (() => {
 		m.flip.getWorldPosition(_p);
 		for (let i = 0; i < n; i++) { const a = Math.random() * TWO_PI, r = Math.random() * spread; parts.spawn({ x: _p.x + Math.cos(a) * r, y: _p.y - 1 + Math.random() * 3, z: _p.z + Math.sin(a) * r, vx: Math.cos(a) * 3, vy: 1 + Math.random() * 2, vz: Math.sin(a) * 3, life: 0.9, size: 0.6 + Math.random() * 0.6, color: cols[(Math.random() * cols.length) | 0], geo: i % 3 ? 'sphere' : 'plane', alpha: 0.85, grav: -1, spin: 4 }); }
 	}
+	// Escarcha que cae de la chaqueta de cristales (VR-02): copos y cristales que nacen en el cuello y caen girando;
+	// burst = estallido al empezar el aullido. Solo en su firma (celebración o escaparate); menos en gama baja.
+	function frost(m, parts, dt, burst) {
+		m.j.neck.getWorldPosition(_p);
+		const n = burst + (Math.random() < dt * (LOW_END ? 12 : 36) ? 1 : 0);
+		for (let i = 0; i < n; i++) {
+			const a = Math.random() * TWO_PI, r = 0.5 + Math.random() * 0.6, out = burst ? 2.5 : 0.4;
+			parts.spawn({ x: _p.x + Math.cos(a) * r, y: _p.y - 0.2 + Math.random() * 0.4, z: _p.z + Math.sin(a) * r, vx: Math.cos(a) * out, vy: burst ? 1.5 : -0.3, vz: Math.sin(a) * out, life: 1.1, size: 0.14 + Math.random() * 0.14, color: ['#DCEFF5', '#3FD6E8', '#ffffff'][(Math.random() * 3) | 0], geo: i % 2 ? 'plane' : 'sphere', alpha: 0.9, grav: 4, spin: 5 });
+		}
+	}
 	const EXTRA = {
 		abrazo_oso(m, S, u, t) { const k = bump(u, 0.24, 0.38, 0.8, 0.92); for (const E of S.entries) if (E.kind === 'oreja') E.rot.rotation.z += 0.15 * Math.sin(t * 10 + E.side) * k; },
 		baile_cascos(m, S, u, t) { const k = ramp(u, 0, 0.1) * (1 - ramp(u, 0.9, 1)); for (const E of S.entries) if (E.kind === 'oreja') E.rot.rotation.x += 0.12 * Math.abs(Math.sin(t * Math.PI * 2)) * k; },
@@ -436,6 +462,12 @@ const MOLD_ANIM = (() => {
 		},
 		saludo_bigotes(m, S, u, t) { const k = ramp(u, 0, 0.1) * (1 - ramp(u, 0.9, 1)); for (const E of S.entries) if (E.kind === 'cola') E.rot.rotation.y += 0.6 * Math.sin(t * 6) * k; },
 		aullido(m, S, u) { const h = bump(u, 0.24, 0.36, 0.78, 0.9); for (const E of S.entries) { if (E.kind === 'cola') E.rot.rotation.x -= 0.6 * h; if (E.kind === 'oreja') E.rot.rotation.x += 0.3 * h; } },
+		aullido_hielo(m, S, u, t, c) {
+			const h = bump(u, 0.22, 0.34, 0.76, 0.86), sv = bump(u, 0, 0.06, 0.18, 0.26) + bump(u, 0.82, 0.9, 0.97, 1);
+			for (const E of S.entries) { if (E.kind === 'cola') E.rot.rotation.x -= 0.55 * h; if (E.kind === 'oreja') E.rot.rotation.x += 0.3 * h - 0.08 * Math.sin(t * 40) * sv; }
+			const win = S.def.fx;
+			if (c.parts && u >= win[0] && u <= win[1]) frost(m, c.parts, c.dt, u < win[0] + 0.04 ? 6 : 0);
+		},
 		ola_branquias(m, S, u, t) { const k = ramp(u, 0, 0.08) * (1 - ramp(u, 0.85, 1)), idx = { '-1': 0, 1: 0 }; for (const E of S.entries) if (E.kind === 'branquia') { const i = idx[E.side]++; E.rot.rotation.z -= E.side * 0.3 * Math.sin(t * 8 - i * 0.8) * k; } },
 		deslizar(m, S, u, t, c) { if (c.springs && u > 0.12 && u < 0.2) kick(S, ['cascabel', 'fleco', 'cola'], 2 * c.dt * 60, 0, 0); if (c.parts && u > 0.25 && u < 0.62 && Math.random() < c.dt * 20) puff(m, c.parts, 1, ['#ffffff', '#e8f4ff'], 1.2); },
 		cascabeleo(m, S, u, t, c) {
@@ -557,7 +589,7 @@ const MOLD_ANIM = (() => {
 	const api = {
 		SIG_DUR, SIGS: Object.fromEntries(Object.entries(SIGS).map(([k, s]) => [k, { id: s.id, name: s.name, prop: s.prop || null }])), SEC, JOINTS,
 		poseRig, clipPose, hasClip: (id) => !!(CLIPS[id] && ANIM.Clips[id]), clipInfo: (id) => ANIM.Clips[id] || null,
-		ensure, prepareCele, faceTexture,
+		ensure, prepareCele, faceTexture, sigOf, SIG_VARIANT,
 		// Versión de partido (§6.4) de un molde: la que debe caber en la envolvente.
 		mk: (figId, match) => { const m = makeFigura({ team: 'A', isBot: false }); api.dress(m, figId, match); return m; },
 		dress: (m, figId, match) => dressFigura(m, { fig: FIGS[figId], equip: Object.assign({}, DEFAULT_EQUIP, { personaje: 'fig_' + figId }), number: 7, club: 'TRAPO', match: !!match }),

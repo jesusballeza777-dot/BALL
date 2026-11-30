@@ -173,7 +173,7 @@ Object.assign(Game, {
 			const pool = ROSTER.map((f) => f[0]).filter((id) => !used.has(id)), id = pool[Math.floor(r() * pool.length)];
 			used.add(id);
 			const look = botLook({ id: i + 40, team: 'B', role: 'Corredor' }, new Set(), null, 'B');
-			look.fig = FIGS[id]; look.equip.personaje = 'fig_' + id; look.equip.cabeza = r() < 0.75 ? pick(heads) : null; look.equip.espalda = r() < 0.4 ? pick(wings) : null; look.equip.aura = r() < 0.4 ? pick(auras) : null; look.equip.gafas = r() < 0.3 ? 'acc_gafas_de_sol' : null; look.number = [7, 9, 11, 8][i % 4]; look.club = 'TRAPO';
+			look.fig = FIGS[id]; look.equip.personaje = 'fig_' + id; look.equip.cabeza = null; look.equip.espalda = null; look.equip.aura = null; look.equip.gafas = null; void heads, wings, auras, pick; // [U-12] en la estantería, cada personaje con su look de serie (las láminas), sin los adornos de U-08 look.number = [7, 9, 11, 8][i % 4]; look.club = 'TRAPO';
 			return { look, team: i % 2 ? 'A' : 'B' };
 		};
 		const items = []; let k = 0;
