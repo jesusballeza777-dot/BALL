@@ -563,6 +563,355 @@ details.tbl { margin-top: 10px; } details.tbl summary { cursor: pointer; font: 6
 	.vteams { grid-template-columns: 1fr; } .vgrid { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .spin, .vcard .thw.loading::after { animation-duration: 3s; } .vswitch .track i, .vhint { transition: none; } }
+/* ═══ [U-12] Tema «Los del Estante» (prompt 24): la interfaz pasa del neón de U-08 a juguetes de tela en una estantería.
+   Lona y fieltro con costuras de hilo ocre, botones forrados, etiquetas cosidas con número, madera y arpillera.
+   Texturas generadas aquí mismo (degradados CSS y ruido SVG en línea): sin imágenes externas ni fuentes nuevas.
+   Accesibilidad del Vol. III: objetivos ≥ 44 px, texto AA (oscuro sobre lona, crema sobre madera y fieltro oscuro),
+   ningún estado solo por color (✔, pespunte marcado, texto) y nada de animaciones permanentes en el HUD. ═══ */
+:root {
+	--tinta: #2a2420; --crema: #fff3dc;
+	--lona: #f5e8cb; --lona2: #ead7b0; --lona3: #d9c095; --arpillera: #d8b682; --madera: #7a4b28; --madera2: #5c3719; --madera3: #9a6436;
+	--hilo: #a86f16; --hilo-cl: #f3c46a; --fieltro-rojo: #b52b33; --fieltro-rojo2: #8e2128; --mostaza: #ffc23c; --mostaza-cl: #ffd76e; --vaquero: #2e5e8c; --verde-osc: #1f6b3a;
+	/* Variables del tema U-08 reasignadas al mundo de tela (las usan muchas reglas anteriores). */
+	--bg0: #4e2e16; --bg1: #6e4424; --panel: #f5e8cb; --panel2: #ead7b0; --line: rgba(110,68,36,.42); --cyan: #2e5e8c; --blue: #2e5e8c; --purple: #6a3fa8; --pink: #b52b33;
+	--gold: #ffc23c; --gold2: #8e2128; --txt: #2a2420; --muted: #45352a; --disp: 'Fredoka', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif;
+	/* Texturas */
+	--felt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .14 0 0 0 0 .06 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23f)' opacity='.45'/%3E%3C/svg%3E");
+	--weave: repeating-linear-gradient(0deg, rgba(120,85,40,.07) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(120,85,40,.06) 0 1px, transparent 1px 3px);
+	--burlap: repeating-linear-gradient(0deg, rgba(95,62,28,.15) 0 2px, transparent 2px 5px), repeating-linear-gradient(90deg, rgba(95,62,28,.13) 0 2px, transparent 2px 5px);
+	--quilt: repeating-linear-gradient(45deg, transparent 0 25px, rgba(150,105,50,.16) 25px 26px), repeating-linear-gradient(-45deg, transparent 0 25px, rgba(150,105,50,.16) 25px 26px);
+	--wood: repeating-linear-gradient(180deg, transparent 0 6px, rgba(45,22,6,.18) 6px 7px, rgba(255,220,170,.07) 7px 9px, transparent 9px 15px), linear-gradient(180deg, #86562f, #6a4122);
+}
+#app, #app * { font-style: normal !important; }
+#app { background: var(--madera2); }
+#app button:focus-visible, #app [role="button"]:focus-visible, #app .stage:focus-visible, #app input:focus-visible { outline: 3px solid var(--tinta) !important; outline-offset: 2px !important; box-shadow: 0 0 0 6px var(--mostaza) !important; }
+kbd { background: var(--crema); color: var(--tinta); border: 1px solid rgba(42,36,32,.4); }
+
+/* ── Fondo: estantería de juguetes (arpillera clara y madera) ── */
+#menu { background-color: rgba(216,182,130,.94); background-image: linear-gradient(180deg, rgba(92,55,25,.28), rgba(216,182,130,0) 40%), var(--burlap); color: var(--tinta); }
+.home { gap: 14px; }
+.topbar { gap: 10px; }
+h1.brand { margin: 0; font-size: inherit; line-height: 0; gap: 0; }
+.feltlogo { display: block; height: clamp(62px, 9vw, 86px); width: auto; overflow: visible; filter: drop-shadow(0 3px 0 rgba(78,46,22,.35)); }
+/* Tarjeta de perfil: parche de lona con pespunte; el avatar, en un bastidor de bordar. */
+.pchip { background-color: var(--lona); background-image: var(--weave), var(--felt); border: 2px solid rgba(110,68,36,.35); outline: 2px dashed var(--hilo); outline-offset: -6px; border-radius: 18px; box-shadow: 0 3px 0 #a9824f, 0 6px 12px rgba(60,35,15,.22); color: var(--tinta); padding: 8px 14px 8px 8px; }
+.pchip .av { background: radial-gradient(circle at 50% 40%, #fff3dc, #ead7b0); border: 4px solid var(--madera3); box-shadow: 0 0 0 2px var(--madera2), inset 0 0 0 2px rgba(110,68,36,.4); }
+.pchip .pinf b { color: var(--tinta); } .pchip .pinf em { color: var(--fieltro-rojo2); } .pchip .pinf small { color: var(--muted); }
+/* Barra de experiencia: cinta cosida. */
+.xpbar { height: 10px; border-radius: 6px; background-color: #dcc59a; border: 1px solid rgba(42,36,32,.4); }
+.xpbar i { background: repeating-linear-gradient(90deg, rgba(255,243,220,.75) 0 4px, transparent 4px 8px) 0 50% / 100% 2px no-repeat, linear-gradient(90deg, #b52b33, #e0a020); }
+.xpbar.big { height: 16px; }
+/* Monedas: etiquetas de lona. */
+.cur { min-height: 44px; box-sizing: border-box; background-color: var(--lona); background-image: var(--weave); border: 2px solid rgba(110,68,36,.4); outline: 2px dashed var(--hilo); outline-offset: -5px; color: var(--tinta); box-shadow: 0 2px 0 #a9824f; padding: 4px 6px 4px 8px; }
+.cur i { background: #2f7a48; border: 2px solid #1d4d2d; color: #fff; }
+.cur.gem { border-color: rgba(106,63,168,.5); }
+/* Escaparate: la balda de la estantería (fondo de arpillera y tabla de madera). */
+.hero { border: 0; border-radius: 20px; background-color: #c4935a;
+	background-image: linear-gradient(180deg, transparent 0 83%, #4e2e16 83% 84%, #b07a44 84% 88%, #8a5a32 88% 100%), var(--burlap), radial-gradient(80% 70% at 50% 35%, #e2c08c, #a97b46);
+	box-shadow: inset 0 0 0 6px var(--madera), inset 0 0 0 8px var(--madera2), inset 0 14px 22px rgba(40,20,5,.35), 0 5px 0 var(--madera2), 0 10px 18px rgba(40,20,5,.3); }
+.heroTag { left: 16px; top: 14px; padding: 3px 12px 4px 22px; border-radius: 4px 10px 10px 4px; background-color: var(--crema); background-image: var(--weave); color: var(--tinta); font: 700 16px var(--disp); text-transform: none; text-shadow: none; letter-spacing: 0; outline: 1.5px dashed var(--hilo); outline-offset: -4px; box-shadow: 0 2px 0 rgba(78,46,22,.45); transform: rotate(-3deg); transform-origin: 0 50%; }
+.heroTag::before { content: ''; position: absolute; left: 7px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border-radius: 50%; background: var(--madera); box-shadow: inset 0 1px 1px rgba(0,0,0,.4); }
+/* ¡JUGAR!: gran parche de fieltro mostaza con pespunte marrón. */
+.goldbtn { background-color: var(--mostaza); background-image: var(--felt), linear-gradient(180deg, #ffd76e, #f5ad22); color: var(--tinta); border: 3px solid #a86210; outline: 3px dashed #7a4508; outline-offset: -10px; border-radius: 24px; font: 700 clamp(30px, 7vw, 46px)/1 var(--disp); text-transform: uppercase; letter-spacing: .04em; text-shadow: 0 2px 0 rgba(255,243,220,.6); box-shadow: 0 6px 0 #8a4a08, 0 10px 18px rgba(60,30,5,.35); min-height: 44px; }
+.goldbtn:active { transform: translateY(3px); box-shadow: 0 3px 0 #8a4a08, 0 5px 10px rgba(60,30,5,.3); }
+.goldbtn:disabled { background-image: none; background-color: #cdbb9a; color: #4a3d30; border-color: #9a8a70; outline-color: #7a6a52; box-shadow: 0 3px 0 #8a7a60; filter: none; text-shadow: none; }
+.goldbtn.sm { font-size: 20px; padding: 10px 24px; border-radius: 16px; outline-width: 2px; outline-offset: -7px; letter-spacing: .02em; }
+/* Ajustes de la partida (a qué juegas): resguardo de lona con costura discontinua. */
+.setup { min-height: 44px; box-sizing: border-box; background-color: var(--lona); background-image: var(--weave); color: var(--tinta); border: 2px dashed var(--hilo); outline: 0; box-shadow: 0 3px 0 #a9824f; font: 600 14px var(--disp); }
+.setup b { color: var(--fieltro-rojo2); text-decoration: underline; text-underline-offset: 3px; }
+/* Modos: retales de tela; el elegido, con pespunte rojo marcado. */
+.mode { min-height: 56px; background-color: var(--lona); background-image: var(--weave), var(--felt); border: 2px solid rgba(110,68,36,.4); color: var(--tinta); box-shadow: 0 3px 0 #a9824f; outline: 2px dashed rgba(168,111,22,.55); outline-offset: -6px; }
+.mode b { font: 700 16px var(--disp); } .mode small { color: var(--muted); }
+.mode.on { background-color: var(--mostaza-cl); border-color: var(--tinta); outline: 2.5px dashed var(--fieltro-rojo2); box-shadow: 0 3px 0 #a86210; }
+.mode.lock { opacity: 1; background-color: #e3d6bd; background-image: var(--weave); } .mode.lock b, .mode.lock small { color: #4a3d30; }
+/* Accesos: parches cuadrados de telas distintas (lona, vaquero claro, fieltro verde, mostaza, rosa). */
+.tile { min-height: 84px; background-color: var(--lona); background-image: var(--weave), var(--felt); border: 2px solid rgba(110,68,36,.4); outline: 2px dashed var(--hilo); outline-offset: -6px; color: var(--tinta); box-shadow: 0 4px 0 #a9824f; border-radius: 16px; }
+.tile:nth-child(5n+2) { background-color: #dbe5ee; outline-color: #2e5e8c; } .tile:nth-child(5n+3) { background-color: #dbeacf; outline-color: #2f7a48; }
+.tile:nth-child(5n+4) { background-color: #fbe6ad; } .tile:nth-child(5n+5) { background-color: #f6d9d2; outline-color: #a3222b; }
+.tile span { font: 700 13.5px var(--disp); color: var(--tinta); } .tile img { filter: drop-shadow(0 2px 0 rgba(78,46,22,.3)); }
+.tile:active { transform: translateY(2px); box-shadow: 0 2px 0 #a9824f; }
+.badge { background: var(--fieltro-rojo); color: #fff; border: 2px dashed #ffe0b0; box-shadow: 0 0 0 2px var(--fieltro-rojo), 0 2px 0 2px var(--fieltro-rojo2); font: 700 13px/18px var(--disp); }
+/* Secciones: paneles de lona acolchada con costura. */
+.daily, .home section, .screen section { background-color: var(--lona); background-image: var(--quilt), var(--weave); border: 2px solid rgba(110,68,36,.4); outline: 2px dashed var(--hilo); outline-offset: -7px; border-radius: 18px; color: var(--tinta); box-shadow: 0 4px 0 #a9824f, 0 8px 16px rgba(60,35,15,.18); padding: 12px 16px 14px; }
+#app section h3 { display: inline-block; margin: 0 0 8px; padding: 3px 12px 4px; border-radius: 4px; background-color: var(--fieltro-rojo); background-image: var(--felt); color: var(--crema); font: 700 14px var(--disp); letter-spacing: .06em; text-transform: uppercase; outline: 1.5px dashed rgba(255,243,220,.75); outline-offset: -4px; box-shadow: 0 2px 0 var(--fieltro-rojo2); }
+#app section h3 small { color: #ffe9c4; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.crow { color: var(--tinta); border-top: 1px dashed rgba(110,68,36,.35); } .crow small { color: var(--muted); }
+.cbar { background: #dcc59a; border: 1px solid rgba(42,36,32,.3); } .cbar i { background: linear-gradient(90deg, #2f7a48, #4bae6e); }
+.reroll { min-height: 44px; background-color: var(--vaquero); background-image: var(--felt); color: #fff; outline: 1.5px dashed rgba(255,243,220,.6); outline-offset: -4px; font: 700 13px var(--disp); padding: 6px 12px; }
+.reroll:disabled { opacity: 1; background-color: #cdbb9a; color: #4a3d30; outline-color: #7a6a52; }
+.muted { color: var(--muted); } .lead { color: var(--tinta); }
+.foot { color: var(--tinta); background: rgba(245,232,203,.75); border-radius: 14px; padding: 6px 12px; } .foot .note { opacity: 1; color: var(--muted); }
+#toast { background-color: var(--tinta); color: var(--crema); border: 2px dashed var(--mostaza); box-shadow: 0 0 0 3px var(--tinta), 0 6px 14px rgba(0,0,0,.35); }
+
+/* ── Pantallas secundarias: estantería con balda de madera arriba ── */
+.screen { background-color: var(--arpillera); background-image: var(--burlap); box-shadow: 0 0 0 100vmax rgba(78,46,22,.6); color: var(--tinta); }
+.screen .bar { background: var(--wood); border-bottom: 4px solid var(--madera2); box-shadow: 0 3px 0 rgba(255,220,170,.12) inset, 0 4px 8px rgba(40,20,5,.35); }
+.screen .bar h2 { color: var(--crema); font: 700 clamp(19px, 4vw, 26px) var(--disp); text-transform: none; text-shadow: 0 2px 0 rgba(40,20,5,.55); letter-spacing: .01em; }
+.back, .ghost, .mini { min-height: 44px; box-sizing: border-box; background-color: var(--lona); background-image: var(--weave); color: var(--tinta); border: 2px solid rgba(110,68,36,.45); outline: 1.5px dashed var(--hilo); outline-offset: -5px; box-shadow: 0 3px 0 #8a6236; font-family: var(--disp); font-weight: 700; }
+.back:active, .ghost:active, .mini:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a6236; }
+.lead { background-color: var(--lona); background-image: var(--weave); border-radius: 14px; padding: 9px 13px; outline: 1.5px dashed var(--hilo); outline-offset: -5px; border: 2px solid rgba(110,68,36,.3); }
+.screen .body > .muted, .side > .muted, .lstage > .muted { background: rgba(245,232,203,.8); border-radius: 12px; padding: 6px 10px; }
+.side h4, .screen h4 { color: var(--tinta); font: 700 16px var(--disp); text-transform: none; letter-spacing: 0; }
+.side h4 small, .screen h4 small { color: var(--muted); }
+/* Fichas (chips): retal de lona; la elegida, mostaza con pespunte rojo marcado y ✔ (no solo color). */
+.chip { min-height: 44px; background-color: var(--lona2); background-image: var(--weave); border: 2px solid rgba(110,68,36,.4); outline: 0; color: var(--tinta); box-shadow: 0 2px 0 #b8935e; }
+.chip b { font: 700 15px var(--disp); color: var(--tinta); } .chip small { color: var(--muted); }
+.chip.on { background-color: var(--mostaza-cl); background-image: var(--felt); border-color: var(--tinta); outline: 2.5px dashed var(--fieltro-rojo2); outline-offset: -6px; box-shadow: 0 3px 0 #a86210; }
+.chip.on b { color: var(--tinta); } .chip.on b::before { content: '✔ '; color: var(--fieltro-rojo2); } .chip.on small { color: #3a2c20; }
+.chip.lock { opacity: 1; background-color: #e3d6bd; } .chip.lock b, .chip.lock small { color: #4a3d30; }
+.newtag { background: var(--fieltro-rojo); color: #fff; outline: 1px dashed rgba(255,243,220,.7); outline-offset: -2px; }
+.abstrip i { background: rgba(42,36,32,.1); border: 1px solid rgba(42,36,32,.25); } .abstrip i.on { background: #e6d6f5; border-color: #6a3fa8; box-shadow: none; } .abstrip i sub { color: #7a4508; }
+/* Pestañas: lengüetas de tela; la activa, mostaza con pespunte. */
+.tabb { background-color: var(--lona2); background-image: var(--weave); color: var(--tinta); border: 2px solid rgba(110,68,36,.4); box-shadow: 0 2px 0 #b8935e; }
+.tabb.on { background-color: var(--mostaza-cl); background-image: var(--felt); color: var(--tinta); border-color: var(--tinta); outline: 2px dashed var(--fieltro-rojo2); outline-offset: -5px; box-shadow: 0 3px 0 #a86210; }
+/* Inventario y tienda: tarjetas de lona con ribete del color de la rareza. */
+.stage { border: 0; background-color: #c4935a; background-image: linear-gradient(180deg, transparent 0 80%, #4e2e16 80% 81%, #b07a44 81% 85%, #8a5a32 85% 100%), var(--burlap), radial-gradient(80% 70% at 50% 35%, #e2c08c, #a97b46); box-shadow: inset 0 0 0 5px var(--madera), inset 0 0 0 7px var(--madera2), inset 0 12px 20px rgba(40,20,5,.3); }
+.dorsal b { color: var(--fieltro-rojo2); font: 700 24px var(--disp); } .dorsal small { color: var(--tinta); }
+.stageBar { background: rgba(245,232,203,.8); border-radius: 14px; padding: 4px 6px; }
+.figName { color: var(--tinta); background: rgba(245,232,203,.8); border-radius: 12px; padding: 4px 8px; } .figName b { color: var(--fieltro-rojo2); font: 700 16px var(--disp); text-transform: none; }
+.item { background-color: var(--lona); background-image: var(--weave); color: var(--tinta); border: 3px solid var(--rc); outline: 1.5px dashed rgba(110,68,36,.5); outline-offset: -7px; box-shadow: 0 3px 0 #b8935e; }
+.item .th.snap { background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.7), transparent 70%); }
+.item b { color: var(--tinta); font: 700 13.5px var(--disp); } .item em { color: var(--tinta); }
+.item em::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--rc); border: 1px solid rgba(42,36,32,.5); margin-right: 4px; vertical-align: -1px; }
+.item small, .item .tap { color: var(--muted); } .item .owned { color: var(--verde-osc); }
+.item.locked { filter: none; background-color: #e3d6bd; } .item.locked b { color: #4a3d30; } .item.locked .th.snap { filter: brightness(.45) sepia(.3); }
+.item.eq { box-shadow: 0 0 0 3px var(--tinta), 0 0 0 6px var(--mostaza), 0 3px 0 6px #a86210; }
+.buy { min-height: 44px; box-sizing: border-box; background-color: var(--mostaza); background-image: var(--felt); color: var(--tinta); border: 2px solid #a86210; outline: 1.5px dashed #7a4508; outline-offset: -5px; box-shadow: 0 3px 0 #8a4a08; font: 700 15px var(--disp); }
+.buy.gem { background-color: #e2cdf6; background-image: var(--felt); color: #2a1450; border-color: #6a3fa8; outline-color: #4a2a80; box-shadow: 0 3px 0 #4a2a80; }
+.buy:disabled { filter: none; background-color: #d9ccb2; background-image: none; color: #4a3d30; border-color: #9a8a70; outline-color: #7a6a52; box-shadow: none; }
+/* Cofres */
+.chest { background-color: var(--lona); background-image: var(--quilt), var(--weave); border: 3px solid var(--tc); outline: 2px dashed var(--hilo); outline-offset: -8px; box-shadow: 0 4px 0 #a9824f; color: var(--tinta); }
+.chest h3 { color: var(--tinta) !important; background: transparent !important; outline: 0 !important; box-shadow: inset 0 -4px 0 var(--tc) !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 18px !important; }
+.cnt { color: var(--tinta); } .chest small { color: var(--muted); }
+.odds li { background: rgba(255,255,255,.55); border-left: 6px solid var(--rc); color: var(--tinta); } .odds li span { color: var(--tinta); }
+.reveal h2 { color: var(--tinta); text-shadow: none; text-transform: none; box-shadow: inset 0 -5px 0 var(--tc); padding: 0 6px; }
+.rvCard { background-color: var(--lona); background-image: var(--weave); box-shadow: 0 3px 0 #a9824f; color: var(--tinta); } .rvCard b { color: var(--tinta); } .rvCard em { color: var(--tinta); }
+/* Ventana modal: lona acolchada. */
+.modal { background: rgba(60,35,15,.72); }
+.mbox { background-color: var(--lona); background-image: var(--quilt), var(--weave); border: 3px solid var(--madera); outline: 2px dashed var(--hilo); outline-offset: -9px; box-shadow: 0 6px 0 var(--madera2), 0 16px 40px rgba(20,10,0,.5); color: var(--tinta); }
+.mbox h2 { color: var(--fieltro-rojo2); font: 700 24px var(--disp); text-transform: none; padding: 0 40px; }
+.mclose { width: 44px; height: 44px; right: 8px; top: 8px; background-color: var(--fieltro-rojo); color: #fff; font-size: 18px; border: 2px dashed rgba(255,243,220,.75); box-shadow: 0 0 0 2px var(--fieltro-rojo), 0 3px 0 2px var(--fieltro-rojo2); }
+.earn2 section { background-color: rgba(255,255,255,.45); background-image: none; border: 1px solid rgba(110,68,36,.35); outline: 0; box-shadow: none; }
+.earn2 h3 { color: var(--fieltro-rojo2) !important; background: none !important; outline: 0 !important; box-shadow: none !important; padding: 0 !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 16px !important; }
+.codeRow input, .fld input { background: #fffaf0; border: 2px solid var(--madera3); color: var(--tinta); }
+.codeRow input::placeholder { color: #7a6a58; }
+.cres.ok { color: var(--verde-osc); } .cres.bad { color: #a3222b; }
+/* Perfil, trofeos, ranking y Copa */
+.idcard { background-color: var(--lona); background-image: var(--quilt), var(--weave); border: 2px solid rgba(110,68,36,.4); outline: 2px dashed var(--hilo); outline-offset: -7px; box-shadow: 0 4px 0 #a9824f; color: var(--tinta); }
+.idcard .bust { background: radial-gradient(circle, #fff3dc, transparent 70%); } .idi h3 { color: var(--fieltro-rojo2); font: 700 24px var(--disp); text-transform: none; }
+.cupbox small { color: var(--muted); } .cupbox b { color: var(--tinta); }
+.st { background-color: var(--lona); background-image: var(--weave); border: 2px solid rgba(110,68,36,.4); outline: 1.5px dashed var(--hilo); outline-offset: -5px; } .st b { color: var(--fieltro-rojo2); font: 700 22px var(--disp); } .st small { color: var(--muted); }
+.recs, .hist { color: var(--tinta); } .hist li b { background: #6a5a4a; } .hist li.win b { background: var(--verde-osc); } .hist li.loss b { background: #a3222b; }
+.pill { background: var(--lona2); color: var(--tinta); border: 1px solid rgba(110,68,36,.4); }
+.rung, .rnd { background-color: var(--lona); background-image: var(--weave); border: 2px solid rgba(110,68,36,.35); color: var(--tinta); opacity: 1; box-shadow: 0 3px 0 #b8935e; }
+.rung:not(.now):not(.done), .rnd:not(.now):not(.done) { background-color: #e3d6bd; }
+.rung b, .rnd b { font: 700 15px var(--disp); text-transform: none; } .rung small, .rnd small { color: var(--muted); }
+.rung.now, .rnd.now { background-color: var(--mostaza-cl); border-color: var(--tinta); outline: 2.5px dashed var(--fieltro-rojo2); outline-offset: -6px; box-shadow: 0 3px 0 #a86210; }
+.rung.now b::before, .rnd.now b::before { content: '▶ '; }
+.rung.done, .rnd.done { border-color: var(--verde-osc); } .rung.done b::after, .rnd.done b::after { content: ' ✔'; color: var(--verde-osc); }
+.rnd .n { background: var(--fieltro-rojo); color: #fff; } .rnd em.w { color: var(--verde-osc); } .rnd em.l { color: #a3222b; } .rnd em.w::before { content: '✔ '; } .rnd em.l::before { content: '✖ '; }
+.arr { color: var(--madera2); }
+.medal { background-color: #e3d6bd; border: 2px solid rgba(110,68,36,.3); opacity: 1; color: var(--tinta); } .medal small { color: var(--muted); } .medal em { color: #6a4208; } .medal b { filter: grayscale(1) opacity(.55); }
+.medal.got { background-color: var(--lona); border-color: var(--hilo); outline: 1.5px dashed var(--hilo); outline-offset: -5px; } .medal.got strong::after { content: ' ✔'; color: var(--verde-osc); }
+.medal.sm { color: var(--tinta); background: var(--mostaza-cl); }
+.sl { color: var(--tinta); } .sl input { accent-color: var(--fieltro-rojo); height: 44px; margin: 0; } .sl b { color: var(--tinta); }
+.cupres { background: rgba(255,194,60,.22); border: 2px dashed var(--hilo); } .cupres h3 { color: var(--fieltro-rojo2) !important; background: none !important; outline: 0 !important; box-shadow: none !important; padding: 0 !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 20px !important; }
+.cupres.out { border-color: #7a6a58; background: rgba(42,36,32,.08); } .cupres.out h3 { color: #4a3d30 !important; }
+.clubTop .fld { color: var(--tinta); background: rgba(245,232,203,.8); border-radius: 12px; padding: 6px 10px; }
+.clubTop > div { display: flex; flex-direction: column; gap: 6px; }
+
+/* ── Presentación, pausa y resultados: panel de lona acolchada ── */
+#presentation { background: rgba(60,35,15,.5); }
+#overlay { background: rgba(60,35,15,.6); }
+.panel { background-color: var(--lona); background-image: var(--quilt), var(--weave); color: var(--tinta); border: 4px solid var(--madera); outline: 2px dashed var(--hilo); outline-offset: -10px; border-radius: 24px; box-shadow: 0 6px 0 var(--madera2), 0 16px 40px rgba(20,10,0,.5); }
+.panel h2 { color: var(--fieltro-rojo2); font: 700 clamp(24px, 4vw, 34px) var(--disp); text-transform: none; text-shadow: 0 2px 0 rgba(255,255,255,.6); }
+.pc { background-color: var(--td, var(--tc)); background-image: var(--felt); color: #fff; border-radius: 12px; outline: 1.5px dashed rgba(255,243,220,.7); outline-offset: -5px; box-shadow: inset 6px 0 0 var(--tc), 0 3px 0 rgba(42,36,32,.45); padding: 8px 12px 8px 16px; }
+.pcol:last-child .pc { box-shadow: inset -6px 0 0 var(--tc), 0 3px 0 rgba(42,36,32,.45); padding: 8px 16px 8px 12px; }
+.pc small { opacity: 1; color: #ffe9c4; }
+.vs { color: var(--tinta); } .pmid p, .pmid small { color: var(--muted); }
+.pmid .vs b { display: block; }
+.primary, .secondary { min-height: 44px; font-family: var(--disp); font-weight: 700; border: 2px dashed rgba(255,243,220,.7); }
+.primary { background-color: var(--fieltro-rojo); background-image: var(--felt); color: #fff; box-shadow: 0 0 0 3px var(--fieltro-rojo), 0 5px 0 3px var(--fieltro-rojo2); }
+.primary:active { box-shadow: 0 0 0 3px var(--fieltro-rojo), 0 2px 0 3px var(--fieltro-rojo2); }
+.primary.sm { box-shadow: 0 0 0 3px var(--fieltro-rojo), 0 3px 0 3px var(--fieltro-rojo2); }
+.secondary { background-color: var(--vaquero); background-image: var(--felt); color: #fff; box-shadow: 0 0 0 3px var(--vaquero), 0 5px 0 3px #1d3d5c; }
+.secondary.sm { box-shadow: 0 0 0 3px var(--vaquero), 0 3px 0 3px #1d3d5c; }
+.pause { gap: 16px; padding: 22px 28px 26px; }
+.results .big { color: var(--tinta); font-family: var(--disp); } .results .mvp { color: var(--tinta); }
+.results th { color: var(--muted); } .results td { border-top-color: rgba(110,68,36,.25); } .results tr.me td { background: rgba(255,194,60,.35); }
+.results.win h2 { color: var(--verde-osc); } .results.loss h2 { color: #7a4520; }
+.results .prog { background: rgba(255,255,255,.45); border: 1px solid rgba(110,68,36,.35); }
+.results .lvl, .lvl { background-color: var(--fieltro-rojo); background-image: var(--felt); border: 2px dashed rgba(255,243,220,.75); box-shadow: 0 0 0 3px var(--fieltro-rojo), 0 3px 0 3px var(--fieltro-rojo2); border-radius: 50%; }
+.results .xpnum { color: var(--fieltro-rojo2); }
+.earn li { border-bottom-color: rgba(110,68,36,.3); } .chl { color: var(--tinta); } .chl b { color: var(--verde-osc); }
+.results .don { background: rgba(255,255,255,.5); border-left: 6px solid var(--madera3); color: var(--tinta); }
+details.tbl summary { color: var(--vaquero); padding: 12px 0; line-height: 20px; font-weight: 700; }
+.rank.up { background: #d6eedb; color: #1a5530; } .rank.down { background: #f4d6d4; color: #7a1a20; } .warn { background: #f4d6d4; color: #7a1a20; }
+.newitem { background: #fffaf0; color: var(--tinta); } .moments span { background: var(--tinta); color: var(--mostaza-cl); } .gotChest { background: rgba(255,255,255,.55); color: var(--tinta); } .chestsGot small { color: var(--muted); }
+.results .btns { background: linear-gradient(180deg, rgba(245,232,203,0), var(--lona) 32%); }
+.results .rew span { background: var(--tinta); color: var(--mostaza-cl); }
+
+/* ── HUD del partido: etiquetas cosidas y botones forrados (sin animaciones permanentes) ── */
+/* Marcador: cada equipo es una etiqueta de fieltro oscuro de su color, con su dibujo (rayas o lunares) y pespunte crema. */
+.team { background-color: var(--td, var(--tc)); background-image: var(--felt); border: 2px solid rgba(42,36,32,.7); outline: 1.5px dashed rgba(255,243,220,.75); outline-offset: -5px; box-shadow: 0 3px 0 rgba(42,36,32,.55); border-radius: 12px; }
+.team .nm { font-weight: 700; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.4); } .team .sc { color: var(--crema); }
+.pat { background-color: var(--tc); top: 7px; bottom: 7px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+/* Reloj: la etiqueta trasera con número del Blandito (lona crema, pespunte y número en tinta). */
+.clock { background-color: var(--crema); background-image: var(--weave); border: 2px solid rgba(42,36,32,.75); outline: 1.5px dashed var(--hilo); outline-offset: -5px; box-shadow: 0 3px 0 rgba(42,36,32,.55); color: var(--tinta); border-radius: 10px; transition: none; }
+#phase { color: var(--fieltro-rojo2); font-weight: 700; }
+.clock.amber { background-color: var(--mostaza); } .clock.amber #phase { color: var(--tinta); }
+.pi { background: var(--crema); color: var(--tinta); border: 1px solid rgba(42,36,32,.6); }
+.pi.bot { background: #b9ab98; } .pi.me { outline: 2px dashed var(--tinta); outline-offset: 1px; background: var(--mostaza); }
+/* Minimapa: tapete de fieltro verde con marco de madera (las líneas se cosen en el lienzo). */
+#radar { border: 3px solid var(--madera); border-radius: 10px; box-shadow: 0 0 0 1px var(--madera2), 0 3px 0 rgba(42,36,32,.45); opacity: 1; }
+/* Barra de herramientas: botones redondos de lona (44 px). */
+#toolbar { gap: 6px; }
+#toolbar button { width: 44px; height: 44px; border-radius: 50%; padding: 0; background-color: var(--crema); background-image: var(--weave); color: var(--tinta); border: 2px solid rgba(42,36,32,.7); outline: 1.5px dashed var(--hilo); outline-offset: -6px; box-shadow: 0 3px 0 rgba(42,36,32,.5); font-size: 18px; }
+#bSpd { font: 700 15px var(--disp) !important; }
+/* Botones de acción: botones de abrigo forrados de fieltro, redondos, con reborde y costura circular. */
+#actions .act { border-radius: 50%; border: 2px solid rgba(42,36,32,.8); color: #fff; outline: 2px dashed rgba(255,243,220,.6); outline-offset: -8px; background-color: var(--vaquero);
+	background-image: radial-gradient(circle at 50% 50%, transparent 0 60%, rgba(0,0,0,.2) 61% 70%, rgba(255,255,255,.12) 71%), var(--felt);
+	box-shadow: 0 4px 0 rgba(42,36,32,.75), 0 6px 10px rgba(0,0,0,.25); transition: transform .06s; }
+#actions .act span { font: 700 11px var(--texto); text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+#actions .act b { filter: drop-shadow(0 1px 0 rgba(0,0,0,.3)); }
+#actions .act kbd { background: rgba(255,243,220,.88); color: var(--tinta); border: 0; opacity: 1; }
+#actions .act.on, #actions .act:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(42,36,32,.75), 0 2px 5px rgba(0,0,0,.25); }
+#actions .act.shoot { background-color: var(--fieltro-rojo); border-color: rgba(42,36,32,.8); }
+#actions .act.pass { background-color: #2c7445; }
+#actions .act[data-a=tackle] { background-color: var(--vaquero); }
+#actions .act.sprint { background-color: #6a3fa8; }
+#actions .act[data-a=jump] { background-color: #7a4b28; }
+#actions .act[data-a=hurl] { background-color: #a3471a; }
+#actions .act.sprint.on, #actions .act.sprint.lit { background-color: var(--mostaza); color: var(--tinta); } #actions .act.sprint.on span, #actions .act.sprint.lit span { text-shadow: none; }
+#actions .act.sprint.lit::after { content: '✔'; position: absolute; top: 9px; right: 14px; font: 700 12px var(--disp); }
+#actions .act.ask { background-color: #2c7445; animation: none; outline: 2.5px solid var(--mostaza); outline-offset: -7px; }
+#actions .act.idle { filter: saturate(.35) brightness(.9); }
+#actions .act.shoot .rg { stroke: var(--mostaza); stroke-width: 3.4; }
+/* Habilidades: botones forrados más pequeños; lista = aro mostaza fijo (sin pulso), activa = mostaza, bloqueada = gris con 🔒. */
+#abils .ab { border: 2px solid rgba(42,36,32,.8); background-color: #6a3fa8; background-image: radial-gradient(circle, transparent 0 58%, rgba(0,0,0,.22) 59% 70%, rgba(255,255,255,.12) 71%), var(--felt); outline: 1.5px dashed rgba(255,243,220,.6); outline-offset: -6px; box-shadow: 0 3px 0 rgba(42,36,32,.7); }
+#abils .ab.ready { animation: none; border-color: var(--tinta); box-shadow: 0 0 0 3px var(--mostaza), 0 3px 0 3px rgba(42,36,32,.7); }
+#abils .ab.live { background-color: var(--mostaza); background-image: var(--felt); color: var(--tinta); border-color: var(--tinta); }
+#abils .ab.locked { background-color: #6f6458; background-image: var(--felt); border-color: rgba(42,36,32,.6); box-shadow: 0 3px 0 rgba(42,36,32,.5); outline-color: rgba(255,243,220,.35); }
+#abils .ab .cd { background: rgba(42,36,32,.66); }
+#abils .ab kbd { background: rgba(255,243,220,.88); color: var(--tinta); border: 0; border-radius: 4px; padding: 0 3px; opacity: 1; }
+/* Resistencia: cinta de lona con puntadas. */
+#stam { background-color: rgba(255,243,220,.9); background-image: var(--weave); border: 2px solid rgba(42,36,32,.6); border-radius: 8px; padding: 4px 8px; }
+#stam i { background: var(--fieltro-rojo); width: 5px; height: 13px; } #stam i.sp { background: var(--vaquero); } #stam i.low { background: #e06a10; }
+/* Medidor del tiro: termómetro de lona. */
+#shotmeter .bar { background-color: rgba(255,243,220,.88); border: 3px solid var(--tinta); }
+#shotmeter .bar u.sweet { background: rgba(255,194,60,.5); border-top: 2px dashed #7a4508; border-bottom: 2px dashed #7a4508; }
+#shotmeter b, #shotmeter small { text-shadow: 0 1px 0 #000, 0 0 3px #000; }
+#shotmeter.perfect .bar { box-shadow: 0 0 0 3px var(--mostaza); } #shotmeter.over .bar { border-color: #a3222b; }
+/* Avisos, cartel, cartulina de falta, guía, reto y propuesta. */
+#notice { background-color: var(--crema); background-image: var(--weave); color: var(--tinta); border: 2px solid rgba(42,36,32,.75); outline: 1.5px dashed var(--hilo); outline-offset: -5px; box-shadow: 0 3px 0 rgba(42,36,32,.5); border-radius: 14px; font: 700 16px var(--disp); }
+#banner { border: 4px solid var(--crema); outline: 2px dashed rgba(255,243,220,.75); outline-offset: -10px; background-image: var(--felt); box-shadow: 0 5px 0 rgba(42,36,32,.6), 0 10px 24px rgba(0,0,0,.35); border-radius: 20px; }
+#foulcard { outline: 2px dashed rgba(42,36,32,.45); outline-offset: -7px; border-color: var(--crema); background-image: var(--felt); }
+#foulcard.red { outline-color: rgba(255,243,220,.6); background-color: var(--fieltro-rojo); }
+#sinbin { background-color: var(--fieltro-rojo); color: #fff; border: 2px dashed rgba(255,243,220,.7); }
+.sub { background: rgba(42,36,32,.9); border: 1px dashed rgba(255,243,220,.35); }
+#coach { background-color: var(--crema); background-image: var(--weave); color: var(--tinta); border: 3px solid #2c7445; outline: 1.5px dashed #2c7445; outline-offset: -6px; box-shadow: 0 3px 0 rgba(42,36,32,.45); }
+#coach b { color: #1d5232; } #coach b small, #coach p { color: var(--tinta); }
+#coach button { min-height: 44px; color: #1d5232; font: 700 13px var(--texto); text-decoration: underline; padding: 0 4px; }
+#fcbox { background-color: var(--crema); background-image: var(--weave); color: var(--tinta); border: 2px solid var(--tinta); outline: 1.5px dashed var(--hilo); outline-offset: -5px; box-shadow: 0 3px 0 rgba(42,36,32,.5); }
+#fcbox small { color: #7a4508; } #fcbox .dots i { background: rgba(42,36,32,.2); border: 1px solid rgba(42,36,32,.4); } #fcbox .dots i.on { background: var(--mostaza); border-color: var(--tinta); }
+#rankedTag { background-color: var(--vaquero); color: #fff; outline: 1px dashed rgba(255,243,220,.6); outline-offset: -3px; }
+#proposal, #scoreboard, #help { background-color: var(--lona); background-image: var(--weave); color: var(--tinta); border: 3px solid var(--madera); outline: 2px dashed var(--hilo); outline-offset: -8px; box-shadow: 0 4px 0 var(--madera2), 0 10px 24px rgba(0,0,0,.35); }
+#proposal small, #help p, #scoreboard small { color: var(--muted); } #scoreboard h3, #help h3 { color: var(--fieltro-rojo2); } #scoreboard p.me { background: rgba(255,194,60,.4); }
+#scoreboard h4 { outline: 1px dashed rgba(255,243,220,.6); outline-offset: -3px; }
+#aimtag { background: rgba(42,36,32,.9); border: 2px dashed var(--mostaza); } #aimtag b { color: var(--mostaza); } #aimtag i { background: var(--mostaza); }
+#wheel .gb { background-color: var(--fieltro-rojo); background-image: var(--felt); border: 3px solid var(--crema); outline: 1.5px dashed rgba(255,243,220,.6); outline-offset: -7px; }
+#wheel .wc { background: rgba(42,36,32,.7); }
+#joy { background: rgba(255,243,220,.16); border: 3px dashed rgba(255,243,220,.7); } #joy i { background: rgba(255,243,220,.8); box-shadow: inset 0 0 0 3px rgba(168,111,22,.6); }
+.tag span { border: 1px dashed rgba(255,243,220,.55); } .tag.me span { border: 2px solid var(--mostaza); box-shadow: 0 0 0 1px var(--tinta); }
+.tag em { background: var(--crema); color: var(--tinta); border: 2px solid var(--tinta); }
+/* Capas: lo que el jugador abre o lo que acaba de pasar (gol, momento) queda por encima de la guía y de los avisos. */
+#coach { z-index: 2; } #banner, #moment { z-index: 4; } #help, #proposal, #scoreboard, #wheel { z-index: 6; } #presentation { z-index: 7; }
+/* Posiciones del HUD en móvil: herramientas de 44 px en rejilla bajo el marcador y avisos por debajo (sin solapes). */
+@media (max-width: 640px) {
+	#toolbar { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; top: 100px; }
+	#toolbar button { width: 44px; height: 44px; font-size: 17px; border-radius: 50%; }
+	#notice { top: 200px; white-space: normal; width: max-content; max-width: min(88vw, 340px); box-sizing: border-box; text-align: center; font-size: 15px; }
+	#hud.fc #notice { top: 272px; }
+	#fcbox { top: 200px !important; }
+	#coach { top: 250px; }
+	.team { height: 48px; }
+	#joy { width: 120px; height: 120px; } #joy i { width: 52px; height: 52px; }
+	#abils { grid-template-columns: repeat(4, 46px); } #abils .ab { width: 46px; height: 46px; }
+}
+@media (min-width: 641px) and (min-height: 521px) { #radar { width: 178px; } #toolbar { gap: 4px; } }
+@media (max-width: 380px) {
+	#toolbar { gap: 4px; } #toolbar button { width: 44px; height: 44px; font-size: 16px; border-radius: 50%; }
+	#abils { grid-template-columns: repeat(4, 44px); gap: 4px; } #abils .ab { width: 44px; height: 44px; }
+	#joy { width: 108px; height: 108px; } #joy i { width: 46px; height: 46px; }
+}
+@media (max-width: 340px) {
+	.team { width: 104px; } .clock { width: 80px; } #board { gap: 6px; }
+	.pis { gap: 2px; } .pi { width: 24px; height: 20px; font-size: 11px; }
+	#abils { right: 8px; } #actions .act span { font-size: 8.5px; }
+	#joy { width: 94px; height: 94px; } #joy i { width: 40px; height: 40px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+	#toolbar { display: grid; grid-template-columns: repeat(2, 44px); gap: 4px; }
+	#toolbar button { width: 44px; height: 44px; font-size: 16px; border-radius: 50%; }
+}
+
+/* ── Vestidor [U-11]: solo cambia la piel (estructura y comportamiento intactos) ── */
+.screen .bar .back, .screen .bar .cur { min-height: 44px; }
+.locker.vp .lstage { scrollbar-color: rgba(92,55,25,.5) transparent; }
+.vph, .vmode { background: var(--crema); color: var(--tinta); border: 1px dashed var(--hilo); box-shadow: 0 2px 0 rgba(78,46,22,.4); }
+.vmode.on { background: var(--mostaza); color: var(--tinta); border: 1px solid var(--tinta); }
+.vhint { background: rgba(42,36,32,.88); color: var(--crema); }
+.vrot { background-color: var(--crema); background-image: var(--weave); color: var(--tinta); border: 2px solid rgba(42,36,32,.7); outline: 1.5px dashed var(--hilo); outline-offset: -6px; box-shadow: 0 3px 0 rgba(42,36,32,.45); font: 700 22px/1 var(--disp); }
+.vequip { background-color: var(--mostaza); background-image: var(--felt); color: var(--tinta); border: 2px solid #a86210; outline: 1.5px dashed #7a4508; outline-offset: -6px; box-shadow: 0 4px 0 #8a4a08; font: 700 17px/1.1 var(--disp); }
+.vequip:active:not(:disabled) { box-shadow: 0 1px 0 #8a4a08; }
+.vequip.on { background-color: var(--crema); background-image: var(--weave); color: var(--verde-osc); border-color: var(--verde-osc); outline-color: var(--verde-osc); box-shadow: 0 3px 0 rgba(31,107,58,.5); }
+.vequip.lk { background-color: #d9ccb2; background-image: none; color: #4a3d30; border-color: #9a8a70; outline-color: #7a6a52; box-shadow: none; }
+.vload { background-color: #c4935a; background-image: var(--burlap); color: var(--tinta); font: 700 15px var(--disp); }
+.verr { background-color: #f1d9d2; background-image: var(--weave); color: var(--tinta); } .verr p { color: var(--tinta); }
+.spin { border-color: rgba(42,36,32,.2); border-top-color: var(--fieltro-rojo); }
+.vswitch { background-color: var(--lona); background-image: var(--weave); border: 2px solid rgba(110,68,36,.45); color: var(--tinta); box-shadow: 0 3px 0 #a9824f; }
+.vswitch .track { background: #d9c095; border-color: var(--tinta); } .vswitch .track i { background: #fff; box-shadow: 0 0 0 1px var(--tinta); }
+.vswitch small { color: var(--muted); } .vswitch em { background: var(--lona2); color: var(--tinta); border: 1px solid rgba(42,36,32,.4); }
+.vswitch[aria-checked="true"] { background-color: var(--mostaza-cl); background-image: var(--felt); border-color: var(--tinta); outline: 2px dashed var(--fieltro-rojo2); outline-offset: -6px; }
+.vswitch[aria-checked="true"] .track { background: var(--fieltro-rojo); border-color: var(--tinta); } .vswitch[aria-checked="true"] .track i { background: var(--crema); }
+.vswitch[aria-checked="true"] em { background: var(--tinta); color: var(--mostaza-cl); }
+.vmatch { background-color: var(--lona); background-image: var(--weave); border: 2px dashed var(--hilo); color: var(--tinta); }
+.vlbl { color: var(--tinta); }
+.vteam { background-color: var(--lona2); background-image: var(--weave); border: 2px solid rgba(110,68,36,.45); color: var(--tinta); }
+.vteam small { color: var(--muted); }
+.vteam[aria-checked="true"] { background-color: #fffaf0; border: 3px solid var(--tinta); outline: 2px dashed var(--fieltro-rojo2); outline-offset: -6px; }
+.vpat { border-color: var(--tinta); }
+.vfacts { color: var(--tinta); } .vfacts b { color: var(--fieltro-rojo2); }
+.vficha h3 { color: var(--fieltro-rojo2) !important; background: none !important; outline: 0 !important; box-shadow: none !important; padding: 0 !important; font: 700 22px var(--disp) !important; letter-spacing: .01em !important; text-transform: none !important; }
+.vcode, .vficha dt, .vrefs { color: var(--muted); } .vficha dl > div { border-top: 1px dashed rgba(110,68,36,.35); }
+.vficha dd b { color: var(--tinta); } .vficha dd small, .vkid { color: #3d2f24; }
+.vwarn { background: rgba(255,194,60,.25); border: 1px solid #a86210; color: var(--tinta); }
+.vnote { background: rgba(245,232,203,.85); border: 1px dashed var(--hilo); color: var(--tinta); }
+.vcol { background-color: var(--lona2); background-image: var(--weave); border: 2px solid rgba(110,68,36,.45); color: var(--tinta); box-shadow: 0 2px 0 #b8935e; }
+.vcol small { color: var(--tinta); background: rgba(255,255,255,.55); }
+.vcol.on { background-color: var(--mostaza-cl); background-image: var(--felt); color: var(--tinta); border-color: var(--tinta); outline: 2px dashed var(--fieltro-rojo2); outline-offset: -5px; } .vcol.on small { color: var(--tinta); background: rgba(255,255,255,.6); }
+.screen section.vgroup { padding: 10px 12px 12px; }
+.vgdesc { color: var(--muted); }
+.vcard { background-color: var(--lona); background-image: var(--weave); border: 2px solid rgba(110,68,36,.45); color: var(--tinta); box-shadow: 0 3px 0 #b8935e; }
+.vcard .thw { background: radial-gradient(circle at 50% 62%, rgba(255,255,255,.75), rgba(255,255,255,0) 70%); }
+.vcard .thw.loading::after { border-color: rgba(42,36,32,.2); border-top-color: var(--fieltro-rojo); }
+.vcard .thw.err::after { color: var(--muted); }
+.vcard .sp { color: #3d2f24; } .vcard .co, .vcard .vst { color: var(--muted); }
+.vcard .mq { color: var(--tinta); border: 1px dashed rgba(42,36,32,.5); background: rgba(255,255,255,.7); } .vcard .vk { color: var(--tinta); background: var(--mostaza-cl); }
+.vcard.sel { border-color: var(--vaquero); border-width: 3px; outline: 2px dashed var(--vaquero); outline-offset: -6px; box-shadow: 0 3px 0 #1d3d5c; } .vcard.sel .vst { color: var(--vaquero); }
+.vcard.eq { border-color: #a86210; background-color: #fff3d2; } .vcard.eq .vst { color: var(--verde-osc); } .vcard.eq.sel { border-color: var(--vaquero); }
+.vcard.locked .thw img { filter: brightness(.45) sepia(.3); }
+.vempty { background-color: var(--lona); background-image: var(--weave); border: 2px dashed var(--hilo); color: var(--tinta); } .vempty p { color: var(--muted); }
+@media (max-width: 720px) and (min-height: 600px) {
+	.locker.vp .vstick { background-color: var(--arpillera); background-image: var(--burlap); box-shadow: 0 10px 12px -10px rgba(40,20,5,.6); }
+}
+@media (max-width: 720px) { .goldbtn { font-size: 34px; } .goldbtn.sm { font-size: 20px; } }
+@media (max-height: 520px) and (orientation: landscape) { .goldbtn { font-size: 26px; padding: 8px 20px; } .feltlogo { height: 54px; } }
+
+/* ── Reducir movimiento: también con el ajuste del juego (clase .rm en #app) ── */
+@media (prefers-reduced-motion: reduce) { #actions .act, #toolbar button { transition: none; } #shotmeter.over .bar { animation: none; } }
+#app.rm *, #app.rm *::before, #app.rm *::after { animation: none !important; transition: none !important; }
+#app.rm .rvCard { opacity: 1; transform: none; } #app.rm #moment.show { opacity: 1; transform: translate(-50%, -50%); }
 </style>
 <div id="app" role="application" aria-label="TRAPOBALL, vista previa del juego"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

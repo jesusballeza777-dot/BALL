@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Interfaz: menú, HUD (DOC 05 P-06), presentación (P-05), resultados (P-08), controles y bucle
+// [U-12] Piel «Los del Estante» (etiquetas cosidas y botones forrados): el aspecto vive en el CSS de template.html.
 // ═══════════════════════════════════════════════════════════════════════════
 const $ = (sel, root) => (root || document).querySelector(sel);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
@@ -105,9 +106,9 @@ const Game = {
 		this.hud.innerHTML = `
 			<canvas id="radar" width="260" height="150" aria-label="Minimapa del campo"></canvas>
 			<div id="board">
-				<div class="team" id="tA" style="--tc:${A.color}"><div class="pat rayas"></div><div class="nm">${A.name}</div><div class="sc" id="scA">0</div><div class="pis">${icons('A')}</div></div>
+				<div class="team" id="tA" style="--tc:${A.color};--td:${A.dark}"><div class="pat rayas"></div><div class="nm">${A.name}</div><div class="sc" id="scA">0</div><div class="pis">${icons('A')}</div></div>
 				<div class="clock" id="clockbox"><div id="clock">0:00</div><div id="phase">${T('mitad', { n: 1 })}</div></div>
-				<div class="team" id="tB" style="--tc:${B.color}"><div class="pat lunares"></div><div class="nm">${B.name}</div><div class="sc" id="scB">0</div><div class="pis">${icons('B')}</div></div>
+				<div class="team" id="tB" style="--tc:${B.color};--td:${B.dark}"><div class="pat lunares"></div><div class="nm">${B.name}</div><div class="sc" id="scB">0</div><div class="pis">${icons('B')}</div></div>
 			</div>
 			<div id="banner" hidden><b id="bt"></b><span id="bs"></span></div>
 			<div id="foulcard" hidden><b id="fct"></b><span id="fcs"></span></div>
@@ -129,12 +130,12 @@ const Game = {
 			</div>
 			<div id="aimtag" hidden></div>
 			<div id="toolbar">
-				<button id="bCam" title="Cámara (B)">🎥</button>
-				<button id="bSnd" title="Sonido">🔊</button>
-				<button id="bEmote" title="Emote (T)">😎</button>
-				<button id="bSpd" title="Velocidad de la simulación">×1</button>
-				<button id="bHelp" title="Controles (H)">❔</button>
-				<button id="bPause" title="Pausa (Esc)">⏸</button>
+				<button id="bCam" title="Cámara (B)" aria-label="Cambiar de cámara">🎥</button>
+				<button id="bSnd" title="Sonido" aria-label="Sonido sí o no">🔊</button>
+				<button id="bEmote" title="Emote (T)" aria-label="Hacer tu emote">😎</button>
+				<button id="bSpd" title="Velocidad de la simulación" aria-label="Velocidad del partido">×1</button>
+				<button id="bHelp" title="Controles (H)" aria-label="Ver los controles">❓</button>
+				<button id="bPause" title="Pausa (Esc)" aria-label="Pausa">⏸</button>
 			</div>
 			<div id="proposal" hidden><p id="propText"></p><div><button id="propYes" class="primary sm">✔ ${T('aceptar') !== 'aceptar' ? T('aceptar') : 'Aceptar'}</button><button id="propNo" class="secondary sm">✖ ${T('rechazar') !== 'rechazar' ? T('rechazar') : 'Rechazar'}</button></div><small id="propT"></small></div>
 			<div id="wheel" hidden></div>
@@ -369,7 +370,7 @@ const Game = {
 				const row = el('div', 'sub');
 				const chip = el('span', 'who', (who === 'Rayas' ? '🧦 ' : '🧦◆ ') + who);
 				chip.style.background = cols[who] || BRAND.RojoTrapo;
-				chip.style.color = who === 'Rombo' ? '#fff' : BRAND.Tinta;
+				chip.style.color = BRAND.Tinta; // [U-12] tinta sobre los tres colores claros (el blanco sobre azul claro no llegaba a AA)
 				row.appendChild(chip); row.appendChild(el('span', 'tx', txt));
 				subs.appendChild(row);
 				while (subs.children.length > 3) subs.removeChild(subs.firstChild);
@@ -410,9 +411,9 @@ const Game = {
 	showPresentation() {
 		const sim = this.sim, pr = $('#presentation');
 		pr.hidden = false;
-		const card = (p) => { const T_ = C.Teams[p.team]; return `<div class="pc" style="--tc:${T_.color}"><b>${POS_ICON[p.role]} ${p.name}${p.isBot ? ' 🔘' : ''}</b><small>${posLabel(p.role)}</small></div>`; };
+		const card = (p) => { const T_ = C.Teams[p.team]; return `<div class="pc" style="--tc:${T_.color};--td:${T_.dark}"><b>${POS_ICON[p.role]} ${p.name}${p.isBot ? ' 🔘' : ''}</b><small>${posLabel(p.role)}</small></div>`; };
 		const col = (team) => `<div class="pcol">${sim.players.filter((p) => p.team === team).map(card).join('')}</div>`;
-		pr.innerHTML = `<div class="panel"><h2>${T('estado_Presentacion')}</h2><div class="pgrid">${col('A')}<div class="pmid"><div class="vs">${C.Teams.A.name}<br>vs<br>${C.Teams.B.name}</div><p>${sim.opts.stadium}</p><button id="ready" class="primary">✔ ${T('listo')}</button><small id="ptime"></small></div>${col('B')}</div></div>`;
+		pr.innerHTML = `<div class="panel"><h2>${T('estado_Presentacion')}</h2><div class="pgrid">${col('A')}<div class="pmid"><div class="vs">${C.Teams.A.name}<br>vs<br>${C.Teams.B.name}</div><p>${STADIUM_LABEL[sim.opts.stadium] || sim.opts.stadium}</p><button id="ready" class="primary">✔ ${T('listo')}</button><small id="ptime"></small></div>${col('B')}</div></div>`;
 		$('#ready').addEventListener('click', () => { sim.setReady(); Sound.click(); });
 		this.presTick = setInterval(() => {
 			if (!this.sim || this.sim.state !== 'Presentacion') { pr.hidden = true; clearInterval(this.presTick); if (this.sim && !this.bg && !this.paused && this.overlay.hidden) this.touchUI.hidden = !this.isTouch(); return; }
@@ -567,8 +568,8 @@ const Game = {
 		const sx = (w - pad * 2) / (2 * HL), sz = (h - pad * 2) / (2 * HW);
 		const X = (x) => pad + (x + HL) * sx, Z = (z) => pad + (z + HW) * sz;
 		g.clearRect(0, 0, w, h);
-		g.fillStyle = 'rgba(30,70,45,.82)'; g.fillRect(0, 0, w, h);
-		g.strokeStyle = 'rgba(255,243,220,.85)'; g.lineWidth = 1.5;
+		g.fillStyle = '#3f7a45'; g.fillRect(0, 0, w, h); // [U-12] tapete de fieltro verde
+		g.strokeStyle = 'rgba(255,243,220,.9)'; g.lineWidth = 1.5; g.setLineDash([4, 3]); // líneas cosidas
 		g.strokeRect(X(-HL), Z(-HW), 2 * HL * sx, 2 * HW * sz);
 		g.beginPath(); g.moveTo(X(0), Z(-HW)); g.lineTo(X(0), Z(HW)); g.stroke();
 		g.beginPath(); g.ellipse(X(0), Z(0), F.CenterCircleRadius * sx, F.CenterCircleRadius * sz, 0, 0, TWO_PI); g.stroke();
@@ -576,6 +577,7 @@ const Game = {
 			g.strokeRect(X(s < 0 ? -HL : HL - F.AreaDepth), Z(-F.AreaWidth / 2), F.AreaDepth * sx, F.AreaWidth * sz);
 			g.fillStyle = C.Teams[s < 0 ? 'A' : 'B'].color; g.fillRect(X(s < 0 ? -HL : HL) - 2, Z(-GW), 4, 2 * GW * sz);
 		}
+		g.setLineDash([]);
 		for (const p of sim.players) {
 			if (p.state === 'Expulsado') continue;
 			g.fillStyle = C.Teams[p.team].color; g.strokeStyle = '#ffffff'; g.lineWidth = p === sim.human ? 2 : 1;
@@ -799,7 +801,7 @@ const Game = {
 		const sb = $('#scoreboard');
 		if (!this.showBoard) { sb.hidden = true; return; }
 		sb.hidden = false;
-		const col = (team) => `<div><h4 style="background:${C.Teams[team].color}">${C.Teams[team].name} ${C.Teams[team].pattern === 'Rayas' ? '≡' : '⦁⦁'}</h4>${this.sim.players.filter((p) => p.team === team).map((p) => `<p class="${p.human ? 'me' : ''}">${POS_ICON[p.role]} ${p.name}${p.isBot ? ' 🔘' : ''}${p.state === 'Expulsado' ? ' ✖' : ''}<small> ⚽${p.stats.goals} 💥${p.stats.tackles} 🚀${p.stats.catapults}</small></p>`).join('')}</div>`;
+		const col = (team) => `<div><h4 style="background:${C.Teams[team].dark}">${C.Teams[team].name} ${C.Teams[team].pattern === 'Rayas' ? '≡' : '⦁⦁'}</h4>${this.sim.players.filter((p) => p.team === team).map((p) => `<p class="${p.human ? 'me' : ''}">${POS_ICON[p.role]} ${p.name}${p.isBot ? ' 🔘' : ''}${p.state === 'Expulsado' ? ' ✖' : ''}<small> ⚽${p.stats.goals} 💥${p.stats.tackles} 🚀${p.stats.catapults}</small></p>`).join('')}</div>`;
 		sb.innerHTML = `<h3>${T('marcador')}</h3><div class="two">${col('A')}${col('B')}</div>`;
 	},
 };

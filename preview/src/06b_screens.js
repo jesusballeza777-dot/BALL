@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// Pantallas [U-08] (estilo neón del tablero «Proyecto Alejandría»): inicio con escaparate 3D, preparar partida,
+// Pantallas [U-08 → U-12]: desde U-12 con la piel «Los del Estante» (juguetes de tela en una estantería: lona, fieltro,
+// costuras de hilo ocre, botones forrados y madera; el aspecto vive en el CSS de template.html). Inicio con escaparate 3D, preparar partida,
 // inventario con miniaturas 3D, tienda de Retales y gemas, cofres, misiones, perfil con copas, ranking, club,
 // códigos, Copa Trapo, ajustes y resultados con progresión. Móvil primero: JUGAR siempre queda a la vista.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -53,6 +54,21 @@ function moldKind(id, S) {
 const moldAccCount = (S) => (Array.isArray(S.acc) ? S.acc.length : 0);
 const PLAYER_ACC_SLOTS = ['cabeza', 'gafas', 'cuello', 'munecas', 'espalda', 'cintura'];
 
+// [U-12] Título «TRAPOBALL» con letras de fieltro cosidas sobre un fondo de fieltro crema; la «O» es un botón de costura.
+// SVG en línea (sin imágenes externas): textLength fija el ancho aunque la fuente no cargue.
+const FELT_LOGO = () => {
+	const word = (t, x, y, len, fill, edge) => `<g font-size="50" text-anchor="start">
+		<text x="${x}" y="${y + 3}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="#4e2e16" stroke="#4e2e16" stroke-width="13" opacity=".45">${t}</text>
+		<text x="${x}" y="${y}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="#fff3dc" stroke="#fff3dc" stroke-width="11">${t}</text>
+		<text x="${x}" y="${y}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="${fill}" stroke="${edge}" stroke-width="2" filter="url(#tbFelt)">${t}</text>
+		<text x="${x}" y="${y}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="none" stroke="#fff3dc" stroke-width="1.3" stroke-dasharray="3 2.4" opacity=".9">${t}</text></g>`;
+	return `<svg class="feltlogo" viewBox="-6 -4 196 112" role="img" aria-label="TRAPOBALL"><defs><filter id="tbFelt" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .45 0" result="a"/><feComposite in="a" in2="SourceGraphic" operator="in" result="g"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge></filter></defs>
+		<g font-family="Fredoka, 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif" font-weight="700" stroke-linejoin="round" paint-order="stroke">
+		${word('TRAP', 2, 46, 120, '#c8323a', '#8e2128')}
+		<g transform="translate(150 30)"><circle r="25" fill="#4e2e16" opacity=".45" cy="3"/><circle r="24" fill="#fff3dc"/><circle r="19" fill="#ffc23c" stroke="#a86210" stroke-width="2" filter="url(#tbFelt)"/><circle r="14" fill="none" stroke="#a86210" stroke-width="1.6" stroke-dasharray="2.6 2"/>
+			<g fill="#7a4508"><circle cx="-5" cy="-5" r="2.6"/><circle cx="5" cy="-5" r="2.6"/><circle cx="-5" cy="5" r="2.6"/><circle cx="5" cy="5" r="2.6"/></g><path d="M-5 -5L5 5M5 -5L-5 5" stroke="#c8323a" stroke-width="2.2" stroke-linecap="round"/></g>
+		${word('BALL', 26, 98, 132, '#ffc23c', '#a86210')}</g></svg>`;
+};
 Object.assign(Game, {
 	// ── Piezas comunes ──────────────────────────────────────────────────
 	xpNeed() { return Profile.xpForLevel(Profile.data.level); },
@@ -99,7 +115,7 @@ Object.assign(Game, {
 		this.menu.innerHTML = `
 		<div class="home">
 			<header class="topbar">
-				<div class="brand"><img src="${URL_LOGO(120)}" alt=""><div class="logo2"><span>TRAPO</span><span>BALL</span></div></div>
+				<h1 class="brand">${FELT_LOGO()}</h1>
 				<button class="pchip" id="pcard" aria-label="Ver tu perfil"><span class="av"><img id="avImg" alt=""></span>
 					<span class="pinf"><b>${D.club.name}${title ? ` · <em>${title}</em>` : ''}</b><span class="xpbar"><i style="width:${pct}%"></i></span><small>Nivel ${D.level} · ${fmtN(D.xp)}/${fmtN(need)} XP</small></span></button>
 				${this.currencyChips()}
@@ -703,6 +719,7 @@ Object.assign(Game, {
 		Sound.on = !!this.prefs.sound;
 		Sound.setVolumes({ master: S.master, music: S.music, sfx: S.sfx, voices: S.voices });
 		this.view.reduceMotion = !!S.reduceMotion;
+		const app = $('#app'); if (app) app.classList.toggle('rm', !!S.reduceMotion); // [U-12] la interfaz también deja de animarse
 		const b = $('#bSnd'); if (b) b.textContent = Sound.on ? '🔊' : '🔇';
 	},
 
@@ -719,7 +736,7 @@ Object.assign(Game, {
 		this.hud.classList.add('ended'); this.touchUI.hidden = true;
 		const outKey = r.outcome === 'win' ? 'victoria' : r.outcome === 'loss' ? 'derrota' : 'empate';
 		const row = (x) => `<tr class="${x.p === r.me ? 'me' : ''}"><td><i style="background:${C.Teams[x.team].color}"></i>${POS_ICON[x.role]} ${x.p === r.me ? 'Tú' : x.name}${x.p === r.mvp ? ' ⭐' : ''}</td><td>${x.stats.goals}</td><td>${x.stats.tackles}</td><td>${x.stats.passes}</td><td>${x.stats.saves}</td><td>${x.stats.fouls}</td></tr>`;
-		const table = (team) => `<h4 style="color:${C.Teams[team].color}">${C.Teams[team].name}</h4><table><thead><tr><th></th><th>${T('goles')}</th><th>${T('placajes')}</th><th>${T('pases')}</th><th>Paradas</th><th>${T('faltas')}</th></tr></thead><tbody>${r.rows.filter((x) => x.team === team).map(row).join('')}</tbody></table>`;
+		const table = (team) => `<h4 style="color:${C.Teams[team].dark}">${C.Teams[team].name}</h4><table><thead><tr><th></th><th>${T('goles')}</th><th>${T('placajes')}</th><th>${T('pases')}</th><th>Paradas</th><th>${T('faltas')}</th></tr></thead><tbody>${r.rows.filter((x) => x.team === team).map(row).join('')}</tbody></table>`;
 		const head = r.watch ? 'Final del partido' : T(outKey);
 		let prog = '';
 		if (rep && rep.inactive) prog = `<div class="warn">🤖 Un bot jugó por ti más de la mitad del partido (regla 15.1): este partido no da recompensas.</div>`;
@@ -752,7 +769,7 @@ Object.assign(Game, {
 		const moments = !r.watch && this.lastMoments && this.lastMoments.length ? `<div class="moments">${this.lastMoments.map((m) => `<span>${m.title}</span>`).join('')}</div>` : '';
 		o.innerHTML = `<div class="panel results ${r.watch ? '' : r.outcome}">
 			${winTrophy}<h2>${head}</h2>
-			<div class="big"><span style="color:${C.Teams.A.color}">${r.scoreA}</span> – <span style="color:${C.Teams.B.color}">${r.scoreB}</span></div>
+			<div class="big"><span style="color:${C.Teams.A.dark}">${r.scoreA}</span> – <span style="color:${C.Teams.B.dark}">${r.scoreB}</span></div>
 			<p class="mvp">⭐ ${T('mvp')}: <b>${r.mvp === r.me && !r.watch ? '¡Tú!' : this.nameOf(r.mvp)}</b> (${C.Teams[r.mvp.team].name})${r.comeback ? ' · ¡Remontada!' : ''}</p>
 			${cupBlock}${moments}${prog}
 			${r.watch ? '' : `<div class="don"><b>🧸 Don Relleno:</b> ${T(r.advice.key, r.advice.params)}</div>`}
