@@ -1356,6 +1356,7 @@ Config.CHANGELOG = {
 			"U-09",
 			"U-10",
 			"U-11",
+			"U-12", -- canchas Amplio (×1,5) y Gigante (×2) con porterías fijas; obstáculos vivos y carretes; rediseño de tela
 		},
 	},
 }
@@ -1696,6 +1697,17 @@ Config.Field = {
 	-- [U-09] «Quiero que solo exista el campo grande»: el mapa base (112 × 64, coordenadas del §3.23) se juega
 	-- siempre a escala 2 (224 × 128). Porterías, áreas, círculo central y Blanditos no se escalan.
 	PlayScale = 2,
+	-- [U-12] (30-nov) «Son muy pequeñas las canchas… el primer estadio, la mitad más de lo de ahorita; el otro, el doble
+	-- de largo y el doble de ancho. Las porterías, del mismo tamaño.» Dos canchas sobre el mismo mapa base:
+	-- Amplio = 1,5 × la actual (escala 3 → 336 × 192) y Gigante = 2 × la actual (escala 4 → 448 × 256).
+	-- Porterías, áreas, círculo central y Blanditos no se escalan. `speedMult` acelera un poco a todos (también a
+	-- los bots) para que cruzar la cancha siga siendo una carrera y no una caminata; el balón no cambia.
+	PlaySizes = {
+		Order = { "Amplio", "Gigante" },
+		Default = "Amplio",
+		Amplio = { scale = 3, label = "Amplio", speedMult = 1.12, extraBumpers = 1 },
+		Gigante = { scale = 4, label = "Gigante", speedMult = 1.25, extraBumpers = 2 },
+	},
 	-- Los equipos: Tomate en el campo izquierdo (−X), Cielo en el derecho (+X) (DOC 04 §4.8).
 }
 
@@ -2690,6 +2702,8 @@ Config.LiveOps = {
 			notice = "pantalla_club",
 		},
 		UnirRegiones = { default = false, off = "Se activa la cola global si la población cae" }, -- encendido = cola global
+		-- [U-11 / prompt 24] Personajes de las láminas (moldes). Apagado: todos se ven y se validan como el M-00.
+		moldes_activos = { default = false, off = "Todos los Blanditos se ven como el clásico (M-00)" },
 	},
 	-- [§14.4] Señales y umbrales de alerta (las comprueba Logic/AlertRules; ver docs/ALERTAS.md).
 	Alerts = {
@@ -3846,6 +3860,42 @@ Config.Arcade = {
 		Bumpers = { at = { { 40, 32 }, { 72, 32 } }, radius = 3.2, ballBoost = 1.5, playerKnock = 22 },
 		BoostPads = { at = { { 56, 8 }, { 56, 56 }, { 28, 32 }, { 84, 32 } }, radius = 3, duration = 1.6, mult = 1.5 },
 		SkyDrop = { height = 34 }, -- el balón del saque neutral cae desde el cielo y bota
+		-- [U-12] Setas extra por pareja (mapa base, espejo por el centro) para llenar las canchas grandes.
+		ExtraBumpers = { { 28, 14 }, { 30, 50 } },
+	},
+	-- [U-12] Obstáculos vivos (petición del propietario: «que no solo estén estáticos… que puedan moverse poco a poco;
+	-- de repente aparece, desaparece y aparece en otro lado»). Valen para setas, placas de turbo, postes del evento
+	-- Obstáculos y los carretes nuevos. Siempre en parejas espejo (nadie sale beneficiado) y nunca dentro de un área,
+	-- en el círculo central durante un saque ni encima de un jugador o del balón.
+	LiveObstacles = {
+		Drift = {
+			speed = 3.5, -- studs/s como máximo: se ve venir
+			amplitude = { 0.1, 0.16 }, -- fracción del medio largo y del medio ancho que recorre cada seta
+			period = { 16, 26 }, -- segundos por vuelta (figura de Lissajous, distinta en cada pareja)
+		},
+		Hop = {
+			every = { 10, 16 }, -- cada pareja salta a otro sitio cada tanto
+			warn = 1.2, -- antes aparece una marca de tela en el sitio nuevo
+			fadeOut = 0.6, -- se deshilacha y deja de chocar al empezar
+			gone = 0.8, -- tiempo sin obstáculo
+			fadeIn = 0.6, -- se cose de nuevo; vuelve a chocar al terminar
+			clearPlayer = 6, -- distancia libre a cualquier jugador o al balón para reaparecer
+			clearOther = 14, -- distancia libre a otro obstáculo
+			edgeMargin = 10, -- distancia libre a las bandas
+			areaMargin = 6, -- distancia extra fuera de cada área
+			tries = 24, -- intentos de sitio; si no hay, se queda donde estaba
+		},
+		Pads = { every = { 14, 20 } }, -- las placas de turbo también cambian de sitio (sin choque: no avisan)
+		-- Carretes: bobinas de hilo que ruedan despacio de banda a banda y rebotan balón y jugadores.
+		Spools = {
+			count = { Amplio = 2, Gigante = 4 }, -- en parejas espejo
+			radius = 3.4,
+			speed = 6, -- studs/s
+			lanes = { 0.6, 0.4 }, -- fracción del medio largo de cada pareja (Amplio usa la primera; lejos de áreas y setas)
+			ballBoost = 1.25,
+			playerKnock = 16,
+			pause = { 1.5, 3 }, -- se paran un momento en la banda antes de volver
+		},
 	},
 	-- [U-09] Artefactos: aparecen en el campo y el primero que los toca desata su poder.
 	Artifacts = {
@@ -3950,7 +4000,8 @@ Config.Arcade = {
 ---------------------------------------------------------------------------
 -- [U-11] Prompt 24 «Los del Estante» (petición del propietario, 30-11-2026): los personajes de las láminas
 -- (docs/arte/referencias, índice REFERENCIAS.md) como MOLDES sobre la hoja de modelo del Blandito. Datos [PROP]
--- pendientes de aprobación (D-62…D-80): paletas medidas a ojo sobre las láminas, se ajustan con tools/arte/paleta.py.
+-- pendientes de aprobación (D-62…D-80): paletas medidas sobre las láminas y ajustadas con las fichas de docs/personajes/fichas
+-- (oso en canela, lejos de la pana de Don Relleno; panda en verde oliva).
 -- Regla de oro (§6.1): del cuello hacia abajo todos comparten malla, articulaciones y anclajes del M-00; la hitbox
 -- es la misma para todos (QA-05/QA-46). Zonas reservadas (frontal del torso, manoplas y brazalete) siempre con el
 -- color del equipo. La economía (precios, obtención) se decidirá al final: aquí no hay ni un precio.
@@ -3974,17 +4025,19 @@ Config.Molds = {
 			fur = "#D9B98A", muzzle = nil, eyes = "#1b1626", face = "boton", ears = "ninguna", hats = "Encima", tail = "ninguna",
 			jacket = nil, pants = "#C8323A", legs = "#C8323A", boots = "#B02A30", bootsToe = "#B02A30", acc = {}, sig = "salto_estrella" },
 		M01 = { name = "Remiendo", species = "Oso", class = "Cabeza", refs = { "REF-02", "REF-03", "REF-04" }, collection = "Los del Estante",
-			fur = "#7A4A2C", muzzle = "#D8B48A", inner = "#D8B48A", eyes = "#1b1626", face = "boton", ears = "redondas", hats = "Encima",
-			tail = "bola", jacket = "#C9A15A", pants = "#8C6B4A", legs = "#7A4A2C", boots = "#4A2E1C", bootsToe = "#D8B48A",
+			fur = "#8A4A24", muzzle = "#E6C9A0", inner = "#E6C9A0", eyes = "#1b1626", face = "boton", ears = "redondas", hats = "Encima",
+			tail = "bola", jacket = "#C9A15A", pants = "#8C6B4A", legs = "#8A4A24", boots = "#4A2E1C", bootsToe = "#E6C9A0",
 			acc = { "bufanda:#C8323A", "bandolera:#5A3A22" }, sig = "abrazo_oso" },
 		M02 = { name = "Bafle", species = "Panda", class = "Cabeza", refs = { "REF-05", "REF-06", "REF-07" }, collection = "Los del Estante",
 			fur = "#F2EDE2", dark = "#26232A", muzzle = "#F2EDE2", inner = "#26232A", eyes = "#F2EDE2", face = "panda", ears = "redondas_oscuras",
-			hats = "Encima", tail = "bola_oscura", jacket = "#3E8E5A", pants = "#2E2E36", stripe = "#F2C14E", legs = "#26232A", boots = "#26232A",
+			hats = "Encima", tail = "bola_oscura", jacket = "#6E9A2A", pants = "#2E2E36", stripe = "#6E9A2A", legs = "#26232A", boots = "#26232A",
 			bootsToe = "#F2EDE2", arms = "#26232A", acc = { "cascos_balon:#26232A", "munequeras:#F2C14E" }, sig = "baile_cascos" },
 		M03 = { name = "Turbo", species = "Conejo", class = "Cabeza", refs = { "REF-08", "REF-09", "REF-10" }, collection = "Los del Estante",
 			fur = "#EADCC2", muzzle = "#F4EAD6", inner = "#E98AA0", eyes = "#1b1626", face = "risa", ears = "largas", hats = "Aplasta",
 			tail = "pompon", jacket = "#B8232E", trim = "#F1E4CC", pants = "#EADCC2", stripe = "#B8232E", legs = "#EADCC2", boots = "#B8232E",
-			bootsToe = "#F1E4CC", acc = { "gafas_aviador:#C0222C" }, sig = "remolino_orejas" },
+			bootsToe = "#F1E4CC", acc = { "gafa_una:#7A1622" }, sig = "remolino_orejas",
+			-- [C-17] la cazadora roja se lee como Tomate: en partido, crema con ribete granate.
+			matchColors = { jacket = "#E9D8B4", stripe = "#7A1622", boots = "#7A1622" } },
 		M04 = { name = "Ovillo", species = "Gato", class = "Cabeza", refs = { "REF-11", "REF-12", "REF-20" }, collection = "Los del Estante",
 			fur = "#6E6A70", muzzle = "#E9D9B6", inner = "#E9D9B6", eyes = "#1b1626", face = "risa", ears = "puntiagudas", hats = "Aplasta",
 			tail = "rayada", tail2 = "#E9D9B6", jacket = "#3A3640", pants = "#3A3640", legs = "#E9D9B6", boots = "#3A3640", bootsToe = "#E9D9B6",
@@ -3992,44 +4045,52 @@ Config.Molds = {
 		M05 = { name = "Colmillo", species = "Lobo", class = "Cabeza", refs = { "REF-21", "REF-22", "REF-23" }, collection = "Los del Estante",
 			fur = "#5E5C66", muzzle = "#CFC6BC", inner = "#E39A92", eyes = "#F2A900", face = "lobo", ears = "puntiagudas", hats = "Aplasta",
 			tail = "tupida", tail2 = "#CFC6BC", mane = "#5E5C66", jacket = "#3B3940", trim = "#F28C1E", pants = "#3B3940", stripe = "#F28C1E",
-			legs = "#8A8790", boots = "#3B3940", bootsToe = "#CFC6BC", mark = "zigzag_mejilla", acc = {}, sig = "aullido" },
+			legs = "#8A8790", boots = "#3B3940", bootsToe = "#CFC6BC", mark = "zigzag_mejilla", acc = {}, sig = "aullido",
+			-- [C-17] el naranja casi igual al naranja de daltonismo: en partido, mostaza apagada.
+			matchColors = { trim = "#C9A24A", stripe = "#C9A24A" } },
 		M06 = { name = "Axo", species = "Ajolote", class = "Cabeza", refs = { "REF-24", "REF-25", "REF-26" }, collection = "Los del Estante",
 			fur = "#F4A9B8", muzzle = "#F8C6D0", inner = "#E8558A", eyes = "#1b1626", face = "risa", ears = "branquias", hats = "Encima",
 			tail = "ninguna", jacket = "#2D5DA8", hood = "#7A3FA0", pants = "#F07FA0", legs = "#F4A9B8", boots = "#F4A9B8", bootsToe = "#E8558A",
-			acc = {}, sig = "ola_branquias" },
+			acc = {}, sig = "ola_branquias",
+			-- [C-17] la sudadera azul se lee como Cielo: en partido, morada como la capucha.
+			matchColors = { jacket = "#6A3F8E" } },
 		M07 = { name = "Brujula", species = "Tortuga", class = "Apendice", refs = { "REF-27", "REF-28" }, collection = "Los del Estante",
 			fur = "#8BC34A", muzzle = "#C5E08A", eyes = "#1b1626", face = "boton", ears = "ninguna", hats = "Encima", tail = "ninguna",
-			appendix = "caparazon", shell = "#8D6E3F", shell2 = "#C9A66B", jacket = "#C9A66B", pants = "#6E5232", legs = "#8BC34A",
-			boots = "#5A4028", bootsToe = "#C9A66B", acc = { "gafas_aviador:#7A4520" }, prop = "mapa", sig = "mapa" },
+			appendix = "caparazon", shell = "#6E8B2E", shell2 = "#D08A2A", jacket = "#6B5428", trim = "#8C3B22", pants = "#6E5232", legs = "#8BC34A",
+			boots = "#5A4028", bootsToe = "#C9A66B", acc = { "gafas_aviador:#8A5A32" }, prop = "mapa", sig = "mapa" },
 		M08 = { name = "Pompon", species = "Pinguino", class = "Completo", refs = { "REF-29", "REF-30", "REF-31" }, collection = "Invierno de Lana",
 			fur = "#1E1E26", muzzle = "#F4F1EA", eyes = "#1b1626", face = "pinguino", ears = "ninguna", hats = "Encima", tail = "pinguino",
 			beak = "#F2A33A", pants = "#1E1E26", legs = "#1E1E26", boots = "#F2A33A", bootsToe = "#F2A33A",
 			acc = { "gorro_pompon:#2F6FD0", "bufanda:#2F6FD0" }, sig = "deslizar" },
 		M09 = { name = "Cascabel", species = "Reno", class = "Cabeza", refs = { "REF-32", "REF-33", "REF-34" }, collection = "Invierno de Lana",
-			fur = "#9A6234", muzzle = "#E2C7A0", inner = "#E2C7A0", eyes = "#1b1626", face = "boton", ears = "astas", hats = "Incompatible",
-			tail = "bola", antler = "#C9965A", nose = "#4A2E1C", jacket = "#C9A66B", pants = "#6E5232", legs = "#9A6234", boots = "#5A4028",
+			fur = "#9A6234", muzzle = "#E2C7A0", inner = "#E2C7A0", eyes = "#1b1626", face = "boton", ears = "astas", hats = "Aplasta",
+			tail = "ninguna", antler = "#8E4F26", nose = "#4A2E1C", jacket = "#C9A66B", pants = "#6E5232", legs = "#9A6234", boots = "#5A4028",
 			bootsToe = "#E2C7A0", acc = { "panuelo:#B8232E", "gafas_aviador:#7A4520" }, sig = "cascabeleo" },
 		M10 = { name = "Tuerca", species = "Robot", class = "Cabeza", refs = { "REF-35", "REF-36", "REF-40" }, collection = "Retales del Espacio",
-			fur = "#E9E1CF", muzzle = nil, eyes = "#43E5F0", face = "pantalla", ears = "auriculares", hats = "Encima", tail = "ninguna",
-			screen = "#14202C", jacket = "#C8323A", pants = "#2E5DB0", legs = "#E9E1CF", boots = "#2E5DB0", bootsToe = "#E9E1CF",
+			fur = "#D9C6A2", muzzle = nil, eyes = "#43E5F0", face = "pantalla", ears = "auriculares", hats = "Encima", tail = "ninguna",
+			screen = "#14202C", jacket = "#C8323A", pants = "#2E5DB0", legs = "#D9C6A2", boots = "#2E5DB0", bootsToe = "#D9C6A2",
+			-- [C-24] chaleco rojo y tramos azules: los dos equipos en uno. En partido, mostaza y gris carbón.
+			matchColors = { jacket = "#C9A24A", pants = "#4A4A52", boots = "#4A4A52" },
 			antenna = "#F2C14E", acc = {}, sig = "baile_robot" },
 		M11 = { name = "Brasa", species = "Dragon", class = "Apendice", refs = { "REF-37", "REF-41", "REF-42", "REF-43" }, collection = "Monstruos de Tela",
-			fur = "#B81E24", muzzle = "#E8622A", inner = "#E8A93A", eyes = "#1b1626", face = "dragon", ears = "cuernos", hats = "Aplasta",
-			tail = "dragon", appendix = "alas", wing = "#E8622A", gold = "#E8A93A", jacket = "#9E1A20", pants = "#B81E24", legs = "#B81E24",
-			boots = "#9E1A20", bootsToe = "#B81E24", acc = { "cinturon_estrella:#6B4A2E" }, prop = "fuego_hilo", sig = "aliento_hilo" },
+			fur = "#8A1C28", muzzle = "#D9572A", inner = "#E8A93A", eyes = "#1b1626", face = "dragon", ears = "cuernos", hats = "Aplasta",
+			tail = "dragon", appendix = "alas", wing = "#E8622A", gold = "#E8A93A", jacket = "#7A1622", pants = "#8A1C28", legs = "#8A1C28",
+			boots = "#7A1622", bootsToe = "#8A1C28", acc = { "cinturon_estrella:#6B4A2E" }, prop = "fuego_hilo", sig = "aliento_hilo" },
 		M12 = { name = "Orbita", species = "Alien", class = "Cabeza", refs = { "REF-44", "REF-45" }, collection = "Retales del Espacio",
-			fur = "#8CC63F", muzzle = nil, eyes = "#14141a", face = "alien", ears = "antenas", hats = "Incompatible", tail = "ninguna",
-			jacket = "#B8BCC4", pants = "#B8BCC4", legs = "#B8BCC4", boots = "#8A8E98", bootsToe = "#B8BCC4", patch = "#F2752B", acc = {}, sig = "flotar" },
+			fur = "#8CC63F", muzzle = nil, eyes = "#14141a", face = "alien", ears = "antenas", hats = "Aplasta", tail = "ninguna",
+			jacket = "#B8BCC4", pants = "#B8BCC4", legs = "#B8BCC4", boots = "#8A8E98", bootsToe = "#B8BCC4", patch = "#D9A03A", acc = {}, sig = "flotar" },
 		VR01 = { name = "Remiendo Real", base = "M01", class = "Apendice", refs = { "REF-38" }, collection = "Los del Estante",
 			appendix = "capa", cape = "#8E1E2E", gold = "#E8B23A", acc = { "corona_terciopelo:#8E1E2E", "bandolera:#5A3A22" }, sig = "coronacion" },
 		VR02 = { name = "Colmillo de Hielo", base = "M05", class = "Cabeza", refs = { "REF-39" }, collection = "Los del Estante",
-			jacket = "#1B2550", trim = "#3FD6E8", pants = "#1B2550", stripe = "#3FD6E8", boots = "#1B2550", acc = { "cuello_cristal:#3FD6E8" }, sig = "aullido" },
+			jacket = "#1B2550", trim = "#3FD6E8", pants = "#1B2550", stripe = "#3FD6E8", boots = "#1B2550", acc = { "cuello_cristal:#3FD6E8" }, sig = "aullido",
+			frost = "#DCEFF5", -- [C-27] variante con escarcha en el pelo (no solo ropa)
+			matchColors = { trim = "#B8C4CC", stripe = "#B8C4CC" } }, -- [C-24] cian cerca de Cielo: en partido, plata
 		CJ01 = { name = "Capitan Boton", base = "M00", class = "Cabeza", refs = { "REF-47", "REF-48" }, collection = "Baul de Disfraces",
 			jacket = "#2B2622", trim = "#D9A23A", pants = "#D7C29A", legs = "#D7C29A", boots = "#6B3F22", bootsToe = "#6B3F22",
 			acc = { "tricornio:#2B2622", "panuelo_cabeza:#C0222C", "parche:#1b1626" }, prop = "sable_tela", sig = "abordaje" },
 		CJ02 = { name = "Hilvan", base = "M00", class = "Cabeza", refs = { "REF-49", "REF-50", "REF-51" }, collection = "Baul de Disfraces",
-			face = "ninja", jacket = "#22263E", pants = "#22263E", legs = "#22263E", boots = "#1A1D30", bootsToe = "#1A1D30",
-			acc = { "capucha_ninja:#232845", "faja:#4A3A6A" }, prop = "pergamino", sig = "humo_hilo" },
+			face = "ninja", jacket = "#2A2626", trim = "#2E3A6A", pants = "#2A2626", legs = "#2A2626", boots = "#2A2626", bootsToe = "#2A2626",
+			acc = { "capucha_ninja:#2E2A55", "faja:#6E4A5A" }, prop = "pergamino", sig = "humo_hilo" },
 		CJ03 = { name = "Pirueta", base = "M00", class = "Cabeza", refs = { "REF-52", "REF-53" }, collection = "Baul de Disfraces",
 			fur = "#F1E6D0", face = "payaso", jacket = "#6A2FA0", jacket2 = "#C0222C", pants = "#6A2FA0", legs = "#C0222C", boots = "#C0222C",
 			bootsToe = "#F1E6D0", acc = { "gorro_bufon:#6A2FA0", "gorguera:#2A6FC0" }, sig = "voltereta" },
@@ -7611,6 +7672,97 @@ function ArcadeRules.maxPlayerX(x: number, side: number, inMouth: boolean, halfL
 		return halfLength + cfg.Field.GoalNetDepth - 1.3
 	end
 	return halfLength - 1.3
+end
+
+-- [U-12] Obstáculos vivos ----------------------------------------------------------------------------------------
+
+-- Desplazamiento de una seta respecto a su ancla: figura de Lissajous lenta. La amplitud se recorta para que la
+-- velocidad nunca pase de Drift.speed (se ve venir). Devuelve dx, dz.
+function ArcadeRules.driftOffset(t: number, phase: number, period: number, halfLength: number, halfWidth: number, cfg): (number, number)
+	local D = cfg.Arcade.LiveObstacles.Drift
+	local w = 2 * math.pi / period
+	-- dx = ax·sin(wt+φ) → |v| ≤ ax·w ; dz = az·sin(2wt+φ) → |v| ≤ 2·az·w
+	local ax = math.min(halfLength * D.amplitude[1], D.speed / w)
+	local az = math.min(halfWidth * D.amplitude[2], D.speed / (2 * w))
+	return ax * math.sin(w * t + phase), az * math.sin(2 * w * t + phase)
+end
+
+-- Fase de un salto que empezó hace `elapsed` s: Aviso (sigue sólido en el sitio viejo, marca en el nuevo),
+-- Deshilando y Ausente (no chocan), Cosiendo (ya en el sitio nuevo, aún sin choque) y Solido.
+-- Devuelve fase, sólido, enSitioNuevo.
+function ArcadeRules.hopPhase(elapsed: number, cfg): (string, boolean, boolean)
+	local H = cfg.Arcade.LiveObstacles.Hop
+	if elapsed < H.warn then
+		return "Aviso", true, false
+	elseif elapsed < H.warn + H.fadeOut then
+		return "Deshilando", false, false
+	elseif elapsed < H.warn + H.fadeOut + H.gone then
+		return "Ausente", false, false
+	elseif elapsed < H.warn + H.fadeOut + H.gone + H.fadeIn then
+		return "Cosiendo", false, true
+	end
+	return "Solido", true, true
+end
+
+function ArcadeRules.hopDuration(cfg): number
+	local H = cfg.Arcade.LiveObstacles.Hop
+	return H.warn + H.fadeOut + H.gone + H.fadeIn
+end
+
+-- ¿Puede aparecer un obstáculo de radio r en (x, z)? Lejos de bandas, de las dos áreas, de los ocupantes
+-- (jugadores y balón: {x, z}) y de los demás obstáculos ({x, z}).
+function ArcadeRules.hopSpotOk(x: number, z: number, r: number, halfLength: number, halfWidth: number, occupants, others, cfg): boolean
+	local H = cfg.Arcade.LiveObstacles.Hop
+	if math.abs(z) > halfWidth - H.edgeMargin - r then
+		return false
+	end
+	if math.abs(x) > halfLength - cfg.Field.AreaDepth - H.areaMargin - r then
+		return false
+	end
+	if math.abs(x) < r + 2 then
+		return false -- nunca en la línea central: la pareja espejo chocaría consigo misma
+	end
+	for _, o in occupants do
+		if math.sqrt((o.x - x) ^ 2 + (o.z - z) ^ 2) < H.clearPlayer + r then
+			return false
+		end
+	end
+	for _, o in others do
+		if math.sqrt((o.x - x) ^ 2 + (o.z - z) ^ 2) < H.clearOther then
+			return false
+		end
+	end
+	return true
+end
+
+-- Sitio nuevo para una pareja espejo: (x, z) y (−x, −z) tienen que valer los dos. nil si no hay sitio.
+function ArcadeRules.pickHop(rng: () -> number, r: number, halfLength: number, halfWidth: number, occupants, others, cfg): (number?, number?)
+	local H = cfg.Arcade.LiveObstacles.Hop
+	for _ = 1, H.tries do
+		local x = (rng() * 2 - 1) * halfLength
+		local z = (rng() * 2 - 1) * halfWidth
+		if
+			ArcadeRules.hopSpotOk(x, z, r, halfLength, halfWidth, occupants, others, cfg)
+			and ArcadeRules.hopSpotOk(-x, -z, r, halfLength, halfWidth, occupants, others, cfg)
+		then
+			return x, z
+		end
+	end
+	return nil, nil
+end
+
+-- La deriva nunca mete un obstáculo en un área ni en la banda (el recorte es simétrico: la pareja sigue en espejo).
+function ArcadeRules.clampObstacle(x: number, z: number, r: number, halfLength: number, halfWidth: number, cfg): (number, number)
+	local mx = halfLength - cfg.Field.AreaDepth - r - 1
+	local mz = halfWidth - cfg.Arcade.LiveObstacles.Hop.edgeMargin / 2 - r
+	return math.clamp(x, -mx, mx), math.clamp(z, -mz, mz)
+end
+
+-- Escala de la cancha y multiplicador de velocidad para un tamaño (por defecto, el de Config).
+function ArcadeRules.playSize(name: string?, cfg): (number, number)
+	local P = cfg.Field.PlaySizes
+	local s = P[name or P.Default] or P[P.Default]
+	return s.scale, s.speedMult
 end
 
 return ArcadeRules
@@ -11432,6 +11584,118 @@ return ModerationLogic
         </Item>
         <Item class="ModuleScript" referent="37">
           <Properties>
+            <string name="Name">MoldRules</string>
+            <string name="Source"><![CDATA[--!strict
+-- MoldRules: reglas puras de los MOLDES del prompt 24 «Los del Estante» (U-11). Sin servicios de Roblox.
+-- Datos en Config.Molds. Un molde cambia la cabeza y los apéndices; del cuello hacia abajo es el cuerpo del M-00
+-- y la hitbox es la misma para todos (QA-05 / QA-46). La economía (precios, obtención) se decide al final.
+local MoldRules = {}
+
+-- Datos de un molde con su herencia (variantes VR-xx y conjuntos CJ-xx parten de su molde base).
+function MoldRules.spec(id: string, cfg)
+	local M = cfg.Molds.List
+	local d = M[id]
+	if not d then
+		d = M[cfg.Molds.Default]
+		id = cfg.Molds.Default
+	end
+	local out = { id = id }
+	if d.base then
+		for k, v in M[d.base] do
+			out[k] = v
+		end
+		out.baseId = d.base
+	end
+	for k, v in d do
+		out[k] = v
+	end
+	out.id = id
+	return out
+end
+
+-- Con el interruptor apagado, cualquier molde se trata como el M-00 (el juego queda como antes).
+function MoldRules.effective(id: string?, switchOn: boolean, cfg): string
+	if not switchOn or type(id) ~= "string" or not cfg.Molds.List[id] then
+		return cfg.Molds.Default
+	end
+	return id
+end
+
+-- [QA-46] Envolvente: las medidas (altura total, ancho total, cola por detrás, apéndice plegado) caben.
+function MoldRules.withinEnvelope(
+	m: { height: number, width: number, tailBack: number?, appendixDepth: number? },
+	cfg
+): (boolean, string?)
+	local E = cfg.Molds.Envelope
+	if m.height > E.height + 1e-6 then
+		return false, "altura"
+	elseif m.width > E.width + 1e-6 then
+		return false, "ancho"
+	elseif (m.tailBack or 0) > E.tailBack + 1e-6 then
+		return false, "cola"
+	elseif (m.appendixDepth or 0) > E.appendixDepth + 1e-6 then
+		return false, "apendice"
+	end
+	return true, nil
+end
+
+-- [QA-47] Fracción del frontal del torso que tapan las piezas (anchos en studs sobre el torso de 2,2).
+function MoldRules.frontCover(widths: { number }, cfg): number
+	local torso = cfg.BodyParts.UpperTorso.size[1]
+	local sum = 0
+	for _, w in widths do
+		sum += w
+	end
+	return sum / torso
+end
+
+function MoldRules.frontOk(widths: { number }, cfg): boolean
+	return MoldRules.frontCover(widths, cfg) <= cfg.Molds.FrontCoverMax + 1e-9
+end
+
+-- [§6.3 / QA-54] Qué hace un sombrero en este molde: "Encima", "Aplasta" o "Incompatible".
+function MoldRules.hatRule(id: string, cfg): string
+	return MoldRules.spec(id, cfg).hats or "Encima"
+end
+
+-- [§4 / QA-49] Accesorios de serie que caben en partido junto a los que lleva el jugador.
+function MoldRules.matchAccessories(id: string, playerCount: number, cfg): number
+	local acc = MoldRules.spec(id, cfg).acc
+	local n = if type(acc) == "table" then #acc else 0
+	return math.max(0, math.min(n, cfg.Molds.MatchAccessories - playerCount))
+end
+
+-- [§6.7 / QA-55] Apéndice mayor desplegado solo fuera del juego activo.
+local OPEN_CONTEXTS =
+	{ Entrada = true, Gol = true, Celebracion = true, Vestidor = true, Presentacion = true, Final = true }
+function MoldRules.appendixOpen(context: string): boolean
+	return OPEN_CONTEXTS[context] == true
+end
+
+-- [§6.9 / QA-59] La utilería de mano solo se ve en gestos, celebraciones, poses y el Vestidor.
+local PROP_CONTEXTS = { Gesto = true, Celebracion = true, Pose = true, Vestidor = true }
+function MoldRules.propVisible(id: string, context: string, cfg): boolean
+	return MoldRules.spec(id, cfg).prop ~= nil and PROP_CONTEXTS[context] == true
+end
+
+-- [Validación en el servidor] ¿Se puede equipar este molde? (existe e interruptor encendido; la posesión se
+-- decidirá con la economía: por ahora todos están disponibles).
+function MoldRules.canEquip(id: any, switchOn: boolean, cfg): (boolean, string?)
+	if type(id) ~= "string" or not cfg.Molds.List[id] then
+		return false, "no existe"
+	end
+	if not switchOn and id ~= cfg.Molds.Default then
+		return false, "moldes apagados"
+	end
+	return true, nil
+end
+
+return MoldRules
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="38">
+          <Properties>
             <string name="Name">NoticeQueue</string>
             <string name="Source"><![CDATA[--!strict
 --[[
@@ -11487,7 +11751,7 @@ return NoticeQueue
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">PlayerSchema</string>
             <string name="Source"><![CDATA[--[[
@@ -11914,7 +12178,7 @@ return PlayerSchema
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Progression</string>
             <string name="Source"><![CDATA[--[[
@@ -12127,7 +12391,7 @@ return Progression
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">ReceiptLedger</string>
             <string name="Source"><![CDATA[--[[
@@ -12204,7 +12468,7 @@ return ReceiptLedger
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Scoring</string>
             <string name="Source"><![CDATA[--[[
@@ -12317,7 +12581,7 @@ return Scoring
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">ShopRotation</string>
             <string name="Source"><![CDATA[--[[
@@ -12464,7 +12728,7 @@ return ShopRotation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">StadiumDefinition</string>
             <string name="Source"><![CDATA[--!strict
@@ -12696,7 +12960,7 @@ return StadiumDefinition
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">TackleRules</string>
             <string name="Source"><![CDATA[--[[
@@ -12809,7 +13073,7 @@ return TackleRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">TechniqueDetector</string>
             <string name="Source"><![CDATA[--!strict
@@ -12963,7 +13227,7 @@ return TechniqueDetector
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">TournamentLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -13085,7 +13349,7 @@ return TournamentLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">TrainingYardLogic</string>
             <string name="Source"><![CDATA[--!strict
@@ -13297,7 +13561,7 @@ return TrainingYardLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">TutorialScript</string>
             <string name="Source"><![CDATA[--!strict
@@ -13467,7 +13731,7 @@ return TutorialScript
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">UnlockRules</string>
             <string name="Source"><![CDATA[--!strict
@@ -13563,7 +13827,7 @@ return UnlockRules
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Net</string>
           <string name="Source"><![CDATA[--[[
@@ -13665,7 +13929,7 @@ return Net
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--[[
@@ -13817,11 +14081,11 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="52">
+      <Item class="Folder" referent="53">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Geometry</string>
             <string name="Source"><![CDATA[--[[
@@ -13957,7 +14221,7 @@ return Geometry
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Signal</string>
             <string name="Source"><![CDATA[--[[
@@ -14025,11 +14289,11 @@ return Signal
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="55">
+  <Item class="ServerScriptService" referent="56">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="56">
+    <Item class="Script" referent="57">
       <Properties>
         <string name="Name">Main</string>
         <token name="RunContext">0</token>
@@ -14227,11 +14491,11 @@ print("[TRAPOBALL] Servidor listo")
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Folder" referent="57">
+    <Item class="Folder" referent="58">
       <Properties>
         <string name="Name">Match</string>
       </Properties>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">ArenaBuilder</string>
           <string name="Source"><![CDATA[--[[
@@ -14869,7 +15133,7 @@ return ArenaBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">Bots</string>
           <string name="Source"><![CDATA[--[[
@@ -15419,7 +15683,7 @@ return Bots
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">FeedbackRelay</string>
           <string name="Source"><![CDATA[--[[
@@ -15550,7 +15814,7 @@ return FeedbackRelay
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">Match</string>
           <string name="Source"><![CDATA[--[[
@@ -17550,7 +17814,7 @@ return Match
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="62">
+      <Item class="ModuleScript" referent="63">
         <Properties>
           <string name="Name">MatchService</string>
           <string name="Source"><![CDATA[--[[
@@ -17980,7 +18244,7 @@ return MatchService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="63">
+      <Item class="ModuleScript" referent="64">
         <Properties>
           <string name="Name">Tutorial</string>
           <string name="Source"><![CDATA[--[[
@@ -18925,11 +19189,11 @@ return Tutorial
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="64">
+    <Item class="Folder" referent="65">
       <Properties>
         <string name="Name">Meta</string>
       </Properties>
-      <Item class="ModuleScript" referent="65">
+      <Item class="ModuleScript" referent="66">
         <Properties>
           <string name="Name">Alerts</string>
           <string name="Source"><![CDATA[--[[
@@ -19051,7 +19315,7 @@ return Alerts
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="66">
+      <Item class="ModuleScript" referent="67">
         <Properties>
           <string name="Name">Club</string>
           <string name="Source"><![CDATA[--[[
@@ -20195,7 +20459,7 @@ return Club
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="67">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">Cosmetics</string>
           <string name="Source"><![CDATA[--[[
@@ -20396,7 +20660,7 @@ return Cosmetics
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="68">
+      <Item class="ModuleScript" referent="69">
         <Properties>
           <string name="Name">League</string>
           <string name="Source"><![CDATA[--[[
@@ -20537,7 +20801,7 @@ return League
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="69">
+      <Item class="ModuleScript" referent="70">
         <Properties>
           <string name="Name">LiveOps</string>
           <string name="Source"><![CDATA[--[[
@@ -20657,7 +20921,7 @@ return LiveOps
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="70">
+      <Item class="ModuleScript" referent="71">
         <Properties>
           <string name="Name">Lobby</string>
           <string name="Source"><![CDATA[--[[
@@ -21102,7 +21366,7 @@ return Lobby
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="71">
+      <Item class="ModuleScript" referent="72">
         <Properties>
           <string name="Name">Matchmaking</string>
           <string name="Source"><![CDATA[--[[
@@ -21658,7 +21922,7 @@ return Matchmaking
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="72">
+      <Item class="ModuleScript" referent="73">
         <Properties>
           <string name="Name">PlayerData</string>
           <string name="Source"><![CDATA[--[[
@@ -22005,7 +22269,7 @@ return PlayerData
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="73">
+      <Item class="ModuleScript" referent="74">
         <Properties>
           <string name="Name">Requests</string>
           <string name="Source"><![CDATA[--[[
@@ -22109,7 +22373,7 @@ return Requests
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="74">
+      <Item class="ModuleScript" referent="75">
         <Properties>
           <string name="Name">Rewards</string>
           <string name="Source"><![CDATA[--[[
@@ -22569,7 +22833,7 @@ return Rewards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="75">
+      <Item class="ModuleScript" referent="76">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[--[[
@@ -23171,7 +23435,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="76">
+      <Item class="ModuleScript" referent="77">
         <Properties>
           <string name="Name">Telemetry</string>
           <string name="Source"><![CDATA[--[[
@@ -23471,7 +23735,7 @@ return Telemetry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="77">
+      <Item class="ModuleScript" referent="78">
         <Properties>
           <string name="Name">Tournament</string>
           <string name="Source"><![CDATA[--[[
@@ -23760,7 +24024,7 @@ return Tournament
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="78">
+      <Item class="ModuleScript" referent="79">
         <Properties>
           <string name="Name">TrainingYard</string>
           <string name="Source"><![CDATA[--[[
@@ -24154,11 +24418,11 @@ return TrainingYard
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="79">
+    <Item class="Folder" referent="80">
       <Properties>
         <string name="Name">Physics</string>
       </Properties>
-      <Item class="ModuleScript" referent="80">
+      <Item class="ModuleScript" referent="81">
         <Properties>
           <string name="Name">Abilities</string>
           <string name="Source"><![CDATA[--[[
@@ -24435,7 +24699,7 @@ return Abilities
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="81">
+      <Item class="ModuleScript" referent="82">
         <Properties>
           <string name="Name">Actors</string>
           <string name="Source"><![CDATA[--[[
@@ -24675,7 +24939,7 @@ return Actors
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="82">
+      <Item class="ModuleScript" referent="83">
         <Properties>
           <string name="Name">Ball</string>
           <string name="Source"><![CDATA[--[[
@@ -25033,7 +25297,7 @@ return Ball
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="83">
+      <Item class="ModuleScript" referent="84">
         <Properties>
           <string name="Name">Body</string>
           <string name="Source"><![CDATA[--[[
@@ -25873,7 +26137,7 @@ return Body
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="84">
+      <Item class="ModuleScript" referent="85">
         <Properties>
           <string name="Name">Bus</string>
           <string name="Source"><![CDATA[--[[
@@ -25914,7 +26178,7 @@ return Bus
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="85">
+      <Item class="ModuleScript" referent="86">
         <Properties>
           <string name="Name">Catapult</string>
           <string name="Source"><![CDATA[--[[
@@ -26290,7 +26554,7 @@ return Catapult
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="86">
+      <Item class="ModuleScript" referent="87">
         <Properties>
           <string name="Name">Chain</string>
           <string name="Source"><![CDATA[--[[
@@ -26636,7 +26900,7 @@ return Chain
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="87">
+      <Item class="ModuleScript" referent="88">
         <Properties>
           <string name="Name">Grab</string>
           <string name="Source"><![CDATA[--[[
@@ -27435,7 +27699,7 @@ return Grab
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="88">
+      <Item class="ModuleScript" referent="89">
         <Properties>
           <string name="Name">Intents</string>
           <string name="Source"><![CDATA[--[[
@@ -27665,7 +27929,7 @@ return Intents
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="89">
+      <Item class="ModuleScript" referent="90">
         <Properties>
           <string name="Name">Ownership</string>
           <string name="Source"><![CDATA[--[[
@@ -27784,7 +28048,7 @@ return Ownership
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="90">
+      <Item class="ModuleScript" referent="91">
         <Properties>
           <string name="Name">Simulation</string>
           <string name="Source"><![CDATA[--[[
@@ -27869,7 +28133,7 @@ return Simulation
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="91">
+      <Item class="ModuleScript" referent="92">
         <Properties>
           <string name="Name">Tackle</string>
           <string name="Source"><![CDATA[--[[
@@ -28178,7 +28442,7 @@ return Tackle
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="92">
+      <Item class="ModuleScript" referent="93">
         <Properties>
           <string name="Name">Techniques</string>
           <string name="Source"><![CDATA[--[[
@@ -28489,7 +28753,7 @@ return Techniques
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="93">
+      <Item class="ModuleScript" referent="94">
         <Properties>
           <string name="Name">Throw</string>
           <string name="Source"><![CDATA[--[[
@@ -28566,19 +28830,19 @@ return Throw
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="94">
+  <Item class="StarterPlayer" referent="95">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="95">
+    <Item class="StarterPlayerScripts" referent="96">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="96">
+      <Item class="Folder" referent="97">
         <Properties>
           <string name="Name">Audio</string>
         </Properties>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">AudioController</string>
             <string name="Source"><![CDATA[--[[
@@ -29063,11 +29327,11 @@ return AudioController
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="98">
+      <Item class="Folder" referent="99">
         <Properties>
           <string name="Name">Camera</string>
         </Properties>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="100">
           <Properties>
             <string name="Name">CameraController</string>
             <string name="Source"><![CDATA[--[[
@@ -29456,7 +29720,7 @@ return CameraController
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="100">
+      <Item class="ModuleScript" referent="101">
         <Properties>
           <string name="Name">ClientState</string>
           <string name="Source"><![CDATA[--[[
@@ -29717,11 +29981,11 @@ return State
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="101">
+      <Item class="Folder" referent="102">
         <Properties>
           <string name="Name">CosmeticRenderer</string>
         </Properties>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">ArtKit</string>
             <string name="Source"><![CDATA[--[[
@@ -30915,7 +31179,7 @@ return ArtKit
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">CosmeticRenderer</string>
             <string name="Source"><![CDATA[--[[
@@ -31702,11 +31966,11 @@ return CosmeticRenderer
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="104">
+      <Item class="Folder" referent="105">
         <Properties>
           <string name="Name">Feedback</string>
         </Properties>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">FeedbackDirector</string>
             <string name="Source"><![CDATA[--[[
@@ -31911,11 +32175,11 @@ return FeedbackDirector
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="106">
+      <Item class="Folder" referent="107">
         <Properties>
           <string name="Name">Input</string>
         </Properties>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="108">
           <Properties>
             <string name="Name">InputController</string>
             <string name="Source"><![CDATA[--[[
@@ -32548,7 +32812,7 @@ return InputController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="108">
+        <Item class="ModuleScript" referent="109">
           <Properties>
             <string name="Name">MobileControls</string>
             <string name="Source"><![CDATA[--[[
@@ -32781,7 +33045,7 @@ return MobileControls
           </Properties>
         </Item>
       </Item>
-      <Item class="LocalScript" referent="109">
+      <Item class="LocalScript" referent="110">
         <Properties>
           <string name="Name">Main</string>
           <string name="Source"><![CDATA[--[[
@@ -32908,11 +33172,11 @@ print("[TRAPOBALL] Cliente listo")
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="110">
+      <Item class="Folder" referent="111">
         <Properties>
           <string name="Name">RagdollVisual</string>
         </Properties>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">Animations</string>
             <string name="Source"><![CDATA[--[[
@@ -33311,7 +33575,7 @@ return Animations
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">GameplayAnimations</string>
             <string name="Source"><![CDATA[--[[
@@ -33817,7 +34081,7 @@ return GameplayAnimations
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">RagdollVisual</string>
             <string name="Source"><![CDATA[--[[
@@ -34368,7 +34632,7 @@ return RagdollVisual
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">Replay</string>
             <string name="Source"><![CDATA[--[[
@@ -34788,11 +35052,11 @@ return Replay
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="115">
+      <Item class="Folder" referent="116">
         <Properties>
           <string name="Name">UI</string>
         </Properties>
-        <Item class="ModuleScript" referent="116">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">Emblem</string>
             <string name="Source"><![CDATA[--[[
@@ -34953,11 +35217,11 @@ return Emblem
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="117">
+        <Item class="Folder" referent="118">
           <Properties>
             <string name="Name">Screens</string>
           </Properties>
-          <Item class="ModuleScript" referent="118">
+          <Item class="ModuleScript" referent="119">
             <Properties>
               <string name="Name">HUD</string>
               <string name="Source"><![CDATA[--[[
@@ -36199,7 +36463,7 @@ return HUD
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="120">
             <Properties>
               <string name="Name">MatchScreens</string>
               <string name="Source"><![CDATA[--[[
@@ -36904,7 +37168,7 @@ return MatchScreens
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="120">
+          <Item class="ModuleScript" referent="121">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--[[
@@ -37375,7 +37639,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="121">
+          <Item class="ModuleScript" referent="122">
             <Properties>
               <string name="Name">MetaScreens</string>
               <string name="Source"><![CDATA[--[[
@@ -38942,7 +39206,7 @@ return MetaScreens
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="122">
+          <Item class="ModuleScript" referent="123">
             <Properties>
               <string name="Name">Vestidor</string>
               <string name="Source"><![CDATA[--[[
@@ -39348,7 +39612,7 @@ return Vestidor
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Theme</string>
             <string name="Source"><![CDATA[--[[
@@ -39656,7 +39920,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">UIRoot</string>
             <string name="Source"><![CDATA[--[[
@@ -39940,7 +40204,7 @@ return UIRoot
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">Viewport</string>
             <string name="Source"><![CDATA[--[[
@@ -40111,14 +40375,14 @@ return Viewport
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="126">
+  <Item class="TextChatService" referent="127">
     <Properties>
       <string name="Name">TextChatService</string>
       <bool name="CreateDefaultCommands">false</bool>
       <bool name="CreateDefaultTextChannels">false</bool>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="127">
+  <Item class="Workspace" referent="128">
     <Properties>
       <string name="Name">Workspace</string>
       <BinaryString name="AttributesSerialize">AQAAAAwAAABUQl9QbGFjZVJvbGUCBQAAAE1hdGNo</BinaryString>
