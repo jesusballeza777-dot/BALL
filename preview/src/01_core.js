@@ -15,7 +15,7 @@ let HW = F.Width / 2; // 32
 let KX = 1, KZ = 1; // factor lineal del campo respecto al reglamentario
 const FIELD_SCALES = { Reglamentario: 1, Grande: 2, Gigante: 4 }; // lado ×1, ×2 (área ×4), ×4 (área ×16)
 function setFieldScale(k) { KX = KZ = k; HL = (F.Length / 2) * k; HW = (F.Width / 2) * k; }
-const GW = F.GoalWidth / 2; // 20 (porterías 40 × 42 a petición del propietario, U-01)
+const GW = F.GoalWidth / 2; // 20 (porterías 40 × 21 a petición del propietario, U-01 y U-03)
 
 // ── Estadios como datos (Vol. III DOC 03 §3.23): coordenadas del mapa 0–112 × 0–64 → espacio local ───
 // En los campos grandes de la vista previa las posiciones se reparten en proporción; los radios no cambian.

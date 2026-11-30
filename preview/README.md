@@ -36,7 +36,7 @@ reglamentario) y casi no usan la catapulta, porque solo el Muelle la usa y solo 
 
 - Estadios con las coordenadas del §3.23: torres con flotador (Playa), muñecos de nieve y pista de hielo (Nieve), antenas,
   chimeneas y los cañones A y B con su chorro y su zona de aterrizaje (Tejado).
-- Porterías de 40 × 42 (petición del propietario).
+- Porterías de 40 × 21 (petición del propietario).
 - Blandito articulado (cadera, cintura, cuello, codos, rodillas y tobillos) animado con los clips A-01…A-40 de la biblia
   de animación: reposo, andar, correr y sprint con mezclas y pisadas ajustadas a la velocidad, placajes, pases,
   catapulta, saltos, aterrizajes, golpes, levantarse, gestos y taparse la cara tras un gol en propia.
@@ -46,7 +46,7 @@ reglamentario) y casi no usan la catapulta, porque solo el Muelle la usa y solo 
 
 ## Qué incluye
 
-- Campo con paredes hinchables, porterías de 40 × 42 con red de 9 studs, banquillos, público y los estadios **Playa**
+- Campo con paredes hinchables, porterías de 40 × 21 con red de 9 studs, banquillos, público y los estadios **Playa**
   (ola cada 30 s), **Nieve** (hielo en el círculo central) y **Tejado** (cañón de aire cada 20 s), todos anunciados.
 - Blanditos con torso y manoplas del equipo (rayas Tomate, lunares Cielo), 11 estados del cuerpo (tambaleo, caída,
   levantarse con protección…), resistencia y sprint, giro brusco, choques por umbrales (18 / 30).

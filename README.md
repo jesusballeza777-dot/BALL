@@ -61,7 +61,7 @@ mientras llevas el balón = **Apartar**.
 - **Estadios como datos** (§3.23): ola de Playa en z 0–8 y 56–64 (14 u, balón 6 u), hielo de Nieve de radio 18 al 25 %
   de fricción, cañones A y B del Tejado con trayectoria fija hasta su zona de aterrizaje, y torres, muñecos de nieve,
   antenas y chimeneas en sus coordenadas, con prueba de simetría.
-- **Porterías de 40 × 42** (2 veces más largas y 3 veces más altas, a petición del propietario; área de 52 y techo de 60).
+- **Porterías de 40 × 21** (2 veces más largas y 1,5 veces más altas que las del DOC 04, a petición del propietario; área de 52).
 - **Técnicas** con las condiciones exactas del §2.20 (una cuenta cada 10 s, solo en Casual, Ranked y torneos) y
   **Patio de Entreno** con nueve ejercicios, medallas y el título «Graduado del Patio».
 - **Sensación de juego**: realce local sin pausas, 21 eventos con sonido, efecto, cámara y vibración, efectos V-01…V-16
@@ -77,7 +77,7 @@ mientras llevas el balón = **Apartar**.
 **Partido (DOC 02 y 04)**
 - Blandito de 6 studs con 16 partes y 14 articulaciones, lastre bajo, **11 estados**, protección de 0,5 s al levantarse.
 - **Matriz de dos manos de 16 filas**, pases cargados, catapulta por alcance con niveles (básica, con balón, rebote, triple), cadena de 2–4, **muralla automática** (< 4 studs/s, 4 s, 3 s de enfriamiento) y **látigo** (1,5× sprint).
-- **Reglamento de 18 reglas**: campo de 112 × 64 con paredes hinchables y porterías de 40 × 42, 2 × 2:30 con paradas de hasta 30 s, **Recta final** (sin cambios de reglas), **6 faltas** (incluida la permanencia en el área), **ventaja de 2 s**, tiro libre al borde del área, expulsión de 20 s a la tercera falta, gol de oro de 60 s y **tiros 1v1** solo en Ranked y torneos.
+- **Reglamento de 18 reglas**: campo de 112 × 64 con paredes hinchables y porterías de 40 × 21, 2 × 2:30 con paradas de hasta 30 s, **Recta final** (sin cambios de reglas), **6 faltas** (incluida la permanencia en el área), **ventaja de 2 s**, tiro libre al borde del área, expulsión de 20 s a la tercera falta, gol de oro de 60 s y **tiros 1v1** solo en Ranked y torneos.
 - Posiciones Portero-Ancla, Muelle y 2 Corredores; **propuesta de cambio en el descanso** (5 s).
 - **Bots por utilidad** con 4 niveles (Pelusa, Botón, Hilo, Aguja) que nunca hacen faltas.
 - Estadios **Playa**, **Nieve** y **Tejado** con elementos simétricos y anunciados.

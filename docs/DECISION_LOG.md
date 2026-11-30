@@ -137,8 +137,9 @@
 
 | ID | Petición | Valor | Consecuencias derivadas |
 |---|---|---|---|
-| U-01 | «Que las porterías sean 3 veces más altas y 2 veces más largas» (29-11-2026). | Portería de **40 × 42** (antes 20 × 14, DOC 04 §4.8); fondo 6 y red de 9 sin cambios. | Más goles por partido (bots en la vista previa: ~14,7 frente a ~12,7). Reevaluar el ritmo en las compuertas C0/C1. |
-| U-02 | Derivado de U-01. | Área de **52 × 14** (6 studs de margen por lado, como antes) y techo de juego a **60** (límite invisible a 80). | Sin el ensanche, la portería quedaría fuera del área y la regla 12 (solo el Ancla abraza en su área) no cubriría su boca. |
+| U-01 | «Que las porterías sean 3 veces más altas y 2 veces más largas» (29-11-2026). | Portería de **40 × 42** (antes 20 × 14, DOC 04 §4.8); fondo 6 y red de 9 sin cambios. Altura revisada por U-03. | Más goles por partido (bots en la vista previa: ~14,7 frente a ~12,7). Reevaluar el ritmo en las compuertas C0/C1. |
+| U-02 | Derivado de U-01. | Área de **52 × 14** (6 studs de margen por lado, como antes). | Sin el ensanche, la portería quedaría fuera del área y la regla 12 (solo el Ancla abraza en su área) no cubriría su boca. |
+| U-03 | «Haz que las porterías sean más bajas (la mitad de alto)» (30-11-2026). | Portería de **40 × 21** (la mitad de 42). | El techo de juego vuelve a los **40** del DOC 04 §4.8 (límite invisible a 60), que el larguero de 42 había obligado a subir a 60. |
 
 «Largas» se interpretó como el ancho de la boca (la dimensión larga de una portería); si se quería decir el
 fondo, basta cambiar `GoalWidth`/`GoalDepth` en `Config.Field`.

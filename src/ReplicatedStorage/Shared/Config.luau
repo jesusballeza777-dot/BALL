@@ -81,7 +81,7 @@ Config.CHANGELOG = {
 	{
 		version = "3.0.0",
 		date = "2026-11-29",
-		reason = "Integración del Volumen III: estadios como datos (§3.23), técnicas exactas y Patio de Entreno, sensación de juego y animación A-01…A-40, tutorial T-01…T-12, avisos N-01…N-24, desbloqueo progresivo, operación en vivo; porterías 40 × 42 a petición del propietario.",
+		reason = "Integración del Volumen III: estadios como datos (§3.23), técnicas exactas y Patio de Entreno, sensación de juego y animación A-01…A-40, tutorial T-01…T-12, avisos N-01…N-24, desbloqueo progresivo, operación en vivo; porterías 40 × 21 a petición del propietario.",
 		decisions = {
 			"E-16",
 			"E-17",
@@ -107,6 +107,7 @@ Config.CHANGELOG = {
 			"D-61",
 			"U-01",
 			"U-02",
+			"U-03",
 		},
 	},
 }
@@ -425,12 +426,12 @@ Config.Field = {
 	Length = 112, -- [E-04] 112 × 64 studs
 	Width = 64,
 	WallHeight = 6, -- [DOC 04 §4.8] paredes hinchables de 6 studs
-	-- [U-02 DERIVADO] El techo de juego (40 en el DOC 04 §4.8) sube a 60: tiene que quedar por encima del larguero de 42.
-	CeilingHeight = 60,
-	-- [U-01] Petición del propietario (29-nov-2026): porterías 2 veces más largas y 3 veces más altas que las del
-	-- DOC 04 §4.8 (20 × 14). El fondo no cambia. Ver docs/DECISION_LOG.md (sección 4).
+	CeilingHeight = 40, -- [DOC 04 §4.8] techo invisible a 40 studs (por encima del larguero de 21)
+	-- [U-01 / U-03] Peticiones del propietario: porterías 2 veces más largas que las del DOC 04 §4.8 (20 × 14) y
+	-- 3 veces más altas (29-nov-2026), luego a la mitad de esa altura (30-nov-2026). El fondo no cambia.
+	-- Ver docs/DECISION_LOG.md (sección 7).
 	GoalWidth = 40, -- 20 × 2
-	GoalHeight = 42, -- 14 × 3
+	GoalHeight = 21, -- 42 / 2 (= 14 × 1,5)
 	GoalDepth = 6,
 	-- [P-40 CONFLICTO-V2] Con 6 studs de fondo un balón de 8 no puede cruzar entero el plano (regla 7.1).
 	-- La red del fondo es elástica: su colisión está a GoalNetDepth. Ver docs/DECISION_LOG.md.
@@ -441,7 +442,7 @@ Config.Field = {
 	AreaWidth = 52,
 	AreaDepth = 14,
 	CenterCircleRadius = 14, -- [DOC 04 §4.8 / E-05] círculo central de radio 14 = distancia de respeto
-	BoundaryHeight = 80, -- [PROTO] pared invisible por encima del techo de juego (sube con el techo, U-02)
+	BoundaryHeight = 60, -- [PROTO] pared invisible por encima del techo de juego
 	BenchOffset = Vector3.new(0, 0, 44), -- [PROTO] banquillo (Expulsado) junto a la banda
 	-- Los equipos: Tomate en el campo izquierdo (−X), Cielo en el derecho (+X) (DOC 04 §4.8).
 }

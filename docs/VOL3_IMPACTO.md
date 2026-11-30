@@ -23,7 +23,7 @@ Config **3.0.0**. Pruebas: `tests/specs/vol3.spec.luau` (81 nuevas; 279 en total
 | DOC 13 · Marca y lanzamiento | Plataforma, logotipo, icono, miniaturas, página ES/EN/PT, tráiler, plan | `Content/Brand` | vol3 «Marca»; `check_release` | — |
 | DOC 14 · Operación en vivo | Interruptores (60 s, valor seguro), alertas, publicación, incidentes | `Config.LiveOps`, `Logic/LiveSwitches`, `Logic/AlertRules`, `Meta/LiveOps`, `Meta/Alerts`, `scripts/check_release.luau`, `docs/RUNBOOK.md`, `docs/ALERTAS.md`, `docs/API_NOTES.md` | vol3 «Operación» (US-59…US-61) | 23 |
 | DOC 08 §8.8 · Kit de pruebas | Guion de moderación, hoja de observación y cuestionario | `docs/BIBLIA_TRAPOBALL_Vol3.md` | — | — |
-| Petición del propietario | Porterías 40 × 42 (U-01) con área de 52 y techo de 60 (U-02) | `Config.Field` | vol3 «Porterías» | — |
+| Petición del propietario | Porterías 40 × 21 (U-01, U-03) con área de 52 (U-02) | `Config.Field` | vol3 «Porterías» | — |
 
 ## Lo que no se puede verificar aquí
 

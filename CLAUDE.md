@@ -14,7 +14,7 @@ Estructura del DOC 10; textos, comentarios y documentación en **español**.
 - **Todos los valores de diseño viven en `Config.luau`** (v3.0.0, congelada en ejecución), con su etiqueta
   `[E-xx]`, `[D-xx]`, `[PH-xx]`, `[U-xx]` (petición del propietario) o `[PROTO]`. Nada de números mágicos en el código.
 - Unidad única: **stud** (1 stud = 28 cm). Blandito de 6 studs, balón de 8, campo de 112 × 64,
-  porterías de 40 × 42 (U-01) y área de 52 × 14 (U-02). Los estadios son datos con coordenadas del mapa (§3.23).
+  porterías de 40 × 21 (U-01, U-03) y área de 52 × 14 (U-02). Los estadios son datos con coordenadas del mapa (§3.23).
 - El código no cambia reglas ni identidad: lo que el documento no fija o contradice se anota en
   `docs/DECISION_LOG.md` (sección 3) o `docs/DOC11_PENDIENTES.md` con su línea de Config.
 
