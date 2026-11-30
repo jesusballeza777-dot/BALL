@@ -11,7 +11,7 @@ const LO = ARC.LiveObstacles;
 const U12 = {
 	drift(t, phase, period) {
 		const D = LO.Drift, w = (2 * Math.PI) / period;
-		const ax = Math.min(HL * D.amplitude[0], D.speed / w), az = Math.min(HW * D.amplitude[1], D.speed / (2 * w));
+		const ax = Math.min(HL * D.amplitude[0], D.speed / w, D.maxAmp), az = Math.min(HW * D.amplitude[1], D.speed / (2 * w), D.maxAmp);
 		return { x: ax * Math.sin(w * t + phase), z: az * Math.sin(2 * w * t + phase) };
 	},
 	hopDur() { const H = LO.Hop; return H.warn + H.fadeOut + H.gone + H.fadeIn; },
@@ -27,9 +27,9 @@ const U12 = {
 		const H = LO.Hop;
 		if (Math.abs(z) > HW - H.edgeMargin - r) return false;
 		if (Math.abs(x) > HL - F.AreaDepth - H.areaMargin - r) return false;
-		if (Math.abs(x) < r + 2) return false;
+		if (hyp(x, z) < F.CenterCircleRadius + r + H.centerMargin) return false; // nunca en el círculo central
 		for (const o of occ) if (hyp(o.x - x, o.z - z) < H.clearPlayer + r) return false;
-		for (const o of others) if (hyp(o.x - x, o.z - z) < H.clearOther) return false;
+		for (const o of others) if (hyp(o.x - x, o.z - z) < (o.far || H.clearOther)) return false;
 		return true;
 	},
 	pick(rng, r, occ, others) {
@@ -42,7 +42,10 @@ const U12 = {
 	// La deriva nunca mete un obstáculo en un área ni en la banda (ArcadeRules.clampObstacle).
 	clamp(x, z, r) {
 		const mx = HL - F.AreaDepth - r - 1, mz = HW - LO.Hop.edgeMargin / 2 - r;
-		return { x: clamp(x, -mx, mx), z: clamp(z, -mz, mz) };
+		x = clamp(x, -mx, mx); z = clamp(z, -mz, mz);
+		const d = hyp(x, z), rc = F.CenterCircleRadius + r + 1; // fuera del círculo central (empuje radial, simétrico)
+		if (d < rc) { if (d < 1e-6) return { x: rc, z: 0 }; x = (x / d) * rc; z = (z / d) * rc; }
+		return { x, z };
 	},
 	// Visibilidad (0–1) para el render: se deshilacha y se vuelve a coser.
 	alpha(el) {
@@ -84,7 +87,10 @@ Object.assign(Sim.prototype, {
 		this.features.spools = [];
 		const nPairs = Math.floor(((LO.Spools.count || {})[this.sizeName] || 0) / 2);
 		for (let i = 0; i < nPairs && i < LO.Spools.lanes.length; i++) {
-			const x = -HL * LO.Spools.lanes[i], z0 = (HW - LO.Hop.edgeMargin - LO.Spools.radius) * (i % 2 ? 1 : -1);
+			let x = -HL * LO.Spools.lanes[i];
+			// [auditoría] el carril no puede cruzar una estructura del estadio (torres, rocas…): se corre hacia el centro.
+			for (let k = 0; k < 12 && (this.structs || []).some((st) => Math.abs(Math.abs(st.x) - Math.abs(x)) < st.radius + LO.Spools.radius + 2); k++) x *= 0.94;
+			const z0 = (HW - LO.Hop.edgeMargin - LO.Spools.radius) * (i % 2 ? 1 : -1);
 			const a = { x, z: z0, r: LO.Spools.radius, dir: i % 2 ? -1 : 1, pauseUntil: 0, hit: -9, roll: 0, solid: true };
 			const b = { x: -x, z: -z0, r: LO.Spools.radius, dir: -a.dir, pauseUntil: 0, hit: -9, roll: 0, solid: true, mirrorOf: a };
 			this.features.spools.push(a, b);
@@ -99,6 +105,18 @@ Object.assign(Sim.prototype, {
 		for (const st of this.structs || []) out.push({ x: st.x, z: st.z });
 		if (skip && skip.kind === 'pad') for (const L of this.live) if (L !== skip && L.kind === 'pad') out.push({ x: L.ax, z: L.az }, { x: -L.ax, z: -L.az });
 		return out;
+	},
+	// Sitio para un poste nuevo del evento Obstáculos (04b_arcade): libre de jugadores, obstáculos y carriles.
+	u12Pick(r, extra) {
+		const b = this.ball, occ = this.players.filter((p) => p.state !== 'Expulsado').map((p) => ({ x: p.x, z: p.z }));
+		occ.push({ x: b.x, z: b.z });
+		return U12.pick(this.rng, r, occ, this.u12Others(null).concat(extra || []));
+	},
+	// ¿Choca un carrete en (x, z) con un obstáculo sólido o una estructura del estadio?
+	u12SpoolBlocked(s, x, z) {
+		for (const L of this.live) if (L.kind !== 'pad') for (const o of [L.a, L.b]) if (o.solid !== false && hyp(o.x - x, o.z - z) < o.r + s.r + 0.5) return true;
+		for (const st of this.structs || []) if (hyp(st.x - x, st.z - z) < st.radius + s.r + 0.5) return true;
+		return false;
 	},
 	u12Step(dt) {
 		const t = this.t, b = this.ball;
@@ -116,9 +134,12 @@ Object.assign(Sim.prototype, {
 		this.live = this.live.filter((L) => L.kind !== 'poste' || (ev && L.ev === ev.obstacles));
 		const playing = this.playing;
 		for (const L of this.live) {
+			// Fuera del juego el reloj de saltos no corre: al reanudar no saltan todos a la vez.
+			if (!playing && !L.hop && L.nextHop < t + 2) L.nextHop = t + 2 + this.rng() * 4;
 			// ¿Toca saltar?
 			if (playing && !L.hop && t >= L.nextHop) {
-				const to = U12.pick(this.rng, L.r, L.kind === 'pad' ? [] : occ, this.u12Others(L));
+				const away = L.kind === 'pad' ? [{ x: L.ax, z: L.az, far: LO.Pads.minMove }, { x: -L.ax, z: -L.az, far: LO.Pads.minMove }] : [];
+				const to = U12.pick(this.rng, L.r, L.kind === 'pad' ? [] : occ, this.u12Others(L).concat(away));
 				if (to) { L.hop = { t0: t, x: to.x, z: to.z }; if (L.kind === 'pad') this.u12Stats.padHops++; else this.u12Stats.hops++; this.emit('obstacleHop', { L, x: to.x, z: to.z }); }
 				else this.u12Stats.blockedHops++;
 				L.nextHop = t + lerp(...(L.kind === 'pad' ? LO.Pads.every : LO.Hop.every), this.rng());
@@ -134,19 +155,24 @@ Object.assign(Sim.prototype, {
 					solid = ph.solid; alpha = U12.alpha(el); phaseName = ph.name;
 					if (ph.moved && L.ax !== L.hop.x) { L.ax = L.hop.x; L.az = L.hop.z; }
 					if (ph.name === 'Solido') {
-						// Al coserse, si alguien quedó dentro, se le aparta con suavidad (nunca se queda atrapado).
-						L.hop = null;
+						// [autojugador] Si alguien pisa el sitio al coserse, espera un poco (hasta sewRetries veces) en vez
+						// de empujarle; si sigue ahí, se cose y se le aparta con suavidad (nunca se queda atrapado).
+						const dd = L.drift ? U12.drift(L.clock || 0, L.phase, L.period) : { x: 0, z: 0 }, q = U12.clamp(L.ax + dd.x, L.az + dd.z, L.r);
+						const busy = this.players.some((pp) => pp.state !== 'Expulsado' && (hyp(pp.x - q.x, pp.z - q.z) < L.r + 1.3 || hyp(pp.x + q.x, pp.z + q.z) < L.r + 1.3));
+						if (busy && (L.hop.waits || 0) < LO.Hop.sewRetries) { L.hop.waits = (L.hop.waits || 0) + 1; L.hop.t0 += LO.Hop.sewWait; solid = false; alpha = 0.95; phaseName = 'Cosiendo'; }
+						else L.hop = null;
 					}
 				}
 			}
-			const d = L.drift ? U12.drift(t, L.phase, L.period) : { x: 0, z: 0 };
+			L.clock = (L.clock || 0) + (playing ? dt : 0); // [autojugador] con el juego parado (saque, descanso, gol) no derivan
+			const d = L.drift ? U12.drift(L.clock, L.phase, L.period) : { x: 0, z: 0 };
 			const c = U12.clamp(L.ax + d.x, L.az + d.z, L.r), x = c.x, z = c.z;
 			L.a.x = x; L.a.z = z; L.b.x = -x; L.b.z = -z;
 			for (const o of [L.a, L.b]) { o.solid = solid; o.alpha = alpha; o.phase = phaseName; o.hopTo = L.hop && L.kind !== 'pad' ? { x: o === L.a ? L.hop.x : -L.hop.x, z: o === L.a ? L.hop.z : -L.hop.z } : null; }
 			// Si al volver a ser sólido hay alguien encima, se le empuja hacia fuera (sin daño).
 			if (solid && L.kind !== 'pad') for (const o of [L.a, L.b]) for (const p of this.players) {
 				const dx = p.x - o.x, dz = p.z - o.z, dd = hyp(dx, dz), R = o.r + 1.3;
-				if (dd < R * 0.6) { const ux = dd > 1e-4 ? dx / dd : 1, uz = dd > 1e-4 ? dz / dd : 0; p.x = o.x + ux * R; p.z = o.z + uz * R; this.u12Stats.overlapBad++; }
+				if (dd < R * 0.6) { const ux = dd > 1e-4 ? dx / dd : 1, uz = dd > 1e-4 ? dz / dd : 0; p.x = o.x + ux * R; p.z = o.z + uz * R; if (!(p._u12Push > t - 0.5)) this.u12Stats.overlapBad++; p._u12Push = t; }
 			}
 		}
 		// Carretes.
@@ -156,7 +182,9 @@ Object.assign(Sim.prototype, {
 			const lim = HW - LO.Hop.edgeMargin - s.r;
 			s.moving = playing && t >= s.pauseUntil;
 			if (s.moving) {
-				s.z += s.dir * SP.speed * dt; s.roll += (s.dir * SP.speed * dt) / s.r;
+				const nz = s.z + s.dir * SP.speed * dt;
+				if (this.u12SpoolBlocked(s, s.x, nz) || this.u12SpoolBlocked(s, -s.x, -nz)) { s.dir = -s.dir; s.pauseUntil = t + 0.4; continue; } // [auditoría] no atraviesa obstáculos
+				s.z = nz; s.roll += (s.dir * SP.speed * dt) / s.r;
 				if (Math.abs(s.z) >= lim) { s.z = Math.sign(s.z) * lim; s.dir = -s.dir; s.pauseUntil = t + lerp(SP.pause[0], SP.pause[1], this.rng()); }
 			}
 		}

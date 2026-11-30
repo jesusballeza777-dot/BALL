@@ -381,7 +381,9 @@ Object.assign(Sim.prototype, {
 		if (name === 'Obstaculos') {
 			const n = Math.floor(D.count / 2);
 			for (let i = 0; i < n; i++) {
-				const x = (12 + this.rng() * (HL - 30)) * (this.rng() < 0.5 ? 1 : -1), z = (this.rng() * 2 - 1) * (HW - 10);
+				// [U-12 / auditoría] sitio libre (sin jugadores, obstáculos, carriles ni círculo central); si no hay, al azar.
+				const sp = this.u12Pick ? this.u12Pick(D.radius, ev.obstacles) : null;
+				const x = sp ? sp.x : (12 + this.rng() * (HL - 30)) * (this.rng() < 0.5 ? 1 : -1), z = sp ? sp.z : (this.rng() * 2 - 1) * (HW - 10);
 				ev.obstacles.push({ x, z, r: D.radius, h: D.height }, { x: -x, z: -z, r: D.radius, h: D.height }); // simétricos
 			}
 		}
@@ -472,7 +474,7 @@ Object.assign(Sim.prototype, {
 		const b = this.ball, set = new Set();
 		for (const tm of ['A', 'B']) {
 			const list = this.players.filter((q) => q.team === tm && q.role !== 'Ancla' && !q.down && q.state !== 'Expulsado').sort((u, v) => hyp(u.x - b.x, u.z - b.z) - hyp(v.x - b.x, v.z - b.z));
-			list.slice(0, SPC.chasers).forEach((q) => set.add(q));
+			list.slice(0, this.chasers || SPC.chasers).forEach((q) => set.add(q)); // [U-12] en la Gigante van 3
 		}
 		const lanes = [-1, 1, 0];
 		for (const p of this.players) {
@@ -523,7 +525,7 @@ Object.assign(Sim.prototype, {
 			// Tiro: con el balón y a tiro de portería.
 			if (holder === p) {
 				// [U-09] Con la barra de fuerza nueva se marca desde lejos: el bot carga lo justo para que el balón llegue a media altura.
-				if (p.shootStart === null && dGoal < 105 && this.rng() < 0.05) { p.shootStart = this.t; p.shootWant = this.chargeFor(p, gx, mouthOf(-p.side).z, mouthOf(-p.side).h * 0.45); }
+				if (p.shootStart === null && dGoal < 105 * (this.shotReach || 1) && this.rng() < 0.05) { p.shootStart = this.t; p.shootWant = this.chargeFor(p, gx, mouthOf(-p.side).z, mouthOf(-p.side).h * 0.45); }
 				if (p.shootStart !== null && this.t - p.shootStart >= (p.shootWant || 0.5)) {
 					const tg = V.unit({ x: gx - p.x, z: mouthOf(-p.side).z + (this.rng() * 2 - 1) * mouthOf(-p.side).hw * 0.6 - p.z });
 					const aimErr = (p.level.aimErrorDeg || 6) * RAD * (this.rng() * 2 - 1), ca = Math.cos(aimErr), sa = Math.sin(aimErr);

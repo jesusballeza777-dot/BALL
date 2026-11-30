@@ -418,8 +418,8 @@ function ArcadeRules.driftOffset(t: number, phase: number, period: number, halfL
 	local D = cfg.Arcade.LiveObstacles.Drift
 	local w = 2 * math.pi / period
 	-- dx = ax·sin(wt+φ) → |v| ≤ ax·w ; dz = az·sin(2wt+φ) → |v| ≤ 2·az·w
-	local ax = math.min(halfLength * D.amplitude[1], D.speed / w)
-	local az = math.min(halfWidth * D.amplitude[2], D.speed / (2 * w))
+	local ax = math.min(halfLength * D.amplitude[1], D.speed / w, D.maxAmp)
+	local az = math.min(halfWidth * D.amplitude[2], D.speed / (2 * w), D.maxAmp)
 	return ax * math.sin(w * t + phase), az * math.sin(2 * w * t + phase)
 end
 
@@ -455,8 +455,8 @@ function ArcadeRules.hopSpotOk(x: number, z: number, r: number, halfLength: numb
 	if math.abs(x) > halfLength - cfg.Field.AreaDepth - H.areaMargin - r then
 		return false
 	end
-	if math.abs(x) < r + 2 then
-		return false -- nunca en la línea central: la pareja espejo chocaría consigo misma
+	if math.sqrt(x * x + z * z) < cfg.Field.CenterCircleRadius + r + H.centerMargin then
+		return false -- nunca en el círculo central: el saque queda libre y la pareja espejo no se cruza
 	end
 	for _, o in occupants do
 		if math.sqrt((o.x - x) ^ 2 + (o.z - z) ^ 2) < H.clearPlayer + r then
@@ -491,7 +491,16 @@ end
 function ArcadeRules.clampObstacle(x: number, z: number, r: number, halfLength: number, halfWidth: number, cfg): (number, number)
 	local mx = halfLength - cfg.Field.AreaDepth - r - 1
 	local mz = halfWidth - cfg.Arcade.LiveObstacles.Hop.edgeMargin / 2 - r
-	return math.clamp(x, -mx, mx), math.clamp(z, -mz, mz)
+	x, z = math.clamp(x, -mx, mx), math.clamp(z, -mz, mz)
+	-- Fuera del círculo central (empuje radial: simétrico, la pareja sigue en espejo).
+	local d, rc = math.sqrt(x * x + z * z), cfg.Field.CenterCircleRadius + r + 1
+	if d < rc then
+		if d < 1e-6 then
+			return rc, 0
+		end
+		x, z = x / d * rc, z / d * rc
+	end
+	return x, z
 end
 
 -- Escala de la cancha y multiplicador de velocidad para un tamaño (por defecto, el de Config).

@@ -54,6 +54,10 @@ class Sim {
 		this.sizeName = PS && PS[this.opts.fieldSize] ? this.opts.fieldSize : PS ? PS.Default : null;
 		setFieldScale(this.sizeName ? PS[this.sizeName].scale : F.PlayScale || 2);
 		this.fieldSpeed = this.sizeName ? PS[this.sizeName].speedMult || 1 : 1;
+		this.chasers = this.sizeName ? PS[this.sizeName].chasers || 0 : 0;
+		this.kickMult = this.sizeName ? PS[this.sizeName].kickMult || 1 : 1;
+		this.shotReach = this.sizeName ? PS[this.sizeName].botShotReach || 1 : 1; // [U-12] los bots se atreven a tirar desde más lejos
+		this.carryMax = BF.carryMax * (this.sizeName ? PS[this.sizeName].carryMult || 1 : 1); // [U-12] más campo, algo más de tiempo con el balón
 		this.rng = mkRng(this.opts.seed);
 		this.keysHeld = { L: false, R: false }; this.sticky = { L: false, R: false }; this.humanPitch = 40;
 		this.listeners = [];

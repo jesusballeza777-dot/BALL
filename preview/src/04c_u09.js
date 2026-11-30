@@ -253,6 +253,7 @@ Object.assign(Sim.prototype, {
 		const b = ball || this.ball, o = opts || {};
 		if (b.holder) return false;
 		const k = kickSpeed(charge, p.role), t = this.t;
+		k.speed = Math.min(BF.maxSpeed, k.speed * (this.kickMult || 1)); // [U-12] en las canchas grandes la patada llega más lejos
 		this.endPull(p);
 		let d = V.unit(dirOverride || { x: p.fx, z: p.fz });
 		const gx = -p.side * HL, mo = mouthOf(-p.side), tg = V.unit({ x: gx - b.x, z: mo.z - b.z });
@@ -419,8 +420,8 @@ Object.assign(Sim.prototype, {
 			const h = b.holder;
 			if (b.heldBy !== h) { b.heldBy = h; b.heldAt = t; b.hotWarned = false; }
 			const held = t - b.heldAt;
-			if (!b.hotWarned && held >= BF.carryMax - BF.carryWarn) { b.hotWarned = true; this.emit('hotWarn', { p: h }); }
-			if (held >= BF.carryMax && h.state !== 'Lanzado') {
+			if (!b.hotWarned && held >= this.carryMax - BF.carryWarn) { b.hotWarned = true; this.emit('hotWarn', { p: h }); }
+			if (held >= this.carryMax && h.state !== 'Lanzado') {
 				this.detachBall(h.fx * BF.hotPop.speed + h.vx * 0.3, h.fz * BF.hotPop.speed + h.vz * 0.3, BF.hotPop.up);
 				b.noPickup[h.id] = t + 0.7; b.lastTouch = h; b.heldBy = null;
 				this.emit('hotBall', { p: h });
@@ -697,10 +698,10 @@ Object.assign(Sim.prototype, {
 				const ownDanger = Math.abs(b.x - p.side * HL) < HL * 0.55;
 				// El portero atrapa lo que viene a su portería; solo despeja de patada los balones lentos o que se alejan.
 				const coming = b.vx * p.side > 12;
-				const prob = p.role === 'Ancla' ? (coming ? 0 : ownDanger ? 0.6 : 0.2) : high ? 0.5 : fast ? 0.3 : ownDanger ? 0.35 : dGoal < 110 ? 0.3 : 0.08;
+				const prob = p.role === 'Ancla' ? (coming ? 0 : ownDanger ? 0.6 : 0.2) : high ? 0.5 : fast ? 0.3 : ownDanger ? 0.35 : dGoal < 110 * this.shotReach ? 0.3 : 0.08;
 				if (this.rng() < prob) {
 					let dir, ch;
-					if (!ownDanger && dGoal < 120) { const err = (p.level.aimErrorDeg || 8) * RAD * (this.rng() * 2 - 1); const tg = V.unit({ x: gx - b.x, z: mo.z + (this.rng() * 2 - 1) * mo.hw * 0.6 - b.z }); dir = { x: tg.x * Math.cos(err) - tg.z * Math.sin(err), z: tg.x * Math.sin(err) + tg.z * Math.cos(err) }; ch = this.chargeFor({ x: b.x, z: b.z, role: p.role }, gx, mo.z, mo.h * (high ? 0.35 : 0.45), true) * (0.95 + this.rng() * 0.1); }
+					if (!ownDanger && dGoal < 120 * this.shotReach) { const err = (p.level.aimErrorDeg || 8) * RAD * (this.rng() * 2 - 1); const tg = V.unit({ x: gx - b.x, z: mo.z + (this.rng() * 2 - 1) * mo.hw * 0.6 - b.z }); dir = { x: tg.x * Math.cos(err) - tg.z * Math.sin(err), z: tg.x * Math.sin(err) + tg.z * Math.cos(err) }; ch = this.chargeFor({ x: b.x, z: b.z, role: p.role }, gx, mo.z, mo.h * (high ? 0.35 : 0.45), true) * (0.95 + this.rng() * 0.1); }
 					else { dir = V.unit({ x: -p.side, z: (b.z < 0 ? -0.35 : 0.35) + (this.rng() - 0.5) * 0.5 }); ch = ARC.Shot.chargeTime * (0.7 + this.rng() * 0.3); }
 					this.kickLoose(p, ch, dir, b, { noAim: true });
 					continue;
@@ -709,8 +710,8 @@ Object.assign(Sim.prototype, {
 			// Con el balón: antes de que queme, pasa (o tira si está a tiro); y busca al compañero desmarcado por delante.
 			if (b.holder === p && p.role !== 'Ancla' && b.heldAt !== undefined) {
 				const held = t - b.heldAt;
-				if (held >= BF.carryMax - BF.carryWarn * 0.8) {
-					if (dGoal < 105) { if (p.shootStart === null) { p.shootStart = t - 0.6; p.shootWant = 0.6; } }
+				if (held >= this.carryMax - BF.carryWarn * 0.8) {
+					if (dGoal < 105 * this.shotReach) { if (p.shootStart === null) { p.shootStart = t - 0.6; p.shootWant = 0.6; } }
 					else if (this.passDirect(p)) continue;
 				} else if (held > 0.7 && !(p.passLookAt > t)) {
 					p.passLookAt = t + 0.5;

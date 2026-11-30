@@ -171,7 +171,7 @@ Object.assign(View.prototype, {
 		const spot = (o) => {
 			const L = pairOf.get(o);
 			if (!L || !L.hop) return o.hopTo;
-			const d = L.drift ? U12.drift(sim.t, L.phase, L.period) : { x: 0, z: 0 }, c = U12.clamp(L.hop.x + d.x, L.hop.z + d.z, L.r);
+			const d = L.drift ? U12.drift(L.clock || 0, L.phase, L.period) : { x: 0, z: 0 }, c = U12.clamp(L.hop.x + d.x, L.hop.z + d.z, L.r);
 			return o === L.a ? c : { x: -c.x, z: -c.z };
 		};
 		// Setas: siguen la deriva; al deshilacharse se hunden girando y al coserse crecen desde el suelo.

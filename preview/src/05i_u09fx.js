@@ -357,7 +357,7 @@ Object.assign(View.prototype, {
 		}
 		// Balón caliente: brilla en rojo los últimos segundos antes de quemar.
 		const b = sim.ball;
-		const heat = b.holder && b.heldAt !== undefined && sim.playing ? clamp((sim.t - b.heldAt - (BF.carryMax - BF.carryWarn)) / BF.carryWarn, 0, 1) : 0;
+		const heat = b.holder && b.heldAt !== undefined && sim.playing ? clamp((sim.t - b.heldAt - ((sim.carryMax || BF.carryMax) - BF.carryWarn)) / BF.carryWarn, 0, 1) : 0;
 		this.hotHalo.position.copy(this.ballMesh.position); this.hotHalo.scale.setScalar(BR * (1.35 + heat * 0.4 + Math.sin(t * 20) * 0.08 * heat));
 		this.hotHalo.material.opacity = heat * 0.55;
 		if (heat > 0) { this.ballMesh.material.emissive.set('#ff3a00'); this.ballMesh.material.emissiveIntensity = Math.max(this.ballMesh.material.emissiveIntensity, heat * (0.6 + 0.3 * Math.sin(t * 24))); if (this.parts && Math.random() < heat * dt * 30) this.parts.spawn({ x: b.x, y: b.y + BR, z: b.z, vy: 4, life: 0.5, size: 0.6, color: '#ff8a20', geo: 'flame', add: true, grav: -3 }); }
@@ -549,7 +549,8 @@ Object.assign(View.prototype, {
 		const mat = lamb(night ? '#3a3f6b' : '#d8c9a8');
 		const rail = lamb(night ? '#ff4fa3' : '#c8323a');
 		const seats = [];
-		const tiers = 5, gap = 2.8;
+		// [U-12 / QA-51] el público no crece con el perímetro de la cancha; en móviles, más espaciado.
+		const tiers = 5, gap = 2.8 * Math.max(1, KX / 2) * (LOW_END ? 1.6 : 1);
 		for (const sz of [-1, 1]) for (let i = 0; i < tiers; i++) {
 			const h = 3 + i * 2.4, b = new THREE.Mesh(new THREE.BoxGeometry(2 * HL + 30, h, 5), mat);
 			b.position.set(0, h / 2, sz * (HW + 14 + i * 5)); b.receiveShadow = true; stands.add(b);

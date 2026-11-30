@@ -465,8 +465,12 @@ Config.Field = {
 	PlaySizes = {
 		Order = { "Amplio", "Gigante" },
 		Default = "Amplio",
-		Amplio = { scale = 3, label = "Amplio", speedMult = 1.12, extraBumpers = 1 },
-		Gigante = { scale = 4, label = "Gigante", speedMult = 1.25, extraBumpers = 2 },
+		-- kickMult: la patada al balón suelto llega más lejos. chasers: cuántos van a por el balón (Arcade.Spacing).
+		-- botShotReach: los bots tiran desde más lejos (distancias de tiro × este valor).
+		-- carryMult: el balón caliente (BallFeel.carryMax) tarda algo más en quemar; si no, en la Gigante nadie llegaba
+		-- a distancia de tiro antes de perderlo (auditoría U-12: 1,3 goles por partido).
+		Amplio = { scale = 3, label = "Amplio", speedMult = 1.12, extraBumpers = 1, carryMult = 1.25, botShotReach = 1.1, kickMult = 1.06 },
+		Gigante = { scale = 4, label = "Gigante", speedMult = 1.25, extraBumpers = 2, carryMult = 1.5, botShotReach = 1.2, kickMult = 1.12, chasers = 3 },
 	},
 	-- Los equipos: Tomate en el campo izquierdo (−X), Cielo en el derecho (+X) (DOC 04 §4.8).
 }
@@ -2631,7 +2635,8 @@ Config.Arcade = {
 		Drift = {
 			speed = 3.5, -- studs/s como máximo: se ve venir
 			amplitude = { 0.1, 0.16 }, -- fracción del medio largo y del medio ancho que recorre cada seta
-			period = { 16, 26 }, -- segundos por vuelta (figura de Lissajous, distinta en cada pareja)
+			maxAmp = 6, -- [auditoría] nunca más de 6 studs del ancla: dos obstáculos vecinos no llegan a tocarse
+			period = { 10, 16 }, -- segundos por vuelta (figura de Lissajous, distinta en cada pareja)
 		},
 		Hop = {
 			every = { 10, 16 }, -- cada pareja salta a otro sitio cada tanto
@@ -2640,12 +2645,15 @@ Config.Arcade = {
 			gone = 0.8, -- tiempo sin obstáculo
 			fadeIn = 0.6, -- se cose de nuevo; vuelve a chocar al terminar
 			clearPlayer = 6, -- distancia libre a cualquier jugador o al balón para reaparecer
-			clearOther = 14, -- distancia libre a otro obstáculo
+			clearOther = 22, -- distancia libre a otro obstáculo (≥ 2 × maxAmp + 2 radios + 3: nunca se tocan al derivar)
+			centerMargin = 3, -- [auditoría] nunca dentro del círculo central (ni la pareja espejo se cruza en el centro)
 			edgeMargin = 10, -- distancia libre a las bandas
 			areaMargin = 6, -- distancia extra fuera de cada área
 			tries = 24, -- intentos de sitio; si no hay, se queda donde estaba
+			sewWait = 0.3, -- si alguien pisa el sitio al coserse, espera (hasta sewRetries veces) en vez de empujar
+			sewRetries = 3,
 		},
-		Pads = { every = { 14, 20 } }, -- las placas de turbo también cambian de sitio (sin choque: no avisan)
+		Pads = { every = { 14, 20 }, minMove = 24 }, -- las placas también cambian de sitio (≥ 24 studs; sin choque: no avisan)
 		-- Carretes: bobinas de hilo que ruedan despacio de banda a banda y rebotan balón y jugadores.
 		Spools = {
 			count = { Amplio = 2, Gigante = 4 }, -- en parejas espejo
@@ -2653,7 +2661,7 @@ Config.Arcade = {
 			speed = 6, -- studs/s
 			lanes = { 0.6, 0.4 }, -- fracción del medio largo de cada pareja (Amplio usa la primera; lejos de áreas y setas)
 			ballBoost = 1.25,
-			playerKnock = 16,
+			playerKnock = 10, -- [autojugador] 16 golpeaba demasiado a los jugadores
 			pause = { 1.5, 3 }, -- se paran un momento en la banda antes de volver
 		},
 	},

@@ -15,7 +15,7 @@ const GW_ = C.Field.GoalWidth / 2, BR2 = C.Ball.Diameter / 2;
 const fail = (m) => { failures++; console.log('  ✗ ' + m); };
 
 for (const [field, count] of FIELDS) {
-	const u12 = { hops: 0, padHops: 0, blocked: 0, spool: 0, overlap: 0, ballDist: 0, spread: 0, spreadN: 0, crowd: 0, crowdN: 0, poss: 0 };
+	const u12 = { spoolOverlap: 0, obsOverlap: 0, hops: 0, padHops: 0, blocked: 0, spool: 0, overlap: 0, ballDist: 0, spread: 0, spreadN: 0, crowd: 0, crowdN: 0, poss: 0 };
 	const tot = { matches: 0, goals: 0, trap: 0, cat: 0, fouls: 0, area: 0, sin: 0, passes: 0, time: 0, kicks: 0, art: 0, abil: 0, own: 0, air: 0, frames: 0 };
 	for (let seed = 1; seed <= count; seed++) {
 		const sim = new Sim({ watch: true, seed, level: LEVELS[seed % 4], stadium: STADIUMS[seed % 8], halfDur: C.Match.HalfDuration, fieldSize: field });
@@ -45,8 +45,13 @@ for (const [field, count] of FIELDS) {
 			for (const L of sim.live) {
 				if (Math.abs(L.a.x + L.b.x) > 1e-6 || Math.abs(L.a.z + L.b.z) > 1e-6) { fail(`${field} seed ${seed}: la pareja ${L.kind} no es espejo`); bad = true; break; }
 				if (L.kind !== 'pad' && Math.abs(L.a.x) > HL - C.Field.AreaDepth - L.r + 0.5) { fail(`${field} seed ${seed}: ${L.kind} dentro de un área (x=${L.a.x.toFixed(1)})`); bad = true; break; }
+				if (L.kind !== 'pad' && Math.hypot(L.a.x, L.a.z) < C.Field.CenterCircleRadius + L.r - 0.01) { fail(`${field} seed ${seed}: ${L.kind} dentro del círculo central`); bad = true; break; }
 			}
 			if (bad) break;
+			// [auditoría] los carretes no atraviesan obstáculos sólidos ni estructuras; los obstáculos no se solapan entre sí.
+			const solids = []; for (const L of sim.live) if (L.kind !== 'pad' && L.a.solid !== false) solids.push(L.a, L.b);
+			for (const s of sim.features.spools) for (const o of solids) if (Math.hypot(o.x - s.x, o.z - s.z) < o.r + s.r - 0.6) u12.spoolOverlap++;
+			for (let i = 0; i < solids.length; i++) for (let j = i + 1; j < solids.length; j++) if (Math.hypot(solids[i].x - solids[j].x, solids[i].z - solids[j].z) < solids[i].r + solids[j].r - 0.6) u12.obsOverlap++;
 			if (sim.playing) {
 				u12.ballDist += Math.hypot(b.x - pbx, b.z - pbz);
 				if (b.holder && b.holder.team !== lastHolderTeam) { if (lastHolderTeam) u12.poss++; lastHolderTeam = b.holder.team; }
@@ -64,14 +69,14 @@ for (const [field, count] of FIELDS) {
 		tot.matches++; tot.goals += sim.log.goals; tot.trap += sim.log.trapogoles; tot.cat += sim.log.catapults; tot.fouls += sim.log.fouls; tot.area += kinds.PermanenciaArea || 0; tot.sin += sim.log.sinBins; tot.passes += sim.log.passes; tot.time += sim.t;
 	}
 	console.log(`${field.padEnd(13)} ${tot.matches} partidos · ${(tot.goals / tot.matches).toFixed(1)} goles · ${(tot.cat / tot.matches).toFixed(1)} catapultas · ${tot.trap} Trapogoles · ${(tot.fouls / tot.matches).toFixed(1)} faltas · ${tot.sin} expulsiones · ${(tot.passes / tot.matches).toFixed(0)} pases · ${(tot.time / tot.matches).toFixed(0)} s de media`);
-	if (tot.goals < tot.matches * (field === 'Gigante' ? 1 : 2)) fail(`${field}: hay muy pocos goles: ¿los bots no llevan el balón a la portería?`);
+	if (tot.goals < tot.matches * 2) fail(`${field}: hay muy pocos goles: ¿los bots no llevan el balón a la portería?`);
 	if (tot.passes < tot.matches * 10) fail(`${field}: hay muy pocos pases`);
 	if (tot.fouls / tot.matches > 8) fail(`${field}: demasiadas faltas por partido para unos bots que «nunca hacen faltas»`);
 	console.log(`              U-09 · ${(tot.kicks / tot.matches).toFixed(0)} patadas · ${(tot.abil / tot.matches).toFixed(0)} habilidades · ${(tot.art / tot.matches).toFixed(1)} artefactos · ${(tot.own / tot.matches).toFixed(2)} goles en propia · balón en el aire ${(100 * tot.air / tot.frames).toFixed(0)} %`);
 	if (tot.kicks < tot.matches * 10) fail(`${field}: casi nadie patea el balón suelto`);
 	if (tot.art < tot.matches) fail(`${field}: no aparecen artefactos`);
 	if (tot.own > tot.matches * 0.5) fail(`${field}: demasiados goles en propia (${tot.own})`);
-	if (tot.air < tot.frames * (field === 'Gigante' ? 0.17 : 0.2)) fail(`${field}: el balón casi nunca va por el aire`); // [U-12] en la Gigante rueda más tramos largos
+	if (tot.air < tot.frames * 0.2) fail(`${field}: el balón casi nunca va por el aire`);
 	const n = tot.matches, mins = tot.frames / 60 / 60;
 	console.log(`              U-12 · ${(u12.hops / n).toFixed(1)} saltos de obstáculos · ${(u12.padHops / n).toFixed(1)} placas movidas · ${(u12.blocked / n).toFixed(1)} sin sitio · ${(u12.spool / n).toFixed(1)} golpes de carrete · ${(u12.overlap / n).toFixed(1)} empujones al coserse`);
 	console.log(`              balón ${(u12.ballDist / mins).toFixed(0)} studs/min · ${(u12.poss / n).toFixed(0)} cambios de posesión · ${(u12.spread / Math.max(1, u12.spreadN)).toFixed(1)} studs al compañero más cercano · ${(u12.crowd / Math.max(1, u12.crowdN)).toFixed(2)} jugadores a < 12 del balón`);
@@ -80,6 +85,9 @@ for (const [field, count] of FIELDS) {
 	if ((C.Arcade.LiveObstacles.Spools.count[field] || 0) && u12.spool < n) fail(`${field}: nadie choca con los carretes`);
 	if (u12.overlap > n * 6) fail(`${field}: demasiados jugadores atrapados al reaparecer un obstáculo`);
 	if (u12.crowd / Math.max(1, u12.crowdN) > 3.2) fail(`${field}: se amontonan alrededor del balón`);
+	console.log(`              solapes: carrete-obstáculo ${u12.spoolOverlap} fotogramas · obstáculo-obstáculo ${u12.obsOverlap}`);
+	if (u12.spoolOverlap > n * 20) fail(`${field}: los carretes atraviesan obstáculos (${u12.spoolOverlap} fotogramas)`);
+	if (u12.obsOverlap > n * 20) fail(`${field}: los obstáculos se solapan entre sí (${u12.obsOverlap} fotogramas)`);
 }
 console.log(failures ? `✗ ${failures} fallo(s)` : '✓ simulador de la vista previa correcto');
 process.exit(failures ? 1 : 0);

@@ -70,7 +70,7 @@ return function(H)
 			expect(ph).toBe("Solido")
 			expect(solid).toBe(true)
 		end)
-		it("nunca reaparece en un área, en una banda, en la línea central ni encima de alguien", function()
+		it("nunca reaparece en un área, en una banda, en el círculo central ni encima de alguien", function()
 			local HL, HW = 56 * 3, 32 * 3
 			local occ = { { x = 40, z = 10 }, { x = -40, z = -10 }, { x = 0, z = 0 } }
 			local others = { { x = 80, z = 40 }, { x = -80, z = -40 } }
@@ -83,7 +83,7 @@ return function(H)
 					for _, p in { { x, z }, { -x, -z } } do
 						expect(math.abs(p[1]) <= HL - F.AreaDepth - LO.Hop.areaMargin - 3.2).toBeTruthy()
 						expect(math.abs(p[2]) <= HW - LO.Hop.edgeMargin - 3.2).toBeTruthy()
-						expect(math.abs(p[1]) >= 3.2 + 2).toBeTruthy()
+						expect(math.sqrt(p[1] ^ 2 + p[2] ^ 2) >= F.CenterCircleRadius + 3.2).toBeTruthy() -- fuera del círculo central
 						for _, o in occ do
 							expect(math.sqrt((o.x - p[1]) ^ 2 + (o.z - p[2]) ^ 2) >= LO.Hop.clearPlayer + 3.2).toBeTruthy()
 						end
@@ -103,6 +103,21 @@ return function(H)
 			expect(z1 <= HW - 3.2).toBeTruthy()
 			expect(x1 + x2).toBe(0)
 			expect(z1 + z2).toBe(0)
+		end)
+		it("nunca en el círculo central y la deriva no aleja más de maxAmp [auditoría]", function()
+			local cc = F.CenterCircleRadius
+			expect(AR.hopSpotOk(cc, 0, 3.2, 168, 96, {}, {}, Config)).toBe(false)
+			expect(AR.hopSpotOk(cc + 3.2 + LO.Hop.centerMargin + 0.5, 0, 3.2, 168, 96, {}, {}, Config)).toBe(true)
+			local x, z = AR.clampObstacle(2, 1, 3.2, 168, 96, Config)
+			expect(math.sqrt(x * x + z * z) >= cc + 3.2).toBeTruthy()
+			local x2, z2 = AR.clampObstacle(-2, -1, 3.2, 168, 96, Config)
+			expect(math.abs(x + x2) < 1e-9 and math.abs(z + z2) < 1e-9).toBeTruthy()
+			for i = 0, 400 do
+				local dx, dz = AR.driftOffset(i * 0.1, 0.3, 10, 224, 128, Config)
+				expect(math.abs(dx) <= LO.Drift.maxAmp + 1e-9 and math.abs(dz) <= LO.Drift.maxAmp + 1e-9).toBeTruthy()
+			end
+			-- dos obstáculos a clearOther no se tocan aunque deriven uno hacia el otro
+			expect(LO.Hop.clearOther >= 2 * LO.Drift.maxAmp + 2 * Config.Arcade.FieldFeatures.Bumpers.radius).toBeTruthy()
 		end)
 		it("sin sitio libre se queda donde estaba", function()
 			local occ = {}
