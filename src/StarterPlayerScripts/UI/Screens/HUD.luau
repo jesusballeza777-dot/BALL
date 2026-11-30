@@ -425,16 +425,31 @@ function HUD.banner(text: string, sub: string?, color: Color3?, seconds: number?
 end
 
 local noticeToken = 0
+-- [Vol. III §5.13 / §5.16] Avisos de uno en uno: entra, permanece 3 s y sale; los demás esperan en cola.
+local noticeQueue
 function HUD.notice(text: string, seconds: number?)
-	noticeToken += 1
-	local my = noticeToken
-	refs.notice.Text = text
-	refs.notice.Visible = true
-	task.delay(seconds or Config.UI.ToastDuration, function()
-		if noticeToken == my then
+	local NQ = require(State.Shared.Logic.NoticeQueue)
+	noticeQueue = noticeQueue or NQ.new(Config)
+	NQ.push(noticeQueue, { key = text, text = text, stay = seconds })
+	local function pump()
+		local item, fresh = NQ.update(noticeQueue, os.clock())
+		if not item then
 			refs.notice.Visible = false
+			return
 		end
-	end)
+		if fresh then
+			noticeToken += 1
+			local my = noticeToken
+			refs.notice.Text = item.text or item.key
+			refs.notice.Visible = true
+			task.delay(item.stay or Config.Notices.Stay, function()
+				if noticeToken == my then
+					pump()
+				end
+			end)
+		end
+	end
+	pump()
 end
 
 local cardToken = 0

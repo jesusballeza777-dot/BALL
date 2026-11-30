@@ -15,6 +15,7 @@
 local Rewards = {}
 
 local ctx, Config, Progression, LeagueLogic, MasteryLogic, Catalog, Scoring, AdsPolicy, ChallengeLogic
+local UnlockRules
 
 function Rewards.init(c)
 	ctx = c
@@ -22,6 +23,7 @@ function Rewards.init(c)
 	Progression = require(c.Shared.Logic.Progression)
 	LeagueLogic = require(c.Shared.Logic.LeagueLogic)
 	MasteryLogic = require(c.Shared.Logic.MasteryLogic)
+	UnlockRules = require(c.Shared.Logic.UnlockRules)
 	Catalog = require(c.Shared.CatalogDefinitions)
 	Scoring = require(c.Shared.Logic.Scoring)
 	AdsPolicy = require(c.Shared.Logic.AdsPolicy)
@@ -84,6 +86,8 @@ function Rewards.recordTechnique(player: Player, technique: string, ranked: bool
 			d.retales += retales
 		end)
 		ctx.Requests.notify(player, "techniqueTier", { technique = technique, tier = promoted, retales = retales })
+		-- [§5.16] N-17: «¡{técnica} en {nivel}! Tienes algo nuevo en el vestidor.»
+		ctx.Requests.notice(player, "N-17", { tecnica = MasteryLogic.Labels[technique] or technique, nivel = promoted })
 		ctx.Telemetry.event(player, "technique_tier", { technique = technique, tier = promoted })
 	end
 end
@@ -404,10 +408,38 @@ function Rewards.applyMatch(player: Player, summary)
 	end)
 	-- Resultados: se guardan al instante (§6.8). Si falla, la pantalla muestra «Progreso pendiente».
 	out.saved = ctx.PlayerData.saveNow(player)
+	-- [Vol. III §1.10 / D-51] Desbloqueo progresivo: como mucho un anuncio en esta pantalla de resultados.
+	out.unlock = Rewards.announceUnlock(player)
 	return out
 end
 
 -- Tutorial completado: primer cosmético (Silbato Colgante, DOC 12 C).
+-- Anuncia el siguiente desbloqueo pendiente (uno por pantalla; nada de lo desbloqueado caduca).
+function Rewards.announceUnlock(player: Player): string?
+	local d = ctx.PlayerData.get(player)
+	if not d then
+		return nil
+	end
+	local weekend = ctx.Tournament.view().state ~= "fuera_de_fecha"
+	local name = UnlockRules.nextAnnouncement(UnlockRules.progressOf(d, weekend), Config)
+	if not name then
+		return nil
+	end
+	ctx.PlayerData.update(player, function(dd)
+		dd.unlocks = dd.unlocks or { announced = {} }
+		dd.unlocks.announced[name] = os.time()
+	end)
+	local rule = Config.Unlocks.Rules[name]
+	ctx.Requests.notify(player, "unlock", { name = name, opens = rule.opens, announce = rule.announce })
+	if name == "Tienda" then
+		ctx.Requests.notify(player, "notice", { key = "aviso_tienda_abierta" }) -- aviso sin oferta
+	elseif name == "Ranked" then
+		ctx.Requests.notify(player, "notice", { key = "aviso_ranked_abierto" }) -- N-14 cambia a «¡Ranked abierto!»
+	end
+	ctx.Telemetry.event(player, "unlock", { name = name })
+	return name
+end
+
 function Rewards.completeTutorial(player: Player)
 	ctx.PlayerData.update(player, function(d)
 		d.tutorial.completed = true

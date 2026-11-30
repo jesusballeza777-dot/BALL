@@ -71,6 +71,7 @@ class Sim {
 	emit(kind, data) { for (const fn of this.listeners) fn(kind, data || {}); }
 
 	build() {
+		this.structs = Stadium.structures(this.opts.stadium); // [§3.23] torres, muñecos de nieve, antenas y chimeneas
 		let id = 0;
 		for (const team of ['A', 'B']) {
 			let cor = 0;

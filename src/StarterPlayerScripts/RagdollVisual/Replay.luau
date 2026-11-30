@@ -73,6 +73,11 @@ local function captureButtons(highlightId: string?, score: number?)
 	local okCapture, CaptureService = pcall(function()
 		return game:GetService("CaptureService")
 	end)
+	-- [Vol. III §14.3] Interruptor «Capturas y compartir»: los botones desaparecen.
+	local live = game:GetService("ReplicatedStorage"):FindFirstChild("LiveConfig")
+	if live and live:GetAttribute("Capturas") == false then
+		okCapture = false
+	end
 	local function button(text: string, x: number, onClick)
 		local b = Instance.new("TextButton")
 		b.AnchorPoint = Vector2.new(0.5, 1)

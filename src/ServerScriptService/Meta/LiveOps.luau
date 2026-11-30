@@ -6,11 +6,59 @@
 	Noche de Tejado (1 fin de semana, torneo nocturno) y Aniversario (1 semana; vuelve la colección T1).
 	Regla: el contenido nuevo es siempre visual, de estadio o de formato; nada da poder.
 	Las fechas se calculan desde Config.LiveOps.LaunchEpoch [PROTO].
+
+	[Vol. III DOC 14 §14.3 / D-56] Interruptores de emergencia: se leen cada 60 s del almacenamiento de
+	configuración (DataStore `TRAPOBALL_LiveConfig_v1`, clave «switches»). Si la lectura falla, ningún interruptor
+	cambia (Logic/LiveSwitches). Se publican en ReplicatedStorage.LiveConfig como atributos para los clientes
+	(capturas, voces). Apagar la tienda deja de ofrecer compras en menos de 90 s sin publicar versión.
 ]]
+
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LiveOps = {}
 
-local Config
+local ctx, Config, LiveSwitches
+local switches
+local published: Folder? = nil
+
+local function publish()
+	if not published then
+		local f = ReplicatedStorage:FindFirstChild("LiveConfig") :: Folder?
+		if not f then
+			f = Instance.new("Folder")
+			f.Name = "LiveConfig"
+			f.Parent = ReplicatedStorage
+		end
+		published = f
+	end
+	for name, value in switches.values do
+		(published :: Folder):SetAttribute(name, value)
+	end
+end
+
+-- ¿Está encendida la función? (Tienda, Ranked, Torneos, CanonesTejado, OlaPlaya, Capturas…)
+function LiveOps.switchOn(name: string): boolean
+	if not switches then
+		return true
+	end
+	return LiveSwitches.isOn(switches, name)
+end
+
+-- Una lectura del almacenamiento de configuración (también la usa la consola de operación).
+function LiveOps.pollSwitches()
+	local ok, data = pcall(function()
+		return DataStoreService:GetDataStore(Config.LiveOps.SwitchStore):GetAsync("switches")
+	end)
+	if ok and data == nil then
+		return -- nadie ha escrito todavía: se quedan los valores por defecto
+	end
+	local changes = LiveSwitches.apply(switches, ok, data, os.time(), Config)
+	for name, value in changes do
+		ctx.Telemetry.event(nil, "live_switch", { name = name, on = value })
+	end
+	publish()
+end
 
 -- Ventana (inicio, fin) de un evento en el año `year` (0 = primer año).
 function LiveOps.window(name: string, year: number?): (number?, number?)
@@ -24,7 +72,11 @@ function LiveOps.window(name: string, year: number?): (number?, number?)
 end
 
 function LiveOps.init(c)
+	ctx = c
 	Config = c.Config
+	LiveSwitches = require(c.Shared.Logic.LiveSwitches)
+	switches = LiveSwitches.defaults(Config)
+	publish()
 	c.Requests.register("liveops", function()
 		local out = {}
 		for name, e in Config.LiveOps.Events do
@@ -35,6 +87,15 @@ function LiveOps.init(c)
 			)
 		end
 		return c.Requests.ok({ events = out, season = Config.Pass.Season, calendar = Config.LiveOps.Calendar })
+	end)
+end
+
+function LiveOps.start()
+	task.spawn(function()
+		while true do
+			pcall(LiveOps.pollSwitches)
+			task.wait(Config.LiveOps.SwitchPollSeconds)
+		end
 	end)
 end
 

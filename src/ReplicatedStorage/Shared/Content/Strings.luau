@@ -679,6 +679,261 @@ local T: { [string]: { es: string, en: string, pt: string } } = {
 	aj_tecla_Gestures = { es = "Gestos", en = "Gestures", pt = "Gestos" },
 	aj_tecla_Scoreboard = { es = "Marcador", en = "Scoreboard", pt = "Placar" },
 	aj_tecla_Menu = { es = "Menú", en = "Menu", pt = "Menu" },
+	---------------------------------------------------------------------------
+	-- Vol. III
+	---------------------------------------------------------------------------
+	-- [E-17] Debilidad del Corredor (Vol. II DOC 04 §4.11 corregido).
+	pos_debil_Corredor = {
+		es = "Sus catapultas son más lentas de cargar y más cortas que las del Muelle",
+		en = "Their catapults charge slower and reach shorter than the Spring's",
+		pt = "Suas catapultas carregam mais devagar e vão menos longe que as da Mola",
+	},
+	-- [§5.18] Guion del tutorial (frases de Don Relleno; Rayas y Rombo están en CommentaryLines «Tutorial»).
+	don_t01 = {
+		es = "¡Un Blandito nuevo! Bienvenido a la Trapoliga.",
+		en = "A brand-new Blandito! Welcome to the Trapoliga.",
+		pt = "Um Blandito novo! Bem-vindo à Trapoliga.",
+	},
+	don_t02 = { es = "Atrápalo con la derecha.", en = "Catch it with your right.", pt = "Pegue com a direita." },
+	don_t03 = {
+		es = "Y ahora con la otra. Dos manos, dos ideas.",
+		en = "Now the other one. Two hands, two ideas.",
+		pt = "Agora com a outra. Duas mãos, duas ideias.",
+	},
+	don_t04 = {
+		es = "Suéltalos en la cesta. Si te mueves al soltar, vuelan más.",
+		en = "Drop them in the basket. Move as you let go and they fly further.",
+		pt = "Solte na cesta. Se você se mexer ao soltar, eles voam mais.",
+	},
+	don_t05 = {
+		es = "Ese es el balón. Llévalo a la cesta grande. Si te empujan, abrázalo.",
+		en = "That's the ball. Take it to the big basket. If they push you, hug it.",
+		pt = "Essa é a bola. Leve até a cesta grande. Se te empurrarem, abrace.",
+	},
+	don_t06 = {
+		es = "¡Has volado! Con dos manos sobre un compañero, tú también puedes lanzar.",
+		en = "You flew! Two hands on a teammate and you can launch too.",
+		pt = "Você voou! Com as duas mãos num colega, você também pode lançar.",
+	},
+	don_t09 = {
+		es = "Así empiezan las leyendas.",
+		en = "That's how legends start.",
+		pt = "É assim que começam as lendas.",
+	},
+	don_t12 = {
+		es = "Aquí tienes tu primer silbato. Ya eres de la Trapoliga.",
+		en = "Here's your first whistle. You're part of the Trapoliga now.",
+		pt = "Aqui está seu primeiro apito. Agora você é da Trapoliga.",
+	},
+	don_saluda = {
+		es = "¿Sigues ahí? ¡Hola, hola!",
+		en = "Still there? Hello, hello!",
+		pt = "Ainda aí? Olá, olá!",
+	},
+	don_primera_abrazo = {
+		es = "Dos manos en el balón: nadie te lo quita sin un buen placaje.",
+		en = "Both hands on the ball: nobody takes it without a proper tackle.",
+		pt = "Duas mãos na bola: ninguém tira sem uma boa placagem.",
+	},
+	don_primera_catapulta = {
+		es = "Dos manos sobre un compañero y mantén Lanzar.",
+		en = "Both hands on a teammate and hold Launch.",
+		pt = "Duas mãos num colega e segure Lançar.",
+	},
+	don_primera_gesto = {
+		es = "Pídelo sin hablar: abre la rueda de gestos.",
+		en = "Ask without words: open the gesture wheel.",
+		pt = "Peça sem falar: abra a roda de gestos.",
+	},
+	tut_ya_se_jugar = { es = "Ya sé jugar", en = "I know how to play", pt = "Já sei jogar" },
+	-- [§5.16 / D-53] Catálogo de avisos N-01…N-24 (el servidor envía el código; el texto vive aquí).
+	["aviso_N-01"] = {
+		es = "¡Partido encontrado! Inflando el estadio…",
+		en = "Match found! Inflating the stadium…",
+		pt = "Partida encontrada! Inflando o estádio…",
+	},
+	["aviso_N-02"] = {
+		es = "El hinchable no se infló a tiempo. Reintentando…",
+		en = "The bouncy castle didn't inflate in time. Retrying…",
+		pt = "O inflável não encheu a tempo. Tentando de novo…",
+	},
+	["aviso_N-03"] = {
+		es = "Guardando tus puntadas… Lo intentamos otra vez en un momento.",
+		en = "Saving your stitches… We'll try again in a moment.",
+		pt = "Salvando seus pontos… Tentamos de novo em um instante.",
+	},
+	["aviso_N-04"] = {
+		es = "Hoy juegas sin guardar: tu progreso real está a salvo.",
+		en = "Today you play without saving: your real progress is safe.",
+		pt = "Hoje você joga sem salvar: seu progresso real está seguro.",
+	},
+	["aviso_N-05"] = {
+		es = "Cosiendo tu compra… No cierres todavía.",
+		en = "Stitching your purchase… Don't close yet.",
+		pt = "Costurando sua compra… Não feche ainda.",
+	},
+	["aviso_N-06"] = {
+		es = "¡Listo! Ya está en tu vestidor.",
+		en = "Done! It's in your wardrobe.",
+		pt = "Pronto! Já está no seu vestiário.",
+	},
+	["aviso_N-07"] = {
+		es = "Este artículo no está disponible para tu cuenta.",
+		en = "This item isn't available for your account.",
+		pt = "Este item não está disponível para sua conta.",
+	},
+	["aviso_N-08"] = {
+		es = "Ese nombre no está disponible. Prueba con otro.",
+		en = "That name isn't available. Try another one.",
+		pt = "Esse nome não está disponível. Tente outro.",
+	},
+	["aviso_N-09"] = {
+		es = "Demasiados gestos seguidos. Respira 30 segundos.",
+		en = "Too many gestures in a row. Take a 30-second breath.",
+		pt = "Gestos demais seguidos. Respire 30 segundos.",
+	},
+	["aviso_N-10"] = {
+		es = "Un bot te ha cubierto mientras no estabas.",
+		en = "A bot covered for you while you were away.",
+		pt = "Um bot te cobriu enquanto você estava fora.",
+	},
+	["aviso_N-11"] = {
+		es = "Entra un bot para cubrir el puesto.",
+		en = "A bot comes in to cover the spot.",
+		pt = "Entra um bot para cobrir a posição.",
+	},
+	["aviso_N-12"] = {
+		es = "20 segundos al banquillo. ¡Vuelve con más relleno!",
+		en = "20 seconds on the bench. Come back with more stuffing!",
+		pt = "20 segundos no banco. Volte com mais enchimento!",
+	},
+	["aviso_N-13"] = {
+		es = "Ranked en pausa 30 minutos por abandonar partidos.",
+		en = "Ranked paused for 30 minutes for leaving matches.",
+		pt = "Ranqueada pausada por 30 minutos por abandonar partidas.",
+	},
+	["aviso_N-14"] = {
+		es = "Ranked se abre en el nivel 10 con 20 partidos.",
+		en = "Ranked opens at level 10 with 20 matches.",
+		pt = "A Ranqueada abre no nível 10 com 20 partidas.",
+	},
+	["aviso_N-15"] = {
+		es = "La cola de Ranked va lenta. ¿Jugamos una de Casual?",
+		en = "The Ranked queue is slow. Fancy a Casual one?",
+		pt = "A fila da Ranqueada está lenta. Vamos de Casual?",
+	},
+	["aviso_N-16"] = {
+		es = "Reto cumplido: +300 XP y 50 retales.",
+		en = "Challenge done: +300 XP and 50 scraps.",
+		pt = "Desafio cumprido: +300 XP e 50 retalhos.",
+	},
+	["aviso_N-17"] = {
+		es = "¡{tecnica} en {nivel}! Tienes algo nuevo en el vestidor.",
+		en = "{tecnica} reached {nivel}! There's something new in your wardrobe.",
+		pt = "{tecnica} em {nivel}! Tem algo novo no seu vestiário.",
+	},
+	["aviso_N-18"] = {
+		es = "La temporada acaba en 3 días. Tu recompensa ya está asegurada.",
+		en = "The season ends in 3 days. Your reward is already safe.",
+		pt = "A temporada acaba em 3 dias. Sua recompensa já está garantida.",
+	},
+	["aviso_N-19"] = {
+		es = "{articulo} vuelve a la tienda el {fecha}.",
+		en = "{articulo} comes back to the shop on {fecha}.",
+		pt = "{articulo} volta para a loja em {fecha}.",
+	},
+	["aviso_N-20"] = {
+		es = "Volvemos en 10 minutos con el hinchable reparado.",
+		en = "Back in 10 minutes with the bouncy castle patched up.",
+		pt = "Voltamos em 10 minutos com o inflável consertado.",
+	},
+	["aviso_N-21"] = {
+		es = "La tienda está descansando. Tus compras están a salvo.",
+		en = "The shop is taking a nap. Your purchases are safe.",
+		pt = "A loja está descansando. Suas compras estão seguras.",
+	},
+	["aviso_N-22"] = {
+		es = "Algo se descosió. Inténtalo otra vez.",
+		en = "Something came unstitched. Try again.",
+		pt = "Algo descosturou. Tente de novo.",
+	},
+	["aviso_N-23"] = {
+		es = "Los clips no están disponibles en este dispositivo.",
+		en = "Clips aren't available on this device.",
+		pt = "Os clipes não estão disponíveis neste dispositivo.",
+	},
+	["aviso_N-24"] = {
+		es = "Te recolocamos en tu portería en 3 segundos.",
+		en = "We'll put you back at your goal in 3 seconds.",
+		pt = "Vamos te recolocar no seu gol em 3 segundos.",
+	},
+	-- [§5.16] Pantallas vacías.
+	vacio_club = {
+		es = "Aún no tienes club. Busca uno o crea el tuyo en el nivel 5.",
+		en = "No club yet. Find one or create your own at level 5.",
+		pt = "Ainda sem clube. Procure um ou crie o seu no nível 5.",
+	},
+	vacio_ranura = {
+		es = "Aquí irán tus gorros. Mira cómo conseguir el primero.",
+		en = "Your hats will go here. See how to get the first one.",
+		pt = "Aqui vão ficar seus chapéus. Veja como conseguir o primeiro.",
+	},
+	vacio_clasificacion = {
+		es = "Juega 5 partidos de Ranked para aparecer.",
+		en = "Play 5 Ranked matches to show up.",
+		pt = "Jogue 5 partidas Ranqueadas para aparecer.",
+	},
+	-- [§1.10] Desbloqueo progresivo.
+	aviso_tienda_abierta = {
+		es = "La tienda ya está abierta.",
+		en = "The shop is open now.",
+		pt = "A loja já está aberta.",
+	},
+	aviso_ranked_abierto = { es = "¡Ranked abierto!", en = "Ranked is open!", pt = "Ranqueada aberta!" },
+	don_resultados_basico = {
+		es = "Ya puedes jugar Casual, vestirte y practicar en el Patio.",
+		en = "You can now play Casual, dress up and practise in the Yard.",
+		pt = "Agora você pode jogar Casual, se vestir e treinar no Pátio.",
+	},
+	don_rincon_club = {
+		es = "Ya puedes fundar tu propio club.",
+		en = "You can found your own club now.",
+		pt = "Agora você pode fundar seu próprio clube.",
+	},
+	tablon_tres_clubes = {
+		es = "Tres clubes abiertos te esperan en el tablón.",
+		en = "Three open clubs are waiting on the board.",
+		pt = "Três clubes abertos te esperam no mural.",
+	},
+	banner_copa = {
+		es = "Copa de Fin de Semana en curso.",
+		en = "Weekend Cup in progress.",
+		pt = "Copa de Fim de Semana em andamento.",
+	},
+	-- [§4.17] Patio de Entreno.
+	yard_DianasCatapulta = { es = "Dianas de catapulta", en = "Catapult targets", pt = "Alvos de catapulta" },
+	yard_RescateCornisa = { es = "Rescate en la cornisa", en = "Ledge rescue", pt = "Resgate na cornija" },
+	yard_SaltoMuralla = { es = "Salto de muralla", en = "Wall jump", pt = "Salto da muralha" },
+	yard_MunecosPlacaje = { es = "Muñecos de placaje", en = "Tackle dummies", pt = "Bonecos de placagem" },
+	yard_PlacajeSincronizado = { es = "Placaje sincronizado", en = "Synced tackle", pt = "Placagem sincronizada" },
+	yard_SlalomPortador = { es = "Slalom del portador", en = "Carrier slalom", pt = "Slalom do portador" },
+	yard_Latigazo = { es = "Latigazo", en = "Whip crack", pt = "Chicotada" },
+	yard_LevantaEquipo = { es = "Levanta al equipo", en = "Lift the team", pt = "Levante o time" },
+	yard_PaseBajoPresion = { es = "Pase bajo presión", en = "Pass under pressure", pt = "Passe sob pressão" },
+	yard_cola = { es = "En la cola: puesto {n}", en = "In the queue: place {n}", pt = "Na fila: posição {n}" },
+	yard_lleno = {
+		es = "Esta zona está llena. Prueba otra.",
+		en = "This zone is full. Try another one.",
+		pt = "Esta zona está cheia. Tente outra.",
+	},
+	yard_medalla = { es = "{zona}: {medalla}", en = "{zona}: {medalla}", pt = "{zona}: {medalla}" },
+	yard_graduado = { es = "¡Graduado del Patio!", en = "Yard Graduate!", pt = "Graduado do Pátio!" },
+	don_ejercicio = {
+		es = "Prueba «{zona}» en el Patio: te vendrá bien.",
+		en = "Try “{zona}” in the Yard: it'll help.",
+		pt = "Experimente «{zona}» no Pátio: vai te ajudar.",
+	},
+	ajuste_reducirMovimiento = { es = "Reducir movimiento", en = "Reduce motion", pt = "Reduzir movimento" },
 }
 
 S.T = T

@@ -80,6 +80,7 @@ local ORDER = {
 	{ "PlayerData", Meta.PlayerData },
 	{ "Cosmetics", Meta.Cosmetics },
 	{ "LiveOps", Meta.LiveOps },
+	{ "Alerts", Meta.Alerts },
 	{ "Rewards", Meta.Rewards },
 	{ "Club", Meta.Club },
 	{ "League", Meta.League },
@@ -105,7 +106,9 @@ for _, entry in ORDER do
 		mod.init(ctx)
 	end
 end
-for _, name in { "Lobby", "PlayerData", "Telemetry", "MatchService", "Matchmaking", "Club", "Tournament" } do
+for _, name in
+	{ "LiveOps", "Alerts", "Lobby", "PlayerData", "Telemetry", "MatchService", "Matchmaking", "Club", "Tournament" }
+do
 	local mod = ctx[name]
 	if mod.start then
 		mod.start()

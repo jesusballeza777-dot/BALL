@@ -11,6 +11,14 @@ return function(H)
 	local FR = H.shared("Logic/FeedbackRules")
 	local AR = H.shared("Logic/AnimationRules")
 	local ER = H.shared("Logic/ExpressionRules")
+	local TS = H.shared("Logic/TutorialScript")
+	local UR = H.shared("Logic/UnlockRules")
+	local NQ = H.shared("Logic/NoticeQueue")
+	local LS = H.shared("Logic/LiveSwitches")
+	local AL = H.shared("Logic/AlertRules")
+	local Strings = H.shared("Content/Strings")
+	local Brand = H.shared("Content/Brand")
+	local Commentary = H.shared("Content/CommentaryLines")
 
 	describe("Estadios como datos (Vol. III DOC 03 §3.23, D-59, QA-21, US-62)", function()
 		it("los tres estadios superan la prueba de simetría", function()
@@ -474,6 +482,264 @@ return function(H)
 		end)
 		it("si la expresión equipada ya es automática, se mantiene", function()
 			expect(ER.face("cara_ojos_de_espiral", "Lanzado", false, {}, 0, Config)).toBe("cara_ojos_de_espiral")
+		end)
+	end)
+
+	describe("Tutorial T-01…T-12 (Vol. III DOC 05 §5.18, D-49, D-50, US-56)", function()
+		it("doce pasos en orden con su fase", function()
+			expect(#Config.Tutorial.Script).toBe(12)
+			for i, step in Config.Tutorial.Script do
+				expect(step.id).toBe(string.format("T-%02d", i))
+			end
+			expect(TS.step(Config, "T-08").at).toBe(90)
+		end)
+		it("partido de entrenamiento de 3 minutos (dos mitades de 1:30); el canon sigue en 5 minutos", function()
+			expect(Config.Tutorial.MatchHalf * 2).toBe(180)
+			expect(Config.Match.HalfDuration * 2).toBe(300)
+		end)
+		it("el tutorial termina en 5:00 ± 0:20", function()
+			local e = TS.plannedEnd(Config)
+			expect(math.abs(e - Config.Tutorial.TargetEnd)).toBeAtMost(Config.Tutorial.TargetTolerance)
+		end)
+		it("recorrido completo con los eventos del juego", function()
+			local run = TS.new(Config, 0)
+			TS.tick(run, Config, 5) -- T-01 avanza solo a los 5 s
+			expect(run.id).toBe("T-02")
+			expect(TS.onEvent(run, Config, "agarraCojin", 7)).toBe("T-03")
+			expect(TS.onEvent(run, Config, "dosManos", 12)).toBe("T-04")
+			expect(TS.onEvent(run, Config, "cojinEnCesta", 20)).toBe("T-05")
+			expect(TS.onEvent(run, Config, "balonEnCesta", 35)).toBe("T-06")
+			expect(TS.onEvent(run, Config, "aterriza", 50)).toBe("T-07")
+			expect(TS.onEvent(run, Config, "tunelFin", 70)).toBe("T-08")
+			expect(TS.onEvent(run, Config, "primerPlacaje", 100)).toBe("T-09")
+			TS.tick(run, Config, 104) -- repetición de 4 s
+			expect(run.id).toBe("T-10")
+			expect(TS.onEvent(run, Config, "rectaFinal", 240)).toBe("T-11")
+			expect(TS.onEvent(run, Config, "resultados", 275)).toBe("T-12")
+			expect(#run.log).toBe(11) -- cada paso deja su tutorial_step con sus segundos
+		end)
+		it("ayudas si se atasca: rueda a los 6 s, agarre automático a los 12 s", function()
+			local run = TS.new(Config, 0)
+			TS.tick(run, Config, 5)
+			local a = TS.tick(run, Config, 5 + 6)
+			expect(table.find(a, "ayuda:cojinRueda") ~= nil).toBeTruthy()
+			local b = TS.tick(run, Config, 5 + 12)
+			expect(table.find(b, "ayuda:agarreAuto") ~= nil).toBeTruthy()
+		end)
+		it("inactividad: saludo a los 20 s y avance a los 45 s", function()
+			local run = TS.new(Config, 0)
+			TS.tick(run, Config, 5)
+			run.helps = { cojinRueda = true, agarreAuto = true }
+			local a = TS.tick(run, Config, 5 + 20)
+			expect(table.find(a, "saluda") ~= nil).toBeTruthy()
+			TS.tick(run, Config, 5 + 45)
+			expect(run.id).toBe("T-03")
+		end)
+		it("«Ya sé jugar» aparece desde T-02 y lleva a T-08", function()
+			local run = TS.new(Config, 0)
+			expect(TS.canSkip(run, Config)).toBeFalsy()
+			TS.tick(run, Config, 5)
+			expect(TS.skip(run, Config, 6)).toBeTruthy()
+			expect(run.id).toBe("T-08")
+			expect(TS.canSkip(run, Config)).toBeFalsy()
+		end)
+		it("las frases del guion existen en los tres idiomas", function()
+			for _, key in { "don_t01", "don_t02", "don_t03", "don_t04", "don_t05", "don_t06", "don_t09", "don_t12" } do
+				for _, lang in { "es", "en", "pt" } do
+					expect(type(Strings.T[key][lang])).toBe("string")
+				end
+			end
+			for _, id in { "C-T06", "C-T07A", "C-T07B", "C-T09", "C-T11" } do
+				expect(Commentary.Text[id] ~= nil).toBeTruthy()
+			end
+		end)
+	end)
+
+	describe("Desbloqueo progresivo (Vol. III DOC 01 §1.10, D-51, US-57)", function()
+		local function prog(tut, matches, level, announced)
+			return { tutorialDone = tut, matches = matches, level = level, announced = announced or {} }
+		end
+		it("la tienda de pago no aparece antes del tercer partido", function()
+			expect(UR.feature("Tienda", prog(true, 2, 3), Config)).toBeFalsy()
+			expect(UR.feature("Tienda", prog(true, 3, 3), Config)).toBeTruthy()
+			expect(UR.feature("Pase", prog(true, 2, 3), Config)).toBeFalsy()
+		end)
+		it("retos tras 2 partidos; crear club en el nivel 5; Ranked en nivel 10 y 20 partidos", function()
+			expect(UR.feature("Retos", prog(true, 1, 1), Config)).toBeFalsy()
+			expect(UR.feature("Retos", prog(true, 2, 1), Config)).toBeTruthy()
+			expect(UR.feature("CrearClub", prog(true, 9, 4), Config)).toBeFalsy()
+			expect(UR.feature("CrearClub", prog(true, 9, 5), Config)).toBeTruthy()
+			expect(UR.feature("Ranked", prog(true, 19, 12), Config)).toBeFalsy()
+			expect(UR.feature("Ranked", prog(true, 20, 10), Config)).toBeTruthy()
+		end)
+		it("unirse a un club, desde el primer día", function()
+			expect(UR.feature("UnirseClub", prog(false, 0, 1), Config)).toBeTruthy()
+		end)
+		it("un anuncio por pantalla: si coinciden dos, el segundo espera", function()
+			local p = prog(true, 3, 1)
+			expect(UR.nextAnnouncement(p, Config)).toBe("Basico")
+			p.announced.Basico = 1
+			expect(UR.nextAnnouncement(p, Config)).toBe("Retos")
+			p.announced.Retos = 1
+			expect(UR.nextAnnouncement(p, Config)).toBe("Tienda")
+			p.announced.Tienda = 1
+			expect(UR.nextAnnouncement(p, Config)).toBe("SugerenciaClub")
+		end)
+		it("nada de lo desbloqueado caduca", function()
+			expect(UR.feature("Tienda", prog(true, 0, 1, { Tienda = 1 }), Config)).toBeTruthy()
+		end)
+	end)
+
+	describe("Avisos N-01…N-24 (Vol. III DOC 05 §5.16, D-53, US-58)", function()
+		it("24 códigos con texto en ES, EN y PT", function()
+			expect(#Config.Notices.Codes).toBe(24)
+			for _, code in Config.Notices.Codes do
+				local e = Strings.T["aviso_" .. code]
+				expect(e ~= nil).toBeTruthy()
+				for _, lang in { "es", "en", "pt" } do
+					expect(type(e[lang])).toBe("string")
+				end
+			end
+			expect(Strings.get("aviso_N-01", "es")).toBe("¡Partido encontrado! Inflando el estadio…")
+		end)
+		it("uno a la vez durante 3 s; los demás esperan; sin repetidos", function()
+			local q = NQ.new(Config)
+			NQ.push(q, { key = "a" })
+			NQ.push(q, { key = "b" })
+			NQ.push(q, { key = "b" })
+			local first = NQ.update(q, 0)
+			expect(first.key).toBe("a")
+			expect((NQ.update(q, 2.9)).key).toBe("a")
+			expect((NQ.update(q, 3.0)).key).toBe("b")
+			expect(NQ.update(q, 6.1)).toBe(nil)
+		end)
+		it("pantallas vacías con su texto", function()
+			for _, key in Config.Notices.Empty do
+				expect(Strings.T[key] ~= nil).toBeTruthy()
+			end
+		end)
+	end)
+
+	describe("Operación en vivo (Vol. III DOC 14 §14.1–14.5, D-55…D-57, US-59…US-61)", function()
+		it("diez interruptores; si la lectura falla, ninguno cambia", function()
+			local st = LS.defaults(Config)
+			local n = 0
+			for _ in Config.LiveOps.Switches do
+				n += 1
+			end
+			expect(n).toBe(10)
+			expect(LS.isOn(st, "Tienda")).toBeTruthy()
+			local ch = LS.apply(st, false, "timeout", 10, Config)
+			expect(next(ch)).toBe(nil)
+			expect(LS.isOn(st, "Tienda")).toBeTruthy()
+			LS.apply(st, true, "basura", 11, Config)
+			expect(LS.isOn(st, "Tienda")).toBeTruthy()
+		end)
+		it("apagar la tienda surte efecto en la siguiente lectura (< 90 s)", function()
+			local st = LS.defaults(Config)
+			local ch = LS.apply(st, true, { Tienda = false, Inventado = false, Ranked = "no" }, 60, Config)
+			expect(ch.Tienda).toBe(false)
+			expect(ch.Inventado).toBe(nil)
+			expect(LS.isOn(st, "Tienda")).toBeFalsy()
+			expect(LS.isOn(st, "Ranked")).toBeTruthy()
+			expect(LS.worstCaseDelay(Config) < 90).toBeTruthy()
+		end)
+		it("alertas del §14.4", function()
+			local fired = AL.evaluate({
+				compras = { errors = 1, attempts = 100 }, -- 1 % > 0,5 %
+				datos = { errors = 1, attempts = 200 }, -- 0,5 % < 1 %
+				latido = { value = 50 },
+				correcciones = { value = 2 },
+				denuncias = { value = 31, weekMean = 10 },
+				d1 = { value = 0.08, lastWeek = 0.11 },
+			}, Config)
+			local ids = {}
+			for _, a in fired do
+				ids[a.id] = a.level
+			end
+			expect(ids.compras).toBe("SEV1")
+			expect(ids.datos).toBe(nil)
+			expect(ids.latido).toBe("SEV2")
+			expect(ids.correcciones).toBe(nil)
+			expect(ids.denuncias).toBe("SEV2")
+			expect(ids.d1).toBe("Revision")
+		end)
+		it("publicación solo de martes a jueves; nunca viernes, fin de semana ni víspera; SEV1 sí", function()
+			expect(AL.canRelease(2, false, false, Config)).toBeTruthy()
+			expect(AL.canRelease(4, false, false, Config)).toBeTruthy()
+			expect(AL.canRelease(5, false, false, Config)).toBeFalsy()
+			expect(AL.canRelease(6, false, false, Config)).toBeFalsy()
+			expect(AL.canRelease(3, true, false, Config)).toBeFalsy()
+			expect(AL.canRelease(6, true, true, Config)).toBeTruthy()
+		end)
+		it("niveles de incidente con sus tiempos (D-57)", function()
+			expect(Config.LiveOps.Incidents.SEV1.respond).toBe(15 * 60)
+			expect(Config.LiveOps.Incidents.SEV1.communicate).toBe(30 * 60)
+			expect(Config.LiveOps.Incidents.SEV2.respond).toBe(3600)
+		end)
+	end)
+
+	describe("Marca, atlas e interfaz (Vol. III DOC 13, DOC 03 §3.16–3.25, DOC 05 §5.13–5.17)", function()
+		it("lema canónico y página en tres idiomas que nunca promete lo que no debe", function()
+			expect(Brand.Platform.Lema).toBe("Deporte de verdad con cuerpos de trapo")
+			for _, lang in { "es", "en", "pt" } do
+				local d = string.lower(Brand.Page.Description[lang])
+				for _, banned in Brand.Page.NeverSays do
+					expect(string.find(d, string.lower(banned), 1, true)).toBe(nil)
+				end
+			end
+		end)
+		it("icono sin texto y tres miniaturas 16:9 con texto alternativo (D-58)", function()
+			expect(Brand.Icon.text).toBeFalsy()
+			expect(#Brand.Thumbnails).toBe(3)
+			for _, t in Brand.Thumbnails do
+				expect(#t.alt > 20).toBeTruthy()
+			end
+			expect(Brand.ThumbnailSize[1] / Brand.ThumbnailSize[2]).toBeNear(16 / 9, 1e-9)
+		end)
+		it("tráiler de 30 s en ocho planos contiguos", function()
+			local t = 0
+			for i, p in Brand.Trailer do
+				expect(p.shot).toBe(i)
+				expect(p.from).toBe(t)
+				t = p.to
+			end
+			expect(t).toBe(30)
+		end)
+		it("hoja de modelo del Blandito y anclajes de accesorios (§3.16)", function()
+			local M = Config.ModelSheet
+			expect(M.Height).toBe(6)
+			expect(M.Head).toBe(2.1)
+			expect(M.CenterOfMass).toBe(1.9)
+			expect(M.Anchors.Rostro.height).toBe(4.95)
+			expect(M.Anchors.Munecas.height).toBe(2.35)
+		end)
+		it("equipaciones legibles (§3.17): rayas 0,4/0,6, lunares 0,4 en rejilla de 1, contorno 0,14", function()
+			expect(Config.Kits.StripeWidth).toBe(0.4)
+			expect(Config.Kits.StripeGap).toBe(0.6)
+			expect(Config.Kits.DotGrid).toBe(1)
+			expect(Config.Kits.HighLegibilityOutline).toBe(0.14)
+		end)
+		it("colores de rareza oficiales (§3.24, D-60)", function()
+			local c = Catalog.RarityColors.Legendario
+			expect(math.floor(c.R * 255 + 0.5)).toBe(0xE3)
+			expect(Config.UIKit.Palette.Rarezas.Epico).toBe("#7B4BB7")
+		end)
+		it("kit de interfaz: táctil ≥ 44 px, manos de 72, escala 80–140 %, foco con borde de 3 px", function()
+			expect(Config.UIKit.MinTouch).toBe(44)
+			expect(Config.UIKit.HandButtons).toBe(Config.UI.MobileHandButton)
+			expect(Config.UI.ScaleMin).toBe(0.8)
+			expect(Config.UI.ScaleMax).toBe(1.4)
+			expect(Config.UIKit.FocusBorder).toBe(3)
+		end)
+		it("ajustes nuevos: vibración 0–100 % (60 %) y reducir movimiento", function()
+			expect(Config.Settings.vibracion.default).toBe(0.6)
+			expect(Config.Settings.reducirMovimiento.default).toBe(false)
+		end)
+		it("E-17: la debilidad del Corredor en tres idiomas", function()
+			expect(Strings.get("pos_debil_Corredor", "es")).toBe(
+				"Sus catapultas son más lentas de cargar y más cortas que las del Muelle"
+			)
 		end)
 	end)
 end

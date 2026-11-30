@@ -376,6 +376,9 @@ end
 ---------------------------------------------------------------------------
 function Club.create(player: Player, name: any, emblem: any, clubType: any)
 	local R = ctx.Requests
+	if not ctx.LiveOps.switchOn("CreacionClubes") then
+		return R.fail("creacion_apagada") -- [§14.3] no se crean clubes nuevos; los existentes siguen
+	end
 	local d = ctx.PlayerData.get(player)
 	if not d then
 		return R.fail("sin_perfil")

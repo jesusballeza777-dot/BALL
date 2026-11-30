@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local Shop = {}
 
 local ctx, Config, Catalog, ShopRotation, ReceiptLedger, Progression, AdsPolicy, EconomyLogic
+local UnlockRules
 local receiptStore
 local pending: { [Player]: { product: string, offer: string, t: number, missing: { string }? } } = {}
 local priceCache: { [string]: { price: number, at: number } } = {}
@@ -31,6 +32,7 @@ local priceCache: { [string]: { price: number, at: number } } = {}
 function Shop.init(c)
 	ctx = c
 	Config = c.Config
+	UnlockRules = require(c.Shared.Logic.UnlockRules)
 	Catalog = require(c.Shared.CatalogDefinitions)
 	ShopRotation = require(c.Shared.Logic.ShopRotation)
 	ReceiptLedger = require(c.Shared.Logic.ReceiptLedger)
@@ -273,6 +275,15 @@ function Shop.buy(player: Player, offer: any)
 		return R.fail("oferta")
 	end
 	local d = ctx.PlayerData.get(player)
+	-- [Vol. III §1.10 / D-51] La tienda de pago y el pase se abren tras el tercer partido.
+	if d and not UnlockRules.feature("Tienda", UnlockRules.progressOf(d), Config) then
+		return R.fail("tienda_bloqueada")
+	end
+	-- [Vol. III §14.3] Interruptor de emergencia «Tienda»: no se puede comprar; lo comprado sigue equipado.
+	if ctx.LiveOps.switchOn and not ctx.LiveOps.switchOn("Tienda") then
+		ctx.Requests.notice(player, "N-21")
+		return R.fail("tienda_apagada")
+	end
 	if not d or not EconomyLogic.paidShopAllowed(d.meta.purchaseRestricted) then
 		return R.fail("no_disponible")
 	end
@@ -380,8 +391,11 @@ function Shop.processReceipt(receipt)
 			pending[player] = nil
 		end
 		ctx.Requests.notify(player, "purchaseDone", { product = key })
+		ctx.Requests.notice(player, "N-06") -- «¡Listo! Ya está en tu vestidor.»
+		ctx.Alerts.count("compras", false) -- [Vol. III §14.4]
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
+	ctx.Alerts.count("compras", true) -- [Vol. III §14.4] error al procesar la compra
 	return Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
@@ -549,7 +563,7 @@ function Shop.offerAd(player: Player)
 		return PolicyService:GetPolicyInfoForPlayerAsync(player)
 	end)
 	local availability = false
-	if Config.Ads.Enabled then
+	if Config.Ads.Enabled and ctx.LiveOps.switchOn("VideoRecompensado") then
 		pcall(function()
 			local AdService = game:GetService("AdService")
 			local result = (AdService :: any):GetAdAvailabilityNowAsync(Enum.AdFormat.RewardedVideo)

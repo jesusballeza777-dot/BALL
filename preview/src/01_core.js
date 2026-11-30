@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // TRAPOBALL · vista previa en el navegador
-// Datos: Config REAL del juego (v2.0.0), exportada por scripts/export_preview.luau.
+// Datos: Config REAL del juego (v3.0.0), exportada por scripts/export_preview.luau.
 // El motor de aquí es una simulación simplificada de las reglas del Vol. II; la física
 // definitiva es la de Roblox. Todo valor de diseño sale de DATA.config.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15,7 +15,43 @@ let HW = F.Width / 2; // 32
 let KX = 1, KZ = 1; // factor lineal del campo respecto al reglamentario
 const FIELD_SCALES = { Reglamentario: 1, Grande: 2, Gigante: 4 }; // lado ×1, ×2 (área ×4), ×4 (área ×16)
 function setFieldScale(k) { KX = KZ = k; HL = (F.Length / 2) * k; HW = (F.Width / 2) * k; }
-const GW = F.GoalWidth / 2; // 10
+const GW = F.GoalWidth / 2; // 20 (porterías 40 × 42 a petición del propietario, U-01)
+
+// ── Estadios como datos (Vol. III DOC 03 §3.23): coordenadas del mapa 0–112 × 0–64 → espacio local ───
+// En los campos grandes de la vista previa las posiciones se reparten en proporción; los radios no cambian.
+const Stadium = {
+	toLocal(at) { return { x: (at[0] - F.Length / 2) * KX, z: (at[1] - F.Width / 2) * KZ }; },
+	structures(name) {
+		const st = C.Stadiums[name];
+		return ((st && st.structures) || []).map((s) => Object.assign({ kind: s.kind, radius: s.radius }, Stadium.toLocal(s.at)));
+	},
+	cannons(name) {
+		const out = [];
+		const st = C.Stadiums[name];
+		for (const e of (st && st.elements) || []) {
+			if (e.kind !== 'Canon') continue;
+			for (const c of e.cannons) {
+				const o = Stadium.toLocal(c.origin), t = Stadium.toLocal(c.target);
+				const dx = t.x - o.x, dz = t.z - o.z, len = hyp(dx, dz);
+				out.push({ id: c.id, origin: o, target: t, dir: { x: dx / len, z: dz / len }, length: len, width: e.jetWidth, landingRadius: e.landingRadius, flightTime: e.flightTime });
+			}
+		}
+		return out;
+	},
+	jetAt(name, x, z) {
+		for (const c of Stadium.cannons(name)) {
+			const px = x - c.origin.x, pz = z - c.origin.z;
+			const along = px * c.dir.x + pz * c.dir.z, across = Math.abs(-px * c.dir.z + pz * c.dir.x);
+			if (along >= -1 && along <= c.length - c.landingRadius && across <= c.width / 2) return c;
+		}
+		return null;
+	},
+	// Trayectoria fija: siempre el mismo tiempo de vuelo hasta la diana del cañón.
+	cannonVelocity(c, from) {
+		const T = c.flightTime;
+		return { vx: (c.target.x - from.x) / T, vy: GRAV * T / 2, vz: (c.target.z - from.z) / T };
+	},
+};
 const BR = C.Ball.Diameter / 2; // 4
 const GRAV = C.Physics.Gravity;
 const RAD = Math.PI / 180;

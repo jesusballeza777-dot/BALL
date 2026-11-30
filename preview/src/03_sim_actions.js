@@ -89,6 +89,11 @@ Object.assign(Sim.prototype, {
 		if (p.x > mx) { p.x = mx; if (p.vx > 0) p.vx = 0; } else if (p.x < -mx) { p.x = -mx; if (p.vx < 0) p.vx = 0; }
 		if (Math.abs(p.x) > HL - 1.3 && !inMouth) { p.x = Math.sign(p.x) * (HL - 1.3); }
 		if (p.z > mz) { p.z = mz; if (p.vz > 0) p.vz = 0; } else if (p.z < -mz) { p.z = -mz; if (p.vz < 0) p.vz = 0; }
+		// Estructuras del estadio (§3.23): sólidas a ras de suelo.
+		for (const st of this.structs || []) {
+			const dx = p.x - st.x, dz = p.z - st.z, d = hyp(dx, dz), R = st.radius + 1.3;
+			if (d < R && d > 1e-6 && p.y < 8) { p.x = st.x + dx / d * R; p.z = st.z + dz / d * R; }
+		}
 
 		// Resistencia (la costura del brazalete).
 		const S = B.Stamina;
@@ -225,6 +230,11 @@ Object.assign(Sim.prototype, {
 		b.rolled += sp2 * dt;
 		this.ballWalls();
 		this.ballPlayers();
+		// Un cuerpo pegado a la pared no puede sacar el balón del recinto al empujarlo.
+		if (b.y - BR <= F.WallHeight) {
+			if (Math.abs(b.z) + BR > HW) b.z = Math.sign(b.z) * (HW - BR);
+			if (Math.abs(b.x) + BR > HL && Math.abs(b.z) > GW) b.x = Math.sign(b.x) * (HL - BR);
+		}
 		this.netClamp();
 	},
 	ballWalls() {
@@ -679,32 +689,33 @@ Object.assign(Sim.prototype, {
 			const k = Math.floor(this.t / e.period);
 			const hs = this.hz[i] || (this.hz[i] = { warned: -1, fired: -1, until: 0 });
 			const at = (k + 1) * e.period, warnAt = at - e.warning;
-			if (this.t >= warnAt && hs.warned < k) { hs.warned = k; this.emit('hazardWarn', { kind: e.kind, e, jets: e.kind === 'Canon' ? this.jetSpots(k + 1) : null }); }
+			if (this.t >= warnAt && hs.warned < k) { hs.warned = k; this.emit('hazardWarn', { kind: e.kind, e, jets: e.kind === 'Canon' ? Stadium.cannons(this.opts.stadium) : null }); }
 			const k2 = Math.floor((this.t - e.phase) / e.period);
 			if (k2 >= 1 && hs.fired < k2 && this.t - e.phase >= k2 * e.period) {
 				hs.fired = k2;
 				hs.until = this.t + (e.duration || 0.2);
-				const jets = e.kind === 'Canon' ? this.jetSpots(k2) : null;
+				const jets = e.kind === 'Canon' ? Stadium.cannons(this.opts.stadium) : null;
 				this.emit('hazard', { kind: e.kind, e, jets });
-				if (e.kind === 'Canon') for (const j of jets) this.fireJet(j, e);
+				if (e.kind === 'Canon') this.fireCannons();
 			}
 			if (e.kind === 'Ola') { if (this.t < hs.until) this.waveEffect(e); else for (const q of this.players) q.waveHit = false; }
 		});
 	},
-	jetSpots(n) {
-		const r = mkRng(n * 977 + 13);
-		const x = (r() * 2 - 1) * (HL - 18), z = (r() < 0.5 ? -1 : 1) * (HW - 12 + r() * 6);
-		return [{ x, z }, { x: -x, z: -z }];
-	},
-	fireJet(j, e) {
-		const R = e.jetWidth / 2 + C.Body.RootCapsule.radius;
+	// [§3.23] Cañones A y B a la vez: lo que esté en su chorro (6 studs) sale con trayectoria fija hasta la zona de
+	// aterrizaje de radio 4 en el campo contrario. Lanza, nunca derriba.
+	fireCannons() {
+		const name = this.opts.stadium;
 		for (const p of this.players) {
-			if (p.state === 'Expulsado' || V.dist(p, j) > R) continue;
+			if (p.state === 'Expulsado' || p.y > 8) continue;
+			const c = Stadium.jetAt(name, p.x, p.z);
+			if (!c) continue;
 			this.releaseAll(p, true); this.cancelSessionsFor(p);
-			p.vy = e.up; p.y = Math.max(p.y, 0.1); p.state = 'Aire'; p.stateT = 0; p.vx += (this.rng() - 0.5) * 8; p.vz += (this.rng() - 0.5) * 8;
+			const v = Stadium.cannonVelocity(c, p);
+			p.vx = v.vx; p.vz = v.vz; p.vy = v.vy; p.y = Math.max(p.y, 0.1); p.state = 'Lanzado'; p.stateT = 0;
 		}
 		const b = this.ball;
-		if (V.dist(b, j) < e.jetWidth / 2 + BR) { if (b.holder) this.detachBall(0, 0, 0); b.vy = e.up * 1.2; }
+		const c = b.y < 8 && Stadium.jetAt(name, b.x, b.z);
+		if (c) { if (b.holder) this.detachBall(0, 0, 0); const v = Stadium.cannonVelocity(c, b); b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; }
 	},
 	waveEffect(e) {
 		for (const p of this.players) {
@@ -713,8 +724,10 @@ Object.assign(Sim.prototype, {
 			p.vz = s * e.push;
 			if (!p.waveHit) { p.waveHit = true; this.stumble(p, 'ola'); }
 		}
+		// [§3.23] Empuje de 14 u hacia el centro (tambaleo, nunca caída); el balón suelto recibe 6 u.
 		const b = this.ball;
-		if (!b.holder && Math.abs(b.z) > HW - e.bandWidth) b.vz = -Math.sign(b.z) * e.push * 0.8;
+		if (!b.holder && Math.abs(b.z) > HW - e.bandWidth && !b.waveHit) { b.waveHit = true; b.vz += -Math.sign(b.z) * e.ballPush; }
+		if (Math.abs(b.z) <= HW - e.bandWidth) b.waveHit = false;
 		this.waveTick = this.t;
 	},
 });

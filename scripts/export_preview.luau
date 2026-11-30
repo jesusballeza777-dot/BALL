@@ -1,6 +1,6 @@
 --[[
 	Exporta a JSON los datos REALES del juego para la vista previa en el navegador (preview/):
-	Config completa (v2.0.0), partes del rig del Blandito, líneas de los comentaristas y textos en español.
+	Config completa (v3.0.0), partes del rig del Blandito, líneas de los comentaristas y textos en español.
 	Así la vista previa usa exactamente los mismos valores que Roblox. Uso: lune run scripts/export_preview.luau
 ]]
 
@@ -80,6 +80,16 @@ local keep = {
 	"Audio",
 	"Replay",
 	"Progression",
+	-- Vol. III
+	"Animation",
+	"Expressions",
+	"Feedback",
+	"ModelSheet",
+	"Kits",
+	"UIKit",
+	"Notices",
+	"Mastery",
+	"TrainingYard",
 }
 local cfg = {}
 for _, k in keep do

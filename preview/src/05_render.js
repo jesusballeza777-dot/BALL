@@ -38,18 +38,6 @@ function patternTex(team) {
 		g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
 	});
 }
-const faceTex = () => canvasTex(128, 112, (g, w, h) => {
-	g.clearRect(0, 0, w, h);
-	for (const x of [38, 90]) {
-		g.fillStyle = '#2a2420'; g.beginPath(); g.ellipse(x, 40, 14, 17, 0, 0, TWO_PI); g.fill();
-		g.fillStyle = '#9a948c';
-		for (const [dx, dy] of [[-5, -6], [5, -6], [-5, 6], [5, 6]]) { g.beginPath(); g.arc(x + dx, 40 + dy, 2.4, 0, TWO_PI); g.fill(); }
-	}
-	g.strokeStyle = '#2a2420'; g.lineWidth = 4; g.setLineDash([7, 5]); g.lineCap = 'round';
-	g.beginPath(); g.moveTo(34, 78); g.quadraticCurveTo(64, 100, 94, 78); g.stroke();
-});
-const FACE = { tex: null, tex2: null };
-
 function gridLines(w, h, step, color, opacity) {
 	const pts = [];
 	for (let x = 0; x <= w + 1e-6; x += step) pts.push(x - w / 2, -h / 2, 0, x - w / 2, h / 2, 0);
@@ -87,6 +75,7 @@ class View {
 	// ── Construcción de la escena ───────────────────────────────────────
 	build(sim) {
 		this.sim = sim;
+		sim.on((k, d) => this.onSimEvent(k, d));
 		const sc = this.scene;
 		while (sc.children.length) sc.remove(sc.children[0]);
 		this.models.clear();
@@ -115,6 +104,7 @@ class View {
 		this.buildBenches();
 		this.buildCrowd(skin);
 		this.buildScenery(sim.opts.stadium, st);
+		this.buildStructures(sim.opts.stadium);
 		this.buildBall();
 		this.buildActors();
 		this.buildFX();
@@ -330,6 +320,46 @@ class View {
 			const moon = new THREE.Mesh(new THREE.SphereGeometry(14 * big, 16, 12), new THREE.MeshBasicMaterial({ color: '#f3efd8' })); moon.position.set(140 * big, 160 * big, -320 * big - dz); sc.add(moon);
 		}
 	}
+	// [Vol. III §3.23] Estructuras agarrables y cañones en las coordenadas del mapa (StadiumDefinition).
+	buildStructures(name) {
+		const sc = this.scene;
+		const mk = (geo, color, x, y, z, opts) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial(Object.assign({ color }, opts || {}))); m.position.set(x, y, z); m.castShadow = true; sc.add(m); return m; };
+		for (const s of Stadium.structures(name)) {
+			if (s.kind === 'FlotadorTorre') {
+				mk(new THREE.CylinderGeometry(s.radius, s.radius * 1.1, 10, 18), C.Stadiums.Playa.colors ? '#f6e7c8' : '#ffffff', s.x, 5, s.z);
+				const f = mk(new THREE.TorusGeometry(s.radius + 0.7, 0.7, 10, 22), '#ff7a59', s.x, 3.2, s.z);
+				f.rotation.x = Math.PI / 2;
+				mk(new THREE.ConeGeometry(s.radius * 1.15, 3, 18), '#5fd3c9', s.x, 11.5, s.z);
+			} else if (s.kind === 'MunecoNieve') {
+				mk(new THREE.SphereGeometry(s.radius, 16, 12), '#f3f7fb', s.x, s.radius, s.z);
+				mk(new THREE.SphereGeometry(s.radius * 0.7, 14, 10), '#f3f7fb', s.x, s.radius * 2.4, s.z);
+				const sc2 = mk(new THREE.TorusGeometry(s.radius * 0.6, 0.25, 8, 16), '#d9454f', s.x, s.radius * 1.75, s.z); sc2.rotation.x = Math.PI / 2;
+				mk(new THREE.ConeGeometry(0.25, 1.2, 6), '#ff7a59', s.x, s.radius * 2.45, s.z - s.radius * 0.7).rotation.x = -Math.PI / 2;
+			} else if (s.kind === 'Antena') {
+				mk(new THREE.CylinderGeometry(0.25, 0.3, 9, 8), '#cfd3e6', s.x, 4.5, s.z);
+				mk(new THREE.SphereGeometry(0.6, 10, 8), '#ff4fa3', s.x, 9.2, s.z, { emissive: '#ff4fa3', emissiveIntensity: 0.6 });
+			} else if (s.kind === 'Chimenea') {
+				mk(new THREE.BoxGeometry(s.radius * 2, 7, s.radius * 2), '#8e4a3c', s.x, 3.5, s.z);
+				mk(new THREE.BoxGeometry(s.radius * 2.3, 0.6, s.radius * 2.3), '#5a4a52', s.x, 7.2, s.z);
+			}
+		}
+		// Cañones A y B: cuerpo, chorro de 6 studs hasta la zona de aterrizaje y la diana de radio 4.
+		this.cannonFx = [];
+		for (const c of Stadium.cannons(name)) {
+			const yaw = Math.atan2(c.dir.x, c.dir.z);
+			const body = mk(new THREE.CylinderGeometry(2, 2.6, 4.5, 16), '#ff4fa3', c.origin.x, 2.2, c.origin.z, { emissive: '#3a0a22' });
+			body.rotation.set(Math.PI / 2 - 0.5, yaw, 0, 'YXZ');
+			const len = c.length - c.landingRadius;
+			const jet = new THREE.Mesh(new THREE.PlaneGeometry(c.width, len), new THREE.MeshBasicMaterial({ color: '#9aa3c7', transparent: true, opacity: 0.22, depthWrite: false }));
+			jet.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ'); // tumbado y orientado del cañón a la diana
+			jet.position.set(c.origin.x + c.dir.x * len / 2, 0.11, c.origin.z + c.dir.z * len / 2);
+			sc.add(jet);
+			const ring = new THREE.Mesh(new THREE.RingGeometry(c.landingRadius - 0.4, c.landingRadius, 32), new THREE.MeshBasicMaterial({ color: '#ffc56b', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+			ring.rotation.x = -Math.PI / 2; ring.position.set(c.target.x, 0.12, c.target.z); sc.add(ring);
+			const light = mk(new THREE.SphereGeometry(0.7, 10, 8), '#550000', c.origin.x, 5.2, c.origin.z, { emissive: '#000000' });
+			this.cannonFx.push({ c, body, jet, ring, light });
+		}
+	}
 	buildBall() {
 		const tex = ballTexture();
 		this.ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BR, 28, 20), new THREE.MeshLambertMaterial({ map: tex }));
@@ -340,7 +370,6 @@ class View {
 		this.scene.add(this.ballShadow);
 	}
 	buildActors() {
-		FACE.tex = FACE.tex || faceTex();
 		this.patterns = { A: patternTex('A'), B: patternTex('B') };
 		for (const p of this.sim.players) {
 			const m = this.makeBlandito(p);
@@ -352,6 +381,7 @@ class View {
 		this.don.rotation.y = Math.PI; // mira al campo desde el banquillo
 		this.scene.add(this.don);
 	}
+	// Blandito articulado (hoja de modelo F-01: 6 studs, cabeza 2,1, brazo 2,2 con manopla 0,9, piernas 1,9).
 	makeBlandito(p) {
 		const T = C.Teams[p.team];
 		const root = new THREE.Group();
@@ -360,36 +390,90 @@ class View {
 		const cloth = new THREE.MeshLambertMaterial({ color: CLOTH.main }), cloth2 = new THREE.MeshLambertMaterial({ color: CLOTH.second });
 		const teamMat = new THREE.MeshLambertMaterial({ color: T.color });
 		const add = (parent, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-		add(body, new THREE.BoxGeometry(2.0, 0.8, 1.4), cloth, 0, 2.1, 0);
+		const joint = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+		// Cadera (lastre de arena, centro de masa a 1,9) → cintura → cuello.
+		const hips = joint(body, 0, 1.9, 0);
+		add(hips, new THREE.BoxGeometry(2.0, 0.8, 1.4), cloth, 0, 0.2, 0);
+		const patchMat = new THREE.MeshLambertMaterial({ color: '#d8c49a' }); // parche cosido del lastre (perfil y espalda)
+		add(hips, new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), patchMat, 0, 0.2, 0.71).rotation.x = Math.PI / 2;
+		const waist = joint(hips, 0, 0.6, 0);
 		const front = new THREE.MeshLambertMaterial({ map: this.patterns[p.team] });
-		add(body, new THREE.BoxGeometry(2.2, 1.2, 1.4), [cloth, cloth, cloth, cloth, cloth, front], 0, 3.1, 0);
-		add(body, new THREE.SphereGeometry(1.05, 18, 14), cloth, 0, 4.95, 0);
-		const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.3), new THREE.MeshBasicMaterial({ map: FACE.tex, transparent: true }));
-		face.position.set(0, 4.9, -1.02); face.rotation.y = Math.PI; body.add(face);
+		add(waist, new THREE.BoxGeometry(2.2, 1.2, 1.4), [cloth, cloth, cloth, cloth, cloth, front], 0, 0.6, 0);
+		const neck = joint(waist, 0, 1.25, 0);
+		add(neck, new THREE.SphereGeometry(1.05, 18, 14), cloth, 0, 1.2, 0);
+		// Costura central de la cabeza (seña de identidad, §3.16).
+		const seam = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.035, 4, 24, Math.PI), new THREE.MeshBasicMaterial({ color: '#8a6a4a' }));
+		seam.position.set(0, 1.2, 0); seam.rotation.y = Math.PI / 2; neck.add(seam);
+		const faceMat = new THREE.MeshBasicMaterial({ map: faceTexture('sonrisa', false), transparent: true });
+		const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.3), faceMat);
+		face.position.set(0, 1.15, -1.02); face.rotation.y = Math.PI; neck.add(face);
 		if (p.isBot) { // botón cosido: los bots se distinguen a simple vista (§4.7)
-			const btn = add(body, new THREE.CylinderGeometry(0.28, 0.28, 0.12, 12), new THREE.MeshLambertMaterial({ color: '#96643a' }), -0.62, 3.4, -0.74);
+			const btn = add(waist, new THREE.CylinderGeometry(0.28, 0.28, 0.12, 12), new THREE.MeshLambertMaterial({ color: '#96643a' }), -0.62, 0.9, -0.74);
 			btn.rotation.x = Math.PI / 2;
 		}
-		const arms = {}, legs = {};
+		const j = { hips, waist, neck };
 		for (const [side, sx] of [['L', -1], ['R', 1]]) {
-			const a = new THREE.Group(); a.position.set(sx * 1.35, 3.45, 0); body.add(a);
-			add(a, new THREE.BoxGeometry(0.44, 1.7, 0.44), cloth, 0, -0.85, 0);
-			const mitt = add(a, new THREE.SphereGeometry(0.46, 12, 10), teamMat, 0, -2.05, 0);
+			const sh = joint(waist, sx * 1.35, 0.95, 0);
+			add(sh, new THREE.BoxGeometry(0.44, 0.95, 0.44), cloth, 0, -0.45, 0);
+			const el = joint(sh, 0, -0.9, 0);
+			add(el, new THREE.BoxGeometry(0.42, 0.85, 0.42), cloth, 0, -0.4, 0);
+			add(el, new THREE.SphereGeometry(0.46, 12, 10), teamMat, 0, -1.15, 0); // manopla (zona reservada al equipo)
 			const deco = T.pattern === 'Rayas'
 				? new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.1, 12), new THREE.MeshLambertMaterial({ color: '#ffffff' }))
 				: new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
-			if (T.pattern === 'Rayas') deco.position.set(0, -2.05, 0); else deco.position.set(0, -2.0, -0.4);
-			a.add(deco);
-			arms[side] = { pivot: a, mitt };
-			const l = new THREE.Group(); l.position.set(sx * 0.5, 1.9, 0); body.add(l);
-			add(l, new THREE.BoxGeometry(0.65, 1.5, 0.65), cloth2, 0, -0.75, 0);
-			add(l, new THREE.BoxGeometry(0.55, 0.4, 0.85), cloth2, 0, -1.7, -0.15);
-			legs[side] = l;
+			if (T.pattern === 'Rayas') deco.position.set(0, -1.15, 0); else deco.position.set(0, -1.1, -0.4);
+			el.add(deco);
+			const hip = joint(hips, sx * 0.5, 0, 0);
+			add(hip, new THREE.BoxGeometry(0.65, 0.85, 0.65), cloth2, 0, -0.42, 0);
+			const kn = joint(hip, 0, -0.85, 0);
+			add(kn, new THREE.BoxGeometry(0.6, 0.7, 0.6), cloth2, 0, -0.32, 0);
+			const an = joint(kn, 0, -0.65, 0);
+			add(an, new THREE.BoxGeometry(0.55, 0.4, 0.85), cloth2, 0, -0.2, -0.15);
+			j['sh' + side] = sh; j['el' + side] = el; j['hip' + side] = hip; j['kn' + side] = kn; j['an' + side] = an;
 		}
 		// Aro del equipo bajo los pies (ayuda de lectura de la vista previa).
 		const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.0, 24), new THREE.MeshBasicMaterial({ color: T.light, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
 		ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring);
-		return { root, flip, body, arms, legs, ring, ph: Math.random() * 6, lie: 0, lieDir: 1, spin: 0, wasDown: false, tilt: 0 };
+		return {
+			root, flip, body, j, ring, faceMat, faceKind: 'sonrisa', blinkAt: 2 + Math.random() * 3, blinkUntil: 0,
+			cur: {}, loco: null, locoPrev: null, act: null, add: null, gest: null, look: 0, pulseAt: -1,
+			lie: 0, lieDir: 1, spin: 0, wasDown: false, prevState: 'Erguido', prevY: 0, prevVy: 0, ev: {},
+		};
+	}
+	// Dispara un clip de acción (capa de acción/torso) o aditivo sobre un jugador.
+	playClip(p, id) {
+		const m = this.models.get(p);
+		const c = m && ANIM.Clips[id];
+		if (!c) return;
+		if (c.type === 'Aditiva') m.add = { id, t0: this.t };
+		else if (c.gesture) m.gest = { id, t0: this.t };
+		else m.act = { id, t0: this.t };
+	}
+	// [§2.21] Realce local: el cuerpo afectado se infla un 5 % durante 0,1 s (solo la capa visual).
+	pulse(p) { const m = this.models.get(p); if (m) m.pulseAt = this.t; }
+	onSimEvent(k, d) {
+		const sim = this.sim;
+		switch (k) {
+			case 'tackleStart': this.playClip(d.p, d.kind === 'Plancha' ? 'A-23' : d.kind === 'Empujon' ? 'A-21' : 'A-22'); break;
+			case 'tackle': if (d.q) { this.playClip(d.q, 'A-29'); this.pulse(d.q); } break;
+			case 'shove': this.playClip(d.p, 'A-24'); if (d.q) this.playClip(d.q, 'A-28'); break;
+			case 'pass': this.playClip(d.p, 'A-17'); break;
+			case 'grab': this.playClip(d.p, 'A-11'); break;
+			case 'catapult': this.playClip(d.L, 'A-19'); break;
+			case 'fall': this.pulse(d.p); break;
+			case 'land': this.playClip(d.p, 'A-27'); break;
+			case 'gesture': { const id = GESTURE_CLIP[d.name]; if (id) this.playClip(d.p, id); break; }
+			case 'goal': {
+				if (d.scorer) { const m = this.models.get(d.scorer); if (m) m.ev.gol = sim.t; }
+				for (const q of sim.players) {
+					if (d.own && q === d.scorer) this.playClip(q, 'A-30');
+					else if (q.team === d.team) this.playClip(q, 'A-38');
+				}
+				break;
+			}
+			case 'foul': if (d.offender) { const m = this.models.get(d.offender); if (m) m.ev.falta = sim.t; } break;
+			default: break;
+		}
 	}
 	makeDon() {
 		const g = new THREE.Group();
@@ -458,14 +542,13 @@ class View {
 				const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, e.bandWidth), new THREE.MeshBasicMaterial({ color: phase === 'warn' ? '#ffc23c' : '#5fd3c9', transparent: true, opacity: op, depthWrite: false }));
 				m.rotation.x = -Math.PI / 2; m.position.set(0, 0.12, sz * (HW - e.bandWidth / 2)); grp.add(m);
 			}
-		} else if (kind === 'Canon' && jets) {
-			for (const j of jets) {
-				if (phase === 'warn') {
-					const r = new THREE.Mesh(new THREE.RingGeometry(1.4, 3.2, 24), new THREE.MeshBasicMaterial({ color: '#ff4fa3', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
-					r.rotation.x = -Math.PI / 2; r.position.set(j.x, 0.15, j.z); grp.add(r);
-				} else {
-					const c = new THREE.Mesh(new THREE.CylinderGeometry(e.jetWidth / 2, e.jetWidth / 2 + 0.4, 46, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#cfe9ff', transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }));
-					c.position.set(j.x, 23, j.z); grp.add(c); this.jets.push(c);
+		} else if (kind === 'Canon') {
+			// Aviso de 2 s: luz roja en los cañones; disparo: el chorro se ilumina (los dos a la vez).
+			for (const f of this.cannonFx || []) {
+				if (phase === 'warn') { f.light.material.color.set('#ff2030'); f.light.material.emissive.set('#ff2030'); }
+				else {
+					f.light.material.color.set('#550000'); f.light.material.emissive.set('#000000');
+					const plume = f.jet.clone(); plume.material = new THREE.MeshBasicMaterial({ color: '#e6f3ff', transparent: true, opacity: 0.6, depthWrite: false }); plume.position.y = 0.3; grp.add(plume); this.jets.push(plume);
 				}
 			}
 		}
@@ -483,59 +566,110 @@ class View {
 		this.renderer.render(this.scene, this.camera);
 	}
 	syncActors(dt) {
-		const sim = this.sim, t = this.t;
+		const sim = this.sim, t = this.t, b = sim.ball;
 		for (const p of sim.players) {
 			const m = this.models.get(p);
 			if (!m) continue;
 			m.root.position.set(p.x, p.y, p.z);
-			m.root.rotation.y = Math.atan2(-p.fz, -p.fx) + Math.PI / 2 * 0; // el rig mira a −Z
 			m.root.rotation.y = Math.atan2(-p.fx, -p.fz);
-			const sp = p.speed, amp = clamp(sp / C.Body.SprintSpeed, 0, 1);
-			m.ph += dt * (2 + sp * 0.62);
-			const sw = Math.sin(m.ph);
-			const L = m.arms.L.pivot, R = m.arms.R.pivot;
-			let lx = 0, rx = 0, lz = 0, rz = 0, legL = 0, legR = 0, lean = 0, flipX = 0, lieTarget = 0, py = 3, tilt = 0;
-			const st = p.state;
+			const st = p.state, sp = p.speed;
+			// Saltos y aterrizajes detectados por el estado (A-25, A-26).
+			if (st === 'Aire' && m.prevState !== 'Aire') this.playClip(p, 'A-25');
+			if (m.prevState === 'Aire' && st === 'Erguido') this.playClip(p, 'A-26');
+			if (m.prevState === 'Caido' && st === 'Levantandose') this.playClip(p, p.helpedUp ? 'A-09' : (p.id % 2 ? 'A-07' : 'A-08'));
+			m.prevState = st;
+			// ── Capa de locomoción con mezcla entre clips ──
+			const pose = {};
+			let id = locomotionClip(st, sp, p.sprinting);
+			if (st === 'Aire') id = null;
+			if (id && (!m.loco || m.loco.id !== id)) { m.locoPrev = m.loco && { id: m.loco.id, ph: m.loco.ph }; m.loco = { id, ph: 0, t0: t }; }
+			if (id) {
+				const ref = id === 'A-04' ? C.Body.SprintSpeed : STRIDE_REF[id] || 0;
+				const rate = ref ? clamp(sp / ref, 0.6, 1.6) : 1;
+				m.loco.ph += dt * rate;
+				blendInto(pose, clipPose(id, m.loco.ph), 1);
+				if (m.locoPrev) {
+					const w = clipWeight(id, t - m.loco.t0);
+					const prev = {}; blendInto(prev, clipPose(m.locoPrev.id, m.locoPrev.ph), 1);
+					const mixed = {}; blendInto(mixed, prev, 1); blendInto(mixed, pose, w);
+					for (const k in mixed) pose[k] = mixed[k];
+					if (w >= 1) m.locoPrev = null;
+				}
+			} else {
+				blendInto(pose, P({ shL: [2.6, 0, 0.5], shR: [2.6, 0, -0.5], hipL: [0.6, 0, 0], hipR: [-0.3, 0, 0], knL: [0.6, 0, 0], knR: [0.4, 0, 0] }), 1); // en el aire
+			}
+			// ── Capa del torso: manos, abrazo y catapulta ──
+			const hL = p.hands.L.kind, hR = p.hands.R.kind;
+			const hug = hL === 'Balon' && hR === 'Balon';
+			if (hug) blendInto(pose, clipPose('A-13', t), 1);
+			else if (hL === 'Balon' || hR === 'Balon') blendInto(pose, clipPose('A-12', t), 1);
+			if (!hug) {
+				if (hL === 'Companero' || hL === 'Rival') blendInto(pose, P({ shL: [1.4, 0, 0.05], elL: [-0.15, 0, 0] }), 1);
+				if (hR === 'Companero' || hR === 'Rival') blendInto(pose, P({ shR: [1.4, 0, -0.05], elR: [-0.15, 0, 0] }), 1);
+				if (p.hands.L.seeking && hL === 'Libre') blendInto(pose, P({ shL: [1.5 + Math.sin(t * 20) * 0.06, 0, 0.05] }), 1);
+				if (p.hands.R.seeking && hR === 'Libre') blendInto(pose, P({ shR: [1.5 + Math.sin(t * 20 + 1) * 0.06, 0, -0.05] }), 1);
+			}
+			if (st === 'Agarrado' || p.pinned) blendInto(pose, clipPose('A-14', t), 0.8);
+			if (p.catapult && p.catapult.role === 'launcher') blendInto(pose, clipPose('A-18', t), 1);
+			if (p.catapult && p.catapult.role === 'projectile') blendInto(pose, clipPose('A-20', t), 1);
+			if (st === 'Expulsado') blendInto(pose, P({ hipL: [1.45, 0, 0], hipR: [1.45, 0, 0], knL: [1.45, 0, 0], knR: [1.45, 0, 0], shL: [1.1, 0, -0.6], shR: [1.1, 0, 0.6], elL: [-1.7, 0, 0], elR: [-1.7, 0, 0], neck: [0.25 + Math.sin(t * 0.8) * 0.05, 0, 0], y: -0.8 }), 1);
+			// ── Capa de acción (sellada por el evento) ──
+			if (m.act) {
+				const el = t - m.act.t0, c = ANIM.Clips[m.act.id];
+				const w = clipWeight(m.act.id, el);
+				if (el > c.duration + (c.blend ? c.blend[1] : 0)) m.act = null; else blendInto(pose, clipPose(m.act.id, el), w);
+			}
+			// Gestos A-31…A-38: ceden si se usa una mano en juego.
+			if (m.gest) {
+				const el = t - m.gest.t0;
+				const busy = sim.playing && (hL !== 'Libre' || hR !== 'Libre' || p.hands.L.seeking || p.hands.R.seeking);
+				if (el > 1.2 || busy) m.gest = null; else blendInto(pose, clipPose(m.gest.id, el), clipWeight(m.gest.id, el));
+			}
+			// Aditivas (golpes, sacudirse): se suman encima.
+			if (m.add) {
+				const el = t - m.add.t0, c = ANIM.Clips[m.add.id];
+				if (el > c.duration) m.add = null; else blendInto(pose, clipPose(m.add.id, el), 1, true);
+			}
+			// A-40: la cabeza mira al balón (±60°), con retraso.
+			if (st !== 'Caido' && st !== 'Lanzado') {
+				const dx = b.x - p.x, dz = b.z - p.z;
+				const rel = angDiff(Math.atan2(p.fz, p.fx), Math.atan2(dz, dx));
+				m.look = lerp(m.look, clamp(-rel, -1.05, 1.05), 1 - Math.exp(-5 * dt));
+				const n = pose.neck || (pose.neck = [0, 0, 0]); n[1] += m.look * 0.8;
+			}
+			// ── Aplicar con extremidades blandas (interpolación con retardo) ──
+			const kAlpha = 1 - Math.exp(-18 * dt);
+			for (const name of JOINTS) {
+				const target = pose[name] || [0, 0, 0];
+				const cur = m.cur[name] || (m.cur[name] = [0, 0, 0]);
+				for (let k = 0; k < 3; k++) cur[k] = lerp(cur[k], target[k], kAlpha);
+				const g = m.j[name];
+				if (name === 'shL' || name === 'shR' || name === 'hipL' || name === 'hipR') g.rotation.set(cur[0], cur[1], -cur[2]);
+				else if (name === 'elL' || name === 'elR' || name === 'knL' || name === 'knR') g.rotation.set(-cur[0], 0, 0);
+				else if (name === 'anL' || name === 'anR') g.rotation.set(cur[0], 0, 0);
+				else if (name === 'waist' || name === 'neck' || name === 'hips') g.rotation.set(-cur[0], cur[1], cur[2]);
+			}
+			// ── Cuerpo: caída, voltereta del lanzado y realce local ──
+			let lieTarget = 0;
 			if (st === 'Caido' || st === 'Levantandose') lieTarget = st === 'Caido' ? 1 : Math.max(0, 1 - p.stateT / C.Body.GetUpAnim);
 			if (st === 'Caido' && !m.wasDown) { const d = p.vx * p.fx + p.vz * p.fz; m.lieDir = d >= 0 ? -1 : 1; if (Math.abs(d) < 0.5) m.lieDir = Math.random() < 0.5 ? 1 : -1; }
 			m.wasDown = st === 'Caido';
 			m.lie = lerp(m.lie, lieTarget, 1 - Math.exp(-14 * dt));
-			if (st === 'Expulsado') { legL = legR = -1.45; lx = rx = 0.2; lz = 0.2; rz = -0.2; py = 2.2; }
-			else if (lieTarget > 0 || m.lie > 0.05) { lx = 1.0 + Math.sin(t * 5 + p.id) * 0.15; rx = 0.6; lz = -1.1; rz = 1.1; legL = 0.25; legR = -0.25; }
-			else {
-				legL = sw * 0.9 * amp; legR = -sw * 0.9 * amp;
-				lx = -sw * 0.75 * amp; rx = sw * 0.75 * amp;
-				lean = sprintLean(p, amp);
-				const hL = p.hands.L.kind, hR = p.hands.R.kind;
-				const hug = hL === 'Balon' && hR === 'Balon';
-				if (hug) { lx = rx = 1.35; lz = 0.35; rz = -0.35; }
-				else {
-					if (hR === 'Balon') { rx = 1.1; rz = -0.2; }
-					if (hL === 'Balon') { lx = 1.1; lz = 0.2; }
-					if (hL === 'Companero' || hL === 'Rival') { lx = 1.35; }
-					if (hR === 'Companero' || hR === 'Rival') { rx = 1.35; }
-					if (p.hands.L.seeking && hL === 'Libre') lx = 1.3 + Math.sin(t * 20) * 0.08;
-					if (p.hands.R.seeking && hR === 'Libre') rx = 1.3 + Math.sin(t * 20 + 1) * 0.08;
-				}
-				if (p.catapult && p.catapult.role === 'launcher') { lx = rx = 2.9; lz = 0.2; rz = -0.2; legL = legR = 0.3; }
-				if (p.catapult && p.catapult.role === 'projectile') { lx = rx = 1.4; legL = legR = 1.5; flipX = 0.3; }
-				if (st === 'Lanzado') { legL = legR = 1.5; lx = rx = 1.4; flipX = 0; m.spin += dt * 9; }
-				else m.spin = lerp(m.spin, 0, 1 - Math.exp(-10 * dt));
-				if (st === 'Aire') { lx = rx = 2.6; lz = 0.5; rz = -0.5; legL = 0.6; legR = -0.3; }
-				if (st === 'Tambaleo') { lx = Math.sin(t * 14 + p.id) * 1.6; rx = Math.cos(t * 14 + p.id) * 1.6; lz = 0.8; rz = -0.8; tilt = Math.sin(t * 10 + p.id) * 0.28; }
-				if (p.lunge) { lx = rx = 2.5; legL = 1.1; legR = -1.1; lean = 0.8; }
-			}
-			// Gestos: brazo en alto.
-			if (p.gesture && p.gesture.until > sim.t && st !== 'Caido') { rx = 2.9 + Math.sin(t * 14) * 0.3; rz = -0.3; }
-			L.rotation.x = lerp(L.rotation.x, lx, 1 - Math.exp(-20 * dt)); R.rotation.x = lerp(R.rotation.x, rx, 1 - Math.exp(-20 * dt));
-			L.rotation.z = lerp(L.rotation.z, lz, 1 - Math.exp(-14 * dt)); R.rotation.z = lerp(R.rotation.z, rz, 1 - Math.exp(-14 * dt));
-			m.legs.L.rotation.x = lerp(m.legs.L.rotation.x, legL, 1 - Math.exp(-20 * dt)); m.legs.R.rotation.x = lerp(m.legs.R.rotation.x, legR, 1 - Math.exp(-20 * dt));
-			// Cuerpo: inclinación al correr, caída, voltereta de la catapulta.
+			if (st === 'Lanzado') m.spin += dt * 9; else m.spin = lerp(m.spin, 0, 1 - Math.exp(-10 * dt));
 			const lieAng = m.lie * (Math.PI / 2) * m.lieDir;
-			const spinAng = (st === 'Lanzado' ? -m.spin : m.spin * 0) + flipX;
-			m.flip.rotation.x = -lean + lieAng + spinAng;
-			m.flip.rotation.z = tilt;
-			m.flip.position.y = lerp(py, 0.95, m.lie) + (st === 'Corriendo' ? 0 : 0) + Math.abs(Math.cos(m.ph)) * 0.22 * amp * (1 - m.lie);
+			m.flip.rotation.x = lieAng + (st === 'Lanzado' ? -m.spin : 0);
+			const yOff = (m.cur.y = lerp(m.cur.y || 0, pose.y || 0, kAlpha));
+			m.flip.position.y = lerp(3 + yOff, 0.95, m.lie);
+			let sc = 1;
+			if (m.pulseAt >= 0) { const e = t - m.pulseAt, P2 = C.Feedback.Pulse; if (e <= P2.duration) sc = 1 + (P2.scale - 1) * Math.sin(Math.PI * e / P2.duration); else m.pulseAt = -1; }
+			m.body.scale.setScalar(sc);
+			// ── Cara automática (§3.18) y parpadeo A-39 ──
+			let kind = autoFace(p, m.ev, sim.t);
+			let blink = false;
+			if (t >= m.blinkAt) { blink = true; if (t >= m.blinkAt + ANIM.Clips['A-39'].duration) { m.blinkAt = t + 3 + Math.random() * 2; } }
+			if (kind === 'espiral' || kind === 'dormilon' || kind === 'estrellas') blink = false;
+			const want = kind + (blink ? '_b' : '');
+			if (want !== m.faceKind) { m.faceKind = want; m.faceMat.map = faceTexture(kind, blink); m.faceMat.needsUpdate = true; }
 			m.ring.visible = st !== 'Expulsado' && p.y < 0.5;
 			m.ring.material.opacity = p.human ? 1 : 0.8;
 			m.root.visible = true;
@@ -653,4 +787,3 @@ class View {
 		return { x: (v.x * 0.5 + 0.5) * this.w, y: (-v.y * 0.5 + 0.5) * this.h, behind: v.z > 1 };
 	}
 }
-const sprintLean = (p, amp) => (p.sprinting ? 0.32 : 0.12) * amp;

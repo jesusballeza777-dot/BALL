@@ -1,23 +1,28 @@
 --[[
-	Tutorial — los primeros cinco minutos (DOC 05 §5.4; DOC 10 US-05 "Aprendo en 90 s sin leer").
+	Tutorial — los primeros cinco minutos con el guion T-01…T-12 del Vol. III (DOC 05 §5.18; US-56).
 
-	Vestuario → (primer agarre) PasilloBalon → MiniCatapulta → Tunel → (t = 90 s) PartidoBots
-	PartidoBots ⇄ PropiaPuerta (primer placaje) → Resultados
-	· 0–10 s: Don Relleno lanza un cojín y el jugador lo agarra con la mano derecha.
-	· 10–40 s: lleva el balón hasta una cesta.
-	· 40–70 s: un bot lo catapulta: «¡Has volado!».
-	· 70–90 s: túnel y presentación de los calcetines.
-	· 90 s: partido contra bots (canon). El primer placaje falla siempre y acaba en gol en propia
-	  puerta (canon). Don Relleno: «Así empiezan las leyendas». Los bots dejan marcar al menos una vez.
-	· 5:00: primer cosmético y botón de «Otra partida».
-	Las indicaciones son iconos + texto mínimo; nunca se regaña.
+	Fases físicas: Vestuario (T-01…T-04: cojines y cesta) → PasilloBalon (T-05) → MiniCatapulta (T-06) →
+	Tunel (T-07) → PartidoBots (T-08…T-11) → Resultados (T-12). El orden y las ayudas los decide
+	Logic/TutorialScript con los datos de Config.Tutorial.Script; este módulo solo pone las cosas en el mundo.
+	  · T-02/T-03: Don Relleno lanza un cojín y luego otro («Atrápalo con la derecha» / «Y ahora con la otra»).
+	    Si se atasca: a los 6 s el cojín rueda hasta el jugador; a los 12 s, agarre automático solo en ese paso.
+	  · T-04: cesta a 6 studs que brilla; a los 10 s se acerca.
+	  · T-05: balón gigante en el pasillo y un muñeco que empuja; a los 15 s deja de empujar.
+	  · T-06: el bot entrenador Pelusa lo lanza. T-07: túnel y cabina de los calcetines.
+	  · T-08: partido de entrenamiento de 3 minutos [D-49]. T-09: tras su PRIMER placaje, acierte o falle, un
+	    empujón del servidor desvía el balón hacia su portería [D-50]; repetición de 4 s. Si no placa en 40 s, el
+	    bot rival le lleva el balón y la mano de placaje late.
+	  · T-10: juego libre con ayudas de una sola vez; los bots dejan marcar al menos una vez. T-11: Recta final.
+	  · T-12: resultados y primer cosmético (Silbato Colgante).
+	«Ya sé jugar» desde T-02 lleva a T-08. Inactividad: saludo a los 20 s y avance a los 45 s. Cada paso envía
+	`tutorial_step` con su T-xx y sus segundos.
 ]]
 
 local Workspace = game:GetService("Workspace")
 
 local Tutorial = {}
 
-local ctx, Config, Geometry, BotBrain
+local ctx, Config, Geometry, BotBrain, TutorialScript
 local sessions: { [Player]: any } = {}
 local usedSlots: { [number]: boolean } = {}
 
@@ -26,12 +31,38 @@ function Tutorial.init(c)
 	Config = c.Config
 	Geometry = require(c.Shared.Util.Geometry)
 	BotBrain = require(c.Shared.Logic.BotBrain)
+	TutorialScript = require(c.Shared.Logic.TutorialScript)
 
 	ctx.Bus.on("Grab", function(e)
 		local s = e.actor.player and sessions[e.actor.player]
-		if s and s.step == "Vestuario" and s.cushion and e.target == s.cushion then
+		if not s or s.step ~= "Vestuario" then
+			return
+		end
+		Tutorial.event(s, "input")
+		local cushions = s.cushions or {}
+		if s.script.id == "T-02" and e.target == cushions[1] then
 			ctx.Telemetry.event(e.actor.player, "first_grab", { hand = e.hand.side })
-			Tutorial.advance(s, "PasilloBalon")
+			Tutorial.event(s, "agarraCojin")
+		elseif s.script.id == "T-03" then
+			local held = 0
+			for _, side in { "L", "R" } do
+				local h = e.actor.hands[side]
+				if h and h.kind == "Balon" and table.find(cushions, h.target) then
+					held += 1
+				end
+			end
+			if held >= 2 then
+				Tutorial.event(s, "dosManos")
+			end
+		end
+	end)
+	-- [D-50] El primer placaje del tutorial, acierte o falle, acaba en gol en propia puerta.
+	ctx.Bus.on("Tackle", function(e)
+		local a = e.actor
+		local s = a and a.player and sessions[a.player]
+		if s and s.match and a.flags.tutorialFirstTackle then
+			a.flags.tutorialFirstTackle = nil
+			Tutorial.ownGoal(s)
 		end
 	end)
 	ctx.Bus.on("CatapultLand", function(e)
@@ -39,11 +70,11 @@ function Tutorial.init(c)
 		local s = P.player and sessions[P.player]
 		if s and s.step == "MiniCatapulta" then
 			s.flown = true
-			Tutorial.don(s, "don_volado")
-			Tutorial.comment(s, "C-040", "Rayas")
+			Tutorial.don(s, "don_t06")
+			Tutorial.comment(s, "C-T06", "Rayas") -- [T-06] «¡Despegue!»
 			task.delay(2.5, function()
 				if s.step == "MiniCatapulta" then
-					Tutorial.advance(s, "Tunel")
+					Tutorial.event(s, "aterriza")
 				end
 			end)
 		end
@@ -70,9 +101,8 @@ function Tutorial.init(c)
 			end
 		end
 		if s and s.step == "PropiaPuerta" then
-			Tutorial.don(s, "don_leyendas")
 			s.step = "PartidoBots"
-			ctx.Telemetry.tutorialStep(s.player, 6, "PropiaPuerta")
+			Tutorial.event(s, "primerPlacaje") -- T-09: repetición de 4 s y las frases de Rombo y Don Relleno
 		end
 	end)
 end
@@ -91,6 +121,147 @@ end
 
 function Tutorial.comment(s, id: string, speaker: string)
 	send(s, "comment", { id = id, speaker = speaker })
+end
+
+-- Paso del guion: telemetría `tutorial_step` (T-xx y segundos), frases y señal para el cliente.
+function Tutorial.mark(s, id: string)
+	local st = TutorialScript.step(Config, id)
+	if not st then
+		return
+	end
+	local seconds = math.floor((now() - s.script.startedAt) * 10) / 10
+	local idx = tonumber(string.match(id, "%d+")) or 0
+	ctx.Telemetry.tutorialStep(s.player, idx, id)
+	ctx.Telemetry.event(s.player, "tutorial_step", { step = id, seconds = seconds })
+	s.player:SetAttribute("TutorialStep", id)
+	send(s, "tutorial", {
+		t = id,
+		step = s.step,
+		signal = st.signal,
+		say = st.say,
+		canSkip = TutorialScript.canSkip(s.script, Config),
+	})
+	Tutorial.onEnter(s, id)
+end
+
+-- Un evento del juego para el guion (agarre, cesta, aterrizaje, placaje…).
+function Tutorial.event(s, event: string)
+	if not s.script then
+		return
+	end
+	local nxt = TutorialScript.onEvent(s.script, Config, event, now())
+	if nxt then
+		Tutorial.mark(s, nxt)
+	end
+end
+
+local function throwCushion(s, n: number)
+	local from = s.origin + Vector3.new(if n == 1 then 2 else -2, 7, -6)
+	local cushion = ctx.Ball.new(nil, s.model, from, {
+		diameter = 2.4,
+		name = "Cojin",
+		color = if n == 1 then Color3.fromRGB(255, 150, 170) else Color3.fromRGB(150, 200, 255),
+	})
+	s.cushions = s.cushions or {}
+	s.cushions[n] = cushion
+	s.actor.tutorialBalls = s.cushions
+	local side = if n == 1 then 1.2 else -1.2
+	local target = s.actor.root.Position + s.actor.root.CFrame.LookVector * 3 + Vector3.new(side, 0.5, 0)
+	cushion.part.AssemblyLinearVelocity = Geometry.ballisticVelocity(from, target, 0.9, Workspace.Gravity)
+end
+
+local function makeSmallBasket(s, dist: number)
+	local P = ctx.ArenaBuilder.part
+	if s.smallBasket then
+		s.smallBasket:Destroy()
+	end
+	local look = s.actor.root.CFrame.LookVector
+	local center = s.actor.root.Position + Vector3.new(look.X, 0, look.Z).Unit * dist
+	center = Vector3.new(center.X, s.origin.Y, center.Z)
+	s.smallBasket = P(s.model, {
+		name = "CestaCojines",
+		shape = Enum.PartType.Cylinder,
+		size = Vector3.new(2.5, 4, 4),
+		cframe = CFrame.new(center + Vector3.new(0, 1.25, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		color = Color3.fromRGB(255, 194, 60),
+		material = Enum.Material.Neon, -- la cesta brilla (señal de T-04)
+		transparency = 0.2,
+		collide = false,
+	})
+	s.smallBasketCenter = center
+end
+
+-- Lo que pasa en el mundo al entrar en cada paso.
+function Tutorial.onEnter(s, id: string)
+	if id == "T-01" then
+		Tutorial.don(s, "don_t01")
+	elseif id == "T-02" then
+		Tutorial.don(s, "don_t02")
+		throwCushion(s, 1)
+	elseif id == "T-03" then
+		Tutorial.don(s, "don_t03")
+		throwCushion(s, 2)
+	elseif id == "T-04" then
+		Tutorial.don(s, "don_t04")
+		makeSmallBasket(s, Config.Tutorial.BasketDistance)
+	elseif id == "T-05" then
+		Tutorial.advance(s, "PasilloBalon")
+	elseif id == "T-06" then
+		Tutorial.advance(s, "MiniCatapulta")
+	elseif id == "T-07" then
+		Tutorial.advance(s, "Tunel")
+	elseif id == "T-08" then
+		if s.step ~= "PartidoBots" and s.step ~= "PropiaPuerta" then
+			Tutorial.advance(s, "PartidoBots")
+		end
+	elseif id == "T-09" then
+		Tutorial.comment(s, "C-T09", "Rombo")
+		task.delay(1.5, function()
+			Tutorial.don(s, "don_t09")
+		end)
+	elseif id == "T-10" then
+		if s.match then
+			s.match.flags.botsLetScore = true -- los bots dejan marcar al menos una vez
+		end
+	elseif id == "T-11" then
+		Tutorial.comment(s, "C-T11", "Rayas")
+	elseif id == "T-12" then
+		Tutorial.don(s, "don_t12")
+	end
+end
+
+local function handOrigin(actor, side: string): Vector3
+	return ctx.Grab.handOrigin(actor, side)
+end
+
+-- Ayudas del guion cuando el jugador se atasca (§5.18, columna «Si se atasca»).
+function Tutorial.help(s, help: string)
+	local actor = s.actor
+	if help == "cojinRueda" then
+		local cu = s.cushions and s.cushions[if s.script.id == "T-02" then 1 else 2]
+		if cu and not cu.holder then
+			local to = actor.root.Position + actor.root.CFrame.LookVector * 1.5
+			local d = to - cu.part.Position
+			cu.part.AssemblyLinearVelocity = Vector3.new(d.X, 0, d.Z) * 1.5
+		end
+	elseif help == "agarreAuto" then
+		local n = if s.script.id == "T-02" then 1 else 2
+		local cu = s.cushions and s.cushions[n]
+		local side = if n == 1 then "R" else "L"
+		if cu and not cu.holder and actor.hands[side].state == "Libre" then
+			cu.part.CFrame = CFrame.new(handOrigin(actor, side))
+			ctx.Intents.botAction(actor, "hand", side, true, cu.part)
+		end
+	elseif help == "cestaSeAcerca" then
+		makeSmallBasket(s, 3)
+	elseif help == "munecoQuieto" then
+		s.pusherStopped = true
+	elseif help == "botTraeBalon" then
+		if s.match then
+			s.match.flags.botBringsBall = actor
+			send(s, "tutorial", { t = s.script.id, signal = "lateTackle" })
+		end
+	end
 end
 
 function Tutorial.isActive(player: Player): boolean
@@ -476,22 +647,9 @@ function Tutorial.start(player: Player)
 		ctx.Actors.spawn(actor, CFrame.lookAt(spawn, spawn - Vector3.new(0, 0, 1)))
 	end
 	player:SetAttribute("Tutorial", "Vestuario")
-	ctx.Telemetry.tutorialStep(player, 1, "Vestuario")
-	send(s, "tutorial", { step = "Vestuario", prompt = "tut_agarra", icon = "mano_D" })
-	Tutorial.don(s, "don_hola")
-	-- El cojín llega volando a los 1,5 s.
-	task.delay(1.5, function()
-		if sessions[player] ~= s or s.step ~= "Vestuario" then
-			return
-		end
-		local from = origin + Vector3.new(0, 7, -6)
-		local cushion =
-			ctx.Ball.new(nil, model, from, { diameter = 2.4, name = "Cojin", color = Color3.fromRGB(255, 150, 170) })
-		s.cushion = cushion
-		actor.tutorialBalls = { cushion }
-		local target = actor.root.Position + actor.root.CFrame.LookVector * 3 + Vector3.new(1.2, 0.5, 0)
-		cushion.part.AssemblyLinearVelocity = Geometry.ballisticVelocity(from, target, 0.9, Workspace.Gravity)
-	end)
+	-- [§5.18] T-01: la cámara baja desde el techo del trastero hasta el Blandito (5 s); después, T-02.
+	s.script = TutorialScript.new(Config, now())
+	Tutorial.mark(s, "T-01")
 end
 
 function Tutorial.advance(s, step: string)
@@ -500,23 +658,35 @@ function Tutorial.advance(s, step: string)
 	local player = s.player
 	local actor = s.actor
 	player:SetAttribute("Tutorial", step)
-	local idx = table.find(Config.Tutorial.Steps, step) or 0
-	ctx.Telemetry.tutorialStep(player, idx, step)
 	ctx.Grab.releaseAll(actor, { silent = true })
+	for _, cu in s.cushions or {} do
+		ctx.Ball.destroy(cu)
+	end
+	s.cushions = nil
+	if s.smallBasket then
+		s.smallBasket:Destroy()
+		s.smallBasket = nil
+	end
 	if step == "PasilloBalon" then
-		Tutorial.don(s, "don_bien")
-		if s.cushion then
-			ctx.Ball.destroy(s.cushion)
-			s.cushion = nil
-		end
+		Tutorial.don(s, "don_t05")
+		-- [T-05] Un muñeco empuja el balón; si te empujan, abrázalo. A los 15 s deja de empujar.
+		s.pusher = ctx.ArenaBuilder.part(s.model, {
+			name = "MunecoEmpuja",
+			class = "Part",
+			shape = Enum.PartType.Cylinder,
+			size = Vector3.new(5, 3, 3),
+			cframe = CFrame.new(s.origin + Vector3.new(6, 2.5, -40)) * CFrame.Angles(0, 0, math.rad(90)),
+			color = Color3.fromRGB(255, 243, 220),
+			material = Enum.Material.Fabric,
+			anchored = true,
+			collide = false,
+		})
+		s.pusherStopped = false
 		local start = s.origin + Vector3.new(0, 0, -18)
 		ctx.Actors.teleport(actor, CFrame.lookAt(start, start - Vector3.new(0, 0, 1)))
 		local ball = ctx.Ball.new(nil, s.model, s.origin + Vector3.new(0, Config.Ball.Diameter / 2 + 1, -26))
 		s.ball = ball
 		actor.tutorialBalls = { ball }
-		task.delay(0.8, function()
-			Tutorial.don(s, "don_cesta")
-		end)
 		send(s, "tutorial", { step = step, prompt = "tut_lleva", icon = "balon", target = s.basket })
 	elseif step == "MiniCatapulta" then
 		if s.ball then
@@ -541,12 +711,12 @@ function Tutorial.advance(s, step: string)
 		end
 		local start = s.origin + Vector3.new(0, 0, -128)
 		ctx.Actors.teleport(actor, CFrame.lookAt(start, start - Vector3.new(0, 0, 1)))
-		Tutorial.don(s, "don_tunel")
+		send(s, "booth", { seconds = 2 }) -- [§3.20] plano de la cabina de 2 s en la presentación
 		task.delay(2.0, function()
-			Tutorial.comment(s, "C-001", "Rayas")
+			Tutorial.comment(s, "C-T07A", "Rayas")
 		end)
 		task.delay(5.0, function()
-			Tutorial.comment(s, "C-002", "Rombo")
+			Tutorial.comment(s, "C-T07B", "Rombo")
 		end)
 		send(s, "tutorial", { step = step, prompt = "tut_tunel", icon = "tunel" })
 	elseif step == "PartidoBots" then
@@ -568,8 +738,9 @@ function Tutorial.startMatch(s)
 			Tutorial.finish(s)
 		end,
 	})
-	s.actor.flags.firstTackleFails = true
-	send(s, "tutorial", { step = "PartidoBots" })
+	s.actor.flags.tutorialFirstTackle = true -- [D-50] su primer placaje, acierte o falle
+	s.matchStartedAt = now()
+	Tutorial.event(s, "partido")
 end
 
 -- Primer placaje fallido → gol en propia puerta (canon).
@@ -605,6 +776,7 @@ end
 
 function Tutorial.finish(s)
 	local player = s.player
+	Tutorial.event(s, "resultados") -- T-12: resultados y primer cosmético (Silbato Colgante)
 	if player.Parent then
 		ctx.Rewards.completeTutorial(player)
 		player:SetAttribute("Tutorial", "")
@@ -616,8 +788,8 @@ end
 function Tutorial.cleanup(s)
 	sessions[s.player] = nil
 	usedSlots[s.slot] = nil
-	if s.cushion then
-		ctx.Ball.destroy(s.cushion)
+	for _, cu in s.cushions or {} do
+		ctx.Ball.destroy(cu)
 	end
 	if s.ball then
 		ctx.Ball.destroy(s.ball)
@@ -632,22 +804,32 @@ function Tutorial.cleanup(s)
 	s.model:Destroy()
 end
 
+-- [§5.18] «Ya sé jugar»: aparece desde T-02 y lleva directamente a T-08 (el partido de entrenamiento).
 function Tutorial.skip(player: Player)
 	local s = sessions[player]
-	if not s then
-		return
-	end
-	if s.match then
+	if not s or s.match then
 		return -- dentro del partido no se salta
 	end
-	ctx.Telemetry.event(player, "tutorial_skip", { step = s.step })
+	if not TutorialScript.skip(s.script, Config, now()) then
+		return
+	end
+	ctx.Telemetry.event(
+		player,
+		"tutorial_skip",
+		{ step = s.script.log[#s.script.log - 1] and s.script.log[#s.script.log - 1].id or "" }
+	)
 	ctx.PlayerData.update(player, function(d)
-		d.tutorial.completed = true
 		d.tutorial.skipped = true
 	end)
-	player:SetAttribute("Tutorial", "")
-	Tutorial.cleanup(s)
-	ctx.Matchmaking.returnToLobby(player)
+	if s.bot then
+		ctx.Actors.remove(s.bot)
+		s.bot = nil
+	end
+	if s.ball then
+		ctx.Ball.destroy(s.ball)
+		s.ball = nil
+	end
+	Tutorial.mark(s, "T-08")
 end
 
 -- Bot de la mini catapulta: se acerca, agarra con las dos manos, carga y suelta hacia la colchoneta.
@@ -692,34 +874,63 @@ local function driveBot(s, t: number)
 	end
 end
 
-function Tutorial.step(_dt: number)
+function Tutorial.step(dt: number)
 	local t = now()
 	for player, s in sessions do
 		if not player.Parent then
 			Tutorial.cleanup(s)
 			continue
 		end
-		local elapsed = t - s.startedAt
-		if s.step == "PasilloBalon" and s.ball then
+		local actor = s.actor
+		-- Inactividad: cualquier intención de movimiento cuenta como actividad.
+		if actor.intent and actor.intent.move and actor.intent.move.Magnitude > 0.1 then
+			TutorialScript.onEvent(s.script, Config, "input", t)
+		end
+		if s.step == "Vestuario" and s.smallBasketCenter then
+			for _, cu in s.cushions or {} do
+				local d = cu.part.Position - s.smallBasketCenter
+				if not cu.holder and Vector3.new(d.X, 0, d.Z).Magnitude < 2.4 and d.Y < 4 then
+					Tutorial.event(s, "cojinEnCesta")
+					break
+				end
+			end
+		elseif s.step == "PasilloBalon" and s.ball then
 			local lp = s.ball.part.Position - s.basket
 			if Vector3.new(lp.X, 0, lp.Z).Magnitude < 7.5 then
-				Tutorial.advance(s, "MiniCatapulta")
+				Tutorial.event(s, "balonEnCesta")
+			elseif s.pusher and not s.pusherStopped then
+				-- El muñeco va y viene por el pasillo y empuja el balón si no está abrazado.
+				local x = math.sin((t - s.stepAt) * 1.4) * 5
+				local bz = s.ball.part.Position.Z
+				s.pusher.CFrame = CFrame.new(Vector3.new(s.origin.X + x, s.origin.Y + 2.5, bz + 3))
+					* CFrame.Angles(0, 0, math.rad(90))
+				local held = s.ball.holder ~= nil and s.ball.mode == "hug"
+				if not held and (s.ball.part.Position - s.pusher.Position).Magnitude < 6 then
+					local v = s.ball.part.AssemblyLinearVelocity
+					s.ball.part.AssemblyLinearVelocity = v + Vector3.new(if x > 0 then -6 else 6, 0, 0) * dt * 10
+				end
 			end
 		elseif s.step == "MiniCatapulta" then
 			driveBot(s, t)
 		elseif s.step == "Tunel" then
-			local z = s.actor.root.Position.Z - s.origin.Z
-			if z < -160 or elapsed >= Config.Tutorial.TunelEnd + 6 then
-				Tutorial.advance(s, "PartidoBots")
+			local z = actor.root.Position.Z - s.origin.Z
+			if z < -160 then
+				Tutorial.event(s, "tunelFin")
 			end
 		end
-		-- Red de seguridad: nunca atascarse (US-05: el 80 % debe llegar al partido).
-		if s.step == "Vestuario" and t - s.stepAt > 25 then
-			Tutorial.advance(s, "PasilloBalon")
-		elseif s.step == "PasilloBalon" and t - s.stepAt > 45 then
-			Tutorial.advance(s, "MiniCatapulta")
-		elseif s.step == "MiniCatapulta" and t - s.stepAt > 30 then
-			Tutorial.advance(s, "Tunel")
+		if s.match and s.match.clock and s.match.clock.isRectaFinal and s.match.clock:isRectaFinal() then
+			Tutorial.event(s, "rectaFinal")
+		end
+		-- El guion: avances automáticos, ayudas si se atasca e inactividad.
+		for _, action in TutorialScript.tick(s.script, Config, t) do
+			local kind, arg = string.match(action, "^(%a+):?(.*)$")
+			if kind == "avanza" then
+				Tutorial.mark(s, arg)
+			elseif kind == "ayuda" then
+				Tutorial.help(s, arg)
+			elseif kind == "saluda" then
+				Tutorial.don(s, "don_saluda")
+			end
 		end
 	end
 end

@@ -1373,6 +1373,32 @@ local RAW = {
 			"Os finalistas levam insígnia. Os demais, lembranças.",
 		},
 	},
+	-- [Vol. III DOC 05 §5.18] Guion del tutorial (T-06, T-07, T-09 y T-11). Solo los usa el tutorial.
+	Tutorial = {
+		{ "C-T06", "Rayas", "¡Despegue!", "Liftoff!", "Decolagem!" },
+		{
+			"C-T07A",
+			"Rayas",
+			"¡Bienvenido a tu primer partido!",
+			"Welcome to your first match!",
+			"Bem-vindo à sua primeira partida!",
+		},
+		{
+			"C-T07B",
+			"Rombo",
+			"Sin presión. Bueno, un poco.",
+			"No pressure. Well, a little.",
+			"Sem pressão. Bom, um pouco.",
+		},
+		{
+			"C-T09",
+			"Rombo",
+			"Técnicamente, eso también es un gol. De los otros.",
+			"Technically, that's a goal too. For the other side.",
+			"Tecnicamente, isso também é gol. Dos outros.",
+		},
+		{ "C-T11", "Rayas", "¡Treinta segundos!", "Thirty seconds!", "Trinta segundos!" },
+	},
 }
 
 L.ByCategory = {}
@@ -1393,7 +1419,7 @@ end
 -- y Rombo (argyle gris y azul con gafas de botón; voz grave y lenta). Color del subtítulo de cada uno.
 L.Speakers = {
 	Rayas = { name = "Rayas", color = Color3.fromRGB(255, 194, 60), personality = "entusiasta" }, -- Amarillo Botón
-	Rombo = { name = "Rombo", color = Color3.fromRGB(46, 94, 140), personality = "irónico" }, -- Azul Vaquero
+	Rombo = { name = "Rombo", color = Color3.fromRGB(156, 195, 240), personality = "irónico" }, -- [Vol. III §3.20] #9CC3F0
 }
 
 -- Partes de una línea: { {quién, texto}, … } (una sola para Rayas o Rombo; varias para «Pareja»).

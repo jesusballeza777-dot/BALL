@@ -4,7 +4,7 @@
 import json, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent / 'preview'
 data = json.load(open(root / 'data.json', encoding='utf-8'))
-order = ['01_core.js', '02_sim.js', '03_sim_actions.js', '04_bots.js', '05_render.js', '06_ui.js']
+order = ['01_core.js', '02_sim.js', '03_sim_actions.js', '04_bots.js', '05b_anim.js', '05_render.js', '06_ui.js']
 sim_only = '--sim' in sys.argv
 parts = [f for f in order if (root / 'src' / f).exists() and (not sim_only or int(f[:2]) <= 4)]
 code = '\n'.join((root / 'src' / f).read_text(encoding='utf-8') for f in parts)

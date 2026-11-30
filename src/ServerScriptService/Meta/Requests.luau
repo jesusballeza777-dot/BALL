@@ -86,4 +86,13 @@ function Requests.notify(player: Player, kind: string, payload: any?)
 	ctx.Net.get("Notify"):FireClient(player, kind, payload)
 end
 
+-- [Vol. III §5.16 / D-53] Aviso del catálogo N-01…N-24: el servidor envía el código (mensaje E-09) y el texto
+-- vive en la localización (`aviso_N-xx` en ES, EN y PT). El cliente los muestra de uno en uno.
+function Requests.notice(player: Player, code: string, params: { [string]: any }?)
+	local payload = table.clone(params or {})
+	payload.code = code
+	payload.key = "aviso_" .. code
+	ctx.Net.get("Notify"):FireClient(player, "notice", payload)
+end
+
 return Requests

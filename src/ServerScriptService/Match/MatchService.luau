@@ -264,7 +264,9 @@ local rotation = 0
 function MatchService.pickStadium(): string
 	local enabled = {}
 	for _, name in Config.Stadiums.Order do
-		if Config.Stadiums[name].enabled then
+		-- [Vol. III §14.3] Interruptor «Cañones del Tejado»: el Tejado sale de la rotación.
+		local switchedOff = name == "Tejado" and not ctx.LiveOps.switchOn("CanonesTejado")
+		if Config.Stadiums[name].enabled and not switchedOff then
 			table.insert(enabled, name)
 		end
 	end
@@ -387,8 +389,8 @@ function MatchService.gesture(actor, name: string)
 	local ok, state, sanction = ModerationLogic.gesture(store[key], t, Config)
 	store[key] = state
 	if sanction and actor.player then
-		ctx.Requests.notify(actor.player, "notice", {
-			key = "gestos_silenciados",
+		-- [§5.16] N-09 «Demasiados gestos seguidos. Respira 30 segundos.»
+		ctx.Requests.notice(actor.player, "N-09", {
 			seconds = if sanction == "silencio_30s" then Config.Gestures.SilenceDuration else -1,
 		})
 		ctx.Telemetry.event(actor.player, "gesture_silenced", { sanction = sanction })

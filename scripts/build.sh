@@ -11,6 +11,7 @@ echo "== Referencias entre módulos"; python3 scripts/check_refs.py
 echo "== Rutas de Config (Vol. II §0.2)"; lune run scripts/check_config.luau
 echo "== Lint (selene)"; selene src
 echo "== Pruebas (lune)"; lune run tests/run.luau | tail -1
+echo "== Lista de publicación (Vol. III DOC 14 §14.2)"; lune run scripts/check_release.luau
 echo "== Vista previa en el navegador"
 lune run scripts/export_preview.luau
 python3 scripts/build_preview.py

@@ -166,6 +166,7 @@ function PlayerData.save(player: Player, release: boolean?)
 			}
 		end)
 	end, 3)
+	ctx.Alerts.count("datos", not ok) -- [Vol. III §14.4] errores del almacén de datos
 	if ok then
 		profile.dirty = false
 		profile.lastSave = os.clock()

@@ -21,7 +21,7 @@ local Config = {}
 
 -- DOC 02 §2.17: «Cada versión de Config lleva número, fecha, motivo e ID de decisión, y queda
 -- registrada en el historial de cada partido».
-Config.VERSION = "2.0.0"
+Config.VERSION = "3.0.0"
 Config.CHANGELOG = {
 	{
 		version = "1.0.0",
@@ -76,6 +76,37 @@ Config.CHANGELOG = {
 			"D-40",
 			"D-41",
 			"D-42",
+		},
+	},
+	{
+		version = "3.0.0",
+		date = "2026-11-29",
+		reason = "Integración del Volumen III: estadios como datos (§3.23), técnicas exactas y Patio de Entreno, sensación de juego y animación A-01…A-40, tutorial T-01…T-12, avisos N-01…N-24, desbloqueo progresivo, operación en vivo; porterías 40 × 42 a petición del propietario.",
+		decisions = {
+			"E-16",
+			"E-17",
+			"E-18",
+			"D-43",
+			"D-44",
+			"D-45",
+			"D-46",
+			"D-47",
+			"D-48",
+			"D-49",
+			"D-50",
+			"D-51",
+			"D-52",
+			"D-53",
+			"D-54",
+			"D-55",
+			"D-56",
+			"D-57",
+			"D-58",
+			"D-59",
+			"D-60",
+			"D-61",
+			"U-01",
+			"U-02",
 		},
 	},
 }
@@ -1250,6 +1281,108 @@ Config.LiveOps = {
 		{ month = 10, content = "Estadio 5 (según datos de uso); Copa de Clubes del otoño" },
 		{ month = 12, content = "Temporada 6 «Clásica de Liga»; aniversario y Copa de Clubes anual" },
 	},
+	-- [Vol. III DOC 14 §14.3 / D-56] Interruptores de emergencia: cada función arriesgada se apaga sin publicar
+	-- versión. Los servidores los leen cada 60 s del almacenamiento de configuración; si la lectura falla, ningún
+	-- interruptor cambia (se queda el último valor bueno; al arrancar, estos valores por defecto).
+	SwitchPollSeconds = 60,
+	SwitchStore = "TRAPOBALL_LiveConfig_v1", -- [PROTO] DataStore con la clave «switches»
+	Switches = {
+		Tienda = { default = true, off = "No se puede comprar; lo comprado sigue equipado", notice = "N-21" },
+		Ranked = {
+			default = true,
+			off = "La cola de Ranked se cierra; los partidos en curso terminan",
+			notice = "banner",
+		},
+		Torneos = { default = true, off = "No se abren inscripciones nuevas", notice = "banner" },
+		CanonesTejado = { default = true, off = "El Tejado sale de la rotación; se juega en Playa y Nieve" },
+		OlaPlaya = { default = true, off = "La ola deja de dispararse" },
+		Capturas = { default = true, off = "Los botones de capturas y compartir desaparecen", notice = "N-23" },
+		VideoRecompensado = { default = true, off = "El estampado temporal solo se consigue jugando" },
+		VocesComentaristas = { default = true, off = "Solo subtítulos" },
+		CreacionClubes = {
+			default = true,
+			off = "No se crean clubes nuevos; los existentes siguen",
+			notice = "pantalla_club",
+		},
+		UnirRegiones = { default = false, off = "Se activa la cola global si la población cae" }, -- encendido = cola global
+	},
+	-- [§14.4] Señales y umbrales de alerta (las comprueba Logic/AlertRules; ver docs/ALERTAS.md).
+	Alerts = {
+		{
+			id = "compras",
+			signal = "Errores al procesar compras",
+			kind = "ratio",
+			above = 0.005,
+			window = 15 * 60,
+			level = "SEV1",
+		},
+		{
+			id = "datos",
+			signal = "Errores del almacén de datos",
+			kind = "ratio",
+			above = 0.01,
+			window = 10 * 60,
+			level = "SEV1",
+		},
+		{
+			id = "denuncias",
+			signal = "Denuncias por hora",
+			kind = "vsWeekMean",
+			factor = 3,
+			window = 3600,
+			level = "SEV2",
+		},
+		{
+			id = "latido",
+			signal = "Latido medio del servidor",
+			kind = "below",
+			below = 55,
+			window = 5 * 60,
+			level = "SEV2",
+		},
+		{
+			id = "correcciones",
+			signal = "Correcciones visibles por minuto",
+			kind = "above",
+			above = 3,
+			window = 10 * 60,
+			level = "SEV2",
+		},
+		{
+			id = "esperaCasual",
+			signal = "Espera mediana en Casual",
+			kind = "above",
+			above = 90,
+			window = 15 * 60,
+			level = "SEV2",
+		},
+		{
+			id = "erroresCliente",
+			signal = "Errores de cliente por sesión",
+			kind = "vsWeekMean",
+			factor = 2,
+			window = 3600,
+			level = "SEV2",
+		},
+		{
+			id = "d1",
+			signal = "D1 de la cohorte del día",
+			kind = "dropVsLastWeek",
+			drop = 0.2,
+			window = 86400,
+			level = "Revision",
+		},
+	},
+	-- [§14.5 / D-57] Niveles de incidente: respuesta y comunicación.
+	Incidents = {
+		SEV1 = { respond = 15 * 60, anyHour = true, communicate = 30 * 60 }, -- cobros, datos, juego caído, menores
+		SEV2 = { respond = 3600, anyHour = false, communicateIfLonger = 3600 }, -- función clave degradada
+		SEV3 = { respond = "siguiente parche" }, -- fallo visual o menor
+	},
+	-- [§14.1 / D-55] Publicación solo de martes a jueves; nunca viernes, fin de semana ni víspera de evento
+	-- (SEV1, la única excepción). Días: 1 = lunes … 7 = domingo.
+	ReleaseDays = { [2] = true, [3] = true, [4] = true },
+	VersionFormat = "año.temporada.parche", -- [§14.2] p. ej. 1.1.3
 	Events = { -- §7.16
 		Nieve = { month = 4, days = 14, label = "Evento Nieve" }, -- 2 semanas; vuelve cada año con su etiqueta
 		NocheTejado = { month = 9, days = 2, label = "Noche de Tejado" }, -- 1 fin de semana: torneo nocturno
@@ -1293,15 +1426,127 @@ Config.Lobby = {
 -- Tutorial (DOC 05 §5.4 Vol. I)
 ---------------------------------------------------------------------------
 Config.Tutorial = {
+	-- Fases físicas del recorrido (el guion T-01…T-12 del Vol. III vive en Script).
 	Steps = { "Vestuario", "PasilloBalon", "MiniCatapulta", "Tunel", "PartidoBots", "PropiaPuerta", "Resultados" },
 	VestuarioEnd = 10,
 	PasilloEnd = 40,
 	CatapultaEnd = 70,
 	TunelEnd = 90,
-	MatchHalf = 100, -- [PROTO P-11]
+	-- [Vol. III §5.18 / D-49] Partido de entrenamiento de 3 minutos (dos mitades de 1:30) para que el tutorial
+	-- cierre a los 5 minutos. No cambia el canon: los partidos reales siguen durando 5 minutos.
+	MatchHalf = 90,
 	MatchHalftime = 5,
 	BotLevel = "Pelusa", -- [DOC 04 §4.15]
-	RewardItem = "acc_silbato_colgante",
+	RewardItem = "acc_silbato_colgante", -- [§5.18 T-12] primer cosmético: Silbato Colgante
+	-- [§5.18] Guion: tiempo previsto (s), fase física, quién habla (claves de Strings), señal y cuándo se supera.
+	-- help = ayudas si se atasca: { [segundos en el paso] = acción }.
+	Script = {
+		{
+			id = "T-01",
+			at = 0,
+			phase = "Vestuario",
+			say = { "don_t01" },
+			signal = "camaraBaja",
+			pass = "auto",
+			auto = 5,
+		},
+		{
+			id = "T-02",
+			at = 5,
+			phase = "Vestuario",
+			say = { "don_t02" },
+			signal = "lateD",
+			pass = "agarraCojin",
+			help = { [6] = "cojinRueda", [12] = "agarreAuto" },
+		},
+		{
+			id = "T-03",
+			at = 15,
+			phase = "Vestuario",
+			say = { "don_t03" },
+			signal = "lateI",
+			pass = "dosManos",
+			help = { [6] = "cojinRueda", [12] = "agarreAuto" },
+		},
+		{
+			id = "T-04",
+			at = 25,
+			phase = "Vestuario",
+			say = { "don_t04" },
+			signal = "cestaBrilla",
+			pass = "cojinEnCesta",
+			help = { [10] = "cestaSeAcerca" },
+		},
+		{
+			id = "T-05",
+			at = 40,
+			phase = "PasilloBalon",
+			say = { "don_t05" },
+			signal = "iconoDosManos",
+			pass = "balonEnCesta",
+			help = { [15] = "munecoQuieto" },
+		},
+		{
+			id = "T-06",
+			at = 55,
+			phase = "MiniCatapulta",
+			say = { "rayas_t06", "don_t06" },
+			signal = "arcoVisible",
+			pass = "auto",
+		},
+		{
+			id = "T-07",
+			at = 70,
+			phase = "Tunel",
+			say = { "rayas_t07", "rombo_t07" },
+			signal = "planoCabina",
+			pass = "auto",
+		},
+		{
+			id = "T-08",
+			at = 90,
+			phase = "PartidoBots",
+			say = {},
+			signal = "silbato",
+			pass = "partido",
+			help = { [40] = "botTraeBalon" },
+		},
+		{
+			id = "T-09",
+			at = 100,
+			phase = "PartidoBots",
+			say = { "rombo_t09", "don_t09" },
+			signal = "repeticion4",
+			pass = "auto",
+			auto = 4,
+		},
+		{
+			id = "T-10",
+			at = 120,
+			phase = "PartidoBots",
+			say = { "don_primera_vez" },
+			signal = "iconosContexto",
+			pass = "auto",
+			help = { [0] = "botsDejanMarcar" },
+		},
+		{ id = "T-11", at = 270, phase = "PartidoBots", say = { "rayas_t11" }, signal = "relojAmbar", pass = "auto" },
+		{
+			id = "T-12",
+			at = 280,
+			phase = "Resultados",
+			say = { "don_t12" },
+			signal = "tarjetaRecompensa",
+			pass = "botonSalida",
+		},
+	},
+	SkipFrom = "T-02", -- [§5.18] el botón «Ya sé jugar» aparece desde T-02…
+	SkipTo = "T-08", -- …y lleva directamente al partido de entrenamiento
+	IdleWave = 20, -- [§5.18] a los 20 s sin hacer nada, Don Relleno saluda…
+	IdleAdvance = 45, -- …y a los 45 s el paso avanza solo
+	TargetEnd = 300, -- [prompt 22] el tutorial termina en 5:00 ± 0:20
+	TargetTolerance = 20,
+	BasketDistance = 6, -- [T-04] cesta a 6 studs
+	ReplaySeconds = 4, -- [T-09] repetición de 4 s
 }
 
 ---------------------------------------------------------------------------

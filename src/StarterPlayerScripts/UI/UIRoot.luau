@@ -146,6 +146,32 @@ function UIRoot.toast(text: string, color: Color3?, seconds: number?)
 	return t
 end
 
+-- [Vol. III §5.13 / §5.16, D-53] Avisos en cola: uno a la vez, 3 s cada uno; los repetidos no se duplican.
+local queue
+local pumping = false
+function UIRoot.toastQueued(text: string, color: Color3?)
+	local NQ = require(State.Shared.Logic.NoticeQueue)
+	queue = queue or NQ.new(State.Config)
+	NQ.push(queue, { key = text, text = text, params = color })
+	if pumping then
+		return
+	end
+	pumping = true
+	task.spawn(function()
+		while true do
+			local item, fresh = NQ.update(queue, os.clock())
+			if not item then
+				break
+			end
+			if fresh then
+				UIRoot.toast(item.text or item.key, item.params, State.Config.Notices.Stay)
+			end
+			task.wait(0.1)
+		end
+		pumping = false
+	end)
+end
+
 function UIRoot.invite(text: string, onAnswer: (boolean) -> ())
 	local box = T.panel(toastList, { Size = UDim2.fromOffset(370, 120) })
 	T.pad(box, 14)

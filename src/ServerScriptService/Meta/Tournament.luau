@@ -103,6 +103,9 @@ end
 
 function Tournament.register(player: Player)
 	local R = ctx.Requests
+	if not ctx.LiveOps.switchOn("Torneos") then
+		return R.fail("torneos_apagados") -- [§14.3] no se abren inscripciones nuevas
+	end
 	if not TournamentLogic.weekendCupOpen(os.time(), Config) and not RunService:IsStudio() then
 		return R.fail("fuera_de_fecha")
 	end

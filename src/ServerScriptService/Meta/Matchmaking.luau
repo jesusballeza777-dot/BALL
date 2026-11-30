@@ -139,7 +139,11 @@ function Matchmaking.join(player: Player, mode: any)
 		return R.fail("ocupado")
 	end
 	if mode == "Ranked" then
+		if not ctx.LiveOps.switchOn("Ranked") then
+			return R.fail("ranked_apagado") -- [§14.3] la cola de Ranked se cierra (banner en la selección de modo)
+		end
 		if not LeagueLogic.canPlayRanked(d.level, d.stats.matches or 0, Config) then
+			ctx.Requests.notice(player, "N-14") -- «Ranked se abre en el nivel 10 con 20 partidos.»
 			return R.fail("ranked_requisito") -- nivel 10 y 20 partidas (la pantalla muestra el requisito)
 		end
 		if (d.moderation.rankedBanUntil or 0) > os.time() then
@@ -387,7 +391,7 @@ local function teleportWithRetry(players: { Player }, options, mode: string)
 	for _, p in players do
 		if p.Parent then
 			Matchmaking.join(p, mode)
-			ctx.Requests.notify(p, "notice", { key = "teleport_reintento" })
+			ctx.Requests.notice(p, "N-02")
 		end
 	end
 end

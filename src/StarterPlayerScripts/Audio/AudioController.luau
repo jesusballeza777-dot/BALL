@@ -310,6 +310,11 @@ end
 function AudioController.speak(text: string, speaker: string?)
 	local who = speaker or "Don"
 	voiceUntil = os.clock() + math.max(1.5, #text / 14)
+	-- [Vol. III §14.3] Interruptor «Voces de comentaristas»: solo subtítulos.
+	local live = game:GetService("ReplicatedStorage"):FindFirstChild("LiveConfig")
+	if live and live:GetAttribute("VocesComentaristas") == false then
+		return
+	end
 	if not Config.Commentary.VoiceLanguages[State.lang] then
 		babble(text, who)
 		return

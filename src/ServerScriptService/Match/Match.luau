@@ -853,6 +853,10 @@ function Match:onFoul(actor, kind: string, position: Vector3?, victim)
 	self:comment(if entry.sinBin then "Expulsion" else "Falta")
 	if entry.sinBin then
 		self:sendToBench(actor)
+		ctx.FeedbackRelay.expression(actor, "Expulsado")
+		if actor.player then
+			self:sendTo(actor.player, "notice", { key = "aviso_N-12", code = "N-12" }) -- 20 s al banquillo
+		end
 	end
 	local fk = { team = entry.awardedTo, position = position or actor.root.Position, victim = victim }
 	if advantage then
@@ -1335,7 +1339,7 @@ function Match:onPlayerLeft(player: Player)
 				if self.ranked and self.sm.state ~= "Resultados" and self.sm.state ~= "Final" then
 					ctx.PlayerData.recordAbandon(player)
 				end
-				self:broadcast("notice", { key = "sustituido_bot" })
+				self:broadcast("notice", { key = "aviso_N-11", code = "N-11" })
 			end
 		end
 	end
@@ -1435,6 +1439,8 @@ local function stepHazards(self, _t: number)
 				"hazardWarn",
 				{ kind = el.kind, inSeconds = math.max(el.warning or 0, Config.Stadiums.MinWarning) }
 			)
+		elseif what == "fire" and el.kind == "Ola" and not ctx.LiveOps.switchOn("OlaPlaya") then
+			continue -- [§14.3] interruptor «Ola de Playa»: la ola deja de dispararse
 		elseif what == "fire" and el.kind == "Ola" then
 			-- Playa (§3.10 #11): ola en las dos bandas a la vez; empuja hacia el centro y provoca Tambaleo,
 			-- nunca Caída.
@@ -1616,7 +1622,7 @@ function Match:requestUnstuck(actor)
 	end
 	self.unstuck[actor] = now() + Config.Match.UnstuckDelay
 	if actor.player then
-		self:sendTo(actor.player, "notice", { key = "desatascar", seconds = Config.Match.UnstuckDelay })
+		self:sendTo(actor.player, "notice", { key = "aviso_N-24", code = "N-24", seconds = Config.Match.UnstuckDelay })
 	end
 end
 
@@ -1644,7 +1650,7 @@ local function stepInactivity(self, t: number)
 				a.botControl = true
 				a.absences = (a.absences or 0) + 1
 				ctx.Actors.setAttr(a, "Absent", true)
-				self:sendTo(a.player, "notice", { key = "ausente" })
+				self:sendTo(a.player, "notice", { key = "aviso_N-10", code = "N-10" })
 				-- DOC 06 §6.13: ausencia repetida en Ranked = como un abandono.
 				if self.ranked and a.absences >= 2 then
 					ctx.PlayerData.recordAbandon(a.player)

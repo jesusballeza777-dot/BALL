@@ -221,7 +221,8 @@ function Menu.build(parent: Instance)
 			{ "Ajustes", "⚙", "ajustes" },
 		}
 	do
-		T.button(
+		refs.nav = refs.nav or {}
+		refs.nav[spec[1]] = T.button(
 			nav,
 			spec[2] .. " " .. State.t(spec[3]),
 			{ Size = UDim2.fromOffset(112, 60), TextSize = 16, LayoutOrder = i, BackgroundColor3 = T.C.ink },
@@ -354,7 +355,30 @@ function Menu.refreshClub()
 	end)
 end
 
+-- [Vol. III §1.10 / D-51] Funciones que aparecen cuando el jugador ya puede usarlas bien.
+local UNLOCK_BUTTONS = { Retos = "Retos", Tienda = "Tienda", Pase = "Pase" }
+local function refreshUnlocks()
+	local pr = State.profile
+	if not pr or not refs.nav then
+		return
+	end
+	local UnlockRules = require(State.Shared.Logic.UnlockRules)
+	local progress = {
+		tutorialDone = pr.tutorial ~= nil and pr.tutorial.completed == true,
+		matches = (pr.stats and pr.stats.matches) or 0,
+		level = pr.level or 1,
+		announced = pr.unlocks and pr.unlocks.announced or {},
+	}
+	for button, feature in UNLOCK_BUTTONS do
+		local b = refs.nav[button]
+		if b then
+			b.Visible = UnlockRules.feature(feature, progress, State.Config)
+		end
+	end
+end
+
 function Menu.update()
+	refreshUnlocks()
 	local visible = not State.inMatch() and (State.player:GetAttribute("Tutorial") or "") == ""
 	root.Visible = visible and not Screens.anyOpen()
 	if not visible and queueing then
@@ -406,6 +430,19 @@ function Menu.start()
 					refs.practice.Visible = false
 				end
 			end)
+		elseif kind == "notice" then
+			-- [§5.16] Avisos N-xx fuera del partido: uno a la vez, con el texto de la localización.
+			local params = table.clone(payload)
+			params.key = nil
+			params.code = nil
+			Screens.toastQueued(State.t(payload.key, params))
+		elseif kind == "yardQueue" then
+			Screens.toastQueued(State.t("yard_cola", { n = payload.place }))
+		elseif kind == "yardResult" then
+			local zona = State.t("yard_" .. payload.zone)
+			Screens.toastQueued(
+				State.t("yard_medalla", { zona = zona, medalla = if payload.medal ~= "" then payload.medal else "—" })
+			)
 		elseif kind == "party" then
 			refs.party.Text = State.t("grupo", { names = table.concat(payload.members, ", ") })
 		elseif kind == "clubJoined" then

@@ -531,6 +531,13 @@ function Bots.step(dt: number)
 			think(bot, match, t)
 		end
 		act(bot, match, dt, t)
+		-- [Vol. III §5.18 T-09] Tutorial: si el jugador no placa en 40 s, el bot rival le lleva el balón.
+		local target = match.flags and match.flags.botBringsBall
+		if target and not target.removed and bot.team ~= target.team and ctx.Grab.carriedBall(bot) then
+			local d = target.root.Position - bot.root.Position
+			bot.intent.move = Vector3.new(d.X, 0, d.Z).Unit
+			bot.intent.sprint = false
+		end
 	end
 end
 
