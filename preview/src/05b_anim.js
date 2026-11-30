@@ -117,6 +117,12 @@ function drawFace(kind, blink) {
 			g.lineWidth = 5; eyes((x, y) => { g.beginPath(); g.arc(x, y + 2, 12, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); });
 		} else if (kind === 'espiral') {
 			g.lineWidth = 3.5; eyes((x, y) => { g.beginPath(); for (let a = 0; a < 5.5 * Math.PI; a += 0.2) { const r = 1 + a * 0.95; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); });
+		} else if (kind === 'botones') {
+			g.fillStyle = ink; g.beginPath(); g.arc(38, 40, 12, 0, TWO_PI); g.fill(); g.beginPath(); g.arc(90, 38, 17, 0, TWO_PI); g.fill();
+			g.fillStyle = '#9a948c'; for (const [x, y, r] of [[34, 37, 2.5], [42, 43, 2.5], [85, 33, 3.2], [95, 43, 3.2]]) { g.beginPath(); g.arc(x, y, r, 0, TWO_PI); g.fill(); }
+		} else if (kind === 'guino') {
+			g.fillStyle = ink; g.beginPath(); g.ellipse(38, 40, 14, 17, 0, 0, TWO_PI); g.fill();
+			g.lineWidth = 5; g.beginPath(); g.moveTo(80, 30); g.lineTo(100, 50); g.moveTo(100, 30); g.lineTo(80, 50); g.stroke();
 		} else if (kind === 'estrellas') {
 			g.fillStyle = '#ffc23c'; g.strokeStyle = ink; g.lineWidth = 2.5;
 			eyes((x, y) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 17; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke(); });
@@ -125,7 +131,10 @@ function drawFace(kind, blink) {
 			if (kind === 'ceno') { g.lineWidth = 6; g.beginPath(); g.moveTo(22, 16); g.lineTo(52, 26); g.moveTo(106, 16); g.lineTo(76, 26); g.stroke(); }
 		}
 		g.strokeStyle = ink; g.fillStyle = ink;
-		if (kind === 'sorpresa') { g.lineWidth = 5; g.beginPath(); g.ellipse(64, 86, 10, 13, 0, 0, TWO_PI); g.stroke(); }
+		if (kind === 'lengua') { g.lineWidth = 4; g.beginPath(); g.moveTo(38, 78); g.quadraticCurveTo(64, 96, 90, 78); g.stroke(); g.fillStyle = '#e0607a'; g.beginPath(); g.ellipse(70, 92, 11, 13, 0.2, 0, TWO_PI); g.fill(); g.stroke(); }
+		else if (kind === 'cremallera') { g.lineWidth = 4; g.strokeRect(36, 78, 56, 14); g.lineWidth = 2.5; for (let x = 40; x < 92; x += 6) { g.beginPath(); g.moveTo(x, 78); g.lineTo(x + 3, 92); g.stroke(); } g.fillStyle = '#c8a040'; g.fillRect(90, 80, 8, 12); }
+		else if (kind === 'lagrima') { g.lineWidth = 4; g.setLineDash([7, 5]); g.beginPath(); g.moveTo(34, 78); g.quadraticCurveTo(64, 100, 94, 78); g.stroke(); g.setLineDash([]); g.fillStyle = '#3fa8ff'; g.beginPath(); g.moveTo(92, 58); g.quadraticCurveTo(84, 72, 92, 76); g.quadraticCurveTo(100, 72, 92, 58); g.fill(); }
+		else if (kind === 'sorpresa') { g.lineWidth = 5; g.beginPath(); g.ellipse(64, 86, 10, 13, 0, 0, TWO_PI); g.stroke(); }
 		else if (kind === 'estrellas') { g.fillStyle = '#c8323a'; g.beginPath(); g.moveTo(36, 76); g.quadraticCurveTo(64, 112, 92, 76); g.closePath(); g.fill(); }
 		else if (kind === 'dormilon') { g.lineWidth = 3; g.beginPath(); g.ellipse(98, 82, 9, 9, 0, 0, TWO_PI); g.stroke(); g.lineWidth = 4; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(44, 84); g.lineTo(80, 84); g.stroke(); g.setLineDash([]); }
 		else if (kind === 'ceno') { g.lineWidth = 5; g.beginPath(); g.moveTo(40, 86); g.lineTo(88, 86); g.stroke(); }

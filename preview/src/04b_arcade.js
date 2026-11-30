@@ -65,6 +65,7 @@ Object.assign(Sim.prototype, {
 		} else if (name === 'Supersalto') {
 			if (p.y === 0 && !p.pinned) { p.vy = C.Body.JumpPower * A.jumpMult; p.y = 0.01; p.state = 'Aire'; p.stateT = 0; }
 		} else if (name === 'Supertiro') p.superShotUntil = this.t + A.duration;
+		p.stats.abilities++;
 		this.emit('ability', { p, name });
 		return true;
 	},
@@ -95,17 +96,18 @@ Object.assign(Sim.prototype, {
 		b.holder = null;
 		b.x = p.x + d.x * (BR + 1.6); b.z = p.z + d.z * (BR + 1.6); b.y = Math.max(b.y, BR + 1.2);
 		b.vx = d.x * speed * Math.cos(pitch) + p.vx * 0.2; b.vz = d.z * speed * Math.cos(pitch) + p.vz * 0.2; b.vy = speed * Math.sin(pitch);
-		b.lastTouch = p; b.passer = null; b.noPickup[p.id] = this.t + 0.4;
+		b.lastTouch = p; b.passer = null; b.noPickup[p.id] = this.t + 0.4; b.shotBy = p; b.shotAt = this.t;
 		p.regrabUntil = this.t + 0.4;
 		this.shotBoostUntil = this.t + 1.2; // un tiro fuerte puede superar la velocidad máxima normal un momento
 		if (supershot) { p.superShotUntil = 0; b.fireUntil = this.t + 1.5; }
 		p.fa = Math.atan2(d.z, d.x);
-		this.emit('shot', { p, f: s.f, speed, supershot });
+		p.stats.shots++;
+		this.emit('shot', { p, f: s.f, speed, supershot, x: p.x, z: p.z });
 		return true;
 	},
 
 	// ── Pase directo al compañero mejor colocado ─────────────────────────
-	passDirect(p) {
+	passDirect(p, toQ) {
 		const b = this.ball;
 		if (b.holder !== p) return false;
 		const P = ARC.Pass, f = { x: p.fx, z: p.fz };
@@ -118,7 +120,7 @@ Object.assign(Sim.prototype, {
 			const ang = Math.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)) / RAD;
 			if (ang <= P.coneDeg && ang + d * 0.3 < bestS) { best = q; bestS = ang + d * 0.3; }
 		}
-		const q = best || near;
+		const q = toQ && !toQ.down && toQ.state !== 'Expulsado' ? toQ : best || near;
 		if (!q) return false;
 		const tx = q.x + q.vx * P.lead - p.x, tz = q.z + q.vz * P.lead - p.z, dist = hyp(tx, tz);
 		const d = V.unit({ x: tx, z: tz });
@@ -135,7 +137,22 @@ Object.assign(Sim.prototype, {
 		this.emit('pass', { p, q, direct: true });
 		return true;
 	},
-	humanPass() { const p = this.human; if (p && this.playing) this.passDirect(p); },
+	humanPass() {
+		const p = this.human;
+		if (!p || !this.playing) return;
+		if (this.ball.holder === p) { this.passDirect(p); return; }
+		this.requestPass(p);
+	},
+	// [P-59] «¡Pásamela!»: sin balón, el botón Pasar pide el pase al compañero bot que lo lleva (si estás a tiro).
+	requestPass(p) {
+		const h = this.ball.holder;
+		if (!h || h === p || h.team !== p.team || !h.brain || p.down) return false;
+		if (V.dist(h, p) > ARC.Pass.maxRange * KX || (p.passAskAt && this.t - p.passAskAt < 1)) return false;
+		p.passAskAt = this.t;
+		h.brain.passTo = { q: p, at: this.t + Math.max(0.15, h.level.reaction * 0.6) };
+		this.emit('passRequest', { p, from: h });
+		return true;
+	},
 
 	// ── Aventar: lanza al compañero (catapulta) o avienta al rival que tienes agarrado ──
 	humanHurlDown() {
@@ -257,7 +274,7 @@ Object.assign(Sim.prototype, {
 				if (!b.holder && d < R && d > 1e-4 && b.y < 12) {
 					b.x = p.x + dx / d * R; b.z = p.z + dz / d * R;
 					const vn = b.vx * dx / d + b.vz * dz / d;
-					if (vn < 0) { b.vx -= 1.8 * vn * dx / d; b.vz -= 1.8 * vn * dz / d; p.stats.saves++; this.emit('save', { p }); }
+					if (vn < 0) { b.vx -= 1.8 * vn * dx / d; b.vz -= 1.8 * vn * dz / d; p.stats.saves++; b.shotBy = null; this.emit('save', { p }); }
 				}
 			}
 		}
@@ -292,12 +309,36 @@ Object.assign(Sim.prototype, {
 	},
 
 	// ── Bots: tiran, pasan y usan su habilidad ──────────────────────────
+	keeperIntercept(p) {
+		const b = this.ball, side = p.side, lineX = side * (HL - 2);
+		const vToward = b.vx * side;
+		if (vToward < 12 || (lineX - b.x) * side < 0) return false;
+		const tc = (lineX - b.x) / b.vx;
+		if (tc <= 0 || tc > 1.6) return false;
+		const mo = mouthOf(side), g = GRAV * this.gMul * this.bm.gravity;
+		const zc = b.z + b.vz * tc, yc = b.y + b.vy * tc - 0.5 * g * tc * tc;
+		if (Math.abs(zc - mo.z) > mo.hw + 6 || yc > F.GoalHeight + 4) return false;
+		const err = (p.level.aimErrorDeg || 8) * 0.12 * (p.cor % 2 ? 1 : -1);
+		const target = { x: side * (HL - 4), z: clamp(zc + err, mo.z - mo.hw + 2, mo.z + mo.hw - 2) };
+		this.steer(p, target, true);
+		if (yc > 7 && V.dist(p, target) < 9 && p.state === 'Erguido' && p.y === 0 && !p.pinned) { p.vy = C.Body.JumpPower; p.y = 0.01; p.state = 'Aire'; p.stateT = 0; }
+		return true;
+	},
 	arcadeBots() {
 		const b = this.ball;
 		for (const p of this.players) {
 			if (!p.brain || p.down || p.state === 'Expulsado' || !this.playing) continue;
 			const gx = -p.side * HL, dGoal = hyp(gx - p.x, mouthOf(-p.side).z - p.z);
 			const holder = b.holder;
+			// [P-60] Portero bot: si el balón vuela hacia su portería, va al punto por donde cruzará la línea
+			// (dentro de la boca) y salta si llega alto. Reacciona según su nivel (aimErrorDeg = imprecisión).
+			if (p.role === 'Ancla' && !holder && this.keeperIntercept(p)) continue;
+			// «¡Pásamela!»: el compañero que lleva el balón atiende la petición tras su tiempo de reacción.
+			if (p.brain.passTo) {
+				const rq = p.brain.passTo;
+				if (holder !== p || this.t > rq.at + 1.5) p.brain.passTo = null;
+				else if (this.t >= rq.at) { p.brain.passTo = null; if (this.passDirect(p, rq.q)) continue; }
+			}
 			// Tiro: con el balón y a tiro de portería.
 			if (holder === p) {
 				if (p.shootStart === null && dGoal < 46 + 10 * KX && this.rng() < 0.05) p.shootStart = this.t;

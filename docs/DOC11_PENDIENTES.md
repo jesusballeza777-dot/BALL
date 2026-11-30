@@ -110,3 +110,17 @@ acciones `ability`, `shoot` y `passTo`; teclas Q, K y R; mando Y, R1 y L1). Falt
 | Portero gigante | Escalar la malla y el alcance (hoy: atributo `Giant`) | `RagdollVisual`, `Grab` |
 | Barra de acciones | Botones grandes de Disparar, Pasar, Placaje, Habilidad, Aventar y Saltar con el medidor del tiro y el anillo de enfriamiento | `UI/Screens/HUD`, `Input/MobileControls` |
 | Bots | Usar habilidades y tirar (la vista previa tiene una versión sencilla en `04b_arcade.js`) | `Match/Bots`, `Logic/BotBrain` |
+
+## Revisión de experiencia (P-58…P-66) — pendiente en Roblox
+
+La vista previa ya lo tiene; en Roblox, el progreso, los retos, la tienda y el vestidor ya existían (`Meta/*`,
+`Logic/Progression`, `ChallengeLogic`, `EconomyLogic`). Falta portar:
+
+| Qué | Cómo | Dónde |
+|---|---|---|
+| «¡Pásamela!» (P-59) | Intención `requestPass`: el bot compañero que lleva el balón pasa al que lo pide si está a ≤ `Arcade.Pass.maxRange` | `Physics/Intents`, `Physics/Abilities`, `Match/Bots` |
+| Portero bot que intercepta (P-60) | Punto de cruce de la línea y salto si el balón llega alto | `Logic/BotBrain` (con prueba nueva en `tests/specs`) |
+| Nivel de los compañeros (P-58) | Los bots de relleno de tu equipo no suben de nivel contigo | `Match/Bots`, `Logic/MatchmakingLogic` |
+| Participación (P-61) | Sin recompensas si el bot jugó más de la mitad (regla 15.1 ya existe en `Match.stepInactivity`) | `Logic/Progression.matchRewards`, `Meta/PlayerData` |
+| Momentos y cámara de gol (P-66) | Jugadas con nombre en el cliente y cámara de celebración | `Feedback/FeedbackDirector`, `Camera` |
+| Música por estado | Menú, partido y Recta final con el bus de música de `Config.Audio.Buses` | `Audio` |

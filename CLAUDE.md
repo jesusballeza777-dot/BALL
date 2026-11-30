@@ -49,12 +49,15 @@ selene src                         # lint (debe dar 0 errores y 0 avisos)
 stylua src tests scripts           # formato (stylua.toml)
 lune run scripts/export_preview.luau && python3 scripts/build_preview.py   # vista previa en el navegador (preview/)
 node preview/tools/simtest.js      # prueba de humo del simulador de la vista previa
+node preview/tools/metatest.js     # perfil de la vista previa: XP, retos, tienda, medallas, Ranked
 ```
 Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
 
 ## Vista previa en el navegador (`preview/`)
 - `preview/trapoball_preview.html` es un solo archivo generado (three.js r128 desde cdnjs). Se edita en `preview/src/*.js`
   y `preview/template.html`; los datos salen de la Config real (`scripts/export_preview.luau` → `preview/data.json`).
+- Perfil, progresión, vestidor y tienda de la vista previa: `preview/src/05d_meta.js` (lógica, probada en `metatest.js`),
+  `05e_cosmetics.js` (arte), `06b_screens.js` (pantallas). Todo estético: nada de pago para ganar. Decisiones P-58…P-66.
 - Es una simulación simplificada en JS: si cambias reglas en `Shared/Logic` o `Config`, regenera los datos y revisa si
   hay que reflejar la regla en `preview/src/02_sim.js`–`04_bots.js` (el `BotBrain` está portado a mano).
 

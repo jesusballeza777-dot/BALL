@@ -113,6 +113,7 @@ class View {
 		this.buildActors();
 		this.buildFX();
 		this.buildArcade(sim); // [U-06] estadios nuevos, obstáculos, estelas, auras
+		this.buildCosmetics(sim); // vestidor del jugador y alta legibilidad
 	}
 	buildGround(skin) {
 		const g = new THREE.Mesh(new THREE.PlaneGeometry(900 * Math.max(1, KX), 700 * Math.max(1, KX)), new THREE.MeshLambertMaterial({ color: skin.ground }));
@@ -444,7 +445,7 @@ class View {
 		const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.0, 24), new THREE.MeshBasicMaterial({ color: T.light, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
 		ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring);
 		return {
-			root, flip, body, j, ring, faceMat, faceKind: 'sonrisa', blinkAt: 2 + Math.random() * 3, blinkUntil: 0,
+			root, flip, body, j, ring, faceMat, faceKind: 'sonrisa', mats: { cloth, cloth2 }, team: p.team, blinkAt: 2 + Math.random() * 3, blinkUntil: 0,
 			cur: {}, loco: null, locoPrev: null, act: null, add: null, gest: null, look: 0, pulseAt: -1,
 			lie: 0, lieDir: 1, spin: 0, wasDown: false, prevState: 'Erguido', prevY: 0, prevVy: 0, ev: {},
 		};
@@ -477,6 +478,7 @@ class View {
 				if (d.scorer) { const m = this.models.get(d.scorer); if (m) m.ev.gol = sim.t; }
 				for (const q of sim.players) {
 					if (d.own && q === d.scorer) this.playClip(q, 'A-30');
+					else if (q === d.scorer && this.models.get(q) && CELE_CLIP[this.models.get(q).cele]) this.playClip(q, CELE_CLIP[this.models.get(q).cele]); // celebración del vestidor
 					else if (q.team === d.team) this.playClip(q, 'A-38');
 				}
 				break;
@@ -573,6 +575,7 @@ class View {
 		this.syncBall(dt);
 		this.updateFX(dt);
 		this.updateArcade(dt);
+		this.updateCosmetics(dt);
 		this.updateCamera(dt, input);
 		this.renderer.render(this.scene, this.camera);
 	}
@@ -676,9 +679,10 @@ class View {
 			m.body.scale.setScalar(sc);
 			// ── Cara automática (§3.18) y parpadeo A-39 ──
 			let kind = autoFace(p, m.ev, sim.t);
+			if (kind === 'sonrisa' && m.baseFace) kind = m.baseFace;
 			let blink = false;
 			if (t >= m.blinkAt) { blink = true; if (t >= m.blinkAt + ANIM.Clips['A-39'].duration) { m.blinkAt = t + 3 + Math.random() * 2; } }
-			if (kind === 'espiral' || kind === 'dormilon' || kind === 'estrellas') blink = false;
+			if (kind === 'espiral' || kind === 'dormilon' || kind === 'estrellas' || kind === 'guino' || kind === 'lagrima') blink = false;
 			const want = kind + (blink ? '_b' : '');
 			if (want !== m.faceKind) { m.faceKind = want; m.faceMat.map = faceTexture(kind, blink); m.faceMat.needsUpdate = true; }
 			m.ring.visible = st !== 'Expulsado' && p.y < 0.5;
@@ -763,7 +767,9 @@ class View {
 			const S = K.States;
 			const st = p.state === 'Caido' || p.state === 'Levantandose' ? S.Caido : p.state === 'Lanzado' ? S.Lanzado : sim.ball.holder === p ? S.ConBalon : S.Normal;
 			const dist = st.distance * (input && input.camDist || 1);
-			const pitch = (input && input.pitchOverride !== undefined ? input.pitchOverride : this.pitch) * RAD;
+			let pitchDeg = input && input.pitchOverride !== undefined ? input.pitchOverride : this.pitch;
+			if (sim.ball.holder === p) pitchDeg = Math.min(pitchDeg, -46); // con el balón, cámara más alta: el balón no tapa el campo
+			const pitch = pitchDeg * RAD;
 			const f = { x: Math.cos(this.yaw), z: Math.sin(this.yaw) };
 			let fx = p.x, fz = p.z;
 			// El encuadre se desplaza un 30 % hacia el balón si está a menos de 40 studs.
@@ -772,6 +778,13 @@ class View {
 			look = new THREE.Vector3(fx, 3 + p.y * 0.5, fz);
 			pos = new THREE.Vector3(p.x - f.x * dist * Math.cos(pitch), Math.max(4, -Math.sin(pitch) * dist + 2), p.z - f.z * dist * Math.cos(pitch));
 		}
+		// Cámara de gol: gira despacio alrededor de quien marcó durante la celebración (se desactiva con «Reducir movimiento»).
+		const gc = this.goalCam;
+		if (gc && this.t < gc.until && !this.reduceMotion && sim.state === 'Gol') {
+			const a = gc.a0 + (this.t - gc.t0) * 0.55, r = 17 - Math.min(3, (this.t - gc.t0) * 1.5);
+			pos = new THREE.Vector3(gc.x + Math.cos(a) * r, 8, gc.z + Math.sin(a) * r);
+			look = new THREE.Vector3(gc.x, 3.2, gc.z);
+		} else if (gc) this.goalCam = null;
 		// La cámara nunca atraviesa las paredes: se acota al recinto (Camera.clampToWalls del juego).
 		if (this.camMode === 'follow' && sim.human) {
 			pos.x = clamp(pos.x, -(HL + 6), HL + 6); pos.z = clamp(pos.z, -(HW + 2), HW + 2);
@@ -784,7 +797,7 @@ class View {
 		const portrait = this.h > this.w ? Math.min(1.7, (16 / 9) / (this.w / this.h)) : 1;
 		if (Math.abs(cam.fov - wantFov * portrait) > 0.05) { cam.fov = lerp(cam.fov, wantFov * portrait, 1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix(); }
 		cam.position.copy(this.camPos);
-		if (this.shake > 0) cam.position.add(new THREE.Vector3((Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2));
+		if (this.shake > 0 && !this.reduceMotion) cam.position.add(new THREE.Vector3((Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2));
 		cam.lookAt(this.camLook);
 		if (this.shadowFollow && this.sun) {
 			this.sunFocus.lerp(new THREE.Vector3(this.camLook.x, 0, this.camLook.z), 1 - Math.exp(-5 * dt));

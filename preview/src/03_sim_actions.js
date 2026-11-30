@@ -137,9 +137,19 @@ Object.assign(Sim.prototype, {
 	},
 
 	// ── Balón ────────────────────────────────────────────────────────────
+	// Parada: un defensor toca (o agarra) en su área un tiro rival que iba hacia su portería.
+	checkSave(p) {
+		const b = this.ball, s = b.shotBy;
+		if (!s || s.team === p.team || this.t - b.shotAt > 2.5) return;
+		b.shotBy = null;
+		if (Math.abs(p.x - p.side * HL) > F.AreaDepth + 4 || b.vx * p.side <= 0) return;
+		p.stats.saves++;
+		this.emit('save', { p, keeper: true });
+	},
 	attachBall(p, side) {
 		const b = this.ball;
 		if (b.holder && b.holder !== p) { const h = b.holder; for (const s of ['L', 'R']) if (h.hands[s].kind === 'Balon') h.hands[s].kind = 'Libre'; }
+		this.checkSave(p);
 		b.holder = p; b.lastTouch = p; b.passer = null; b.stuckT = 0;
 		p.hands[side].kind = 'Balon'; p.hands[side].target = null; p.hands[side].seeking = false;
 		this.emit('grab', { p });
@@ -304,7 +314,7 @@ Object.assign(Sim.prototype, {
 				const j = ((1 + e) * approach) / (1 + 1 / mB);
 				b.vx += (nx * j) / mB; b.vz += (nz * j) / mB;
 				p.vx -= nx * j * 0.45; p.vz -= nz * j * 0.45;
-				if (!p.pinned && approach > 3) { b.lastTouch = p; this.emit('kick', { p, v: approach }); }
+				if (!p.pinned && approach > 3) { this.checkSave(p); b.lastTouch = p; this.emit('kick', { p, v: approach }); }
 				b.vy = Math.max(b.vy, Math.min(6, approach * 0.12));
 			}
 		}

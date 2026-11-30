@@ -121,7 +121,7 @@ footer .note { color: #b9afa8; }
 .results h4 { margin: 4px 0; font: 700 18px var(--display); } .results table { width: 100%; border-collapse: collapse; font: 700 13px var(--texto); } .results th { text-align: right; font-weight: 800; color: #6b5d50; padding: 2px 5px; } .results td { text-align: right; padding: 3px 5px; border-top: 1px solid rgba(42,36,32,.15); } .results th:first-child, .results td:first-child { text-align: left; } .results td i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; } .results tr.me td { background: #fff1c2; }
 .results .rew { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0 4px; } .results .rew span { background: var(--tinta); color: var(--amarillo); padding: 6px 16px; border-radius: 999px; font: 700 18px var(--display); }
 .results .don { margin: 10px auto 0; max-width: 62ch; background: #f6e6c2; border-radius: 12px; padding: 9px 14px; font-weight: 700; font-size: 14px; border-left: 6px solid #8c5c36; }
-.results .btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 14px; }
+.results .btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 14px; position: sticky; bottom: -18px; background: linear-gradient(180deg, rgba(255,243,220,0), var(--crema) 30%); padding: 14px 0 12px; }
 
 /* ── Controles táctiles ── */
 #touch { position: absolute; inset: 0; pointer-events: none; }
@@ -163,6 +163,117 @@ footer .note { color: #b9afa8; }
 	#hands { bottom: 160px; left: 30%; }
 }
 @media (prefers-reduced-motion: reduce) { #banner.pop, .sub { animation: none; } }
+
+/* ── Inicio (móvil primero: JUGAR siempre a la vista) ── */
+.home { max-width: 760px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 28px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.hero { text-align: center; } .logo.sm { font-size: clamp(40px, 9vw, 72px); } .hero .slogan { font-size: clamp(13px, 2.2vw, 16px); }
+.pcard { display: flex; align-items: center; gap: 12px; width: 100%; background: rgba(255,243,220,.1); border: 2px solid rgba(255,243,220,.22); border-radius: 18px; padding: 10px 14px; text-align: left; color: var(--crema); }
+.lvl { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(160deg, #8a5ad0, #5a3496); border: 3px solid var(--amarillo); display: grid; place-items: center; align-content: center; line-height: 1; color: #fff; }
+.lvl small { font: 700 9px var(--texto); letter-spacing: .1em; } .lvl b { font: 700 26px var(--display); } .lvl.pop { animation: pop .5s; }
+@keyframes pop { 40% { transform: scale(1.35); } }
+.pinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; } .pinfo b { font: 600 17px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pinfo em { font-style: normal; color: var(--amarillo); } .pinfo small { font: 700 12px var(--texto); color: #cbbfae; }
+.xpbar { display: block; height: 10px; border-radius: 6px; background: rgba(0,0,0,.4); overflow: hidden; border: 1px solid rgba(255,255,255,.25); } .xpbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffc23c, #ffe08a); border-radius: 6px; transition: width .1s linear; }
+.xpbar.big { flex: 1; height: 16px; }
+.coins { flex: 0 0 auto; background: var(--tinta); border-radius: 999px; padding: 6px 12px; font: 600 15px var(--display); color: var(--amarillo); white-space: nowrap; }
+.playbox { display: flex; flex-direction: column; gap: 8px; }
+.primary.huge { font-size: clamp(30px, 7vw, 44px); padding: 16px 20px; border-radius: 22px; animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.025); } }
+.setup { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center; background: rgba(255,243,220,.1); border: 2px dashed rgba(255,243,220,.3); border-radius: 14px; padding: 9px 12px; color: var(--crema); font: 600 14px var(--display); }
+.setup b { color: var(--amarillo); }
+.ranked { background: linear-gradient(160deg, #3a6ea8, #24466e); color: #fff; border-radius: 14px; padding: 10px 14px; font: 600 16px var(--display); box-shadow: 0 4px 0 #162c46; display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: center; align-items: baseline; }
+.ranked small { font: 700 12px var(--texto); opacity: .9; } .ranked.lock { background: rgba(255,243,220,.08); box-shadow: none; color: #cbbfae; border: 2px solid rgba(255,243,220,.18); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile { position: relative; background: var(--crema); color: var(--tinta); border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 4px 0 #b9a888; }
+.tile b { font-size: 26px; line-height: 1.1; } .tile span { font: 600 13px var(--display); text-align: center; } .tile:active { transform: translateY(2px); box-shadow: 0 2px 0 #b9a888; }
+.badge { position: absolute; top: -6px; right: -4px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--rojo); color: #fff; font: 700 13px/22px var(--display); border: 2px solid var(--crema); font-style: normal; }
+.daily h3 small { text-transform: none; letter-spacing: 0; color: #cbbfae; font-weight: 600; }
+.crow { display: grid; grid-template-columns: 1fr; gap: 3px; padding: 6px 0; border-top: 1px solid rgba(255,243,220,.12); font: 700 14px var(--texto); }
+.crow small { color: #cbbfae; font-weight: 700; } .cbar { height: 8px; border-radius: 5px; background: rgba(0,0,0,.35); overflow: hidden; } .cbar i { display: block; height: 100%; background: var(--verde); }
+.crow.big { grid-template-columns: 1fr auto; align-items: center; gap: 10px; } .crow.big .crow { border: 0; }
+.reroll { background: var(--azul); color: #fff; border-radius: 10px; padding: 6px 10px; font: 600 13px var(--display); } .reroll:disabled { opacity: .45; cursor: not-allowed; }
+.muted { color: #b9afa8; font: 600 13px var(--texto); margin: 6px 0 0; }
+.foot { font-size: 12.5px; color: #cbbfae; } .foot p { margin: 4px 0; } .foot .note { opacity: .8; }
+#toast { position: absolute; left: 50%; bottom: 24px; transform: translate(-50%, 40px); background: var(--tinta); color: var(--crema); border: 2px solid var(--amarillo); border-radius: 14px; padding: 10px 16px; font: 700 14px var(--texto); opacity: 0; transition: .25s; pointer-events: none; z-index: 30; max-width: 90vw; text-align: center; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ── Pantallas secundarias ── */
+.screen { max-width: 980px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; background: rgba(42,36,32,.93); box-shadow: 0 0 0 100vmax rgba(42,36,32,.55); }
+.screen .body > *, .locker > * { min-width: 0; }
+.screen .bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); background: rgba(42,36,32,.94); border-bottom: 2px solid rgba(255,243,220,.15); }
+.screen .bar h2 { flex: 1; margin: 0; font: 700 clamp(20px, 4vw, 28px) var(--display); color: var(--amarillo); text-align: center; }
+.back { background: var(--crema); color: var(--tinta); border-radius: 12px; padding: 8px 12px; font: 600 15px var(--display); }
+.screen .body { padding: 12px max(14px, env(safe-area-inset-right, 0px)) 30px max(14px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.screen .cta { text-align: center; } .newtag { position: absolute; top: 6px; right: 6px; background: var(--rojo); color: #fff; font: 800 10px var(--texto); border-radius: 6px; padding: 1px 5px; font-style: normal; text-transform: uppercase; }
+.chip { position: relative; }
+.locker { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 12px; }
+.stage { position: relative; height: 380px; border-radius: 18px; background: radial-gradient(circle at 50% 35%, #fff3dc 0%, #e8cf9f 55%, #b98a52 100%); overflow: hidden; border: 3px solid var(--crema); }
+.stage canvas.manikin { width: 100%; height: 100%; display: block; touch-action: pan-y; } .stage #cel { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); white-space: nowrap; }
+.slots { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+.slot { flex: 0 0 auto; background: var(--tinta-2); color: var(--crema); border-radius: 12px; padding: 6px 10px; font: 600 18px var(--display); display: flex; flex-direction: column; align-items: center; } .slot span { font-size: 11px; } .slot.on { background: var(--crema); color: var(--tinta); box-shadow: 0 0 0 2px var(--amarillo); }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 6px; }
+.item { position: relative; background: var(--crema); color: var(--tinta); border-radius: 14px; padding: 10px 10px 9px; text-align: left; border: 3px solid var(--rc); display: flex; flex-direction: column; gap: 2px; min-height: 104px; }
+.item b { font: 600 15px var(--display); } .item em { font: 800 11px var(--texto); color: var(--rc); font-style: normal; text-transform: uppercase; letter-spacing: .04em; } .item .ds { font: 600 12px var(--texto); color: #6b5d50; }
+.item small { font: 700 12px var(--texto); color: #6b5d50; margin-top: auto; } .item .owned { margin-top: auto; font: 800 12px var(--texto); color: var(--verde); } .item .tap { margin-top: auto; font: 700 11px var(--texto); color: #8a7a6a; }
+.item.locked { background: #e7dcc6; } .item.locked b { color: #6b5d50; } .item.eq { box-shadow: 0 0 0 3px var(--amarillo); }
+.buy { margin-top: auto; background: var(--rojo); color: #fff; border-radius: 10px; padding: 6px 10px; font: 600 15px var(--display); box-shadow: 0 3px 0 #8e2128; } .buy:disabled { background: #a99c8c; box-shadow: none; cursor: not-allowed; }
+.lead { margin: 0; font: 600 14px var(--texto); color: var(--crema-2); } h3.sub { margin: 8px 0 0; font: 600 15px var(--display); color: var(--amarillo); }
+.medals { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.medal { display: flex; gap: 10px; align-items: center; background: rgba(255,243,220,.06); border: 2px solid rgba(255,243,220,.14); border-radius: 14px; padding: 8px 10px; opacity: .6; }
+.medal b { font-size: 26px; filter: grayscale(1); } .medal span { display: flex; flex-direction: column; } .medal strong { font: 600 15px var(--display); } .medal small { font: 600 12px var(--texto); color: #cbbfae; } .medal em { font: 700 11.5px var(--texto); color: var(--amarillo); font-style: normal; }
+.medal.got { opacity: 1; border-color: var(--amarillo); background: rgba(255,194,60,.12); } .medal.got b { filter: none; }
+.medal.sm { display: inline-flex; padding: 4px 10px; font: 600 14px var(--display); color: var(--tinta); background: #ffe8a8; }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; } .st { background: var(--crema); color: var(--tinta); border-radius: 14px; padding: 8px; text-align: center; } .st b { display: block; font: 700 22px var(--display); } .st small { font: 700 11px var(--texto); color: #6b5d50; text-transform: uppercase; }
+.recs, .hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font: 700 14px var(--texto); } .hist li b { display: inline-block; width: 22px; text-align: center; border-radius: 6px; margin-right: 4px; color: #fff; background: #8a7a6a; } .hist li.win b { background: var(--verde); } .hist li.loss b { background: var(--rojo); }
+.pill { background: var(--tinta-2); border-radius: 999px; padding: 4px 10px; font: 700 12.5px var(--texto); }
+.danger { text-align: center; }
+.sl { display: grid; grid-template-columns: 120px 1fr 40px; align-items: center; gap: 10px; font: 700 14px var(--texto); margin: 6px 0; } .sl input { width: 100%; accent-color: var(--amarillo); } .sl b { text-align: right; font-family: var(--display); }
+
+/* ── Resultados con progresión ── */
+.results.win h2 { color: var(--verde); } .results.loss h2 { color: #8c5c36; }
+.results .prog { background: #f6e6c2; border-radius: 16px; padding: 10px 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.lvlrow { display: flex; align-items: center; gap: 10px; } .xpnum { font: 700 18px var(--display); color: #7b4bb7; white-space: nowrap; }
+.earn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .earn ul { list-style: none; margin: 0; padding: 0; font: 700 13px var(--texto); } .earn li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dashed rgba(42,36,32,.18); } .earn b { white-space: nowrap; }
+.rank { font: 600 16px var(--display); padding: 6px 10px; border-radius: 10px; } .rank.up { background: #d6f0dc; color: #22603a; } .rank.down { background: #f6d6d6; color: #8e2128; }
+.unl { display: flex; flex-wrap: wrap; gap: 6px; } .newitem { background: #fff; border: 3px solid var(--rc); border-radius: 12px; padding: 4px 10px; font: 600 14px var(--display); animation: pop .6s; }
+.chl { list-style: none; margin: 0; padding: 0; font: 700 13.5px var(--texto); } .chl b { color: var(--verde); }
+.moments { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .moments span { background: var(--tinta); color: var(--amarillo); border-radius: 999px; padding: 4px 12px; font: 600 14px var(--display); }
+.warn { background: #f6d6d6; color: #8e2128; border-radius: 12px; padding: 10px 12px; font: 700 14px var(--texto); margin-top: 8px; }
+details.tbl { margin-top: 10px; } details.tbl summary { cursor: pointer; font: 600 15px var(--display); color: var(--azul); }
+#hud.ended #actions, #hud.ended #hands, #hud.ended #stam, #hud.ended #hint, #hud.ended #coach, #hud.ended #shotmeter { display: none !important; }
+
+/* ── Guía, momentos y etiqueta Ranked ── */
+#coach { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); top: 172px; width: min(300px, 64vw); background: rgba(255,243,220,.96); color: var(--tinta); border-radius: 14px; padding: 8px 12px; border: 3px solid var(--verde); pointer-events: auto; font: 700 13.5px var(--texto); box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+#coach b { display: block; font: 600 15px var(--display); color: #22603a; } #coach b small { color: #6b5d50; } #coach p { margin: 4px 0 6px; } #coach button { background: transparent; color: #6b5d50; font: 700 12px var(--texto); text-decoration: underline; padding: 0; }
+#moment { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%) scale(.6); text-align: center; opacity: 0; pointer-events: none; color: #fff; font-family: var(--display); text-shadow: 0 4px 0 rgba(0,0,0,.45), 0 0 24px rgba(0,0,0,.35); }
+#moment b { display: block; font: 700 clamp(34px, 8vw, 64px)/1 var(--display); -webkit-text-stroke: 2px var(--tinta); paint-order: stroke fill; } #moment small { font: 600 clamp(15px, 3vw, 22px) var(--display); }
+#moment.tier1 b { color: var(--amarillo); } #moment.tier2 b { color: #ff8a3c; } #moment.tier3 b { color: #ff5ad0; }
+#moment.show { animation: moment 2.2s ease-out forwards; }
+@keyframes moment { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5) rotate(-6deg); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(2deg); } 22% { transform: translate(-50%, -50%) scale(1) rotate(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -64%) scale(1); } }
+#rankedTag { position: absolute; left: 50%; top: 78px; transform: translateX(-50%); background: #24466e; color: #fff; border-radius: 999px; padding: 2px 12px; font: 600 13px var(--display); }
+#actions .act.idle { filter: saturate(.35) brightness(.85); }
+#actions .act.ask { background: linear-gradient(160deg, #4bae6e, #2c7a48); animation: abReady 1s ease-in-out infinite; }
+.touch #actions kbd, .touch #hands { display: none !important; }
+#touch .tb button.on { background: var(--amarillo); color: var(--tinta); }
+@media (max-width: 720px) {
+	.locker { grid-template-columns: 1fr; } .stage { height: 300px; }
+	.earn { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(3, 1fr); } .tile b { font-size: 22px; } .tile span { font-size: 12px; }
+	#coach { top: 170px; width: min(260px, 60vw); font-size: 12.5px; } #rankedTag { top: 64px; }
+	.sl { grid-template-columns: 96px 1fr 34px; }
+}
+@media (max-width: 380px) { #joy { width: 108px; height: 108px; } #joy i { width: 46px; height: 46px; } #actions { grid-template-columns: repeat(3, 56px); gap: 5px; } #actions .act { width: 56px; height: 56px; border-radius: 16px; } #actions .act b { font-size: 19px; } }
+@media (max-width: 340px) { #radar { width: 86px; } #joy { width: 94px; height: 94px; } #joy i { width: 40px; height: 40px; } #actions { grid-template-columns: repeat(3, 52px); gap: 4px; right: 8px; } #actions .act { width: 52px; height: 52px; } #actions .act span { font-size: 8px; } }
+/* Móvil en horizontal (pantallas bajas): todo a los bordes y el centro libre para ver el campo. */
+@media (max-height: 520px) and (orientation: landscape) {
+	#coach { top: 94px; left: 50%; transform: translateX(-50%); width: min(300px, 38vw); padding: 4px 10px; font-size: 12px; } #coach p { margin: 2px 0 3px; } #coach b { font-size: 13px; }
+	#radar { width: 120px; } #hint { display: none; }
+	#toolbar button { width: 34px; height: 34px; font-size: 15px; border-radius: 10px; } #toolbar { gap: 4px; }
+	#actions { grid-template-columns: repeat(3, 60px); gap: 6px; } #actions .act { width: 60px; height: 60px; border-radius: 17px; } #actions .act b { font-size: 20px; } #actions .act span { font-size: 9px; }
+	#touch .tb { grid-template-columns: repeat(3, 48px) !important; gap: 6px; bottom: 160px !important; } #touch .tb button { width: 48px !important; height: 48px !important; font-size: 13px; }
+	#joy { width: 116px; height: 116px; }
+	#subs { width: min(46vw, 420px); bottom: 70px; } #subs .sub { font-size: 12px; }
+	#stam { bottom: 92px; } .touch #stam { bottom: 12px; } .touch #subs { bottom: 40px; } #shotmeter { right: 220px; bottom: 14px; } #shotmeter .bar { height: 110px; }
+}
+@media (prefers-reduced-motion: reduce) { .primary.huge, #moment.show, .lvl.pop, .newitem { animation: none; } #moment.show { opacity: 1; } }
 </style>
 <div id="app" role="application" aria-label="TRAPOBALL, vista previa del juego"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -364,14 +475,33 @@ class Director {
 const Sound = {
 	ctx: null,
 	on: true,
+	vol: { master: 0.8, music: 0.5, sfx: 0.9, voices: 0.7 },
+	// Canales (Config.Audio.Buses): general → música, efectos y voces, cada uno con su volumen.
 	init() {
-		if (this.ctx) return;
+		if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
 		try {
 			const AC = window.AudioContext || window.webkitAudioContext;
 			if (AC) this.ctx = new AC();
 		} catch (e) { this.ctx = null; }
+		if (!this.ctx) return;
+		const g = () => this.ctx.createGain();
+		this.master = g(); this.master.connect(this.ctx.destination);
+		this.buses = { sfx: g(), music: g(), voice: g() };
+		for (const k in this.buses) this.buses[k].connect(this.master);
+		this.applyVolumes();
+		if (this.onReady) this.onReady();
 	},
-	tone(freq, dur, type = 'sine', vol = 0.12, slide = 0, delay = 0) {
+	setVolumes(v) { Object.assign(this.vol, v); this.applyVolumes(); },
+	applyVolumes() {
+		if (!this.ctx) return;
+		const t = this.ctx.currentTime;
+		this.master.gain.setTargetAtTime(this.on ? this.vol.master : 0, t, 0.05);
+		this.buses.sfx.gain.setTargetAtTime(this.vol.sfx, t, 0.05);
+		this.buses.music.gain.setTargetAtTime(this.vol.music, t, 0.05);
+		this.buses.voice.gain.setTargetAtTime(this.vol.voices, t, 0.05);
+	},
+	out(bus) { return (this.buses && this.buses[bus || 'sfx']) || this.ctx.destination; },
+	tone(freq, dur, type = 'sine', vol = 0.12, slide = 0, delay = 0, bus) {
 		if (!this.on || !this.ctx) return;
 		try {
 			const t0 = this.ctx.currentTime + delay;
@@ -382,12 +512,12 @@ const Sound = {
 			if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
 			g.gain.setValueAtTime(vol, t0);
 			g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-			o.connect(g).connect(this.ctx.destination);
+			o.connect(g).connect(this.out(bus));
 			o.start(t0);
 			o.stop(t0 + dur + 0.02);
 		} catch (e) { /* sin audio */ }
 	},
-	noise(dur, vol = 0.08, delay = 0) {
+	noise(dur, vol = 0.08, delay = 0, bus) {
 		if (!this.on || !this.ctx) return;
 		try {
 			const n = Math.floor(this.ctx.sampleRate * dur);
@@ -398,7 +528,7 @@ const Sound = {
 			const g = this.ctx.createGain();
 			g.gain.value = vol;
 			s.buffer = buf;
-			s.connect(g).connect(this.ctx.destination);
+			s.connect(g).connect(this.out(bus));
 			s.start(this.ctx.currentTime + delay);
 		} catch (e) { /* sin audio */ }
 	},
@@ -413,6 +543,14 @@ const Sound = {
 	click() { this.tone(820, 0.05, 'triangle', 0.07); },
 	tick() { this.tone(1000, 0.06, 'square', 0.04); },
 	bounce() { this.tone(150, 0.1, 'sine', 0.1, -50); },
+	// Recompensas y momentos: subida de nivel, desbloqueo, medalla, reto, peligro y fin de partido.
+	levelUp() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.1, 0, i * 0.08)); this.tone(1568, 0.6, 'sine', 0.06, 0, 0.45); },
+	unlock() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.18, 'square', 0.05, 0, i * 0.06)); },
+	coin() { this.tone(988, 0.08, 'square', 0.05); this.tone(1319, 0.18, 'square', 0.05, 0, 0.07); },
+	danger() { this.tone(220, 0.22, 'sawtooth', 0.05, -40); this.tone(208, 0.22, 'sawtooth', 0.05, -40, 0.25); },
+	victory() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.35, 'triangle', 0.11, 0, i * 0.15)); [1046, 1318, 1568].forEach((f) => this.tone(f, 0.9, 'sine', 0.05, 0, 0.62)); },
+	defeat() { [392, 370, 349, 262].forEach((f, i) => this.tone(f, 0.4, 'triangle', 0.09, 0, i * 0.22)); },
+	swoosh() { this.tone(500, 0.18, 'sine', 0.05, 900); this.noise(0.15, 0.03); },
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -453,7 +591,7 @@ class Player {
 		this.catapult = null; this.launcherCd = 0; this.projCd = 0; this.flight = null;
 		this.areaT = 0; this.areaFouled = false; this.doubleHoldT = 0; this.doubleHoldFouled = false;
 		this.throwStart = null; this.gesture = null; this.lastHitBy = null; this.lastHitAt = -9; this.impactAt = {};
-		this.stats = { goals: 0, trapogoles: 0, ownGoals: 0, tackles: 0, missedTackles: 0, passes: 0, catapults: 0, fouls: 0, falls: 0, timeOnGround: 0, saves: 0, rescues: 0, techniques: 0 };
+		this.stats = { goals: 0, trapogoles: 0, ownGoals: 0, tackles: 0, missedTackles: 0, passes: 0, catapults: 0, fouls: 0, falls: 0, timeOnGround: 0, saves: 0, rescues: 0, techniques: 0, shots: 0, abilities: 0, botTime: 0 };
 		this.brain = null;
 	}
 	get fx() { return Math.cos(this.fa); }
@@ -506,7 +644,10 @@ class Sim {
 				p.human = human;
 				p.cor = i;
 				p.brain = human ? null : { goal: null, queue: [], nextDecide: this.rng() * 0.1, pendingThrow: null, launchAt: null };
-				p.level = C.Bots.Levels[this.opts.level] || C.Bots.Levels.Boton;
+				// [P-58] El nivel elegido es el de los RIVALES; tus compañeros bots juegan a nivel fijo (mateLevel) para que
+				// la dificultad cambie de verdad el reto. En «Mirar partido» los dos equipos usan el nivel elegido.
+				const lvl = team === 'A' && !this.opts.watch ? (this.opts.mateLevel || 'Boton') : this.opts.level;
+				p.level = C.Bots.Levels[lvl] || C.Bots.Levels.Boton;
 				this.players.push(p);
 			});
 		}
@@ -563,7 +704,7 @@ class Sim {
 	step(dt) {
 		this.t += dt; this.stateT += dt;
 		const playing = this.playing;
-		if (playing) { this.botsThink(dt); this.arcadeBots(); }
+		if (playing) { this.stepInactivity(dt); this.botsThink(dt); this.arcadeBots(); }
 		else for (const p of this.players) { if (p.brain) p.in = { dx: 0, dz: 0, sprint: false }; }
 		if (!playing && this.human) this.human.in = { dx: 0, dz: 0, sprint: false };
 		for (const p of this.players) this.updatePlayer(p, dt, playing);
@@ -578,6 +719,25 @@ class Sim {
 		const line = this.director.update(this.t);
 		if (line) this.emit('comment', { parts: line.line.parts, vars: line.vars, id: line.line.id });
 		if (playing && this.t - this.director.lastSpoken >= C.Commentary.FillerAfter) this.say('Relleno', {});
+	}
+
+	// [regla 15.1] Sin entrada durante InactivityBotAfter s, un bot toma el control del Blandito; cualquier
+	// entrada lo devuelve. El tiempo con el bot al mando se cuenta (botTime) para las recompensas.
+	humanActivity() {
+		const p = this.human;
+		this.idleT = 0;
+		if (p && p.botControl) { p.botControl = false; p.brain = null; p.in = { dx: 0, dz: 0, sprint: false }; this.emit('botRelease', { p }); }
+	}
+	stepInactivity(dt) {
+		const p = this.human;
+		if (!p) return;
+		this.idleT = (this.idleT || 0) + dt;
+		if (p.botControl) { p.stats.botTime += dt; return; }
+		if (this.idleT >= C.Match.InactivityBotAfter) {
+			p.botControl = true;
+			p.brain = { goal: null, queue: [], nextDecide: this.t, pendingThrow: null, launchAt: null };
+			this.emit('botTakeover', { p });
+		}
 	}
 
 	// ── Estado del partido ───────────────────────────────────────────────
@@ -983,9 +1143,19 @@ Object.assign(Sim.prototype, {
 	},
 
 	// ── Balón ────────────────────────────────────────────────────────────
+	// Parada: un defensor toca (o agarra) en su área un tiro rival que iba hacia su portería.
+	checkSave(p) {
+		const b = this.ball, s = b.shotBy;
+		if (!s || s.team === p.team || this.t - b.shotAt > 2.5) return;
+		b.shotBy = null;
+		if (Math.abs(p.x - p.side * HL) > F.AreaDepth + 4 || b.vx * p.side <= 0) return;
+		p.stats.saves++;
+		this.emit('save', { p, keeper: true });
+	},
 	attachBall(p, side) {
 		const b = this.ball;
 		if (b.holder && b.holder !== p) { const h = b.holder; for (const s of ['L', 'R']) if (h.hands[s].kind === 'Balon') h.hands[s].kind = 'Libre'; }
+		this.checkSave(p);
 		b.holder = p; b.lastTouch = p; b.passer = null; b.stuckT = 0;
 		p.hands[side].kind = 'Balon'; p.hands[side].target = null; p.hands[side].seeking = false;
 		this.emit('grab', { p });
@@ -1150,7 +1320,7 @@ Object.assign(Sim.prototype, {
 				const j = ((1 + e) * approach) / (1 + 1 / mB);
 				b.vx += (nx * j) / mB; b.vz += (nz * j) / mB;
 				p.vx -= nx * j * 0.45; p.vz -= nz * j * 0.45;
-				if (!p.pinned && approach > 3) { b.lastTouch = p; this.emit('kick', { p, v: approach }); }
+				if (!p.pinned && approach > 3) { this.checkSave(p); b.lastTouch = p; this.emit('kick', { p, v: approach }); }
 				b.vy = Math.max(b.vy, Math.min(6, approach * 0.12));
 			}
 		}
@@ -1956,6 +2126,7 @@ Object.assign(Sim.prototype, {
 		} else if (name === 'Supersalto') {
 			if (p.y === 0 && !p.pinned) { p.vy = C.Body.JumpPower * A.jumpMult; p.y = 0.01; p.state = 'Aire'; p.stateT = 0; }
 		} else if (name === 'Supertiro') p.superShotUntil = this.t + A.duration;
+		p.stats.abilities++;
 		this.emit('ability', { p, name });
 		return true;
 	},
@@ -1986,17 +2157,18 @@ Object.assign(Sim.prototype, {
 		b.holder = null;
 		b.x = p.x + d.x * (BR + 1.6); b.z = p.z + d.z * (BR + 1.6); b.y = Math.max(b.y, BR + 1.2);
 		b.vx = d.x * speed * Math.cos(pitch) + p.vx * 0.2; b.vz = d.z * speed * Math.cos(pitch) + p.vz * 0.2; b.vy = speed * Math.sin(pitch);
-		b.lastTouch = p; b.passer = null; b.noPickup[p.id] = this.t + 0.4;
+		b.lastTouch = p; b.passer = null; b.noPickup[p.id] = this.t + 0.4; b.shotBy = p; b.shotAt = this.t;
 		p.regrabUntil = this.t + 0.4;
 		this.shotBoostUntil = this.t + 1.2; // un tiro fuerte puede superar la velocidad máxima normal un momento
 		if (supershot) { p.superShotUntil = 0; b.fireUntil = this.t + 1.5; }
 		p.fa = Math.atan2(d.z, d.x);
-		this.emit('shot', { p, f: s.f, speed, supershot });
+		p.stats.shots++;
+		this.emit('shot', { p, f: s.f, speed, supershot, x: p.x, z: p.z });
 		return true;
 	},
 
 	// ── Pase directo al compañero mejor colocado ─────────────────────────
-	passDirect(p) {
+	passDirect(p, toQ) {
 		const b = this.ball;
 		if (b.holder !== p) return false;
 		const P = ARC.Pass, f = { x: p.fx, z: p.fz };
@@ -2009,7 +2181,7 @@ Object.assign(Sim.prototype, {
 			const ang = Math.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)) / RAD;
 			if (ang <= P.coneDeg && ang + d * 0.3 < bestS) { best = q; bestS = ang + d * 0.3; }
 		}
-		const q = best || near;
+		const q = toQ && !toQ.down && toQ.state !== 'Expulsado' ? toQ : best || near;
 		if (!q) return false;
 		const tx = q.x + q.vx * P.lead - p.x, tz = q.z + q.vz * P.lead - p.z, dist = hyp(tx, tz);
 		const d = V.unit({ x: tx, z: tz });
@@ -2026,7 +2198,22 @@ Object.assign(Sim.prototype, {
 		this.emit('pass', { p, q, direct: true });
 		return true;
 	},
-	humanPass() { const p = this.human; if (p && this.playing) this.passDirect(p); },
+	humanPass() {
+		const p = this.human;
+		if (!p || !this.playing) return;
+		if (this.ball.holder === p) { this.passDirect(p); return; }
+		this.requestPass(p);
+	},
+	// [P-59] «¡Pásamela!»: sin balón, el botón Pasar pide el pase al compañero bot que lo lleva (si estás a tiro).
+	requestPass(p) {
+		const h = this.ball.holder;
+		if (!h || h === p || h.team !== p.team || !h.brain || p.down) return false;
+		if (V.dist(h, p) > ARC.Pass.maxRange * KX || (p.passAskAt && this.t - p.passAskAt < 1)) return false;
+		p.passAskAt = this.t;
+		h.brain.passTo = { q: p, at: this.t + Math.max(0.15, h.level.reaction * 0.6) };
+		this.emit('passRequest', { p, from: h });
+		return true;
+	},
 
 	// ── Aventar: lanza al compañero (catapulta) o avienta al rival que tienes agarrado ──
 	humanHurlDown() {
@@ -2148,7 +2335,7 @@ Object.assign(Sim.prototype, {
 				if (!b.holder && d < R && d > 1e-4 && b.y < 12) {
 					b.x = p.x + dx / d * R; b.z = p.z + dz / d * R;
 					const vn = b.vx * dx / d + b.vz * dz / d;
-					if (vn < 0) { b.vx -= 1.8 * vn * dx / d; b.vz -= 1.8 * vn * dz / d; p.stats.saves++; this.emit('save', { p }); }
+					if (vn < 0) { b.vx -= 1.8 * vn * dx / d; b.vz -= 1.8 * vn * dz / d; p.stats.saves++; b.shotBy = null; this.emit('save', { p }); }
 				}
 			}
 		}
@@ -2183,12 +2370,36 @@ Object.assign(Sim.prototype, {
 	},
 
 	// ── Bots: tiran, pasan y usan su habilidad ──────────────────────────
+	keeperIntercept(p) {
+		const b = this.ball, side = p.side, lineX = side * (HL - 2);
+		const vToward = b.vx * side;
+		if (vToward < 12 || (lineX - b.x) * side < 0) return false;
+		const tc = (lineX - b.x) / b.vx;
+		if (tc <= 0 || tc > 1.6) return false;
+		const mo = mouthOf(side), g = GRAV * this.gMul * this.bm.gravity;
+		const zc = b.z + b.vz * tc, yc = b.y + b.vy * tc - 0.5 * g * tc * tc;
+		if (Math.abs(zc - mo.z) > mo.hw + 6 || yc > F.GoalHeight + 4) return false;
+		const err = (p.level.aimErrorDeg || 8) * 0.12 * (p.cor % 2 ? 1 : -1);
+		const target = { x: side * (HL - 4), z: clamp(zc + err, mo.z - mo.hw + 2, mo.z + mo.hw - 2) };
+		this.steer(p, target, true);
+		if (yc > 7 && V.dist(p, target) < 9 && p.state === 'Erguido' && p.y === 0 && !p.pinned) { p.vy = C.Body.JumpPower; p.y = 0.01; p.state = 'Aire'; p.stateT = 0; }
+		return true;
+	},
 	arcadeBots() {
 		const b = this.ball;
 		for (const p of this.players) {
 			if (!p.brain || p.down || p.state === 'Expulsado' || !this.playing) continue;
 			const gx = -p.side * HL, dGoal = hyp(gx - p.x, mouthOf(-p.side).z - p.z);
 			const holder = b.holder;
+			// [P-60] Portero bot: si el balón vuela hacia su portería, va al punto por donde cruzará la línea
+			// (dentro de la boca) y salta si llega alto. Reacciona según su nivel (aimErrorDeg = imprecisión).
+			if (p.role === 'Ancla' && !holder && this.keeperIntercept(p)) continue;
+			// «¡Pásamela!»: el compañero que lleva el balón atiende la petición tras su tiempo de reacción.
+			if (p.brain.passTo) {
+				const rq = p.brain.passTo;
+				if (holder !== p || this.t > rq.at + 1.5) p.brain.passTo = null;
+				else if (this.t >= rq.at) { p.brain.passTo = null; if (this.passDirect(p, rq.q)) continue; }
+			}
 			// Tiro: con el balón y a tiro de portería.
 			if (holder === p) {
 				if (p.shootStart === null && dGoal < 46 + 10 * KX && this.rng() < 0.05) p.shootStart = this.t;
@@ -2336,6 +2547,12 @@ function drawFace(kind, blink) {
 			g.lineWidth = 5; eyes((x, y) => { g.beginPath(); g.arc(x, y + 2, 12, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); });
 		} else if (kind === 'espiral') {
 			g.lineWidth = 3.5; eyes((x, y) => { g.beginPath(); for (let a = 0; a < 5.5 * Math.PI; a += 0.2) { const r = 1 + a * 0.95; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); });
+		} else if (kind === 'botones') {
+			g.fillStyle = ink; g.beginPath(); g.arc(38, 40, 12, 0, TWO_PI); g.fill(); g.beginPath(); g.arc(90, 38, 17, 0, TWO_PI); g.fill();
+			g.fillStyle = '#9a948c'; for (const [x, y, r] of [[34, 37, 2.5], [42, 43, 2.5], [85, 33, 3.2], [95, 43, 3.2]]) { g.beginPath(); g.arc(x, y, r, 0, TWO_PI); g.fill(); }
+		} else if (kind === 'guino') {
+			g.fillStyle = ink; g.beginPath(); g.ellipse(38, 40, 14, 17, 0, 0, TWO_PI); g.fill();
+			g.lineWidth = 5; g.beginPath(); g.moveTo(80, 30); g.lineTo(100, 50); g.moveTo(100, 30); g.lineTo(80, 50); g.stroke();
 		} else if (kind === 'estrellas') {
 			g.fillStyle = '#ffc23c'; g.strokeStyle = ink; g.lineWidth = 2.5;
 			eyes((x, y) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 17; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke(); });
@@ -2344,7 +2561,10 @@ function drawFace(kind, blink) {
 			if (kind === 'ceno') { g.lineWidth = 6; g.beginPath(); g.moveTo(22, 16); g.lineTo(52, 26); g.moveTo(106, 16); g.lineTo(76, 26); g.stroke(); }
 		}
 		g.strokeStyle = ink; g.fillStyle = ink;
-		if (kind === 'sorpresa') { g.lineWidth = 5; g.beginPath(); g.ellipse(64, 86, 10, 13, 0, 0, TWO_PI); g.stroke(); }
+		if (kind === 'lengua') { g.lineWidth = 4; g.beginPath(); g.moveTo(38, 78); g.quadraticCurveTo(64, 96, 90, 78); g.stroke(); g.fillStyle = '#e0607a'; g.beginPath(); g.ellipse(70, 92, 11, 13, 0.2, 0, TWO_PI); g.fill(); g.stroke(); }
+		else if (kind === 'cremallera') { g.lineWidth = 4; g.strokeRect(36, 78, 56, 14); g.lineWidth = 2.5; for (let x = 40; x < 92; x += 6) { g.beginPath(); g.moveTo(x, 78); g.lineTo(x + 3, 92); g.stroke(); } g.fillStyle = '#c8a040'; g.fillRect(90, 80, 8, 12); }
+		else if (kind === 'lagrima') { g.lineWidth = 4; g.setLineDash([7, 5]); g.beginPath(); g.moveTo(34, 78); g.quadraticCurveTo(64, 100, 94, 78); g.stroke(); g.setLineDash([]); g.fillStyle = '#3fa8ff'; g.beginPath(); g.moveTo(92, 58); g.quadraticCurveTo(84, 72, 92, 76); g.quadraticCurveTo(100, 72, 92, 58); g.fill(); }
+		else if (kind === 'sorpresa') { g.lineWidth = 5; g.beginPath(); g.ellipse(64, 86, 10, 13, 0, 0, TWO_PI); g.stroke(); }
 		else if (kind === 'estrellas') { g.fillStyle = '#c8323a'; g.beginPath(); g.moveTo(36, 76); g.quadraticCurveTo(64, 112, 92, 76); g.closePath(); g.fill(); }
 		else if (kind === 'dormilon') { g.lineWidth = 3; g.beginPath(); g.ellipse(98, 82, 9, 9, 0, 0, TWO_PI); g.stroke(); g.lineWidth = 4; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(44, 84); g.lineTo(80, 84); g.stroke(); g.setLineDash([]); }
 		else if (kind === 'ceno') { g.lineWidth = 5; g.beginPath(); g.moveTo(40, 86); g.lineTo(88, 86); g.stroke(); }
@@ -2482,6 +2702,7 @@ class View {
 		this.buildActors();
 		this.buildFX();
 		this.buildArcade(sim); // [U-06] estadios nuevos, obstáculos, estelas, auras
+		this.buildCosmetics(sim); // vestidor del jugador y alta legibilidad
 	}
 	buildGround(skin) {
 		const g = new THREE.Mesh(new THREE.PlaneGeometry(900 * Math.max(1, KX), 700 * Math.max(1, KX)), new THREE.MeshLambertMaterial({ color: skin.ground }));
@@ -2813,7 +3034,7 @@ class View {
 		const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.0, 24), new THREE.MeshBasicMaterial({ color: T.light, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
 		ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring);
 		return {
-			root, flip, body, j, ring, faceMat, faceKind: 'sonrisa', blinkAt: 2 + Math.random() * 3, blinkUntil: 0,
+			root, flip, body, j, ring, faceMat, faceKind: 'sonrisa', mats: { cloth, cloth2 }, team: p.team, blinkAt: 2 + Math.random() * 3, blinkUntil: 0,
 			cur: {}, loco: null, locoPrev: null, act: null, add: null, gest: null, look: 0, pulseAt: -1,
 			lie: 0, lieDir: 1, spin: 0, wasDown: false, prevState: 'Erguido', prevY: 0, prevVy: 0, ev: {},
 		};
@@ -2846,6 +3067,7 @@ class View {
 				if (d.scorer) { const m = this.models.get(d.scorer); if (m) m.ev.gol = sim.t; }
 				for (const q of sim.players) {
 					if (d.own && q === d.scorer) this.playClip(q, 'A-30');
+					else if (q === d.scorer && this.models.get(q) && CELE_CLIP[this.models.get(q).cele]) this.playClip(q, CELE_CLIP[this.models.get(q).cele]); // celebración del vestidor
 					else if (q.team === d.team) this.playClip(q, 'A-38');
 				}
 				break;
@@ -2942,6 +3164,7 @@ class View {
 		this.syncBall(dt);
 		this.updateFX(dt);
 		this.updateArcade(dt);
+		this.updateCosmetics(dt);
 		this.updateCamera(dt, input);
 		this.renderer.render(this.scene, this.camera);
 	}
@@ -3045,9 +3268,10 @@ class View {
 			m.body.scale.setScalar(sc);
 			// ── Cara automática (§3.18) y parpadeo A-39 ──
 			let kind = autoFace(p, m.ev, sim.t);
+			if (kind === 'sonrisa' && m.baseFace) kind = m.baseFace;
 			let blink = false;
 			if (t >= m.blinkAt) { blink = true; if (t >= m.blinkAt + ANIM.Clips['A-39'].duration) { m.blinkAt = t + 3 + Math.random() * 2; } }
-			if (kind === 'espiral' || kind === 'dormilon' || kind === 'estrellas') blink = false;
+			if (kind === 'espiral' || kind === 'dormilon' || kind === 'estrellas' || kind === 'guino' || kind === 'lagrima') blink = false;
 			const want = kind + (blink ? '_b' : '');
 			if (want !== m.faceKind) { m.faceKind = want; m.faceMat.map = faceTexture(kind, blink); m.faceMat.needsUpdate = true; }
 			m.ring.visible = st !== 'Expulsado' && p.y < 0.5;
@@ -3132,7 +3356,9 @@ class View {
 			const S = K.States;
 			const st = p.state === 'Caido' || p.state === 'Levantandose' ? S.Caido : p.state === 'Lanzado' ? S.Lanzado : sim.ball.holder === p ? S.ConBalon : S.Normal;
 			const dist = st.distance * (input && input.camDist || 1);
-			const pitch = (input && input.pitchOverride !== undefined ? input.pitchOverride : this.pitch) * RAD;
+			let pitchDeg = input && input.pitchOverride !== undefined ? input.pitchOverride : this.pitch;
+			if (sim.ball.holder === p) pitchDeg = Math.min(pitchDeg, -46); // con el balón, cámara más alta: el balón no tapa el campo
+			const pitch = pitchDeg * RAD;
 			const f = { x: Math.cos(this.yaw), z: Math.sin(this.yaw) };
 			let fx = p.x, fz = p.z;
 			// El encuadre se desplaza un 30 % hacia el balón si está a menos de 40 studs.
@@ -3141,6 +3367,13 @@ class View {
 			look = new THREE.Vector3(fx, 3 + p.y * 0.5, fz);
 			pos = new THREE.Vector3(p.x - f.x * dist * Math.cos(pitch), Math.max(4, -Math.sin(pitch) * dist + 2), p.z - f.z * dist * Math.cos(pitch));
 		}
+		// Cámara de gol: gira despacio alrededor de quien marcó durante la celebración (se desactiva con «Reducir movimiento»).
+		const gc = this.goalCam;
+		if (gc && this.t < gc.until && !this.reduceMotion && sim.state === 'Gol') {
+			const a = gc.a0 + (this.t - gc.t0) * 0.55, r = 17 - Math.min(3, (this.t - gc.t0) * 1.5);
+			pos = new THREE.Vector3(gc.x + Math.cos(a) * r, 8, gc.z + Math.sin(a) * r);
+			look = new THREE.Vector3(gc.x, 3.2, gc.z);
+		} else if (gc) this.goalCam = null;
 		// La cámara nunca atraviesa las paredes: se acota al recinto (Camera.clampToWalls del juego).
 		if (this.camMode === 'follow' && sim.human) {
 			pos.x = clamp(pos.x, -(HL + 6), HL + 6); pos.z = clamp(pos.z, -(HW + 2), HW + 2);
@@ -3153,7 +3386,7 @@ class View {
 		const portrait = this.h > this.w ? Math.min(1.7, (16 / 9) / (this.w / this.h)) : 1;
 		if (Math.abs(cam.fov - wantFov * portrait) > 0.05) { cam.fov = lerp(cam.fov, wantFov * portrait, 1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix(); }
 		cam.position.copy(this.camPos);
-		if (this.shake > 0) cam.position.add(new THREE.Vector3((Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2));
+		if (this.shake > 0 && !this.reduceMotion) cam.position.add(new THREE.Vector3((Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2));
 		cam.lookAt(this.camLook);
 		if (this.shadowFollow && this.sun) {
 			this.sunFocus.lerp(new THREE.Vector3(this.camLook.x, 0, this.camLook.z), 1 - Math.exp(-5 * dt));
@@ -3426,6 +3659,729 @@ Object.assign(View.prototype, {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+// Perfil del jugador de la vista previa: progresión, Retales, retos, medallas, récords, historial, Ranked y
+// vestidor. Todo se guarda en el navegador (localStorage); si no hay almacenamiento, vive en memoria.
+// Valores de la Biblia: curva de XP y recompensas (Config.Progression), Retales y precios (Config.Retales y
+// EconomyLogic), retos diarios acumulables (Config.Challenges, ChallengeLogic), Ranked (Config.League) y el
+// catálogo real (CatalogDefinitions). NADA de esto da ventaja deportiva: solo es estética (sin pago para ganar).
+// ═══════════════════════════════════════════════════════════════════════════
+const PROFILE_KEY = 'tb_profile';
+const PRG = C.Progression, RET = C.Retales, CH = C.Challenges, LG = C.League;
+
+// ── Catálogo (subconjunto del DOC 12 con arte en la vista previa) ──────────────────────────────────────
+// acq: inicial · nivel N · partidos N · victorias N · logro (medalla) · retales (tienda permanente: solo Común y
+// Poco común, como EconomyLogic.retalesPrice) · roblox (compra opcional con Robux en el juego; aquí no se vende).
+const RARITY = {
+	Comun: { label: 'Común', color: '#9A938A' }, PocoComun: { label: 'Poco común', color: '#3B9A5E' }, Raro: { label: 'Raro', color: '#2F8FE0' },
+	Epico: { label: 'Épico', color: '#7B4BB7' }, Legendario: { label: 'Legendario', color: '#E39B1C' }, EdicionEspecial: { label: 'Edición especial', color: '#C8323A' },
+};
+const SLOTS = [
+	{ id: 'cuerpo', label: 'Cuerpo', icon: '🧵' }, { id: 'rostro', label: 'Cara', icon: '🙂' }, { id: 'cabeza', label: 'Cabeza', icon: '🧢' },
+	{ id: 'cuello', label: 'Cuello', icon: '🎀' }, { id: 'munecas', label: 'Muñecas', icon: '🧤' }, { id: 'espalda', label: 'Espalda', icon: '🎒' },
+	{ id: 'cintura', label: 'Cintura', icon: '🔘' }, { id: 'efecto', label: 'Estela', icon: '✨' }, { id: 'celebracion', label: 'Celebración', icon: '🎉' },
+	{ id: 'titulo', label: 'Título', icon: '🏷️' },
+];
+const it = (id, slot, name, rarity, acq, design) => ({ id, slot, name, rarity, acq, design });
+const CATALOG = [
+	it('cuerpo_lona_de_entreno', 'cuerpo', 'Lona de Entreno', 'Comun', { kind: 'inicial' }, 'Lona beige, costura roja'),
+	it('cuerpo_calcetin_rayado', 'cuerpo', 'Calcetín Rayado', 'Comun', { kind: 'nivel', value: 3 }, 'Punto con rayas'),
+	it('cuerpo_saco_de_patatas', 'cuerpo', 'Saco de Patatas', 'Comun', { kind: 'partidos', value: 10 }, 'Arpillera con sello'),
+	it('cuerpo_toalla_de_playa', 'cuerpo', 'Toalla de Playa', 'Comun', { kind: 'retales' }, 'Rizo con flecos'),
+	it('cuerpo_pana_otonal', 'cuerpo', 'Pana Otoñal', 'PocoComun', { kind: 'nivel', value: 10 }, 'Pana con coderas'),
+	it('cuerpo_vaquero_remendado', 'cuerpo', 'Vaquero Remendado', 'PocoComun', { kind: 'retales' }, 'Denim con 4 remiendos'),
+	it('cuerpo_punto_de_abuela', 'cuerpo', 'Punto de Abuela', 'PocoComun', { kind: 'retales' }, 'Ganchillo de cuadros'),
+	it('cuerpo_lona_de_circo', 'cuerpo', 'Lona de Circo', 'Raro', { kind: 'roblox' }, 'Rayas rojas y blancas'),
+	it('cuerpo_fieltro_arcade', 'cuerpo', 'Fieltro Arcade', 'Raro', { kind: 'roblox' }, 'Píxeles bordados'),
+	it('cuerpo_retal_de_campeon', 'cuerpo', 'Retal de Campeón', 'Raro', { kind: 'victorias', value: 50 }, 'Retales dorados'),
+	it('cara_sonrisa_cosida', 'rostro', 'Sonrisa Cosida', 'Comun', { kind: 'inicial' }, 'Puntada en U'),
+	it('cara_botones_curiosos', 'rostro', 'Botones Curiosos', 'Comun', { kind: 'inicial' }, 'Ojos desiguales'),
+	it('cara_ceno_de_capitan', 'rostro', 'Ceño de Capitán', 'Comun', { kind: 'nivel', value: 5 }, 'Cejas inclinadas'),
+	it('cara_lengua_fuera', 'rostro', 'Lengua Fuera', 'Comun', { kind: 'retales' }, 'Fieltro'),
+	it('cara_guino', 'rostro', 'Guiño', 'PocoComun', { kind: 'retales' }, 'Ojo en X'),
+	it('cara_boca_de_cremallera', 'rostro', 'Boca de Cremallera', 'PocoComun', { kind: 'nivel', value: 20 }, 'Semiabierta'),
+	it('cara_estrellas_en_los_ojos', 'rostro', 'Estrellas en los Ojos', 'Raro', { kind: 'logro', value: 'primer_trapogol' }, 'Lentejuelas'),
+	it('cara_lagrima_de_alegria', 'rostro', 'Lágrima de Alegría', 'Raro', { kind: 'logro', value: 'remontada' }, 'Cuenta azul'),
+	it('acc_gorro_con_pompon', 'cabeza', 'Gorro con Pompón', 'Comun', { kind: 'inicial' }, 'Pompón que bota'),
+	it('acc_diadema_de_sudor', 'cabeza', 'Diadema de Sudor', 'Comun', { kind: 'nivel', value: 4 }, 'Rizo a rayas'),
+	it('acc_gorra_de_visera', 'cabeza', 'Gorra de Visera', 'Comun', { kind: 'retales' }, 'Tela con botón'),
+	it('acc_antenas_de_limpiapipas', 'cabeza', 'Antenas de Limpiapipas', 'Raro', { kind: 'roblox' }, 'Espirales'),
+	it('acc_casco_vikingo_de_fieltro', 'cabeza', 'Casco Vikingo de Fieltro', 'Raro', { kind: 'roblox' }, 'Cuernos blandos'),
+	it('acc_helice_de_gorro', 'cabeza', 'Hélice de Gorro', 'Raro', { kind: 'roblox' }, 'Gira al correr'),
+	it('acc_pajarita', 'cuello', 'Pajarita', 'Comun', { kind: 'retales' }, 'Cuadros'),
+	it('acc_silbato_colgante', 'cuello', 'Silbato Colgante', 'PocoComun', { kind: 'logro', value: 'primeros_pasos' }, 'De juguete'),
+	it('acc_munequeras', 'munecas', 'Muñequeras', 'Comun', { kind: 'nivel', value: 6 }, 'Rizo'),
+	it('acc_mochila_mini', 'espalda', 'Mochila Mini', 'PocoComun', { kind: 'retales' }, 'Lona con chapa'),
+	it('acc_cinturon_de_botones', 'cintura', 'Cinturón de Botones', 'PocoComun', { kind: 'retales' }, '6 botones'),
+	it('efx_confeti_de_retales', 'efecto', 'Confeti de Retales', 'Comun', { kind: 'inicial' }, 'Confeti de tela'),
+	it('efx_pelusa', 'efecto', 'Pelusa', 'Comun', { kind: 'nivel', value: 9 }, 'Nube de pelusa'),
+	it('efx_burbujas', 'efecto', 'Burbujas', 'PocoComun', { kind: 'retales' }, 'Burbujas'),
+	it('efx_botones_saltarines', 'efecto', 'Botones Saltarines', 'PocoComun', { kind: 'retales' }, 'Botones que rebotan'),
+	it('efx_fuegos_de_fieltro', 'efecto', 'Fuegos de Fieltro', 'Epico', { kind: 'roblox' }, 'Fuegos de tela'),
+	it('cele_brazos_al_cielo', 'celebracion', 'Brazos al Cielo', 'Comun', { kind: 'inicial' }, 'Salto'),
+	it('cele_avioncito', 'celebracion', 'Avioncito', 'Comun', { kind: 'nivel', value: 7 }, 'Brazos abiertos'),
+	it('cele_gusano', 'celebracion', 'Gusano', 'PocoComun', { kind: 'retales' }, 'Ondear en el suelo'),
+	it('cele_desmayo_teatral', 'celebracion', 'Desmayo Teatral', 'Raro', { kind: 'roblox' }, 'Cae rígido'),
+	it('tit_novato', 'titulo', 'Novato de Trapo', 'Comun', { kind: 'inicial' }, 'Título'),
+	it('tit_goleador', 'titulo', 'Goleador de Trapo', 'Raro', { kind: 'logro', value: 'hat_trick' }, 'Título'),
+	it('tit_canonero', 'titulo', 'Cañonero', 'Raro', { kind: 'logro', value: 'canonazo' }, 'Título'),
+	it('tit_muro', 'titulo', 'Muro de Algodón', 'Raro', { kind: 'logro', value: 'paradon' }, 'Título'),
+	it('tit_comodin', 'titulo', 'Comodín', 'Epico', { kind: 'logro', value: 'comodin' }, 'Título'),
+	it('tit_trotamundos', 'titulo', 'Trotamundos', 'Epico', { kind: 'logro', value: 'trotamundos' }, 'Título'),
+	it('tit_afilado', 'titulo', 'Afilado como una Aguja', 'Epico', { kind: 'logro', value: 'aguja' }, 'Título'),
+	it('tit_habitual', 'titulo', 'Habitual', 'PocoComun', { kind: 'nivel', value: 30 }, 'Título (nivel 30)'),
+	it('tit_veterano', 'titulo', 'Veterano', 'Legendario', { kind: 'nivel', value: 50 }, 'Título (nivel 50)'),
+];
+const CATALOG_BY = Object.fromEntries(CATALOG.map((x) => [x.id, x]));
+const DEFAULT_EQUIP = { cuerpo: 'cuerpo_lona_de_entreno', rostro: 'cara_sonrisa_cosida', cabeza: null, cuello: null, munecas: null, espalda: null, cintura: null, efecto: null, celebracion: 'cele_brazos_al_cielo', titulo: 'tit_novato' };
+// EconomyLogic.retalesPrice: Común 600, Poco común 1.500 (solo tienda permanente).
+function retalesPrice(item) { return item && item.acq.kind === 'retales' ? (item.rarity === 'Comun' ? RET.Prices.Comun : item.rarity === 'PocoComun' ? RET.Prices.PocoComun : null) : null; }
+function acqText(item) {
+	const a = item.acq;
+	if (a.kind === 'inicial') return 'Inicial';
+	if (a.kind === 'nivel') return 'Nivel ' + a.value;
+	if (a.kind === 'partidos') return a.value + ' partidos';
+	if (a.kind === 'victorias') return a.value + ' victorias';
+	if (a.kind === 'logro') return 'Medalla: ' + ((ACH_BY[a.value] && ACH_BY[a.value].name) || a.value);
+	if (a.kind === 'retales') return '🧵 ' + retalesPrice(item).toLocaleString('es-ES') + ' Retales';
+	return 'Compra opcional en Roblox';
+}
+
+// ── Medallas (logros): retos de habilidad con recompensa estética o de Retales ────────────────────────
+// Las recompensas en Retales siguen la escala de las medallas de técnica (Config.Retales.Technique 50/100/200).
+const TR = RET.Technique;
+const ACHIEVEMENTS = [
+	{ id: 'primeros_pasos', icon: '🎓', name: 'Primeros pasos', desc: 'Completa la guía de la primera partida', retales: TR.Bronce },
+	{ id: 'primer_gol', icon: '⚽', name: 'Primer gol', desc: 'Marca tu primer gol', retales: TR.Bronce },
+	{ id: 'primera_victoria', icon: '🏆', name: 'Primera victoria', desc: 'Gana un partido', retales: TR.Bronce },
+	{ id: 'hat_trick', icon: '🎩', name: 'Hat-trick', desc: 'Marca 3 goles en un partido', retales: TR.Plata },
+	{ id: 'canonazo', icon: '💣', name: 'Cañonazo', desc: 'Marca desde más de 45 studs de la portería', retales: TR.Plata },
+	{ id: 'supertiro_gol', icon: '🔥', name: 'Fuego de fieltro', desc: 'Marca con el Supertiro del Delantero', retales: TR.Bronce },
+	{ id: 'paradon', icon: '🧤', name: 'Paradón', desc: 'Haz 3 paradas en un partido', retales: TR.Plata },
+	{ id: 'placador', icon: '💥', name: 'Placador', desc: 'Haz 6 placajes en un partido', retales: TR.Plata },
+	{ id: 'asistente', icon: '🤝', name: 'Asistente', desc: 'Da 4 pases en un partido', retales: TR.Bronce },
+	{ id: 'remontada', icon: '🔁', name: 'Remontada', desc: 'Gana un partido que ibas perdiendo por 2', retales: TR.Plata },
+	{ id: 'primer_trapogol', icon: '🌀', name: 'Primer Trapogol', desc: 'Marca un Trapogol (gol tras una catapulta)', retales: TR.Plata },
+	{ id: 'gol_de_oro', icon: '✨', name: 'Gol de oro', desc: 'Marca el gol de oro', retales: TR.Plata },
+	{ id: 'mutante', icon: '🧪', name: 'Balón loco', desc: 'Marca con el balón cambiado', retales: TR.Bronce },
+	{ id: 'racha_3', icon: '📈', name: 'En racha', desc: 'Gana 3 partidos seguidos', retales: TR.Plata },
+	{ id: 'comodin', icon: '🃏', name: 'Comodín', desc: 'Juega con las 7 posiciones', retales: TR.Oro },
+	{ id: 'trotamundos', icon: '🗺️', name: 'Trotamundos', desc: 'Gana en los 6 estadios', retales: TR.Oro },
+	{ id: 'aguja', icon: '🪡', name: 'Afilado', desc: 'Gana contra bots de nivel Aguja', retales: TR.Oro },
+	{ id: 'partidos_10', icon: '🧶', name: 'Diez partidos', desc: 'Juega 10 partidos', retales: TR.Bronce },
+];
+const ACH_BY = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+
+// ── Retos diarios (ChallengeLogic): 1 al día, reserva de 7, 300 XP + 50 Retales, 1 cambio al día ───────
+// Banco adaptado a la vista previa (en Roblox el banco es el del §7.7 con técnicas y clubes).
+const CHALLENGES = [
+	{ id: 'goles_2', text: 'Marca 2 goles', stat: 'goals', goal: 2 },
+	{ id: 'pases_4', text: 'Da 4 pases a compañeros', stat: 'passes', goal: 4 },
+	{ id: 'placajes_6', text: 'Haz 6 placajes', stat: 'tackles', goal: 6 },
+	{ id: 'habilidad_5', text: 'Usa tu habilidad especial 5 veces', stat: 'abilities', goal: 5 },
+	{ id: 'victoria_1', text: 'Gana un partido', stat: 'win', goal: 1 },
+	{ id: 'paradas_2', text: 'Haz 2 paradas como Portero', stat: 'savesAncla', goal: 2 },
+	{ id: 'tiro_fuerte_3', text: 'Dispara 3 veces con más del 80 % de carga', stat: 'strongShots', goal: 3 },
+	{ id: 'gol_nieve', text: 'Marca un gol en Nieve', stat: 'golNieve', goal: 1 },
+	{ id: 'muelle_2', text: 'Juega 2 partidos de Muelle', stat: 'partidoMuelle', goal: 2 },
+	{ id: 'gol_lejano', text: 'Marca un gol desde más de 35 studs', stat: 'farGoals', goal: 1 },
+];
+const CH_BY = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]));
+const dayIndex = (ms) => Math.floor((ms || Date.now()) / 86400000);
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+// ── Ranked contra bots (Config.League): divisiones, subdivisiones III-II-I, +20 / −16 / 0 PL ─────────────
+const DIVS = LG.Divisions, SUBS = LG.Subdivisions;
+function rankOf(points) {
+	const per = LG.PointsPerSubdivision, idx = Math.min(DIVS.length * SUBS.length - 1, Math.floor(points / per));
+	return { div: DIVS[Math.floor(idx / SUBS.length)], sub: SUBS[idx % SUBS.length], pl: points - idx * per, idx };
+}
+function rankLabel(points) { const r = rankOf(points); return LG.DivisionLabels[r.div] + ' ' + r.sub; }
+// Nivel de los rivales según el MMR de la división (Config.Bots.LevelMMR frente a League.DivisionMMR).
+function rankedRivalLevel(points) {
+	const mmr = LG.DivisionMMR[rankOf(points).div];
+	let best = 'Boton';
+	for (const l of C.Bots.LevelOrder) if (C.Bots.LevelMMR[l] !== undefined && C.Bots.LevelMMR[l] <= mmr) best = l;
+	return best;
+}
+
+// ── Perfil ───────────────────────────────────────────────────────────────────────────────────────────
+const Profile = {
+	data: null,
+	fresh() {
+		return {
+			v: 1, created: Date.now(), level: 1, xp: 0, totalXP: 0, retales: 0,
+			matches: 0, wins: 0, draws: 0, losses: 0, streak: 0, bestStreak: 0, noFoulRun: 0,
+			totals: { goals: 0, shots: 0, passes: 0, tackles: 0, saves: 0, abilities: 0, trapogoles: 0, mvps: 0 },
+			records: { goalsMatch: 0, bigWin: 0, longGoal: 0, fastGoal: null, hardShot: 0 },
+			positions: {}, stadiumWins: {}, history: [], ach: {}, owned: {}, equip: Object.assign({}, DEFAULT_EQUIP), newItems: {},
+			challenges: { reserve: [], lastDay: null, rerollDay: null },
+			ranked: { points: 0, matches: 0, floor: 0 },
+			coach: { done: {}, finished: false, skipped: false },
+			settings: { master: 0.8, music: 0.5, sfx: 0.9, voices: 0.7, legible: true, reduceMotion: false },
+		};
+	},
+	load() {
+		let d = null;
+		try { d = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { d = null; }
+		const base = this.fresh();
+		if (d && d.v === 1) {
+			for (const k in base) if (d[k] === undefined) d[k] = base[k];
+			for (const k of ['totals', 'records', 'settings', 'equip', 'challenges', 'ranked', 'coach']) d[k] = Object.assign({}, base[k], d[k]);
+		} else d = base;
+		this.data = d;
+		for (const x of CATALOG) if (x.acq.kind === 'inicial') d.owned[x.id] = true;
+		this.grantDaily();
+		this.save();
+		return d;
+	},
+	save() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(this.data)); } catch (e) { /* sin almacenamiento: el perfil vive en memoria */ } },
+	reset() { this.data = null; try { localStorage.removeItem(PROFILE_KEY); } catch (e) { /* nada */ } this.load(); },
+	// Progression.xpForLevel: pasar del nivel n al n+1 cuesta 400 + 40 × (n − 1).
+	xpForLevel(n) { return PRG.XPCurveBase + (n - 1) * PRG.XPCurveStep; },
+	addXP(amount) {
+		const d = this.data, ups = [];
+		d.xp += amount; d.totalXP += amount;
+		while (d.level < PRG.MaxLevel && d.xp >= this.xpForLevel(d.level)) { d.xp -= this.xpForLevel(d.level); d.level++; ups.push(d.level); }
+		if (d.level >= PRG.MaxLevel) d.xp = Math.min(d.xp, this.xpForLevel(d.level));
+		return ups;
+	},
+	owns(id) { return !!this.data.owned[id]; },
+	grant(id, out) { if (!id || this.owns(id)) return false; this.data.owned[id] = true; this.data.newItems[id] = true; if (out) out.push(id); return true; },
+	// Artículos que se ganan por nivel, partidos o victorias (comprueba todo el catálogo cada vez).
+	checkEarned(out) {
+		const d = this.data;
+		for (const x of CATALOG) {
+			const a = x.acq;
+			if ((a.kind === 'nivel' && d.level >= a.value) || (a.kind === 'partidos' && d.matches >= a.value) || (a.kind === 'victorias' && d.wins >= a.value)) this.grant(x.id, out);
+		}
+	},
+	unlockAch(id, out, items) {
+		const d = this.data;
+		if (d.ach[id] || !ACH_BY[id]) return false;
+		d.ach[id] = Date.now();
+		d.retales += ACH_BY[id].retales || 0;
+		out.push(id);
+		for (const x of CATALOG) if (x.acq.kind === 'logro' && x.acq.value === id) this.grant(x.id, items);
+		return true;
+	},
+	buy(id) {
+		const x = CATALOG_BY[id], price = retalesPrice(x);
+		if (!x || price === null || this.owns(id) || this.data.retales < price) return false;
+		this.data.retales -= price; this.grant(id); this.save();
+		return true;
+	},
+	equip(slot, id) {
+		if (id && (!this.owns(id) || CATALOG_BY[id].slot !== slot)) return false;
+		this.data.equip[slot] = id || (DEFAULT_EQUIP[slot] && slot !== 'cabeza' ? DEFAULT_EQUIP[slot] : null);
+		delete this.data.newItems[id];
+		this.save();
+		return true;
+	},
+	// Retos: se añade uno por día hasta la reserva máxima; no caducan («sin presión diaria»).
+	grantDaily(now) {
+		const c = this.data.challenges, day = dayIndex(now);
+		if (c.lastDay === null) c.lastDay = day - 1;
+		let added = 0;
+		while (c.lastDay < day && c.reserve.length < CH.ReserveMax) {
+			c.lastDay++;
+			const id = this.pickChallenge(c.lastDay, String(added));
+			if (id) { c.reserve.push({ id, progress: 0 }); added++; }
+		}
+		c.lastDay = day;
+		return added;
+	},
+	pickChallenge(day, salt) {
+		const taken = new Set(this.data.challenges.reserve.map((r) => r.id));
+		const pool = CHALLENGES.filter((x) => !taken.has(x.id));
+		if (!pool.length) return null;
+		return pool[hashStr(this.data.created + ':' + day + ':' + salt) % pool.length].id;
+	},
+	canReroll() { return this.data.challenges.rerollDay !== dayIndex(); },
+	reroll(i) {
+		const c = this.data.challenges;
+		if (!this.canReroll() || !c.reserve[i]) return false;
+		const id = this.pickChallenge(dayIndex(), 'r' + i + c.reserve[i].id);
+		if (!id) return false;
+		c.reserve[i] = { id, progress: 0 };
+		c.rerollDay = dayIndex();
+		this.save();
+		return true;
+	},
+	rankedUnlocked() { return this.data.level >= LG.RankedMinLevel && this.data.matches >= LG.RankedMinMatches; },
+
+	// ── Aplicar un partido ───────────────────────────────────────────────────────────────────────────
+	// m = resumen del MatchTracker. Devuelve el informe para la pantalla de resultados.
+	applyMatch(m) {
+		const d = this.data, rep = { xp: [], retales: [], levelUps: [], items: [], ach: [], challenges: [], records: [], ranked: null, inactive: false };
+		const won = m.outcome === 'win', lost = m.outcome === 'loss';
+		// Regla de participación [P-61]: si el bot jugó por ti más de la mitad del tiempo, el partido no da recompensas.
+		if (m.botTime > m.playTime * 0.5) {
+			rep.inactive = true;
+			d.matches++; d.history.unshift({ at: Date.now(), score: m.scoreA + '–' + m.scoreB, outcome: m.outcome, stadium: m.stadium, role: m.role, goals: m.goals, xp: 0, inactive: true });
+			d.history.length = Math.min(d.history.length, 12);
+			this.save();
+			return rep;
+		}
+		// XP (Progression.matchRewards): base + técnicas (máx. 30) + victoria + MVP.
+		rep.xp.push(['Partido jugado', PRG.XPBase]);
+		if (m.techniques) rep.xp.push(['Técnicas', Math.min(m.techniques * PRG.XPPerTechnique, PRG.XPTechniqueCap)]);
+		if (won) rep.xp.push(['Victoria', PRG.XPWin]);
+		if (m.mvp) rep.xp.push(['MVP', PRG.XPMVP]);
+		rep.retales.push(['Partido jugado', RET.PerMatch]);
+		if (won) rep.retales.push(['Victoria', RET.WinBonus]);
+		// Estadísticas, rachas y récords.
+		d.matches++; if (won) { d.wins++; d.streak++; } else { if (lost) d.losses++; else d.draws++; d.streak = 0; }
+		d.bestStreak = Math.max(d.bestStreak, d.streak);
+		d.noFoulRun = m.fouls === 0 ? d.noFoulRun + 1 : 0;
+		const T = d.totals;
+		T.goals += m.goals; T.shots += m.shots; T.passes += m.passes; T.tackles += m.tackles; T.saves += m.saves; T.abilities += m.abilities; T.trapogoles += m.trapogoles; if (m.mvp) T.mvps++;
+		d.positions[m.role] = (d.positions[m.role] || 0) + 1;
+		if (won) d.stadiumWins[m.stadium] = (d.stadiumWins[m.stadium] || 0) + 1;
+		const R = d.records, rec = (key, val, label, better) => { if (val !== null && val !== undefined && (R[key] === null || better(val, R[key]))) { const had = R[key] !== null && R[key] !== 0; R[key] = val; if (had) rep.records.push(label); } };
+		rec('goalsMatch', m.goals, 'Más goles en un partido: ' + m.goals, (a, b) => a > b);
+		if (won) rec('bigWin', m.diff, 'Mayor goleada: +' + m.diff, (a, b) => a > b);
+		if (m.longGoal) rec('longGoal', m.longGoal, 'Gol más lejano: ' + m.longGoal + ' studs', (a, b) => a > b);
+		if (m.fastGoal !== null) rec('fastGoal', m.fastGoal, 'Gol más rápido tras un saque: ' + m.fastGoal.toFixed(1) + ' s', (a, b) => a < b);
+		if (m.hardShot) rec('hardShot', m.hardShot, 'Tiro más fuerte: ' + m.hardShot + ' studs/s', (a, b) => a > b);
+		// Medallas.
+		const A = (id, cond) => { if (cond) this.unlockAch(id, rep.ach, rep.items); };
+		A('primer_gol', m.goals > 0); A('primera_victoria', won); A('hat_trick', m.goals >= 3); A('canonazo', m.longGoal > 45);
+		A('supertiro_gol', m.superGoals > 0); A('paradon', m.saves >= 3); A('placador', m.tackles >= 6); A('asistente', m.passes >= 4);
+		A('remontada', won && m.comeback); A('primer_trapogol', m.trapogoles > 0); A('gol_de_oro', m.goldenGoal); A('mutante', m.mutantGoals > 0);
+		A('racha_3', d.streak >= 3); A('comodin', ARC.Positions.Order.every((r) => d.positions[r])); A('trotamundos', C.Stadiums.Order.every((s) => d.stadiumWins[s]));
+		A('aguja', won && m.rivalLevel === 'Aguja'); A('partidos_10', d.matches >= 10);
+		// Retos diarios: progreso acumulado entre partidos.
+		const counters = { goals: m.goals, passes: m.passes, tackles: m.tackles, abilities: m.abilities, win: won ? 1 : 0, savesAncla: m.role === 'Ancla' ? m.saves : 0, strongShots: m.strongShots, golNieve: m.stadium === 'Nieve' ? m.goals : 0, partidoMuelle: m.role === 'Muelle' ? 1 : 0, farGoals: m.farGoals };
+		const keep = [];
+		for (const r of d.challenges.reserve) {
+			const def = CH_BY[r.id];
+			if (!def) continue;
+			const before = r.progress;
+			r.progress = Math.min(def.goal, r.progress + (counters[def.stat] || 0));
+			if (r.progress >= def.goal) { rep.challenges.push({ id: r.id, text: def.text, done: true }); rep.xp.push(['Reto: ' + def.text, CH.XP]); rep.retales.push(['Reto completado', CH.Retales]); }
+			else { if (r.progress > before) rep.challenges.push({ id: r.id, text: def.text, progress: r.progress, goal: def.goal }); keep.push(r); }
+		}
+		d.challenges.reserve = keep;
+		// Ranked: +20 / −16 / 0 PL; nunca bajas de la división que ya alcanzaste (protección simplificada).
+		if (m.ranked) {
+			const rk = d.ranked, before = rk.points;
+			rk.matches++;
+			rk.points = Math.max(rk.floor, rk.points + (won ? LG.WinPL : lost ? LG.LossPL : LG.DrawPL));
+			const per = LG.PointsPerSubdivision * SUBS.length;
+			rk.floor = Math.max(rk.floor, Math.floor(rk.points / per) * per);
+			rep.ranked = { before, after: rk.points, delta: rk.points - before, up: rankOf(rk.points).idx > rankOf(before).idx };
+		}
+		// Sumar XP y Retales; subir de nivel desbloquea artículos del catálogo.
+		const xpSum = rep.xp.reduce((s, x) => s + x[1], 0);
+		rep.levelBefore = d.level; rep.xpBefore = d.xp;
+		rep.levelUps = this.addXP(xpSum);
+		d.retales += rep.retales.reduce((s, x) => s + x[1], 0);
+		this.checkEarned(rep.items);
+		rep.xpSum = xpSum; rep.retSum = rep.retales.reduce((s, x) => s + x[1], 0) + rep.ach.reduce((s, id) => s + (ACH_BY[id].retales || 0), 0);
+		d.history.unshift({ at: Date.now(), score: m.scoreA + '–' + m.scoreB, outcome: m.outcome, stadium: m.stadium, role: m.role, goals: m.goals, xp: xpSum, ranked: !!m.ranked });
+		d.history.length = Math.min(d.history.length, 12);
+		this.save();
+		return rep;
+	},
+};
+
+// ── Registro del partido del jugador (escucha los eventos de la simulación) ─────────────────────────────
+class MatchTracker {
+	constructor(sim, opts) {
+		this.sim = sim; this.opts = opts;
+		this.shots = 0; this.strongShots = 0; this.hardShot = 0; this.lastShot = null; this.goals = 0; this.longGoal = 0; this.farGoals = 0;
+		this.superGoals = 0; this.mutantGoals = 0; this.goldenGoal = false; this.trapogoles = 0; this.fastGoal = null; this.kickT = 0;
+		this.moments = []; this.playTime = 0;
+		sim.on((k, d) => this.on(k, d));
+	}
+	on(k, d) {
+		const sim = this.sim, me = sim.human;
+		if (!me) return;
+		if (k === 'go') this.kickT = sim.t;
+		if (k === 'shot' && d.p === me) {
+			this.shots++; if (d.f >= 0.8) this.strongShots++;
+			this.hardShot = Math.max(this.hardShot, Math.round(d.speed));
+			this.lastShot = { t: sim.t, x: d.x, z: d.z, supershot: d.supershot, f: d.f };
+		}
+		if (k === 'goal' && d.scorer === me && !d.own) {
+			this.goals++;
+			const shot = this.lastShot && sim.t - this.lastShot.t < 4 ? this.lastShot : null;
+			const dist = shot ? Math.round(Math.abs(-me.side * HL - shot.x)) : 0;
+			this.longGoal = Math.max(this.longGoal, dist);
+			if (dist > 35) this.farGoals++;
+			if (shot && shot.supershot) this.superGoals++;
+			if (sim.mutator) this.mutantGoals++;
+			if (d.trapogol) this.trapogoles++;
+			if (sim.golden) this.goldenGoal = true;
+			const since = sim.t - this.kickT;
+			if (this.fastGoal === null || since < this.fastGoal) this.fastGoal = since;
+			const m = momentOf({ dist, shot, goals: this.goals, golden: sim.golden, mutated: !!sim.mutator, trapogol: d.trapogol, since });
+			this.moments.push(m);
+			if (this.onMoment) this.onMoment(m);
+		}
+	}
+	tick(dt) { if (this.sim.playing) this.playTime += dt; }
+	summary() {
+		const sim = this.sim, me = sim.human, r = sim.results, s = me.stats;
+		return {
+			outcome: r.outcome, scoreA: r.scoreA, scoreB: r.scoreB, diff: Math.abs(r.scoreA - r.scoreB), mvp: r.mvp === me, comeback: r.comeback,
+			role: me.role, stadium: sim.opts.stadium, rivalLevel: sim.opts.level, ranked: !!this.opts.ranked,
+			goals: this.goals, shots: s.shots, passes: s.passes, tackles: s.tackles, saves: s.saves, abilities: s.abilities, fouls: s.fouls,
+			trapogoles: this.trapogoles, techniques: s.techniques || 0, strongShots: this.strongShots, hardShot: this.hardShot, longGoal: this.longGoal, farGoals: this.farGoals,
+			superGoals: this.superGoals, mutantGoals: this.mutantGoals, goldenGoal: this.goldenGoal, fastGoal: this.fastGoal,
+			botTime: s.botTime || 0, playTime: Math.max(1, this.playTime), moments: this.moments,
+		};
+	}
+}
+// Jugada con nombre para el momento del gol (texto grande sobre la pantalla).
+function momentOf(g) {
+	if (g.golden) return { title: '✨ ¡GOL DE ORO!', sub: 'Se acabó el partido', tier: 3 };
+	if (g.trapogol) return { title: '🌀 ¡TRAPOGOL!', sub: 'Catapulta y gol', tier: 3 };
+	if (g.goals === 3) return { title: '🎩 ¡HAT-TRICK!', sub: 'Tres goles tuyos', tier: 3 };
+	if (g.shot && g.shot.supershot) return { title: '🔥 ¡SUPERTIRO!', sub: g.dist + ' studs', tier: 2 };
+	if (g.dist > 45) return { title: '💣 ¡CAÑONAZO!', sub: 'Desde ' + g.dist + ' studs', tier: 2 };
+	if (g.since < 6) return { title: '⚡ ¡RELÁMPAGO!', sub: 'A los ' + g.since.toFixed(1) + ' s del saque', tier: 2 };
+	if (g.mutated) return { title: '🧪 ¡GOL LOCO!', sub: 'Con el balón cambiado', tier: 2 };
+	if (g.goals === 2) return { title: '✌️ ¡DOBLETE!', sub: 'Dos goles tuyos', tier: 1 };
+	if (g.shot && g.shot.f > 0.85) return { title: '💥 ¡GOLAZO!', sub: 'Tiro cargado al ' + Math.round(g.shot.f * 100) + ' %', tier: 1 };
+	return { title: '⚽ ¡GOL!', sub: g.dist ? 'Desde ' + g.dist + ' studs' : '', tier: 0 };
+}
+
+// ── Guía de la primera partida (onboarding) ─────────────────────────────────────────────────────────────
+// Cinco pasos que se completan haciéndolos de verdad; recompensa: el Silbato Colgante (T-12 del Vol. III).
+const COACH_STEPS = [
+	{ id: 'mover', text: 'Muévete con <kbd>W A S D</kbd> o el joystick', touch: 'Muévete con el joystick' },
+	{ id: 'agarrar', text: 'Acércate al balón: se agarra solo', touch: 'Acércate al balón: se agarra solo' },
+	{ id: 'disparar', text: 'Mantén <kbd>Espacio</kbd> y suelta para disparar: más tiempo = más fuerte', touch: 'Mantén 🦶 Disparar y suelta: más tiempo = más fuerte' },
+	{ id: 'pasar', text: 'Pulsa <kbd>E</kbd> para pasar (sin balón: «¡Pásamela!»)', touch: 'Toca 🤝 Pasar (sin balón: «¡Pásamela!»)' },
+	{ id: 'habilidad', text: 'Pulsa <kbd>Q</kbd> para tu habilidad especial', touch: 'Toca la habilidad especial (botón morado)' },
+];
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Vestidor: arte procedural de los cosméticos del jugador (cuerpo, cara, accesorios, estela y celebración),
+// alta legibilidad (contorno del color del equipo, Config.Kits.HighLegibilityOutline) y las celebraciones de gol.
+// Solo es visual: ningún cosmético cambia el tamaño de colisión, la masa ni los tiempos (DOC 12 §12.13, QA-05).
+// La zona del equipo (pecho, manoplas y aro) nunca se tapa: así se distingue a todos los equipos.
+// ═══════════════════════════════════════════════════════════════════════════
+const COS_FACE = {
+	cara_sonrisa_cosida: 'sonrisa', cara_botones_curiosos: 'botones', cara_ceno_de_capitan: 'ceno', cara_lengua_fuera: 'lengua',
+	cara_guino: 'guino', cara_boca_de_cremallera: 'cremallera', cara_estrellas_en_los_ojos: 'estrellas', cara_lagrima_de_alegria: 'lagrima',
+};
+const BODY_TEX = {};
+function bodyTexture(id) {
+	if (BODY_TEX[id] !== undefined) return BODY_TEX[id];
+	const draw = {
+		cuerpo_calcetin_rayado: (g, w, h) => { g.fillStyle = '#f3ede0'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9454f'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 7); },
+		cuerpo_saco_de_patatas: (g, w, h) => { g.fillStyle = '#b89a6a'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(90,64,30,.35)'; g.lineWidth = 2; for (let i = 0; i < w; i += 6) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } g.fillStyle = 'rgba(60,40,20,.55)'; g.font = 'bold 14px sans-serif'; g.fillText('Nº7', 18, 38); },
+		cuerpo_toalla_de_playa: (g, w, h) => { g.fillStyle = '#3cc6c9'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3dc'; for (let x = 0; x < w; x += 20) g.fillRect(x, 0, 8, h); g.fillStyle = '#ffb02e'; g.fillRect(0, h - 8, w, 8); },
+		cuerpo_pana_otonal: (g, w, h) => { g.fillStyle = '#a2602f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,220,170,.18)'; for (let x = 0; x < w; x += 5) g.fillRect(x, 0, 2, h); },
+		cuerpo_vaquero_remendado: (g, w, h) => { g.fillStyle = '#4a6fa5'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.12)'; for (let i = -h; i < w; i += 4) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); } for (const [x, y, c] of [[6, 8, '#d9454f'], [36, 30, '#ffc23c'], [10, 44, '#4bae6e'], [44, 4, '#e2cda0']]) { g.fillStyle = c; g.fillRect(x, y, 14, 12); g.strokeStyle = '#fff'; g.setLineDash([2, 2]); g.strokeRect(x, y, 14, 12); g.setLineDash([]); } },
+		cuerpo_punto_de_abuela: (g, w, h) => { const cols = ['#e86a92', '#ffc23c', '#5fb7e8', '#8bd17c']; for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) { g.fillStyle = '#3a2d2a'; g.fillRect(x, y, 16, 16); g.fillStyle = cols[((x + y) / 16) % 4]; g.fillRect(x + 2, y + 2, 12, 12); g.fillStyle = cols[((x + y) / 16 + 2) % 4]; g.fillRect(x + 5, y + 5, 6, 6); } },
+		cuerpo_lona_de_circo: (g, w, h) => { g.fillStyle = '#fff3dc'; g.fillRect(0, 0, w, h); g.fillStyle = '#d93a3a'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 8, h); g.fillStyle = '#ffc23c'; g.fillRect(0, h - 5, w, 5); },
+		cuerpo_fieltro_arcade: (g, w, h) => { g.fillStyle = '#2b1f4a'; g.fillRect(0, 0, w, h); const cols = ['#ff4fa3', '#3fe0ff', '#ffe14d', '#7cff6b']; for (let i = 0; i < 26; i++) { g.fillStyle = cols[i % 4]; g.fillRect((i * 37) % w, (i * 23) % h, 6, 6); } },
+		cuerpo_retal_de_campeon: (g, w, h) => { const cols = ['#e3b23c', '#f4d27a', '#c98f1c', '#fff0b0']; for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 21) { g.fillStyle = cols[(x / 21 + y / 16) % 4 | 0]; g.fillRect(x, y, 21, 16); } g.strokeStyle = '#8a5a10'; g.setLineDash([3, 2]); for (let y = 0; y < h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } },
+	}[id];
+	BODY_TEX[id] = draw ? canvasTex(64, 64, draw) : null;
+	return BODY_TEX[id];
+}
+const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {}));
+// Construye el accesorio de una ranura y lo cuelga de su articulación. Devuelve el grupo (para animarlo).
+function buildAccessory(m, id) {
+	const g = new THREE.Group(), j = m.j;
+	const mesh = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+	const cap = (col, y) => mesh(new THREE.SphereGeometry(1.1, 18, 10, 0, TWO_PI, 0, Math.PI / 2), lam(col), 0, y, 0);
+	let parent = j.neck;
+	switch (id) {
+		case 'acc_gorro_con_pompon': {
+			cap('#d9454f', 1.4); mesh(new THREE.TorusGeometry(1.08, 0.2, 8, 22), lam('#fff3dc'), 0, 1.45, 0).rotation.x = Math.PI / 2;
+			g.userData.pompon = mesh(new THREE.SphereGeometry(0.38, 10, 8), lam('#fff3dc'), 0, 2.6, 0);
+			break;
+		}
+		case 'acc_diadema_de_sudor': {
+			mesh(new THREE.TorusGeometry(1.08, 0.17, 8, 24), lam('#ffffff'), 0, 1.62, 0).rotation.x = Math.PI / 2 - 0.12;
+			mesh(new THREE.TorusGeometry(1.1, 0.07, 6, 24), lam('#d9454f'), 0, 1.63, 0).rotation.x = Math.PI / 2 - 0.12;
+			break;
+		}
+		case 'acc_gorra_de_visera': {
+			cap('#2f6fd0', 1.38);
+			const v = mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.1, 18, 1, false, Math.PI * 0.75, Math.PI * 0.5), lam('#2f6fd0'), 0, 1.42, -0.5); v.scale.set(1, 1, 1.25);
+			mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 10), lam('#fff3dc'), 0, 2.48, 0);
+			break;
+		}
+		case 'acc_antenas_de_limpiapipas': {
+			for (const sx of [-1, 1]) { const st = mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6), lam('#7bd34a'), sx * 0.45, 2.75, 0); st.rotation.z = -sx * 0.3; mesh(new THREE.TorusGeometry(0.22, 0.07, 6, 14), lam('#ff4fa3'), sx * 0.66, 3.45, 0); }
+			break;
+		}
+		case 'acc_casco_vikingo_de_fieltro': {
+			cap('#8c8c96', 1.36); mesh(new THREE.TorusGeometry(1.1, 0.12, 6, 22), lam('#c89a3c'), 0, 1.4, 0).rotation.x = Math.PI / 2;
+			for (const sx of [-1, 1]) { const h = mesh(new THREE.ConeGeometry(0.3, 1.3, 10), lam('#fff3dc'), sx * 1.25, 2.15, 0); h.rotation.z = -sx * 0.9; }
+			break;
+		}
+		case 'acc_helice_de_gorro': {
+			cap('#ffc23c', 1.38); mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 6), lam('#444'), 0, 2.62, 0);
+			const pr = new THREE.Group(); pr.position.set(0, 2.82, 0); g.add(pr);
+			const blade = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 0.3), lam('#d9454f')); pr.add(blade);
+			const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 1.9), lam('#2f8fe0')); pr.add(b2);
+			g.userData.prop = pr;
+			break;
+		}
+		case 'acc_pajarita': {
+			parent = j.waist;
+			for (const sx of [-1, 1]) { const c = mesh(new THREE.ConeGeometry(0.28, 0.55, 4), lam('#7b4bb7'), sx * 0.3, 1.15, -0.78); c.rotation.z = sx * Math.PI / 2; }
+			mesh(new THREE.SphereGeometry(0.13, 8, 6), lam('#ffc23c'), 0, 1.15, -0.8);
+			break;
+		}
+		case 'acc_silbato_colgante': {
+			parent = j.waist;
+			mesh(new THREE.TorusGeometry(0.62, 0.04, 4, 20, Math.PI), lam('#fff3dc'), 0, 1.3, -0.72).rotation.z = Math.PI;
+			const w = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 10), lam('#ffc23c'), 0, 0.62, -0.84); w.rotation.z = Math.PI / 2;
+			break;
+		}
+		case 'acc_munequeras': {
+			g.userData.multi = [];
+			for (const s of ['L', 'R']) {
+				const w = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.32, 12), lam('#ffffff'));
+				w.position.set(0, -0.7, 0); j['el' + s].add(w);
+				const r = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 12), lam('#d9454f'));
+				r.position.set(0, -0.7, 0); j['el' + s].add(r);
+				g.userData.multi.push(w, r);
+			}
+			return g; // se cuelgan de los dos codos
+		}
+		case 'acc_mochila_mini': {
+			parent = j.waist;
+			mesh(new THREE.BoxGeometry(1.5, 1.3, 0.6), lam('#4bae6e'), 0, 0.6, 0.95);
+			mesh(new THREE.BoxGeometry(1.2, 0.5, 0.25), lam('#3a8a55'), 0, 0.3, 1.32);
+			mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 12), lam('#ffc23c'), 0.4, 0.95, 1.27).rotation.x = Math.PI / 2;
+			break;
+		}
+		case 'acc_cinturon_de_botones': {
+			parent = j.hips;
+			mesh(new THREE.BoxGeometry(2.08, 0.28, 1.48), lam('#6b3f22'), 0, 0.55, 0);
+			for (let i = 0; i < 6; i++) { const a = -0.75 + i * 0.3; const b = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 10), lam(['#d9454f', '#ffc23c', '#2f8fe0'][i % 3]), a, 0.55, -0.76); b.rotation.x = Math.PI / 2; }
+			break;
+		}
+		default: return null;
+	}
+	parent.add(g);
+	return g;
+}
+// Aplica el equipo del perfil a un modelo (jugador en el campo o maniquí del vestidor).
+function dressBlandito(m, equip) {
+	if (!m || !equip) return;
+	if (m.cos) for (const g of m.cos) { if (g.userData.multi) g.userData.multi.forEach((o) => o.parent && o.parent.remove(o)); if (g.parent) g.parent.remove(g); }
+	m.cos = [];
+	const tex = bodyTexture(equip.cuerpo);
+	m.mats.cloth.map = tex; m.mats.cloth.color.set(tex ? '#ffffff' : CLOTH.main); m.mats.cloth.needsUpdate = true;
+	m.mats.cloth2.map = tex; m.mats.cloth2.color.set(tex ? '#c8c0b4' : CLOTH.second); m.mats.cloth2.needsUpdate = true;
+	m.baseFace = COS_FACE[equip.rostro] || null;
+	m.faceKind = '';
+	for (const slot of ['cabeza', 'cuello', 'munecas', 'espalda', 'cintura']) { const g = equip[slot] && buildAccessory(m, equip[slot]); if (g) m.cos.push(g); }
+	m.trail = equip.efecto || null;
+	m.cele = equip.celebracion || null;
+}
+// Alta legibilidad: contorno del color del equipo en cabeza y tronco (Config.Kits.HighLegibilityOutline).
+function addOutline(m) {
+	const T = C.Teams[m.team], w = C.Kits.HighLegibilityOutline;
+	const mat = new THREE.MeshBasicMaterial({ color: T.color, side: THREE.BackSide });
+	const head = new THREE.Mesh(new THREE.SphereGeometry(1.05 + w * 1.6, 14, 10), mat); head.position.set(0, 1.2, 0); m.j.neck.add(head);
+	const torso = new THREE.Mesh(new THREE.BoxGeometry(2.2 + w * 3, 1.2 + w * 3, 1.4 + w * 3), mat); torso.position.set(0, 0.6, 0); m.j.waist.add(torso);
+	m.outline = [head, torso];
+}
+
+// ── Celebraciones de gol (3,0 s, DOC 12) como clips de acción ─────────────────
+ANIM.Clips['C-BRAZOS'] = { name: 'Brazos al Cielo', duration: 3, blend: [0.12, 0.25], layer: 'Accion', type: 'UnaVez' };
+ANIM.Clips['C-AVION'] = { name: 'Avioncito', duration: 3, blend: [0.12, 0.25], layer: 'Accion', type: 'UnaVez' };
+ANIM.Clips['C-GUSANO'] = { name: 'Gusano', duration: 3, blend: [0.12, 0.25], layer: 'Accion', type: 'UnaVez' };
+ANIM.Clips['C-DESMAYO'] = { name: 'Desmayo Teatral', duration: 3, blend: [0.08, 0.3], layer: 'Accion', type: 'UnaVez' };
+CLIPS['C-BRAZOS'] = (t) => { const j = Math.abs(Math.sin(t * 6.5)); return P({ shL: [3.0, 0, 0.35], shR: [3.0, 0, -0.35], elL: [-0.2, 0, 0], elR: [-0.2, 0, 0], waist: [-0.15, 0, 0], neck: [-0.35, 0, 0], knL: [0.5 * (1 - j), 0, 0], knR: [0.5 * (1 - j), 0, 0], hipL: [0.3 * (1 - j), 0, 0], hipR: [0.3 * (1 - j), 0, 0], y: j * 1.6 - 0.3 }); };
+CLIPS['C-AVION'] = (t) => { const s = Math.sin(t * 2.4); return P({ shL: [0.1, 0, 1.55], shR: [0.1, 0, -1.55], waist: [0.35, 0, s * 0.45], hips: [0, s * 0.6, 0], neck: [-0.25, 0, -s * 0.2], hipL: [0.4, 0, 0], hipR: [-0.3, 0, 0], knL: [0.5, 0, 0], y: -0.2 }); };
+CLIPS['C-GUSANO'] = (t) => { const s = Math.sin(t * 9), c = Math.cos(t * 9); return P({ hipL: [1.4, 0, 0], hipR: [1.4, 0, 0], knL: [1.6, 0, 0], knR: [1.6, 0, 0], waist: [0.9 + s * 0.35, 0, 0], neck: [-0.6 - c * 0.3, 0, 0], shL: [1.2 + c * 0.6, 0, 0.3], shR: [1.2 - c * 0.6, 0, -0.3], y: -1.5 + s * 0.2 }); };
+CLIPS['C-DESMAYO'] = (t, d) => { const p = ease(t / 0.6), k = Math.sin(t * 30) * 0.06 * (t > 0.6 ? Math.max(0, 1 - (t - 0.6) * 2) : 0); return P({ hips: [-1.35 * p, 0, 0], waist: [-0.1, 0, 0], shL: [0.2, 0, 1.4 * p + k], shR: [0.2, 0, -1.4 * p - k], neck: [-0.3 * p, 0, 0], y: -1.9 * p }); };
+const CELE_CLIP = { cele_brazos_al_cielo: 'C-BRAZOS', cele_avioncito: 'C-AVION', cele_gusano: 'C-GUSANO', cele_desmayo_teatral: 'C-DESMAYO' };
+
+// ── Estelas (ranura «efecto»): partículas al correr ──────────────────────────
+const TRAIL = {
+	efx_confeti_de_retales: { cols: ['#d9454f', '#ffc23c', '#2f8fe0', '#4bae6e', '#ff4fa3'], geo: 'plane', size: 0.5, rise: 2, life: 0.9, grav: 6 },
+	efx_pelusa: { cols: ['#ffffff', '#f2ece0'], geo: 'sphere', size: 0.55, rise: 1.5, life: 1.0, grav: -1, alpha: 0.75 },
+	efx_burbujas: { cols: ['#bfeaff', '#e4f7ff'], geo: 'sphere', size: 0.45, rise: 4, life: 1.3, grav: -3, alpha: 0.5 },
+	efx_botones_saltarines: { cols: ['#96643a', '#d9454f', '#2f8fe0'], geo: 'disc', size: 0.4, rise: 7, life: 1.0, grav: 22 },
+	efx_fuegos_de_fieltro: { cols: ['#ff7a2e', '#ffc23c', '#d9454f'], geo: 'sphere', size: 0.5, rise: 5, life: 0.7, grav: -4, alpha: 0.85 },
+};
+Object.assign(View.prototype, {
+	buildCosmetics(sim) {
+		const prof = Profile.data;
+		this.trailParts = [];
+		const geos = { plane: new THREE.PlaneGeometry(1, 1), sphere: new THREE.SphereGeometry(0.5, 6, 5), disc: new THREE.CylinderGeometry(0.5, 0.5, 0.2, 8) };
+		this.trailGeos = geos;
+		for (const p of sim.players) {
+			const m = this.models.get(p);
+			if (!m) continue;
+			if (prof && prof.settings.legible) addOutline(m);
+			if (p.human && prof) dressBlandito(m, prof.equip);
+		}
+	},
+	spawnTrail(m, kind) {
+		const T = TRAIL[kind];
+		if (!T || this.trailParts.length > 60) return;
+		const mat = new THREE.MeshBasicMaterial({ color: T.cols[(Math.random() * T.cols.length) | 0], transparent: true, opacity: T.alpha || 1, side: THREE.DoubleSide, depthWrite: false });
+		const o = new THREE.Mesh(this.trailGeos[T.geo], mat);
+		o.scale.setScalar(T.size * (0.7 + Math.random() * 0.6));
+		o.position.set(m.root.position.x + (Math.random() - 0.5) * 1.6, m.root.position.y + 0.6 + Math.random(), m.root.position.z + (Math.random() - 0.5) * 1.6);
+		o.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+		this.scene.add(o);
+		this.trailParts.push({ o, vy: T.rise * (0.6 + Math.random() * 0.8), vx: (Math.random() - 0.5) * 2, vz: (Math.random() - 0.5) * 2, life: T.life, t: 0, grav: T.grav, a0: T.alpha || 1 });
+	},
+	updateCosmetics(dt) {
+		const sim = this.sim;
+		if (!this.trailParts) return;
+		for (const p of sim.players) {
+			const m = this.models.get(p);
+			if (!m || !m.cos) continue;
+			for (const g of m.cos) {
+				if (g.userData.pompon) g.userData.pompon.position.y = 2.6 + Math.abs(Math.sin(this.t * 9)) * Math.min(0.35, p.speed * 0.03);
+				if (g.userData.prop) g.userData.prop.rotation.y += dt * (2 + p.speed * 2.2);
+			}
+			if (m.trail && p.speed > 7 && p.y < 1 && Math.random() < dt * (p.sprinting ? 26 : 14)) this.spawnTrail(m, m.trail);
+		}
+		for (let i = this.trailParts.length - 1; i >= 0; i--) {
+			const q = this.trailParts[i];
+			q.t += dt; q.vy -= q.grav * dt;
+			q.o.position.x += q.vx * dt; q.o.position.y = Math.max(0.15, q.o.position.y + q.vy * dt); q.o.position.z += q.vz * dt;
+			q.o.rotation.x += dt * 3;
+			q.o.material.opacity = q.a0 * (1 - q.t / q.life);
+			if (q.t >= q.life) { this.scene.remove(q.o); q.o.material.dispose(); this.trailParts.splice(i, 1); }
+		}
+	},
+});
+
+// ── Maniquí del vestidor: un Blandito girando en un lienzo propio ─────────────
+const Mannequin = {
+	renderer: null, scene: null, camera: null, m: null, canvas: null, raf: 0, yaw: 0.4, celeT: -9,
+	mount(host) {
+		if (!this.renderer) {
+			this.canvas = document.createElement('canvas'); this.canvas.className = 'manikin';
+			try { this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true }); } catch (e) { this.renderer = null; return; }
+			this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+			this.scene = new THREE.Scene();
+			this.scene.add(new THREE.HemisphereLight('#fff7e8', '#8a7a60', 0.9));
+			const sun = new THREE.DirectionalLight('#ffffff', 0.7); sun.position.set(-4, 10, -6); this.scene.add(sun);
+			this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+			this.camera.position.set(0, 4.6, -15); this.camera.lookAt(0, 3.4, 0);
+			const disc = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.4, 32), new THREE.MeshLambertMaterial({ color: '#c8323a' }));
+			disc.position.y = -0.2; this.scene.add(disc);
+			const fake = { patterns: { A: patternTex('A'), B: patternTex('B') } };
+			this.m = View.prototype.makeBlandito.call(fake, { team: 'A', isBot: false });
+			this.m.ring.visible = false;
+			this.scene.add(this.m.root);
+			let drag = null;
+			this.canvas.addEventListener('pointerdown', (e) => { drag = e.clientX; });
+			window.addEventListener('pointerup', () => { drag = null; });
+			this.canvas.addEventListener('pointermove', (e) => { if (drag !== null) { this.yaw += (e.clientX - drag) * 0.012; drag = e.clientX; } });
+		}
+		host.appendChild(this.canvas);
+		this.resize();
+		this.dress(Profile.data.equip);
+		cancelAnimationFrame(this.raf);
+		let last = performance.now();
+		const loop = (now) => {
+			if (!this.canvas.isConnected) return;
+			this.raf = requestAnimationFrame(loop);
+			const dt = Math.min(0.05, (now - last) / 1000); last = now;
+			this.frame(dt);
+		};
+		this.raf = requestAnimationFrame(loop);
+	},
+	resize() { if (!this.renderer) return; const r = this.canvas.parentElement.getBoundingClientRect(); const w = Math.max(120, r.width), h = Math.max(160, r.height); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); },
+	dress(equip) { if (this.m) { dressBlandito(this.m, equip); } },
+	celebrate() { this.celeT = 0; },
+	frame(dt) {
+		const m = this.m, t = performance.now() / 1000;
+		if (!m) return;
+		this.yaw += dt * 0.35;
+		m.root.rotation.y = this.yaw;
+		const pose = {};
+		const cl = this.celeT >= 0 && this.celeT < 3 ? CELE_CLIP[m.cele] : null;
+		if (cl) { this.celeT += dt; blendInto(pose, clipPose(cl, this.celeT), 1); } else { this.celeT = -9; blendInto(pose, clipPose('A-01', t % 2.4), 1); }
+		for (const name of JOINTS) {
+			const c = pose[name] || [0, 0, 0], g = m.j[name];
+			if (name === 'shL' || name === 'shR' || name === 'hipL' || name === 'hipR') g.rotation.set(c[0], c[1], -c[2]);
+			else if (name === 'elL' || name === 'elR' || name === 'knL' || name === 'knR') g.rotation.set(-c[0], 0, 0);
+			else if (name === 'anL' || name === 'anR') g.rotation.set(c[0], 0, 0);
+			else g.rotation.set(-c[0], c[1], c[2]);
+		}
+		m.flip.position.y = 3 + (pose.y || 0);
+		for (const g of m.cos || []) { if (g.userData.pompon) g.userData.pompon.position.y = 2.6 + Math.abs(Math.sin(t * 4)) * 0.12; if (g.userData.prop) g.userData.prop.rotation.y += dt * 4; }
+		const kind = m.baseFace || 'sonrisa';
+		if (m.faceKind !== kind) { m.faceKind = kind; m.faceMat.map = faceTexture(kind, false); m.faceMat.needsUpdate = true; }
+		this.renderer.render(this.scene, this.camera);
+	},
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Música sintetizada (sin archivos): tema del menú, tema del partido y su variante de «Recta final».
+// Secuenciador con planificación anticipada (WebAudio) por el canal de música; volumen en Ajustes.
+// ═══════════════════════════════════════════════════════════════════════════
+const Music = {
+	track: null, step: 0, nextT: 0, timer: 0, intense: false,
+	// Progresiones (grados en semitonos sobre la tónica) y melodías pentatónicas de 16 pasos (null = silencio).
+	TRACKS: {
+		menu: { bpm: 96, root: 55, chords: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]], mel: [12, null, 16, null, 19, 16, null, 14, 12, null, 9, null, 7, 9, null, null], drums: 'suave' },
+		match: { bpm: 124, root: 57, chords: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], mel: [12, 14, 16, null, 19, null, 16, 14, 12, null, 16, 19, 21, null, 19, 16], drums: 'fiesta' },
+	},
+	midi(n) { return 440 * Math.pow(2, (n - 69) / 12); },
+	play(name) {
+		if (this.track === name) return;
+		this.track = name; this.step = 0;
+		if (!Sound.ctx) return; // arranca cuando haya audio (tras la primera pulsación)
+		this.nextT = Sound.ctx.currentTime + 0.1;
+		clearInterval(this.timer);
+		this.timer = setInterval(() => this.schedule(), 60);
+	},
+	stop() { this.track = null; clearInterval(this.timer); },
+	setIntense(on) { this.intense = !!on; },
+	note(freq, t, dur, type, vol, slide) {
+		const c = Sound.ctx, o = c.createOscillator(), g = c.createGain();
+		o.type = type; o.frequency.setValueAtTime(freq, t);
+		if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+		g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+		o.connect(g).connect(Sound.out('music')); o.start(t); o.stop(t + dur + 0.03);
+	},
+	hit(t, dur, vol, hp) {
+		const c = Sound.ctx, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+		for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+		const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+		f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol; s.buffer = buf;
+		s.connect(f).connect(g).connect(Sound.out('music')); s.start(t);
+	},
+	schedule() {
+		const c = Sound.ctx;
+		if (!c || !this.track || !Sound.on) { if (c) this.nextT = c.currentTime + 0.1; return; }
+		const T = this.TRACKS[this.track], bpm = T.bpm * (this.intense ? 1.12 : 1), st = 60 / bpm / 4;
+		if (this.nextT < c.currentTime - 0.2) this.nextT = c.currentTime + 0.05;
+		while (this.nextT < c.currentTime + 0.25) {
+			const i = this.step % 16, bar = Math.floor(this.step / 16) % T.chords.length, ch = T.chords[bar], t = this.nextT;
+			// Bajo en tiempos 1 y 3 (y corcheas en la Recta final).
+			if (i % 8 === 0 || (this.intense && i % 4 === 2)) this.note(this.midi(T.root - 12 + ch[0]), t, st * 3, 'triangle', 0.16);
+			// Acordes en contratiempo (pulsación de fieltro).
+			if (i % 4 === 2) for (const n of ch) this.note(this.midi(T.root + n), t, st * 1.6, 'square', 0.022);
+			// Melodía.
+			const m = T.mel[i];
+			if (m !== null && (this.track === 'match' || bar % 2 === 0)) this.note(this.midi(T.root + m + (bar === 3 ? 2 : 0)), t, st * 1.8, 'triangle', 0.05);
+			// Batería.
+			if (T.drums === 'fiesta') {
+				if (i % 4 === 0) this.note(150, t, 0.16, 'sine', 0.22, 0.3);
+				if (i % 8 === 4) this.hit(t, 0.12, 0.09, 1200);
+				if (i % 2 === 0 || this.intense) this.hit(t, 0.03, this.intense ? 0.05 : 0.035, 7000);
+			} else if (i % 8 === 0) this.note(120, t, 0.2, 'sine', 0.12, 0.4);
+			this.step++; this.nextT += st;
+		}
+	},
+};
+// Cuando el audio arranca (primera pulsación), suena la pista pendiente.
+Sound.onReady = () => { const tr = Music.track; Music.track = null; if (tr) Music.play(tr); };
+
+// ═══════════════════════════════════════════════════════════════════════════
 // Interfaz: menú, HUD (DOC 05 P-06), presentación (P-05), resultados (P-08), controles y bucle
 // ═══════════════════════════════════════════════════════════════════════════
 const $ = (sel, root) => (root || document).querySelector(sel);
@@ -3437,7 +4393,7 @@ const STADIUM_LABEL = { Volcan: 'Volcán', Disco: 'Discoteca', Luna: 'Luna' };
 const ABILITY_LABEL = { Gigante: 'Gigante', PlacajeArea: 'Placaje de área', Imparable: 'Imparable', Supersalto: 'Supersalto', Iman: 'Imán', Turbo: 'Turbo', Supertiro: 'Supertiro' };
 const ABILITY_ICON = { Gigante: '🦍', PlacajeArea: '💢', Imparable: '🪨', Supersalto: '🦘', Iman: '🧲', Turbo: '⚡', Supertiro: '🔥' };
 const HAND_ICON = { Libre: '✋', Balon: '⚽', Companero: '🤝', Rival: '✊' };
-const COLORBLIND_KEY = 'tb_prefs';
+const PREFS_KEY = 'tb_prefs';
 
 const Game = {
 	view: null, sim: null, opts: null, speed: 1, paused: false, started: false,
@@ -3453,9 +4409,12 @@ const Game = {
 		this.menu = el('div'); this.menu.id = 'menu'; app.appendChild(this.menu);
 		this.overlay = el('div'); this.overlay.id = 'overlay'; this.overlay.hidden = true; app.appendChild(this.overlay);
 		this.touchUI = el('div'); this.touchUI.id = 'touch'; this.touchUI.hidden = true; app.appendChild(this.touchUI);
-		try { const saved = JSON.parse(localStorage.getItem(COLORBLIND_KEY) || 'null'); if (saved) Object.assign(this.prefs, saved, { watch: false }); } catch (e) { /* sin almacenamiento */ }
+		try { const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null'); if (saved) Object.assign(this.prefs, saved, { watch: false }); } catch (e) { /* sin almacenamiento */ }
+		if (this.isTouch()) app.classList.add('touch');
 		this.view = new View(canvas);
-		window.addEventListener('resize', () => this.view.resize());
+		this.applySettings();
+		window.addEventListener('resize', () => { this.view.resize(); if (this.screen === 'vestidor') Mannequin.resize(); });
+		window.addEventListener('keydown', (e) => { if (e.code === 'Enter' && this.bg && this.screen === 'home' && !this.menu.hidden) { e.preventDefault(); Sound.init(); this.play(false); } });
 		this.buildHUD();
 		this.buildInput(canvas);
 		this.showMenu();
@@ -3468,7 +4427,7 @@ const Game = {
 			if (this.sim && !this.paused) {
 				acc += dt * (this.bg ? 1 : this.speed);
 				let n = 0;
-				while (acc >= 1 / 60 && n < 24) { this.applyInput(); this.sim.step(1 / 60); acc -= 1 / 60; n++; }
+				while (acc >= 1 / 60 && n < 24) { this.applyInput(); this.sim.step(1 / 60); if (this.tracker) this.tracker.tick(1 / 60); acc -= 1 / 60; n++; }
 				if (n >= 24) acc = 0;
 			}
 			this.view.frame(this.paused ? 0 : dt, this.inputState());
@@ -3482,7 +4441,7 @@ const Game = {
 		this.bg = !!bg;
 		this.opts = prefs;
 		const half = prefs.length === 'Corta' ? 60 : C.Match.HalfDuration;
-		const sim = new Sim({ watch: prefs.watch, humanRole: prefs.role, level: prefs.level, stadium: prefs.stadium, field: prefs.field, halfDur: bg ? 150 : half, seed: Math.floor(Math.random() * 1e6), autoGrab: prefs.autoGrab, stickyGrip: prefs.sticky });
+		const sim = new Sim({ watch: prefs.watch, humanRole: prefs.role, level: prefs.level, ranked: !!prefs.ranked, stadium: prefs.stadium, field: prefs.field, halfDur: bg ? 150 : half, seed: Math.floor(Math.random() * 1e6), autoGrab: prefs.autoGrab, stickyGrip: prefs.sticky });
 		this.sim = sim;
 		if (bg) sim.setReady();
 		this.view.build(sim);
@@ -3491,77 +4450,18 @@ const Game = {
 		this.paused = false; this.speed = 1;
 		this.buildLabels();
 		sim.on((k, d) => this.onEvent(k, d));
-		Sound.on = !!prefs.sound;
-		if (!bg) { this.menu.hidden = true; this.overlay.hidden = true; this.hud.hidden = false; this.showPresentation(); this.touchUI.hidden = !this.isTouch(); }
+		this.tracker = null; this.lastMoments = [];
+		if (!bg && !prefs.watch) { this.tracker = new MatchTracker(sim, prefs); this.tracker.onMoment = (m) => { this.lastMoments.push(m); this.moment(m); }; }
+		if (!bg) {
+			this.screen = 'match';
+			this.menu.hidden = true; this.overlay.hidden = true; this.hud.hidden = false; this.hud.classList.remove('ended'); this.touchUI.hidden = true; this.showPresentation(); // los controles táctiles aparecen al terminar la presentación
+			$('#rankedTag').hidden = !prefs.ranked; if (prefs.ranked) $('#rankedTag').textContent = '🏅 Ranked · ' + rankLabel(Profile.data.ranked.points);
+			Music.play('match'); Music.setIntense(false);
+			if (!prefs.watch) this.coachInit(); else $('#coach').hidden = true;
+		}
 	},
 	isTouch() { return 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0; },
-	savePrefs() { try { const p = Object.assign({}, this.prefs); delete p.watch; localStorage.setItem(COLORBLIND_KEY, JSON.stringify(p)); } catch (e) { /* sin almacenamiento */ } },
-
-	// ── Menú ────────────────────────────────────────────────────────────
-	showMenu() {
-		this.bg = true;
-		this.hud.hidden = true; this.overlay.hidden = true; this.touchUI.hidden = true;
-		this.menu.hidden = false;
-		const P = this.prefs;
-		const chip = (grp, val, label, sub, locked) => `<button class="chip${P[grp] === val ? ' on' : ''}${locked ? ' lock' : ''}" data-grp="${grp}" data-val="${val}" ${locked ? 'aria-disabled="true"' : ''}><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
-		const lv = C.Bots.LevelOrder;
-		this.menu.innerHTML = `
-		<div class="menu-inner">
-			<header>
-				<div class="logo" aria-label="TRAPOBALL"><span>TRAPO</span><span>BALL</span></div>
-				<p class="slogan">Soy un muñeco torpe, pero con mi equipo hacemos la jugada imposible.</p>
-				<p class="ver">Vista previa en el navegador · Config v${C.VERSION}</p>
-			</header>
-			<div class="grid">
-				<section><h3>Modo</h3><div class="chips">
-					${chip('mode', 'Casual', T('modo_Casual'), '4v4 · puede acabar en empate')}
-					${chip('mode', 'Ranked', T('modo_Ranked') + ' 🔒', T('ranked_requisito'), true)}
-				</div></section>
-				<section><h3>Estadio</h3><div class="chips">
-					${C.Stadiums.Order.map((s) => chip('stadium', s, STADIUM_LABEL[s] || s, C.Stadiums[s].concept)).join('')}
-				</div></section>
-				<section><h3>Tamaño del campo</h3><div class="chips">
-					${chip('field', 'Reglamentario', 'Reglamentario', F.Length + ' × ' + F.Width + ' · medidas de Config (E-04)')}
-					${chip('field', 'Grande', 'Grande · área ×4', F.Length * 2 + ' × ' + F.Width * 2 + ' studs')}
-					${chip('field', 'Gigante', 'Gigante · área ×16', F.Length * 4 + ' × ' + F.Width * 4 + ' studs')}
-				</div></section>
-				<section><h3>Tu posición</h3><div class="chips">
-					${ARC.Positions.Order.map((r) => chip('role', r, POS_ICON[r] + ' ' + posLabel(r), ABILITY_ICON[ARC.Positions[r].ability] + ' ' + ARC.Positions[r].desc)).join('')}
-				</div></section>
-				<section><h3>Nivel de los bots</h3><div class="chips">
-					${lv.map((l) => chip('level', l, C.Bots.LevelLabels[l], '')).join('')}
-				</div></section>
-				<section><h3>Duración</h3><div class="chips">
-					${chip('length', 'Completa', 'Completa', '2 × 2:30 (reglas reales)')}
-					${chip('length', 'Corta', 'Corta', '2 × 1:00 para probar')}
-				</div></section>
-				<section><h3>Ajustes</h3><div class="chips">
-					${chip('autoGrab', 'on', 'Agarre automático', P.autoGrab ? 'Activado' : 'Desactivado')}
-					${chip('sticky', 'on', 'Agarre fijo', P.sticky ? 'Activado' : 'Desactivado')}
-					${chip('sound', 'on', 'Sonido', P.sound ? 'Activado' : 'Desactivado')}
-				</div></section>
-			</div>
-			<div class="cta">
-				<button id="play" class="primary">▶ JUGAR</button>
-				<button id="watch" class="secondary">👁 Mirar partido de bots</button>
-			</div>
-			<footer>
-				<p><b>Controles (PC):</b> WASD mover · Shift sprint · <b>Espacio</b> disparar (mantén: más fuerte y más alto) · <b>E</b> pasar al compañero · <b>F</b> placaje · <b>Q</b> habilidad especial · <b>R</b> aventar (lanza a un compañero o al rival que agarras) · <b>V</b> saltar · clic izq./der. manos · G gestos · Tab marcador · C cámara.</p>
-				<p class="note">Es una simulación simplificada con los <b>mismos valores de Config</b> que el juego de Roblox (campo reglamentario 112 × 64 studs, Blandito de 6, balón de 8, reglas del Vol. II). Los campos Grande y Gigante solo existen en esta vista previa: porterías, áreas y jugadores no cambian de tamaño. La física final es la de Roblox Studio.</p>
-			</footer>
-		</div>`;
-		this.menu.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
-			Sound.init(); Sound.click();
-			const grp = b.dataset.grp, val = b.dataset.val;
-			if (b.classList.contains('lock')) return;
-			if (grp === 'autoGrab' || grp === 'sticky' || grp === 'sound') this.prefs[grp] = !this.prefs[grp]; else this.prefs[grp] = val;
-			const needsRebuild = grp === 'stadium' || grp === 'field';
-			this.showMenu();
-			if (needsRebuild) this.startSim(Object.assign({}, this.prefs, { watch: true }), true);
-		}));
-		$('#play').addEventListener('click', () => { Sound.init(); Sound.click(); this.prefs.watch = false; this.savePrefs(); this.startSim(Object.assign({}, this.prefs), false); $('#gl').focus(); });
-		$('#watch').addEventListener('click', () => { Sound.init(); Sound.click(); this.prefs.watch = true; this.startSim(Object.assign({}, this.prefs), false); $('#gl').focus(); });
-	},
+	savePrefs() { try { const p = Object.assign({}, this.prefs); delete p.watch; localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) { /* sin almacenamiento */ } },
 
 	// ── HUD ─────────────────────────────────────────────────────────────
 	buildHUD() {
@@ -3607,9 +4507,12 @@ const Game = {
 			<div id="scoreboard" hidden></div>
 			<div id="help" hidden></div>
 			<div id="presentation" hidden></div>
-			<div id="hint"></div>`;
+			<div id="hint"></div>
+			<div id="coach" hidden></div>
+			<div id="moment"></div>
+			<div id="rankedTag" hidden></div>`;
 		$('#bCam').addEventListener('click', () => this.toggleCam());
-		$('#bSnd').addEventListener('click', () => { Sound.on = !Sound.on; this.prefs.sound = Sound.on; $('#bSnd').textContent = Sound.on ? '🔊' : '🔇'; Sound.init(); });
+		$('#bSnd').addEventListener('click', () => { Sound.init(); this.prefs.sound = !this.prefs.sound; this.savePrefs(); this.applySettings(); });
 		// [U-06] Barra de acciones: se puede usar con ratón o con el dedo (mantener = cargar).
 		this.hud.querySelectorAll('#actions .act').forEach((b) => {
 			const a = b.dataset.a;
@@ -3651,7 +4554,7 @@ const Game = {
 		if (!h.hidden) h.innerHTML = `<h3>Controles</h3><ul>
 			<li><kbd>W A S D</kbd> mover · <kbd>Shift</kbd> sprint (gasta resistencia)</li>
 			<li><kbd>Espacio</kbd> con balón: <b>disparar</b>; mantén para cargar (el medidor marca la fuerza y la altura). Sin balón: saltar</li>
-			<li><kbd>E</kbd> <b>pasar</b> al compañero mejor colocado (o lanzar la catapulta si estás cargándola)</li>
+			<li><kbd>E</kbd> <b>pasar</b> al compañero mejor colocado (o lanzar la catapulta si estás cargándola). Sin balón: <b>«¡Pásamela!»</b> pide el pase al compañero que lo lleva</li>
 			<li><kbd>F</kbd> <b>placaje</b> · <kbd>Q</kbd> <b>habilidad especial</b> de tu posición (el botón enseña cuánto falta)</li>
 			<li><kbd>R</kbd> <b>aventar</b>: mantén cerca de un compañero para catapultarlo; si agarras a un rival, lo avientas</li>
 			<li>Clic izq./der. (o <kbd>Z</kbd>/<kbd>X</kbd>) manos: agarrar balón, compañeros y rivales · <kbd>V</kbd> saltar</li>
@@ -3662,12 +4565,13 @@ const Game = {
 	togglePause() {
 		this.paused = !this.paused;
 		const o = this.overlay;
+		this.touchUI.hidden = this.paused || !this.isTouch();
 		if (this.paused) {
 			o.hidden = false;
 			o.innerHTML = `<div class="panel pause"><h2>Pausa</h2><button id="rs" class="primary">▶ Seguir</button><button id="us" class="secondary">🧶 ${T('desatascar')}</button><button id="mm" class="secondary">⟵ Menú</button></div>`;
 			$('#rs').addEventListener('click', () => this.togglePause());
 			$('#us').addEventListener('click', () => { this.unstuck(); this.togglePause(); });
-			$('#mm').addEventListener('click', () => { this.paused = false; this.overlay.hidden = true; this.showMenu(); this.startSim(Object.assign({}, this.prefs, { watch: true }), true); });
+			$('#mm').addEventListener('click', () => { this.paused = false; this.overlay.hidden = true; this.tracker = null; this.showMenu(); this.startSim(Object.assign({}, this.prefs, { watch: true }), true); });
 		} else { o.hidden = true; o.innerHTML = ''; }
 	},
 	unstuck() {
@@ -3695,6 +4599,8 @@ const Game = {
 			case 'go': this.banner(T('ya'), '', BRAND.VerdeFieltro, 0.7); Sound.whistle(); break;
 			case 'goal': {
 				const col = C.Teams[d.team].color;
+				if (d.scorer && !this.view.reduceMotion) this.view.goalCam = { t0: this.view.t, until: this.view.t + C.Match.GoalCelebration - 0.2, x: d.scorer.x, z: d.scorer.z, a0: Math.atan2(this.view.camPos.z - d.scorer.z, this.view.camPos.x - d.scorer.x) };
+				if (me && d.team !== me.team && !d.own) Sound.danger();
 				if (d.trapogol) { this.banner(T('trapogol'), (d.scorer ? this.nameOf(d.scorer) : '') + ' · ' + tn(d.team), '#9650c8', 3); Sound.trapogol(); }
 				else if (d.own) { this.banner(T('estado_Gol'), T('gol_propia') + ' · ' + tn(d.team), col, 3); Sound.goal(); }
 				else { this.banner(T('estado_Gol'), (d.scorer ? this.nameOf(d.scorer) : '') + ' · ' + tn(d.team), col, 3); Sound.goal(); }
@@ -3710,8 +4616,8 @@ const Game = {
 				Sound.whistle();
 				break;
 			}
-			case 'rectaFinal': this.banner('⏱ ' + T('recta_final'), fmtTime(this.sim.recta), '#e89614', 1.8); Sound.tick(); break;
-			case 'goldenGoal': this.banner('✨ ' + T('gol_de_oro'), C.Match.GoldenGoalDuration + ' s', '#e89614', 2.5); Sound.whistle(); break;
+			case 'rectaFinal': this.banner('⏱ ' + T('recta_final'), fmtTime(this.sim.recta), '#e89614', 1.8); Sound.tick(); Music.setIntense(true); break;
+			case 'goldenGoal': this.banner('✨ ' + T('gol_de_oro'), C.Match.GoldenGoalDuration + ' s', '#e89614', 2.5); Sound.whistle(); Music.setIntense(true); break;
 			case 'halftime': this.banner(T('estado_Descanso'), C.Match.HalftimeDuration + ' s', BRAND.Tinta, 2.5); Sound.longWhistle(); break;
 			case 'final': this.banner(T('estado_Final'), `${d.scoreA} – ${d.scoreB}`, BRAND.RojoTrapo, 2.4); Sound.longWhistle(); break;
 			case 'proposal': this.showProposal(d); break;
@@ -3720,17 +4626,17 @@ const Game = {
 			case 'catapultStart': Sound.grab(); break;
 			case 'catapultInterrupted': this.notice('¡Catapulta interrumpida!', 1.6); Sound.thud(); break;
 			case 'fall': Sound.thud(); if (d.p === me) this.view.shake = Math.max(this.view.shake, 0.25); break;
-			case 'grab': Sound.grab(); break;
-			case 'pass': Sound.throw(); if (d.p === me && d.q) this.notice('🤝 Pase a ' + this.nameOf(d.q), 1); break;
-			case 'shot': Sound.throw(); Sound.boing(); if (d.p === me) this.notice((d.supershot ? '🔥 ¡SUPERTIRO! ' : '🦶 Tiro ') + Math.round(d.f * 100) + ' %', 1.2); break;
-			case 'ability': if (d.p === me) { this.notice(ABILITY_ICON[d.name] + ' ¡' + ABILITY_LABEL[d.name] + '!', 1.4); } Sound.trapogol(); break;
+			case 'grab': Sound.grab(); if (d.p === me && sim.ball.holder === me) this.coachDone('agarrar'); break;
+			case 'pass': Sound.throw(); if (d.p === me && d.q) { this.notice('🤝 Pase a ' + this.nameOf(d.q), 1); this.coachDone('pasar'); } break;
+			case 'shot': Sound.throw(); Sound.boing(); if (d.p === me) { this.notice((d.supershot ? '🔥 ¡SUPERTIRO! ' : '🦶 Tiro ') + Math.round(d.f * 100) + ' %', 1.2); this.coachDone('disparar'); } break;
+			case 'ability': if (d.p === me) { this.notice(ABILITY_ICON[d.name] + ' ¡' + ABILITY_LABEL[d.name] + '!', 1.4); this.coachDone('habilidad'); } Sound.trapogol(); break;
 			case 'mutatorWarn': this.notice('⚠️ ¡El balón va a cambiar!', 1.8); Sound.tick(); break;
 			case 'mutator': this.banner('⚽ ' + d.label, ARC.BallMutators.Duration + ' s', MUT_COLORS[d.name] || BRAND.Tinta, 2); Sound.boing(); break;
 			case 'mutatorEnd': this.notice('⚽ El balón vuelve a la normalidad', 1.4); break;
 			case 'eventWarn': this.notice('⚠️ ' + d.label, 1.8); Sound.tick(); break;
 			case 'arenaEvent': this.banner(d.label, ARC.ArenaEvents.List[d.name].duration + ' s', '#7b4bb7', 2); Sound.goal(); break;
 			case 'arenaEventEnd': this.notice('El campo se calma', 1.2); break;
-			case 'save': if (d.p.team === (me && me.team)) this.notice('🧤 ¡Paradón gigante!', 1.2); Sound.thud(); break;
+			case 'save': if (d.p === me) this.moment({ title: '🧤 ¡PARADÓN!', sub: d.keeper ? '' : 'Gigante', tier: 1 }); else if (d.p.team === (me && me.team)) this.notice('🧤 ¡Parada de ' + this.nameOf(d.p) + '!', 1.2); Sound.thud(); break;
 			case 'hurl': Sound.boing(); this.view.shake = Math.max(this.view.shake, 0.3); break;
 			case 'geyserWarn': this.notice('🌋 ¡Géiseres!', 1.8); break;
 			case 'geyser': Sound.boing(); this.view.shake = Math.max(this.view.shake, 0.35); break;
@@ -3738,7 +4644,7 @@ const Game = {
 			case 'bounce': Sound.bounce(); break;
 			case 'neutral': this.notice('⚽ ' + T('bote_neutral'), 1.6); break;
 			case 'advantage': this.notice('✔ ' + T('ventaja'), 1.4); break;
-			case 'steal': if (d.p === me || d.from === me) this.notice(d.p === me ? '¡Le has quitado el balón!' : 'Te han quitado el balón', 1.4); break;
+			case 'steal': if (d.p === me) this.moment({ title: '💥 ¡ROBO!', sub: 'Balón recuperado', tier: 0 }); else if (d.from === me) this.notice('Te han quitado el balón', 1.4); break;
 			case 'hazardWarn': {
 				const lbl = d.kind === 'Ola' ? '🌊 ' + T('aviso_ola') : d.kind === 'Canon' ? '💨 ' + T('aviso_canon') : '';
 				if (lbl) this.notice(lbl, 2.2);
@@ -3748,7 +4654,10 @@ const Game = {
 			case 'hazard': this.view.hazardVisual(d.kind, d.e, 'fire', d.jets); this.hzUntil = performance.now() + (d.e.duration || 0.8) * 1000 + 400; this.view.shake = Math.max(this.view.shake, 0.3); Sound.boing(); break;
 			case 'comment': this.showSubtitle(d); break;
 			case 'gesture': this.showGestureBubble(d.p, d.name); break;
-			case 'results': this.showResults(d); break;
+			case 'results': this.finishMatch(d); break;
+			case 'botTakeover': if (d.p === me) { this.notice('🤖 Un bot juega por ti (regla 15.1). Muévete para volver.', 3); Sound.danger(); } break;
+			case 'botRelease': if (d.p === me) this.notice('🎮 ¡Vuelves a mandar tú!', 1.4); break;
+			case 'passRequest': if (d.p === me) { me._bubble = { text: '🙋 ¡Pásamela!', until: performance.now() + 1200 }; Sound.tone(660, 0.08, 'triangle', 0.06); Sound.tone(880, 0.1, 'triangle', 0.06, 0, 0.08); this.coachDone('pasar'); } break;
 			case 'sinBinEnd': this.notice('🪑→ ' + this.nameOf(d.p) + ' vuelve al campo', 1.6); break;
 		}
 	},
@@ -3809,31 +4718,11 @@ const Game = {
 		pr.innerHTML = `<div class="panel"><h2>${T('estado_Presentacion')}</h2><div class="pgrid">${col('A')}<div class="pmid"><div class="vs">${C.Teams.A.name}<br>vs<br>${C.Teams.B.name}</div><p>${sim.opts.stadium}</p><button id="ready" class="primary">✔ ${T('listo')}</button><small id="ptime"></small></div>${col('B')}</div></div>`;
 		$('#ready').addEventListener('click', () => { sim.setReady(); Sound.click(); });
 		this.presTick = setInterval(() => {
-			if (!this.sim || this.sim.state !== 'Presentacion') { pr.hidden = true; clearInterval(this.presTick); return; }
+			if (!this.sim || this.sim.state !== 'Presentacion') { pr.hidden = true; clearInterval(this.presTick); if (this.sim && !this.bg && !this.paused && this.overlay.hidden) this.touchUI.hidden = !this.isTouch(); return; }
 			const left = Math.ceil(C.Match.PresentationDuration - this.sim.stateT);
 			const t = $('#ptime'); if (t) t.textContent = left + ' s';
 		}, 200);
 	},
-	showResults(r) {
-		const o = this.overlay; o.hidden = false;
-		const sim = this.sim;
-		const outKey = r.outcome === 'win' ? 'victoria' : r.outcome === 'loss' ? 'derrota' : 'empate';
-		const row = (x) => `<tr class="${x.p === r.me ? 'me' : ''}"><td><i style="background:${C.Teams[x.team].color}"></i>${POS_ICON[x.role]} ${x.name}${x.p === r.mvp ? ' ⭐' : ''}</td><td>${x.stats.goals}</td><td>${x.stats.tackles}</td><td>${x.stats.passes}</td><td>${x.stats.catapults}</td><td>${x.stats.fouls}</td></tr>`;
-		const table = (team) => `<h4 style="color:${C.Teams[team].color}">${C.Teams[team].name}</h4><table><thead><tr><th></th><th>${T('goles')}</th><th>${T('placajes')}</th><th>${T('pases')}</th><th>${T('catapultas')}</th><th>${T('faltas')}</th></tr></thead><tbody>${r.rows.filter((x) => x.team === team).map(row).join('')}</tbody></table>`;
-		const adv = T(r.advice.key, r.advice.params);
-		o.innerHTML = `<div class="panel results">
-			<h2>${r.watch ? 'Final del partido' : T(outKey)}</h2>
-			<div class="big">${r.scoreA} – ${r.scoreB}</div>
-			<p class="mvp">⭐ ${T('mvp')}: <b>${this.nameOf(r.mvp)}</b> (${C.Teams[r.mvp.team].name})${r.comeback ? ' · ¡Remontada!' : ''}</p>
-			<div class="cols"><div>${table('A')}</div><div>${table('B')}</div></div>
-			${r.watch ? '' : `<div class="rew"><span>${T('xp_ganada', { n: r.xp })}</span><span>🧵 ${T('retales', { n: '+' + r.retales })}</span></div>
-			<div class="don"><b>🧸 Don Relleno:</b> ${adv}</div>`}
-			<div class="btns"><button id="again" class="primary">🔁 ${T('revancha_si')}</button><button id="menu2" class="secondary">${T('revancha_no')} · Menú</button></div>
-		</div>`;
-		$('#again').addEventListener('click', () => { Sound.click(); this.overlay.hidden = true; this.hud.hidden = true; this.startSim(Object.assign({}, this.prefs, { watch: this.sim.opts.watch }), false); });
-		$('#menu2').addEventListener('click', () => { Sound.click(); this.overlay.hidden = true; this.showMenu(); this.startSim(Object.assign({}, this.prefs, { watch: true }), true); });
-	},
-
 	// ── Entrada ─────────────────────────────────────────────────────────
 	inputState() { return { camDist: this.camDist || 1 }; },
 	buildInput(canvas) {
@@ -3893,6 +4782,7 @@ const Game = {
 	actionDown(a) {
 		const sim = this.sim, me = sim && sim.human;
 		if (!sim || this.bg || !me) return;
+		sim.humanActivity();
 		if (a === 'shoot') { if (sim.ball.holder === me) sim.humanShootDown(); else sim.humanJump(); }
 		else if (a === 'pass') { if (me.catapult && me.catapult.role === 'launcher') sim.humanThrowDown(); else sim.humanPass(); }
 		else if (a === 'tackle') sim.humanTackle();
@@ -3907,7 +4797,7 @@ const Game = {
 		else if (a === 'pass') sim.humanThrowUp();
 		else if (a === 'hurl') sim.humanHurlUp();
 	},
-	handDown(s) { if (this.sim && !this.bg) this.sim.humanPress(s); this.handHeld = this.handHeld || {}; this.handHeld[s] = true; },
+	handDown(s) { if (this.sim && !this.bg) { this.sim.humanActivity(); this.sim.humanPress(s); } this.handHeld = this.handHeld || {}; this.handHeld[s] = true; },
 	handUp(s) { if (this.sim && !this.bg) this.sim.humanRelease(s); if (this.handHeld) this.handHeld[s] = false; },
 	applyInput() {
 		const sim = this.sim, p = sim.human;
@@ -3919,6 +4809,8 @@ const Game = {
 		const f = { x: Math.cos(v.yaw), z: Math.sin(v.yaw) }, r = { x: -f.z, z: f.x };
 		let dx = f.x * mz + r.x * mx, dz = f.z * mz + r.z * mx;
 		const l = hyp(dx, dz); if (l > 1) { dx /= l; dz /= l; }
+		if (l > 0.05) { sim.humanActivity(); if (sim.playing) this.coachDone('mover'); }
+		if (p.botControl) return; // regla 15.1: el bot manda hasta que haya una entrada
 		p.in = { dx, dz, sprint: !!(k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.mag > C.Controls.MobileSprintThreshold) || this.sprintToggle) };
 		p.wantGetUp = !!k.Space || !!k.KeyV || p.wantGetUp;
 		sim.humanPitch = clamp(Math.abs(v.pitch), C.Catapult.PitchMinDeg, C.Catapult.PitchMaxDeg);
@@ -3928,9 +4820,10 @@ const Game = {
 		t.innerHTML = `<div id="joy"><i></i></div><div class="tb"><button data-a="L">✋ I</button><button data-a="R">✋ D</button><button data-a="S">👟</button></div>`;
 		const joy = $('#joy', t), knob = $('i', joy);
 		const move = (touch) => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = (touch.clientX - cx) / (r.width / 2), dy = (touch.clientY - cy) / (r.height / 2); const m = hyp(dx, dy); if (m > 1) { dx /= m; dy /= m; } this.stick = { x: dx, z: -dy, mag: Math.min(1, m) }; knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`; };
-		joy.addEventListener('touchstart', (e) => { e.preventDefault(); Sound.init(); move(e.changedTouches[0]); }, { passive: false });
+		joy.addEventListener('touchstart', (e) => { e.preventDefault(); Sound.init(); if (this.sim) this.sim.humanActivity(); move(e.changedTouches[0]); }, { passive: false });
 		joy.addEventListener('touchmove', (e) => { e.preventDefault(); move(e.changedTouches[0]); }, { passive: false });
 		joy.addEventListener('touchend', () => { this.stick = null; knob.style.transform = ''; });
+		this.touchBtns = { L: t.querySelector('[data-a=L]'), R: t.querySelector('[data-a=R]') };
 		t.querySelectorAll('button').forEach((b) => {
 			const a = b.dataset.a;
 			b.addEventListener('touchstart', (e) => { e.preventDefault(); Sound.init(); if (a === 'L' || a === 'R') this.handDown(a); else if (a === 'E') this.sim.humanThrowDown(); else if (a === 'F') this.sim.humanTackle(); else if (a === 'J') this.sim.humanJump(); else if (a === 'S') { this.sprintToggle = !this.sprintToggle; b.classList.toggle('on', this.sprintToggle); } }, { passive: false });
@@ -4030,7 +4923,11 @@ const Game = {
 				btn.querySelector('.cd').style.height = (left / A.cooldown * 100) + '%';
 				btn.querySelector('.cd').textContent = left > 0 ? Math.ceil(left) : '';
 			}
-			this.hud.querySelector('.act.shoot span').textContent = sim.ball.holder === me ? 'Disparar' : 'Saltar';
+			const holds = sim.ball.holder === me, mateHolds = sim.ball.holder && sim.ball.holder.team === me.team && !holds;
+			this.hud.querySelector('.act.shoot').classList.toggle('idle', !holds);
+			this.hud.querySelector('.act[data-a=pass] span').textContent = mateHolds ? '¡Pásamela!' : 'Pasar';
+			this.hud.querySelector('.act[data-a=pass]').classList.toggle('ask', !!mateHolds);
+			if (this.touchBtns) for (const s of ['L', 'R']) { const k = me.hands[s].kind; this.touchBtns[s].textContent = (HAND_ICON[k] || '✋') + ' ' + (s === 'L' ? 'I' : 'D'); this.touchBtns[s].classList.toggle('on', k !== 'Libre'); }
 			this.updateAimAids(me);
 			const hint = $('#hint');
 			let h = '';
@@ -4137,8 +5034,320 @@ const Game = {
 	},
 };
 
-// Exponer para pruebas y depuración.
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Pantallas: inicio, preparar partida, vestidor, tienda de Retales, retos y medallas, perfil, ajustes y
+// resultados con progresión. Móvil primero: el botón JUGAR siempre queda a la vista sin desplazarse.
+// ═══════════════════════════════════════════════════════════════════════════
+const STADIUM_ICON = { Playa: '🏖️', Nieve: '❄️', Tejado: '🌃', Luna: '🌙', Volcan: '🌋', Disco: '🪩' };
+const fmtN = (n) => Math.round(n).toLocaleString('es-ES');
+const LEVEL_HINT = { Pelusa: 'Rivales despistados', Boton: 'Rivales normales', Hilo: 'Rivales listos', Aguja: 'Rivales expertos' };
+
+Object.assign(Game, {
+	// ── Inicio ──────────────────────────────────────────────────────────
+	showMenu() {
+		this.bg = true; this.screen = 'home';
+		this.hud.hidden = true; this.overlay.hidden = true; this.touchUI.hidden = true;
+		this.menu.hidden = false;
+		Music.play('menu');
+		const D = Profile.data, P = this.prefs;
+		const need = this.xpNeed(), pct = Math.min(100, (D.xp / need) * 100);
+		const title = CATALOG_BY[D.equip.titulo] ? CATALOG_BY[D.equip.titulo].name : '';
+		const rk = Profile.rankedUnlocked();
+		const newCount = Object.keys(D.newItems).length;
+		const chal = D.challenges.reserve;
+		const medals = Object.keys(D.ach).length;
+		this.menu.innerHTML = `
+		<div class="home">
+			<header class="hero">
+				<div class="logo sm" aria-label="TRAPOBALL"><span>TRAPO</span><span>BALL</span></div>
+				<p class="slogan">Soy un muñeco torpe, pero con mi equipo hacemos la jugada imposible.</p>
+			</header>
+			<button class="pcard" id="pcard" aria-label="Ver tu perfil">
+				<span class="lvl"><small>NIVEL</small><b>${D.level}</b></span>
+				<span class="pinfo"><b>Tú${title ? ` · <em>${title}</em>` : ''}</b>
+					<span class="xpbar"><i style="width:${pct}%"></i></span>
+					<small>${fmtN(D.xp)} / ${fmtN(need)} XP · ${D.wins} victorias${rk ? ' · 🏅 ' + rankLabel(D.ranked.points) : ''}</small></span>
+				<span class="coins" title="Retales: moneda que solo se gana jugando">🧵 <b>${fmtN(D.retales)}</b></span>
+			</button>
+			<div class="playbox">
+				<button id="play" class="primary huge">▶ JUGAR</button>
+				<button class="setup" id="setup" aria-label="Cambiar estadio, posición y rivales">
+					<span>${STADIUM_ICON[P.stadium] || ''} ${STADIUM_LABEL[P.stadium] || P.stadium}</span><span>${POS_ICON[P.role]} ${posLabel(P.role)}</span><span>🤖 ${C.Bots.LevelLabels[P.level]}</span><span>${P.length === 'Corta' ? '⏱ 2×1:00' : '⏱ 2×2:30'}</span><b>Cambiar ✎</b>
+				</button>
+				<button class="ranked${rk ? '' : ' lock'}" id="ranked">${rk
+					? `🏅 <b>Ranked</b> · ${rankLabel(D.ranked.points)} · ${rankOf(D.ranked.points).pl} PL <small>Rivales: ${C.Bots.LevelLabels[rankedRivalLevel(D.ranked.points)]}</small>`
+					: `🔒 <b>Ranked</b> <small>Nivel ${Math.min(D.level, LG.RankedMinLevel)}/${LG.RankedMinLevel} · Partidos ${Math.min(D.matches, LG.RankedMinMatches)}/${LG.RankedMinMatches}</small>`}</button>
+			</div>
+			<div class="tiles">
+				<button class="tile" data-go="vestidor"><b>👕</b><span>Vestidor</span>${newCount ? `<i class="badge">${newCount}</i>` : ''}</button>
+				<button class="tile" data-go="tienda"><b>🧵</b><span>Tienda</span></button>
+				<button class="tile" data-go="retos"><b>🎯</b><span>Retos y medallas</span>${chal.length ? `<i class="badge">${chal.length}</i>` : ''}</button>
+				<button class="tile" data-go="perfil"><b>📊</b><span>Perfil</span></button>
+				<button class="tile" data-go="ajustes"><b>⚙️</b><span>Ajustes</span></button>
+				<button class="tile" data-go="mirar"><b>👁</b><span>Mirar partido</span></button>
+			</div>
+			<section class="daily"><h3>Retos guardados <small>(${chal.length}/${CH.ReserveMax} · no caducan)</small></h3>
+				${chal.length ? chal.slice(0, 3).map((r) => this.challengeRow(r)).join('') : '<p class="muted">Mañana llega un reto nuevo. Mientras, ¡a por medallas!</p>'}
+				<p class="muted">🏅 ${medals}/${ACHIEVEMENTS.length} medallas</p>
+			</section>
+			<footer class="foot"><p><b>PC:</b> WASD mover · Shift sprint · <b>Espacio</b> disparar (mantén = más fuerte) · <b>E</b> pasar / ¡Pásamela! · <b>F</b> placaje · <b>Q</b> habilidad · <b>R</b> aventar · <b>V</b> saltar · H ayuda.</p>
+			<p class="note">Vista previa en el navegador con los valores de Config v${C.VERSION} del juego de Roblox. Tu progreso se guarda en este navegador. Todo lo que se desbloquea es estético: nada da ventaja en el campo.</p></footer>
+		</div>`;
+		const go = (fn) => () => { Sound.init(); Sound.click(); fn(); };
+		$('#play').addEventListener('click', go(() => this.play(false)));
+		$('#ranked').addEventListener('click', go(() => { if (rk) this.play(true); else this.toast('Ranked se abre en el nivel ' + LG.RankedMinLevel + ' con ' + LG.RankedMinMatches + ' partidos jugados.'); }));
+		$('#setup').addEventListener('click', go(() => this.showScreen('partida')));
+		$('#pcard').addEventListener('click', go(() => this.showScreen('perfil')));
+		this.menu.querySelectorAll('.tile').forEach((b) => b.addEventListener('click', go(() => {
+			const g = b.dataset.go;
+			if (g === 'mirar') { this.prefs.watch = true; this.startSim(Object.assign({}, this.prefs, { watch: true }), false); $('#gl').focus(); }
+			else this.showScreen(g);
+		})));
+	},
+	xpNeed() { return Profile.xpForLevel(Profile.data.level); },
+	toast(text) { let t = $('#toast'); if (!t) { t = el('div'); t.id = 'toast'; $('#app').appendChild(t); } t.textContent = text; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(this.toastT); this.toastT = setTimeout(() => t.classList.remove('show'), 2600); },
+	challengeRow(r) {
+		const def = CH_BY[r.id]; if (!def) return '';
+		return `<div class="crow"><span>${def.text}</span><span class="cbar"><i style="width:${(r.progress / def.goal) * 100}%"></i></span><small>${r.progress}/${def.goal} · +${CH.XP} XP · 🧵${CH.Retales}</small></div>`;
+	},
+	play(ranked) {
+		this.prefs.watch = false; this.savePrefs();
+		const o = Object.assign({}, this.prefs, { watch: false, ranked: !!ranked });
+		if (ranked) o.level = rankedRivalLevel(Profile.data.ranked.points);
+		this.startSim(o, false);
+		$('#gl').focus();
+	},
+
+	// ── Pantallas secundarias ───────────────────────────────────────────
+	showScreen(name) {
+		this.screen = name;
+		const titles = { partida: 'Preparar partida', vestidor: 'Vestidor', tienda: 'Tienda de Retales', retos: 'Retos y medallas', perfil: 'Tu perfil', ajustes: 'Ajustes' };
+		this.menu.innerHTML = `<div class="screen s-${name}"><header class="bar"><button class="back" id="back">⟵ Volver</button><h2>${titles[name]}</h2><span class="coins">🧵 <b id="ret">${fmtN(Profile.data.retales)}</b></span></header><div class="body" id="sbody"></div></div>`;
+		$('#back').addEventListener('click', () => { Sound.click(); this.showMenu(); });
+		this['scr_' + name]($('#sbody'));
+	},
+	scr_partida(root) {
+		const P = this.prefs;
+		const chip = (grp, val, label, sub, extra) => `<button class="chip${P[grp] === val ? ' on' : ''}" data-grp="${grp}" data-val="${val}"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}${extra || ''}</button>`;
+		root.innerHTML = `
+			<section><h3>Estadio</h3><div class="chips">${C.Stadiums.Order.map((s) => chip('stadium', s, (STADIUM_ICON[s] || '') + ' ' + (STADIUM_LABEL[s] || s), C.Stadiums[s].concept)).join('')}</div></section>
+			<section><h3>Tu posición</h3><div class="chips">${ARC.Positions.Order.map((r) => chip('role', r, POS_ICON[r] + ' ' + posLabel(r), ABILITY_ICON[ARC.Positions[r].ability] + ' ' + ARC.Positions[r].desc, Profile.data.positions[r] ? '' : '<i class="newtag">sin estrenar</i>')).join('')}</div></section>
+			<section><h3>Rivales</h3><div class="chips">${C.Bots.LevelOrder.map((l) => chip('level', l, C.Bots.LevelLabels[l], LEVEL_HINT[l])).join('')}</div><p class="muted">Tus compañeros bots juegan siempre a nivel Botón: el nivel elegido cambia de verdad la dificultad.</p></section>
+			<section><h3>Campo y duración</h3><div class="chips">
+				${chip('field', 'Reglamentario', 'Reglamentario', F.Length + ' × ' + F.Width + ' studs · más goles')}
+				${chip('field', 'Grande', 'Grande', F.Length * 2 + ' × ' + F.Width * 2 + ' · recomendado')}
+				${chip('field', 'Gigante', 'Gigante', F.Length * 4 + ' × ' + F.Width * 4 + ' · mucho espacio')}
+				${chip('length', 'Completa', 'Completa', '2 × 2:30 (reglas reales)')}
+				${chip('length', 'Corta', 'Corta', '2 × 1:00')}
+			</div></section>
+			<div class="cta"><button id="go" class="primary">▶ JUGAR</button></div>`;
+		root.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
+			Sound.init(); Sound.click();
+			this.prefs[b.dataset.grp] = b.dataset.val; this.savePrefs();
+			if (b.dataset.grp === 'stadium' || b.dataset.grp === 'field') this.startSim(Object.assign({}, this.prefs, { watch: true }), true);
+			const y = root.scrollTop; this.scr_partida(root); root.scrollTop = y;
+		}));
+		$('#go').addEventListener('click', () => { Sound.click(); this.play(false); });
+	},
+	itemCard(x, mode) {
+		const D = Profile.data, own = Profile.owns(x.id), eq = D.equip[x.slot] === x.id, R = RARITY[x.rarity], price = retalesPrice(x);
+		let foot = '';
+		if (mode === 'shop') foot = own ? '<span class="owned">✔ Tuyo</span>' : x.acq.kind === 'retales' ? `<button class="buy" data-buy="${x.id}" ${D.retales < price ? 'disabled' : ''}>🧵 ${fmtN(price)}</button>${D.retales < price ? `<small>Te faltan ${fmtN(price - D.retales)}</small>` : ''}` : `<small>${acqText(x)}</small>`;
+		else foot = own ? (eq ? '<span class="owned">✔ Puesto</span>' : '<span class="tap">Tocar para ponértelo</span>') : `<small>🔒 ${acqText(x)}</small>`;
+		return `<button class="item${own ? '' : ' locked'}${eq ? ' eq' : ''}" data-id="${x.id}" style="--rc:${R.color}">${D.newItems[x.id] ? '<i class="newtag">nuevo</i>' : ''}<b>${x.name}</b><em>${R.label}</em><small class="ds">${x.design}</small>${foot}</button>`;
+	},
+	scr_vestidor(root) {
+		const slot = this.lockerSlot || 'cuerpo';
+		root.innerHTML = `<div class="locker"><div class="stage" id="stage"><button class="secondary sm" id="cel">🎉 Probar celebración</button></div>
+			<div class="side"><div class="slots">${SLOTS.map((s) => `<button class="slot${s.id === slot ? ' on' : ''}" data-s="${s.id}">${s.icon}<span>${s.label}</span></button>`).join('')}</div>
+			<div class="items" id="items">${CATALOG.filter((x) => x.slot === slot).map((x) => this.itemCard(x, 'locker')).join('')}</div>
+			<p class="muted">Todo es estético: ningún artículo cambia tu velocidad, tu tamaño de choque ni tu fuerza. Los colores del equipo (pecho, manoplas y aro) siempre se ven.</p></div></div>`;
+		Mannequin.mount($('#stage'));
+		$('#cel').addEventListener('click', () => { Sound.goal(); Mannequin.celebrate(); });
+		root.querySelectorAll('.slot').forEach((b) => b.addEventListener('click', () => { Sound.click(); this.lockerSlot = b.dataset.s; this.scr_vestidor(root); }));
+		root.querySelectorAll('.item').forEach((b) => b.addEventListener('click', () => {
+			const x = CATALOG_BY[b.dataset.id];
+			if (!Profile.owns(x.id)) { Sound.tick(); this.toast('🔒 ' + acqText(x)); return; }
+			const cur = Profile.data.equip[x.slot];
+			const optional = !['cuerpo', 'rostro', 'titulo', 'celebracion'].includes(x.slot);
+			Profile.equip(x.slot, cur === x.id && optional ? null : x.id);
+			Sound.unlock(); Mannequin.dress(Profile.data.equip);
+			if (x.slot === 'celebracion') Mannequin.celebrate();
+			this.scr_vestidor(root);
+		}));
+	},
+	scr_tienda(root) {
+		const sell = CATALOG.filter((x) => x.acq.kind === 'retales'), robux = CATALOG.filter((x) => x.acq.kind === 'roblox');
+		root.innerHTML = `<p class="lead">Los <b>Retales 🧵</b> se ganan jugando: ${RET.PerMatch} por partido (+${RET.WinBonus} si ganas), ${CH.Retales} por reto y ${TR.Bronce}–${TR.Oro} por medalla. Nunca se compran con dinero.</p>
+			<div class="items grid">${sell.map((x) => this.itemCard(x, 'shop')).join('')}</div>
+			<h3 class="sub">En el juego de Roblox (compra opcional, solo estética)</h3>
+			<div class="items grid">${robux.map((x) => this.itemCard(x, 'shop')).join('')}</div>`;
+		root.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', (e) => {
+			e.stopPropagation();
+			const x = CATALOG_BY[b.dataset.buy];
+			if (Profile.buy(x.id)) { Sound.coin(); Sound.unlock(); this.toast('¡' + x.name + ' es tuyo! Póntelo en el Vestidor.'); this.showScreen('tienda'); } else Sound.tick();
+		}));
+	},
+	scr_retos(root) {
+		const D = Profile.data, can = Profile.canReroll();
+		root.innerHTML = `<section><h3>Retos guardados (${D.challenges.reserve.length}/${CH.ReserveMax})</h3>
+			<p class="muted">Llega uno nuevo cada día y se guardan hasta ${CH.ReserveMax}: no caducan, no hace falta jugar a diario. Cada uno da +${CH.XP} XP y 🧵 ${CH.Retales}.</p>
+			${D.challenges.reserve.map((r, i) => `<div class="crow big">${this.challengeRow(r)}<button class="reroll" data-i="${i}" ${can ? '' : 'disabled'}>🔄 Cambiar</button></div>`).join('') || '<p class="muted">No tienes retos guardados ahora mismo.</p>'}
+			${can ? '' : '<p class="muted">Ya cambiaste un reto hoy (1 cambio al día).</p>'}</section>
+			<section><h3>Medallas (${Object.keys(D.ach).length}/${ACHIEVEMENTS.length})</h3><div class="medals">
+			${ACHIEVEMENTS.map((a) => { const got = D.ach[a.id], items = CATALOG.filter((x) => x.acq.kind === 'logro' && x.acq.value === a.id); return `<div class="medal${got ? ' got' : ''}"><b>${a.icon}</b><span><strong>${a.name}</strong><small>${a.desc}</small><em>🧵 ${a.retales}${items.length ? ' · 🎁 ' + items.map((x) => x.name).join(', ') : ''}</em></span></div>`; }).join('')}
+			</div></section>`;
+		root.querySelectorAll('.reroll').forEach((b) => b.addEventListener('click', () => { if (Profile.reroll(+b.dataset.i)) { Sound.swoosh(); this.scr_retos(root); } }));
+	},
+	scr_perfil(root) {
+		const D = Profile.data, T = D.totals, R = D.records, wr = D.matches ? Math.round((D.wins / D.matches) * 100) : 0;
+		const stat = (v, l) => `<div class="st"><b>${v}</b><small>${l}</small></div>`;
+		root.innerHTML = `<div class="stats">${stat(D.level, 'nivel')}${stat(fmtN(D.totalXP), 'XP total')}${stat(D.matches, 'partidos')}${stat(wr + ' %', 'victorias')}${stat(D.bestStreak, 'mejor racha')}${stat(T.goals, 'goles')}${stat(T.passes, 'pases')}${stat(T.tackles, 'placajes')}${stat(T.saves, 'paradas')}${stat(T.abilities, 'habilidades')}${stat(T.mvps, 'veces MVP')}${stat(D.ranked.matches ? rankLabel(D.ranked.points) : '—', 'Ranked')}</div>
+			<section><h3>Récords</h3><ul class="recs">
+				<li>⚽ Más goles en un partido: <b>${R.goalsMatch}</b></li><li>📏 Gol más lejano: <b>${R.longGoal ? R.longGoal + ' studs' : '—'}</b></li>
+				<li>⚡ Gol más rápido tras un saque: <b>${R.fastGoal !== null ? R.fastGoal.toFixed(1) + ' s' : '—'}</b></li><li>💥 Tiro más fuerte: <b>${R.hardShot ? R.hardShot + ' studs/s' : '—'}</b></li><li>🏆 Mayor goleada: <b>${R.bigWin ? '+' + R.bigWin : '—'}</b></li></ul></section>
+			<section><h3>Posiciones</h3><div class="chips">${ARC.Positions.Order.map((r) => `<span class="pill">${POS_ICON[r]} ${posLabel(r)} · ${D.positions[r] || 0}</span>`).join('')}</div></section>
+			<section><h3>Últimos partidos</h3>${D.history.length ? `<ul class="hist">${D.history.map((h) => `<li class="${h.outcome}"><b>${h.outcome === 'win' ? 'V' : h.outcome === 'loss' ? 'D' : 'E'}</b> ${h.score} · ${STADIUM_ICON[h.stadium] || ''} ${STADIUM_LABEL[h.stadium] || h.stadium} · ${POS_ICON[h.role] || ''} ${posLabel(h.role)}${h.ranked ? ' · 🏅' : ''} · ${h.inactive ? 'sin recompensa' : '+' + h.xp + ' XP'}</li>`).join('')}</ul>` : '<p class="muted">Aún no has jugado.</p>'}</section>
+			<p class="danger"><button id="reset" class="secondary sm">Borrar progreso de este navegador</button></p>`;
+		$('#reset').addEventListener('click', () => { if (window.confirm('¿Borrar todo tu progreso guardado en este navegador?')) { Profile.reset(); this.applySettings(); this.showMenu(); } });
+	},
+	scr_ajustes(root) {
+		const S = Profile.data.settings, P = this.prefs;
+		const slider = (k, l) => `<label class="sl"><span>${l}</span><input type="range" min="0" max="100" value="${Math.round(S[k] * 100)}" data-k="${k}"><b>${Math.round(S[k] * 100)}</b></label>`;
+		const tog = (k, l, d, on) => `<button class="chip${on ? ' on' : ''}" data-t="${k}"><b>${l}</b><small>${d}</small></button>`;
+		root.innerHTML = `<section><h3>Sonido</h3>${slider('master', 'General')}${slider('music', 'Música')}${slider('sfx', 'Efectos')}${slider('voices', 'Comentaristas')}
+			<div class="chips">${tog('sound', 'Sonido', P.sound ? 'Activado' : 'Silenciado', P.sound)}</div></section>
+			<section><h3>Juego</h3><div class="chips">
+				${tog('autoGrab', 'Agarre automático', 'Agarras el balón al acercarte', P.autoGrab)}
+				${tog('sticky', 'Agarre fijo', 'Un toque agarra, otro suelta', P.sticky)}
+			</div></section>
+			<section><h3>Accesibilidad</h3><div class="chips">
+				${tog('legible', 'Alta legibilidad', 'Contorno del color del equipo en cada Blandito', S.legible)}
+				${tog('reduceMotion', 'Reducir movimiento', 'Sin temblor de cámara ni cámara de gol', S.reduceMotion)}
+			</div></section>`;
+		root.querySelectorAll('input[type=range]').forEach((r) => r.addEventListener('input', () => { S[r.dataset.k] = r.value / 100; r.nextElementSibling.textContent = r.value; this.applySettings(); Profile.save(); }));
+		root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
+			Sound.init(); const k = b.dataset.t;
+			if (k in S) S[k] = !S[k]; else this.prefs[k] = !this.prefs[k];
+			Profile.save(); this.savePrefs(); this.applySettings(); Sound.click();
+			if (k === 'legible') this.startSim(Object.assign({}, this.prefs, { watch: true }), true);
+			this.scr_ajustes(root);
+		}));
+	},
+	applySettings() {
+		const S = Profile.data.settings;
+		Sound.on = !!this.prefs.sound;
+		Sound.setVolumes({ master: S.master, music: S.music, sfx: S.sfx, voices: S.voices });
+		this.view.reduceMotion = !!S.reduceMotion;
+		const b = $('#bSnd'); if (b) b.textContent = Sound.on ? '🔊' : '🔇';
+	},
+
+	// ── Fin de partido y resultados ─────────────────────────────────────
+	finishMatch(r) {
+		let rep = null;
+		if (!r.watch && this.tracker) { rep = Profile.applyMatch(this.tracker.summary()); this.tracker = null; }
+		Music.stop();
+		if (!r.watch) { if (r.outcome === 'win') Sound.victory(); else if (r.outcome === 'loss') Sound.defeat(); }
+		this.showResults(r, rep);
+	},
+	showResults(r, rep) {
+		const o = this.overlay; o.hidden = false;
+		this.hud.classList.add('ended'); this.touchUI.hidden = true;
+		const outKey = r.outcome === 'win' ? 'victoria' : r.outcome === 'loss' ? 'derrota' : 'empate';
+		const row = (x) => `<tr class="${x.p === r.me ? 'me' : ''}"><td><i style="background:${C.Teams[x.team].color}"></i>${POS_ICON[x.role]} ${x.p === r.me ? 'Tú' : x.name}${x.p === r.mvp ? ' ⭐' : ''}</td><td>${x.stats.goals}</td><td>${x.stats.tackles}</td><td>${x.stats.passes}</td><td>${x.stats.saves}</td><td>${x.stats.fouls}</td></tr>`;
+		const table = (team) => `<h4 style="color:${C.Teams[team].color}">${C.Teams[team].name}</h4><table><thead><tr><th></th><th>${T('goles')}</th><th>${T('placajes')}</th><th>${T('pases')}</th><th>Paradas</th><th>${T('faltas')}</th></tr></thead><tbody>${r.rows.filter((x) => x.team === team).map(row).join('')}</tbody></table>`;
+		const head = r.watch ? 'Final del partido' : T(outKey);
+		let prog = '';
+		if (rep && rep.inactive) prog = `<div class="warn">🤖 Un bot jugó por ti más de la mitad del partido (regla 15.1): este partido no da recompensas.</div>`;
+		else if (rep) {
+			const D = Profile.data, need = Profile.xpForLevel(D.level);
+			const lines = (arr, unit) => arr.map((x) => `<li><span>${x[0]}</span><b>+${fmtN(x[1])} ${unit}</b></li>`).join('');
+			prog = `<div class="prog">
+				<div class="lvlrow"><span class="lvl"><small>NIVEL</small><b id="lvN">${rep.levelBefore}</b></span><span class="xpbar big"><i id="xpFill" style="width:${(rep.xpBefore / Profile.xpForLevel(rep.levelBefore)) * 100}%"></i></span><span class="xpnum" id="xpNum">+${fmtN(rep.xpSum)} XP</span></div>
+				<div class="earn"><ul>${lines(rep.xp, 'XP')}</ul><ul>${lines(rep.retales, '🧵')}${rep.ach.map((id) => `<li><span>Medalla: ${ACH_BY[id].name}</span><b>+${ACH_BY[id].retales} 🧵</b></li>`).join('')}</ul></div>
+				${rep.ranked ? `<div class="rank ${rep.ranked.delta >= 0 ? 'up' : 'down'}">🏅 Ranked: ${rep.ranked.delta >= 0 ? '+' : ''}${rep.ranked.delta} PL · ${rankLabel(rep.ranked.after)} (${rankOf(rep.ranked.after).pl} PL)${rep.ranked.up ? ' · ¡ASCIENDES!' : ''}</div>` : ''}
+				${rep.ach.length ? `<div class="unl">${rep.ach.map((id) => `<span class="medal got sm"><b>${ACH_BY[id].icon}</b>${ACH_BY[id].name}</span>`).join('')}</div>` : ''}
+				${rep.items.length ? `<div class="unl">${rep.items.map((id) => `<span class="newitem" style="--rc:${RARITY[CATALOG_BY[id].rarity].color}">🎁 ${CATALOG_BY[id].name}</span>`).join('')}</div>` : ''}
+				${rep.challenges.length ? `<ul class="chl">${rep.challenges.map((c) => `<li>${c.done ? '✅' : '🎯'} ${c.text} ${c.done ? '<b>¡completado!</b>' : `<small>${c.progress}/${c.goal}</small>`}</li>`).join('')}</ul>` : ''}
+				${rep.records.length ? `<ul class="chl">${rep.records.map((t) => `<li>📈 Nuevo récord · ${t}</li>`).join('')}</ul>` : ''}
+				<small class="muted">Siguiente nivel: ${fmtN(D.xp)} / ${fmtN(need)} XP</small>
+			</div>`;
+		}
+		const moments = !r.watch && this.lastMoments && this.lastMoments.length ? `<div class="moments">${this.lastMoments.map((m) => `<span>${m.title}</span>`).join('')}</div>` : '';
+		o.innerHTML = `<div class="panel results ${r.watch ? '' : r.outcome}">
+			<h2>${head}</h2>
+			<div class="big"><span style="color:${C.Teams.A.color}">${r.scoreA}</span> – <span style="color:${C.Teams.B.color}">${r.scoreB}</span></div>
+			<p class="mvp">⭐ ${T('mvp')}: <b>${r.mvp === r.me && !r.watch ? '¡Tú!' : this.nameOf(r.mvp)}</b> (${C.Teams[r.mvp.team].name})${r.comeback ? ' · ¡Remontada!' : ''}</p>
+			${moments}${prog}
+			${r.watch ? '' : `<div class="don"><b>🧸 Don Relleno:</b> ${T(r.advice.key, r.advice.params)}</div>`}
+			<details class="tbl"><summary>Estadísticas del partido</summary><div class="cols"><div>${table('A')}</div><div>${table('B')}</div></div></details>
+			<div class="btns"><button id="again" class="primary">🔁 ${T('revancha_si')}</button>${rep && rep.items.length ? '<button id="toLocker" class="secondary">👕 Vestidor</button>' : ''}<button id="menu2" class="secondary">Menú</button></div>
+		</div>`;
+		const back = () => { this.overlay.hidden = true; this.hud.classList.remove('ended'); };
+		$('#again').addEventListener('click', () => { Sound.click(); back(); this.startSim(Object.assign({}, this.opts, { watch: this.sim.opts.watch, ranked: this.opts.ranked, level: this.opts.ranked ? rankedRivalLevel(Profile.data.ranked.points) : this.opts.level }), false); });
+		$('#menu2').addEventListener('click', () => { Sound.click(); back(); this.showMenu(); this.startSim(Object.assign({}, this.prefs, { watch: true }), true); });
+		const tl = $('#toLocker'); if (tl) tl.addEventListener('click', () => { Sound.click(); back(); this.lockerSlot = CATALOG_BY[rep.items[0]].slot; this.showMenu(); this.startSim(Object.assign({}, this.prefs, { watch: true }), true); this.showScreen('vestidor'); });
+		if (rep && !rep.inactive) this.animateXP(rep);
+	},
+	// La barra de XP se llena (y da la vuelta en cada subida de nivel) con sonido de recompensa.
+	animateXP(rep) {
+		const fill = $('#xpFill'), lvN = $('#lvN');
+		let level = rep.levelBefore, xp = rep.xpBefore, left = rep.xpSum;
+		const stepMs = 16, rate = Math.max(8, rep.xpSum / 70);
+		clearInterval(this.xpTimer);
+		this.xpTimer = setInterval(() => {
+			if (!fill.isConnected) { clearInterval(this.xpTimer); return; }
+			const need = Profile.xpForLevel(level), add = Math.min(left, rate, need - xp);
+			xp += add; left -= add;
+			if (xp >= need - 1e-6 && level < Profile.data.level) { level++; xp = 0; lvN.textContent = level; lvN.parentElement.classList.remove('pop'); void lvN.offsetWidth; lvN.parentElement.classList.add('pop'); Sound.levelUp(); this.banner('⬆ ¡NIVEL ' + level + '!', 'Mira el Vestidor por si hay algo nuevo', '#7b4bb7', 2.2); }
+			fill.style.width = (xp / Profile.xpForLevel(level)) * 100 + '%';
+			if (left <= 0) { clearInterval(this.xpTimer); if (rep.items.length) Sound.unlock(); }
+		}, stepMs);
+		if (rep.retSum) setTimeout(() => Sound.coin(), 400);
+	},
+
+	// ── Guía de la primera partida ──────────────────────────────────────
+	coachInit() {
+		const c = Profile.data.coach, box = $('#coach');
+		this.coachOn = !c.finished && !c.skipped;
+		box.hidden = !this.coachOn;
+		if (this.coachOn) this.coachRender();
+	},
+	coachRender() {
+		const c = Profile.data.coach, box = $('#coach'), touch = this.isTouch();
+		const next = COACH_STEPS.find((s) => !c.done[s.id]);
+		box.innerHTML = `<b>🎓 Primeros pasos <small>${Object.keys(c.done).length}/${COACH_STEPS.length}</small></b>${next ? `<p>${touch ? next.touch : next.text}</p>` : ''}<button id="coachSkip">Ya sé jugar</button>`;
+		$('#coachSkip').addEventListener('click', () => { c.skipped = true; Profile.save(); box.hidden = true; this.coachOn = false; });
+	},
+	coachDone(id) {
+		if (!this.coachOn || !this.sim || !this.sim.human || this.sim.human.botControl) return;
+		const c = Profile.data.coach;
+		if (c.done[id]) return;
+		c.done[id] = true;
+		Sound.coin();
+		if (COACH_STEPS.every((s) => c.done[s.id])) {
+			c.finished = true; this.coachOn = false; $('#coach').hidden = true;
+			const out = [], items = [];
+			Profile.unlockAch('primeros_pasos', out, items);
+			this.banner('🎓 ¡Ya sabes jugar!', 'Medalla y regalo: ' + (items.length ? CATALOG_BY[items[0]].name : 'Primeros pasos'), BRAND.VerdeFieltro, 2.6);
+			Sound.unlock();
+		} else this.coachRender();
+		Profile.save();
+	},
+	// ── Momentos (texto grande al marcar, parar o robar) ────────────────
+	moment(m) {
+		const e = $('#moment'); if (!e) return;
+		e.innerHTML = `<b>${m.title}</b>${m.sub ? `<small>${m.sub}</small>` : ''}`;
+		e.className = 'tier' + (m.tier || 0); void e.offsetWidth; e.classList.add('show');
+		clearTimeout(this.momentT); this.momentT = setTimeout(() => e.classList.remove('show'), 2200);
+	},
+});
+
+// Arranque: perfil guardado, ajustes y bucle principal. Se expone el juego para pruebas y depuración.
+Profile.load();
 window.__tb = Game;
+Game.dbg = { get HL() { return HL; }, get HW() { return HW; }, mouthOf, Profile, Music };
 Game.init();
 
 })();</script>

@@ -193,14 +193,33 @@ class Director {
 const Sound = {
 	ctx: null,
 	on: true,
+	vol: { master: 0.8, music: 0.5, sfx: 0.9, voices: 0.7 },
+	// Canales (Config.Audio.Buses): general → música, efectos y voces, cada uno con su volumen.
 	init() {
-		if (this.ctx) return;
+		if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
 		try {
 			const AC = window.AudioContext || window.webkitAudioContext;
 			if (AC) this.ctx = new AC();
 		} catch (e) { this.ctx = null; }
+		if (!this.ctx) return;
+		const g = () => this.ctx.createGain();
+		this.master = g(); this.master.connect(this.ctx.destination);
+		this.buses = { sfx: g(), music: g(), voice: g() };
+		for (const k in this.buses) this.buses[k].connect(this.master);
+		this.applyVolumes();
+		if (this.onReady) this.onReady();
 	},
-	tone(freq, dur, type = 'sine', vol = 0.12, slide = 0, delay = 0) {
+	setVolumes(v) { Object.assign(this.vol, v); this.applyVolumes(); },
+	applyVolumes() {
+		if (!this.ctx) return;
+		const t = this.ctx.currentTime;
+		this.master.gain.setTargetAtTime(this.on ? this.vol.master : 0, t, 0.05);
+		this.buses.sfx.gain.setTargetAtTime(this.vol.sfx, t, 0.05);
+		this.buses.music.gain.setTargetAtTime(this.vol.music, t, 0.05);
+		this.buses.voice.gain.setTargetAtTime(this.vol.voices, t, 0.05);
+	},
+	out(bus) { return (this.buses && this.buses[bus || 'sfx']) || this.ctx.destination; },
+	tone(freq, dur, type = 'sine', vol = 0.12, slide = 0, delay = 0, bus) {
 		if (!this.on || !this.ctx) return;
 		try {
 			const t0 = this.ctx.currentTime + delay;
@@ -211,12 +230,12 @@ const Sound = {
 			if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
 			g.gain.setValueAtTime(vol, t0);
 			g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-			o.connect(g).connect(this.ctx.destination);
+			o.connect(g).connect(this.out(bus));
 			o.start(t0);
 			o.stop(t0 + dur + 0.02);
 		} catch (e) { /* sin audio */ }
 	},
-	noise(dur, vol = 0.08, delay = 0) {
+	noise(dur, vol = 0.08, delay = 0, bus) {
 		if (!this.on || !this.ctx) return;
 		try {
 			const n = Math.floor(this.ctx.sampleRate * dur);
@@ -227,7 +246,7 @@ const Sound = {
 			const g = this.ctx.createGain();
 			g.gain.value = vol;
 			s.buffer = buf;
-			s.connect(g).connect(this.ctx.destination);
+			s.connect(g).connect(this.out(bus));
 			s.start(this.ctx.currentTime + delay);
 		} catch (e) { /* sin audio */ }
 	},
@@ -242,4 +261,12 @@ const Sound = {
 	click() { this.tone(820, 0.05, 'triangle', 0.07); },
 	tick() { this.tone(1000, 0.06, 'square', 0.04); },
 	bounce() { this.tone(150, 0.1, 'sine', 0.1, -50); },
+	// Recompensas y momentos: subida de nivel, desbloqueo, medalla, reto, peligro y fin de partido.
+	levelUp() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.1, 0, i * 0.08)); this.tone(1568, 0.6, 'sine', 0.06, 0, 0.45); },
+	unlock() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.18, 'square', 0.05, 0, i * 0.06)); },
+	coin() { this.tone(988, 0.08, 'square', 0.05); this.tone(1319, 0.18, 'square', 0.05, 0, 0.07); },
+	danger() { this.tone(220, 0.22, 'sawtooth', 0.05, -40); this.tone(208, 0.22, 'sawtooth', 0.05, -40, 0.25); },
+	victory() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.35, 'triangle', 0.11, 0, i * 0.15)); [1046, 1318, 1568].forEach((f) => this.tone(f, 0.9, 'sine', 0.05, 0, 0.62)); },
+	defeat() { [392, 370, 349, 262].forEach((f, i) => this.tone(f, 0.4, 'triangle', 0.09, 0, i * 0.22)); },
+	swoosh() { this.tone(500, 0.18, 'sine', 0.05, 900); this.noise(0.15, 0.03); },
 };

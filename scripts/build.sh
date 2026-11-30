@@ -15,7 +15,7 @@ echo "== Lista de publicación (Vol. III DOC 14 §14.2)"; lune run scripts/check
 echo "== Vista previa en el navegador"
 lune run scripts/export_preview.luau
 python3 scripts/build_preview.py
-if command -v node >/dev/null 2>&1; then node preview/tools/simtest.js | tail -2; fi
+if command -v node >/dev/null 2>&1; then node preview/tools/simtest.js | tail -2; node preview/tools/metatest.js; fi
 echo "== Rojo"
 mkdir -p build
 rojo build default.project.json -o build/TRAPOBALL.rbxlx

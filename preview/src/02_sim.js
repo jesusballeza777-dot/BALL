@@ -36,7 +36,7 @@ class Player {
 		this.catapult = null; this.launcherCd = 0; this.projCd = 0; this.flight = null;
 		this.areaT = 0; this.areaFouled = false; this.doubleHoldT = 0; this.doubleHoldFouled = false;
 		this.throwStart = null; this.gesture = null; this.lastHitBy = null; this.lastHitAt = -9; this.impactAt = {};
-		this.stats = { goals: 0, trapogoles: 0, ownGoals: 0, tackles: 0, missedTackles: 0, passes: 0, catapults: 0, fouls: 0, falls: 0, timeOnGround: 0, saves: 0, rescues: 0, techniques: 0 };
+		this.stats = { goals: 0, trapogoles: 0, ownGoals: 0, tackles: 0, missedTackles: 0, passes: 0, catapults: 0, fouls: 0, falls: 0, timeOnGround: 0, saves: 0, rescues: 0, techniques: 0, shots: 0, abilities: 0, botTime: 0 };
 		this.brain = null;
 	}
 	get fx() { return Math.cos(this.fa); }
@@ -89,7 +89,10 @@ class Sim {
 				p.human = human;
 				p.cor = i;
 				p.brain = human ? null : { goal: null, queue: [], nextDecide: this.rng() * 0.1, pendingThrow: null, launchAt: null };
-				p.level = C.Bots.Levels[this.opts.level] || C.Bots.Levels.Boton;
+				// [P-58] El nivel elegido es el de los RIVALES; tus compañeros bots juegan a nivel fijo (mateLevel) para que
+				// la dificultad cambie de verdad el reto. En «Mirar partido» los dos equipos usan el nivel elegido.
+				const lvl = team === 'A' && !this.opts.watch ? (this.opts.mateLevel || 'Boton') : this.opts.level;
+				p.level = C.Bots.Levels[lvl] || C.Bots.Levels.Boton;
 				this.players.push(p);
 			});
 		}
@@ -146,7 +149,7 @@ class Sim {
 	step(dt) {
 		this.t += dt; this.stateT += dt;
 		const playing = this.playing;
-		if (playing) { this.botsThink(dt); this.arcadeBots(); }
+		if (playing) { this.stepInactivity(dt); this.botsThink(dt); this.arcadeBots(); }
 		else for (const p of this.players) { if (p.brain) p.in = { dx: 0, dz: 0, sprint: false }; }
 		if (!playing && this.human) this.human.in = { dx: 0, dz: 0, sprint: false };
 		for (const p of this.players) this.updatePlayer(p, dt, playing);
@@ -161,6 +164,25 @@ class Sim {
 		const line = this.director.update(this.t);
 		if (line) this.emit('comment', { parts: line.line.parts, vars: line.vars, id: line.line.id });
 		if (playing && this.t - this.director.lastSpoken >= C.Commentary.FillerAfter) this.say('Relleno', {});
+	}
+
+	// [regla 15.1] Sin entrada durante InactivityBotAfter s, un bot toma el control del Blandito; cualquier
+	// entrada lo devuelve. El tiempo con el bot al mando se cuenta (botTime) para las recompensas.
+	humanActivity() {
+		const p = this.human;
+		this.idleT = 0;
+		if (p && p.botControl) { p.botControl = false; p.brain = null; p.in = { dx: 0, dz: 0, sprint: false }; this.emit('botRelease', { p }); }
+	}
+	stepInactivity(dt) {
+		const p = this.human;
+		if (!p) return;
+		this.idleT = (this.idleT || 0) + dt;
+		if (p.botControl) { p.stats.botTime += dt; return; }
+		if (this.idleT >= C.Match.InactivityBotAfter) {
+			p.botControl = true;
+			p.brain = { goal: null, queue: [], nextDecide: this.t, pendingThrow: null, launchAt: null };
+			this.emit('botTakeover', { p });
+		}
 	}
 
 	// ── Estado del partido ───────────────────────────────────────────────

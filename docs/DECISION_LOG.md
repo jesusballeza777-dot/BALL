@@ -161,3 +161,25 @@ fondo, basta cambiar `GoalWidth`/`GoalDepth` en `Config.Field`.
 | P-55 | HUECO | El tutorial del Vol. III añade dos cojines y una cesta pequeña que el recorrido del Vol. II no tenía. | Cojines y cesta a 6 studs creados por el guion; el pasillo del balón tiene un muñeco que empuja hasta los 15 s. | — |
 | P-56 | CONTRADICCIÓN LEVE | T-11 (Recta final) a las 4:30 y T-12 a las ~4:40 con un partido de 3 min que empieza en 1:30. | El partido termina a ~4:35 (con 5 s de descanso); la Recta final son sus últimos 30 s; el total previsto es 4:55 (dentro de 5:00 ± 0:20). | — |
 | P-57 | HUECO | Las alertas de denuncias, espera, errores de cliente y D1 necesitan datos de toda la experiencia. | El servidor mide compras, almacén, latido y correcciones (`Meta/Alerts`); el resto, en el panel de analítica con los mismos umbrales (`docs/ALERTAS.md`). | — |
+
+## 9. Revisión de experiencia (30-11-2026): decisiones de la vista previa (pendientes de validar)
+
+Salen de jugar partidas completas con un jugador automático (teclas reales) antes y después de los cambios; el
+informe está en `docs/REVISION_EXPERIENCIA.md`. Ninguna cambia una regla del reglamento ni un valor de `Config`.
+
+| ID | Tipo | Hallazgo | Qué hace hoy la vista previa | Qué decidir |
+|---|---|---|---|---|
+| P-58 | ERROR | El nivel de los bots se aplicaba a los dos equipos: elegir «Aguja» no hacía el partido más difícil (se ganó 10-9 igual que con Botón). | El nivel elegido es el de los **rivales**; tus compañeros bots juegan a **Botón** (`opts.mateLevel`). «Mirar partido» usa el nivel en los dos equipos. | En Roblox el nivel sale del MMR (`Bots.LevelMMR`); confirmar que los bots que rellenan TU equipo no suben con él. |
+| P-59 | HUECO | Con 3 bots en tu equipo, el jugador tocaba el balón ~2–3 s por partido de 2 min. | **«¡Pásamela!»**: el botón Pasar sin balón pide el pase al compañero bot que lo lleva (si estás a ≤ `Arcade.Pass.maxRange`); lo hace tras su tiempo de reacción. | Portar a Roblox como intención `requestPass` (DOC11_PENDIENTES). |
+| P-60 | MEJORA DE BOT | Con la boca de 60 × 31,5 (U-04) el portero bot no reaccionaba a los tiros. | El portero bot va al punto por donde el balón cruzará la línea y salta si llega alto. En 6 partidos simulados: −8 % goles y +11 % paradas. | Portar a `Logic/BotBrain`. |
+| P-61 | HUECO | Un partido sin tocar nada se ganó 7-6 y daba la recompensa completa; la regla 15.1 no estaba en la vista previa. | Regla 15.1: a los 30 s sin entrada un bot toma el control; cualquier entrada lo devuelve. Si el bot jugó **más de la mitad** del tiempo de juego, el partido no da XP, Retales, retos ni medallas. | El umbral del 50 % es [PROTO]; decidir si Roblox aplica lo mismo en `Progression.matchRewards`. |
+| P-62 | ADAPTACIÓN | El banco de retos del §7.7 usa técnicas y clubes que la vista previa no tiene. | Mismas reglas (1 al día, reserva de 7 sin caducidad, 300 XP + 50 Retales, 1 cambio al día) con un banco adaptado (goles, pases, placajes, habilidad, victoria, paradas de Portero, tiro cargado, gol en Nieve, Muelle, gol lejano). | — |
+| P-63 | ADAPTACIÓN | Las medallas de la vista previa no existen en el catálogo. | 18 medallas de habilidad; dan Retales en la escala de las medallas de técnica (50/100/200) y, cuando el catálogo lo dice, su artículo (Primer Trapogol → Estrellas en los Ojos, Ganar una remontada → Lágrima de Alegría). Los títulos de medalla son nuevos y solo estéticos. | Validar los títulos nuevos. |
+| P-64 | SIMPLIFICACIÓN | Ranked contra bots en la vista previa. | Mismo bloqueo (nivel 10 y 20 partidos), +20 / −16 / 0 PL, 100 PL por subdivisión; nunca bajas de la división alcanzada; los rivales son del nivel que corresponde al MMR de tu división. | — |
+| P-65 | ACCESIBILIDAD | Los equipos se distinguían mal: cuerpos beige iguales, solo manoplas y aro. | «Alta legibilidad» (`Kits.HighLegibilityOutline`) activada por defecto: contorno del color del equipo en cabeza y tronco. Se puede quitar en Ajustes. | Decidir si en Roblox va activada por defecto. |
+| P-66 | SENSACIÓN | Los goles pasaban sin momento propio. | Cámara de gol que gira alrededor de quien marca durante la celebración (no pausa la simulación, D-45), jugadas con nombre («¡Cañonazo!», «¡Hat-trick!», «¡Relámpago!»…) y la celebración elegida en el Vestidor. «Reducir movimiento» lo desactiva. | — |
+
+**Tensión abierta para el propietario.** Con la boca de 60 × 31,5 (U-04) en el campo reglamentario hay ~21 goles por
+partido de bots (uno cada ~14 s; ~30 % del tiempo es celebración y saque). En el campo Grande (por defecto) bajan a ~11
+y en partidas reales con el jugador, a ~4–7 en 2 minutos. No se ha tocado la portería porque es una petición explícita;
+si se quiere más tensión por gol, la palanca es `Config.Field.GoalWidth` (p. ej. 44) sin cambiar nada más.

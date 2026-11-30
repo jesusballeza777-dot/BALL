@@ -1,0 +1,398 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Perfil del jugador de la vista previa: progresión, Retales, retos, medallas, récords, historial, Ranked y
+// vestidor. Todo se guarda en el navegador (localStorage); si no hay almacenamiento, vive en memoria.
+// Valores de la Biblia: curva de XP y recompensas (Config.Progression), Retales y precios (Config.Retales y
+// EconomyLogic), retos diarios acumulables (Config.Challenges, ChallengeLogic), Ranked (Config.League) y el
+// catálogo real (CatalogDefinitions). NADA de esto da ventaja deportiva: solo es estética (sin pago para ganar).
+// ═══════════════════════════════════════════════════════════════════════════
+const PROFILE_KEY = 'tb_profile';
+const PRG = C.Progression, RET = C.Retales, CH = C.Challenges, LG = C.League;
+
+// ── Catálogo (subconjunto del DOC 12 con arte en la vista previa) ──────────────────────────────────────
+// acq: inicial · nivel N · partidos N · victorias N · logro (medalla) · retales (tienda permanente: solo Común y
+// Poco común, como EconomyLogic.retalesPrice) · roblox (compra opcional con Robux en el juego; aquí no se vende).
+const RARITY = {
+	Comun: { label: 'Común', color: '#9A938A' }, PocoComun: { label: 'Poco común', color: '#3B9A5E' }, Raro: { label: 'Raro', color: '#2F8FE0' },
+	Epico: { label: 'Épico', color: '#7B4BB7' }, Legendario: { label: 'Legendario', color: '#E39B1C' }, EdicionEspecial: { label: 'Edición especial', color: '#C8323A' },
+};
+const SLOTS = [
+	{ id: 'cuerpo', label: 'Cuerpo', icon: '🧵' }, { id: 'rostro', label: 'Cara', icon: '🙂' }, { id: 'cabeza', label: 'Cabeza', icon: '🧢' },
+	{ id: 'cuello', label: 'Cuello', icon: '🎀' }, { id: 'munecas', label: 'Muñecas', icon: '🧤' }, { id: 'espalda', label: 'Espalda', icon: '🎒' },
+	{ id: 'cintura', label: 'Cintura', icon: '🔘' }, { id: 'efecto', label: 'Estela', icon: '✨' }, { id: 'celebracion', label: 'Celebración', icon: '🎉' },
+	{ id: 'titulo', label: 'Título', icon: '🏷️' },
+];
+const it = (id, slot, name, rarity, acq, design) => ({ id, slot, name, rarity, acq, design });
+const CATALOG = [
+	it('cuerpo_lona_de_entreno', 'cuerpo', 'Lona de Entreno', 'Comun', { kind: 'inicial' }, 'Lona beige, costura roja'),
+	it('cuerpo_calcetin_rayado', 'cuerpo', 'Calcetín Rayado', 'Comun', { kind: 'nivel', value: 3 }, 'Punto con rayas'),
+	it('cuerpo_saco_de_patatas', 'cuerpo', 'Saco de Patatas', 'Comun', { kind: 'partidos', value: 10 }, 'Arpillera con sello'),
+	it('cuerpo_toalla_de_playa', 'cuerpo', 'Toalla de Playa', 'Comun', { kind: 'retales' }, 'Rizo con flecos'),
+	it('cuerpo_pana_otonal', 'cuerpo', 'Pana Otoñal', 'PocoComun', { kind: 'nivel', value: 10 }, 'Pana con coderas'),
+	it('cuerpo_vaquero_remendado', 'cuerpo', 'Vaquero Remendado', 'PocoComun', { kind: 'retales' }, 'Denim con 4 remiendos'),
+	it('cuerpo_punto_de_abuela', 'cuerpo', 'Punto de Abuela', 'PocoComun', { kind: 'retales' }, 'Ganchillo de cuadros'),
+	it('cuerpo_lona_de_circo', 'cuerpo', 'Lona de Circo', 'Raro', { kind: 'roblox' }, 'Rayas rojas y blancas'),
+	it('cuerpo_fieltro_arcade', 'cuerpo', 'Fieltro Arcade', 'Raro', { kind: 'roblox' }, 'Píxeles bordados'),
+	it('cuerpo_retal_de_campeon', 'cuerpo', 'Retal de Campeón', 'Raro', { kind: 'victorias', value: 50 }, 'Retales dorados'),
+	it('cara_sonrisa_cosida', 'rostro', 'Sonrisa Cosida', 'Comun', { kind: 'inicial' }, 'Puntada en U'),
+	it('cara_botones_curiosos', 'rostro', 'Botones Curiosos', 'Comun', { kind: 'inicial' }, 'Ojos desiguales'),
+	it('cara_ceno_de_capitan', 'rostro', 'Ceño de Capitán', 'Comun', { kind: 'nivel', value: 5 }, 'Cejas inclinadas'),
+	it('cara_lengua_fuera', 'rostro', 'Lengua Fuera', 'Comun', { kind: 'retales' }, 'Fieltro'),
+	it('cara_guino', 'rostro', 'Guiño', 'PocoComun', { kind: 'retales' }, 'Ojo en X'),
+	it('cara_boca_de_cremallera', 'rostro', 'Boca de Cremallera', 'PocoComun', { kind: 'nivel', value: 20 }, 'Semiabierta'),
+	it('cara_estrellas_en_los_ojos', 'rostro', 'Estrellas en los Ojos', 'Raro', { kind: 'logro', value: 'primer_trapogol' }, 'Lentejuelas'),
+	it('cara_lagrima_de_alegria', 'rostro', 'Lágrima de Alegría', 'Raro', { kind: 'logro', value: 'remontada' }, 'Cuenta azul'),
+	it('acc_gorro_con_pompon', 'cabeza', 'Gorro con Pompón', 'Comun', { kind: 'inicial' }, 'Pompón que bota'),
+	it('acc_diadema_de_sudor', 'cabeza', 'Diadema de Sudor', 'Comun', { kind: 'nivel', value: 4 }, 'Rizo a rayas'),
+	it('acc_gorra_de_visera', 'cabeza', 'Gorra de Visera', 'Comun', { kind: 'retales' }, 'Tela con botón'),
+	it('acc_antenas_de_limpiapipas', 'cabeza', 'Antenas de Limpiapipas', 'Raro', { kind: 'roblox' }, 'Espirales'),
+	it('acc_casco_vikingo_de_fieltro', 'cabeza', 'Casco Vikingo de Fieltro', 'Raro', { kind: 'roblox' }, 'Cuernos blandos'),
+	it('acc_helice_de_gorro', 'cabeza', 'Hélice de Gorro', 'Raro', { kind: 'roblox' }, 'Gira al correr'),
+	it('acc_pajarita', 'cuello', 'Pajarita', 'Comun', { kind: 'retales' }, 'Cuadros'),
+	it('acc_silbato_colgante', 'cuello', 'Silbato Colgante', 'PocoComun', { kind: 'logro', value: 'primeros_pasos' }, 'De juguete'),
+	it('acc_munequeras', 'munecas', 'Muñequeras', 'Comun', { kind: 'nivel', value: 6 }, 'Rizo'),
+	it('acc_mochila_mini', 'espalda', 'Mochila Mini', 'PocoComun', { kind: 'retales' }, 'Lona con chapa'),
+	it('acc_cinturon_de_botones', 'cintura', 'Cinturón de Botones', 'PocoComun', { kind: 'retales' }, '6 botones'),
+	it('efx_confeti_de_retales', 'efecto', 'Confeti de Retales', 'Comun', { kind: 'inicial' }, 'Confeti de tela'),
+	it('efx_pelusa', 'efecto', 'Pelusa', 'Comun', { kind: 'nivel', value: 9 }, 'Nube de pelusa'),
+	it('efx_burbujas', 'efecto', 'Burbujas', 'PocoComun', { kind: 'retales' }, 'Burbujas'),
+	it('efx_botones_saltarines', 'efecto', 'Botones Saltarines', 'PocoComun', { kind: 'retales' }, 'Botones que rebotan'),
+	it('efx_fuegos_de_fieltro', 'efecto', 'Fuegos de Fieltro', 'Epico', { kind: 'roblox' }, 'Fuegos de tela'),
+	it('cele_brazos_al_cielo', 'celebracion', 'Brazos al Cielo', 'Comun', { kind: 'inicial' }, 'Salto'),
+	it('cele_avioncito', 'celebracion', 'Avioncito', 'Comun', { kind: 'nivel', value: 7 }, 'Brazos abiertos'),
+	it('cele_gusano', 'celebracion', 'Gusano', 'PocoComun', { kind: 'retales' }, 'Ondear en el suelo'),
+	it('cele_desmayo_teatral', 'celebracion', 'Desmayo Teatral', 'Raro', { kind: 'roblox' }, 'Cae rígido'),
+	it('tit_novato', 'titulo', 'Novato de Trapo', 'Comun', { kind: 'inicial' }, 'Título'),
+	it('tit_goleador', 'titulo', 'Goleador de Trapo', 'Raro', { kind: 'logro', value: 'hat_trick' }, 'Título'),
+	it('tit_canonero', 'titulo', 'Cañonero', 'Raro', { kind: 'logro', value: 'canonazo' }, 'Título'),
+	it('tit_muro', 'titulo', 'Muro de Algodón', 'Raro', { kind: 'logro', value: 'paradon' }, 'Título'),
+	it('tit_comodin', 'titulo', 'Comodín', 'Epico', { kind: 'logro', value: 'comodin' }, 'Título'),
+	it('tit_trotamundos', 'titulo', 'Trotamundos', 'Epico', { kind: 'logro', value: 'trotamundos' }, 'Título'),
+	it('tit_afilado', 'titulo', 'Afilado como una Aguja', 'Epico', { kind: 'logro', value: 'aguja' }, 'Título'),
+	it('tit_habitual', 'titulo', 'Habitual', 'PocoComun', { kind: 'nivel', value: 30 }, 'Título (nivel 30)'),
+	it('tit_veterano', 'titulo', 'Veterano', 'Legendario', { kind: 'nivel', value: 50 }, 'Título (nivel 50)'),
+];
+const CATALOG_BY = Object.fromEntries(CATALOG.map((x) => [x.id, x]));
+const DEFAULT_EQUIP = { cuerpo: 'cuerpo_lona_de_entreno', rostro: 'cara_sonrisa_cosida', cabeza: null, cuello: null, munecas: null, espalda: null, cintura: null, efecto: null, celebracion: 'cele_brazos_al_cielo', titulo: 'tit_novato' };
+// EconomyLogic.retalesPrice: Común 600, Poco común 1.500 (solo tienda permanente).
+function retalesPrice(item) { return item && item.acq.kind === 'retales' ? (item.rarity === 'Comun' ? RET.Prices.Comun : item.rarity === 'PocoComun' ? RET.Prices.PocoComun : null) : null; }
+function acqText(item) {
+	const a = item.acq;
+	if (a.kind === 'inicial') return 'Inicial';
+	if (a.kind === 'nivel') return 'Nivel ' + a.value;
+	if (a.kind === 'partidos') return a.value + ' partidos';
+	if (a.kind === 'victorias') return a.value + ' victorias';
+	if (a.kind === 'logro') return 'Medalla: ' + ((ACH_BY[a.value] && ACH_BY[a.value].name) || a.value);
+	if (a.kind === 'retales') return '🧵 ' + retalesPrice(item).toLocaleString('es-ES') + ' Retales';
+	return 'Compra opcional en Roblox';
+}
+
+// ── Medallas (logros): retos de habilidad con recompensa estética o de Retales ────────────────────────
+// Las recompensas en Retales siguen la escala de las medallas de técnica (Config.Retales.Technique 50/100/200).
+const TR = RET.Technique;
+const ACHIEVEMENTS = [
+	{ id: 'primeros_pasos', icon: '🎓', name: 'Primeros pasos', desc: 'Completa la guía de la primera partida', retales: TR.Bronce },
+	{ id: 'primer_gol', icon: '⚽', name: 'Primer gol', desc: 'Marca tu primer gol', retales: TR.Bronce },
+	{ id: 'primera_victoria', icon: '🏆', name: 'Primera victoria', desc: 'Gana un partido', retales: TR.Bronce },
+	{ id: 'hat_trick', icon: '🎩', name: 'Hat-trick', desc: 'Marca 3 goles en un partido', retales: TR.Plata },
+	{ id: 'canonazo', icon: '💣', name: 'Cañonazo', desc: 'Marca desde más de 45 studs de la portería', retales: TR.Plata },
+	{ id: 'supertiro_gol', icon: '🔥', name: 'Fuego de fieltro', desc: 'Marca con el Supertiro del Delantero', retales: TR.Bronce },
+	{ id: 'paradon', icon: '🧤', name: 'Paradón', desc: 'Haz 3 paradas en un partido', retales: TR.Plata },
+	{ id: 'placador', icon: '💥', name: 'Placador', desc: 'Haz 6 placajes en un partido', retales: TR.Plata },
+	{ id: 'asistente', icon: '🤝', name: 'Asistente', desc: 'Da 4 pases en un partido', retales: TR.Bronce },
+	{ id: 'remontada', icon: '🔁', name: 'Remontada', desc: 'Gana un partido que ibas perdiendo por 2', retales: TR.Plata },
+	{ id: 'primer_trapogol', icon: '🌀', name: 'Primer Trapogol', desc: 'Marca un Trapogol (gol tras una catapulta)', retales: TR.Plata },
+	{ id: 'gol_de_oro', icon: '✨', name: 'Gol de oro', desc: 'Marca el gol de oro', retales: TR.Plata },
+	{ id: 'mutante', icon: '🧪', name: 'Balón loco', desc: 'Marca con el balón cambiado', retales: TR.Bronce },
+	{ id: 'racha_3', icon: '📈', name: 'En racha', desc: 'Gana 3 partidos seguidos', retales: TR.Plata },
+	{ id: 'comodin', icon: '🃏', name: 'Comodín', desc: 'Juega con las 7 posiciones', retales: TR.Oro },
+	{ id: 'trotamundos', icon: '🗺️', name: 'Trotamundos', desc: 'Gana en los 6 estadios', retales: TR.Oro },
+	{ id: 'aguja', icon: '🪡', name: 'Afilado', desc: 'Gana contra bots de nivel Aguja', retales: TR.Oro },
+	{ id: 'partidos_10', icon: '🧶', name: 'Diez partidos', desc: 'Juega 10 partidos', retales: TR.Bronce },
+];
+const ACH_BY = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+
+// ── Retos diarios (ChallengeLogic): 1 al día, reserva de 7, 300 XP + 50 Retales, 1 cambio al día ───────
+// Banco adaptado a la vista previa (en Roblox el banco es el del §7.7 con técnicas y clubes).
+const CHALLENGES = [
+	{ id: 'goles_2', text: 'Marca 2 goles', stat: 'goals', goal: 2 },
+	{ id: 'pases_4', text: 'Da 4 pases a compañeros', stat: 'passes', goal: 4 },
+	{ id: 'placajes_6', text: 'Haz 6 placajes', stat: 'tackles', goal: 6 },
+	{ id: 'habilidad_5', text: 'Usa tu habilidad especial 5 veces', stat: 'abilities', goal: 5 },
+	{ id: 'victoria_1', text: 'Gana un partido', stat: 'win', goal: 1 },
+	{ id: 'paradas_2', text: 'Haz 2 paradas como Portero', stat: 'savesAncla', goal: 2 },
+	{ id: 'tiro_fuerte_3', text: 'Dispara 3 veces con más del 80 % de carga', stat: 'strongShots', goal: 3 },
+	{ id: 'gol_nieve', text: 'Marca un gol en Nieve', stat: 'golNieve', goal: 1 },
+	{ id: 'muelle_2', text: 'Juega 2 partidos de Muelle', stat: 'partidoMuelle', goal: 2 },
+	{ id: 'gol_lejano', text: 'Marca un gol desde más de 35 studs', stat: 'farGoals', goal: 1 },
+];
+const CH_BY = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]));
+const dayIndex = (ms) => Math.floor((ms || Date.now()) / 86400000);
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+// ── Ranked contra bots (Config.League): divisiones, subdivisiones III-II-I, +20 / −16 / 0 PL ─────────────
+const DIVS = LG.Divisions, SUBS = LG.Subdivisions;
+function rankOf(points) {
+	const per = LG.PointsPerSubdivision, idx = Math.min(DIVS.length * SUBS.length - 1, Math.floor(points / per));
+	return { div: DIVS[Math.floor(idx / SUBS.length)], sub: SUBS[idx % SUBS.length], pl: points - idx * per, idx };
+}
+function rankLabel(points) { const r = rankOf(points); return LG.DivisionLabels[r.div] + ' ' + r.sub; }
+// Nivel de los rivales según el MMR de la división (Config.Bots.LevelMMR frente a League.DivisionMMR).
+function rankedRivalLevel(points) {
+	const mmr = LG.DivisionMMR[rankOf(points).div];
+	let best = 'Boton';
+	for (const l of C.Bots.LevelOrder) if (C.Bots.LevelMMR[l] !== undefined && C.Bots.LevelMMR[l] <= mmr) best = l;
+	return best;
+}
+
+// ── Perfil ───────────────────────────────────────────────────────────────────────────────────────────
+const Profile = {
+	data: null,
+	fresh() {
+		return {
+			v: 1, created: Date.now(), level: 1, xp: 0, totalXP: 0, retales: 0,
+			matches: 0, wins: 0, draws: 0, losses: 0, streak: 0, bestStreak: 0, noFoulRun: 0,
+			totals: { goals: 0, shots: 0, passes: 0, tackles: 0, saves: 0, abilities: 0, trapogoles: 0, mvps: 0 },
+			records: { goalsMatch: 0, bigWin: 0, longGoal: 0, fastGoal: null, hardShot: 0 },
+			positions: {}, stadiumWins: {}, history: [], ach: {}, owned: {}, equip: Object.assign({}, DEFAULT_EQUIP), newItems: {},
+			challenges: { reserve: [], lastDay: null, rerollDay: null },
+			ranked: { points: 0, matches: 0, floor: 0 },
+			coach: { done: {}, finished: false, skipped: false },
+			settings: { master: 0.8, music: 0.5, sfx: 0.9, voices: 0.7, legible: true, reduceMotion: false },
+		};
+	},
+	load() {
+		let d = null;
+		try { d = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { d = null; }
+		const base = this.fresh();
+		if (d && d.v === 1) {
+			for (const k in base) if (d[k] === undefined) d[k] = base[k];
+			for (const k of ['totals', 'records', 'settings', 'equip', 'challenges', 'ranked', 'coach']) d[k] = Object.assign({}, base[k], d[k]);
+		} else d = base;
+		this.data = d;
+		for (const x of CATALOG) if (x.acq.kind === 'inicial') d.owned[x.id] = true;
+		this.grantDaily();
+		this.save();
+		return d;
+	},
+	save() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(this.data)); } catch (e) { /* sin almacenamiento: el perfil vive en memoria */ } },
+	reset() { this.data = null; try { localStorage.removeItem(PROFILE_KEY); } catch (e) { /* nada */ } this.load(); },
+	// Progression.xpForLevel: pasar del nivel n al n+1 cuesta 400 + 40 × (n − 1).
+	xpForLevel(n) { return PRG.XPCurveBase + (n - 1) * PRG.XPCurveStep; },
+	addXP(amount) {
+		const d = this.data, ups = [];
+		d.xp += amount; d.totalXP += amount;
+		while (d.level < PRG.MaxLevel && d.xp >= this.xpForLevel(d.level)) { d.xp -= this.xpForLevel(d.level); d.level++; ups.push(d.level); }
+		if (d.level >= PRG.MaxLevel) d.xp = Math.min(d.xp, this.xpForLevel(d.level));
+		return ups;
+	},
+	owns(id) { return !!this.data.owned[id]; },
+	grant(id, out) { if (!id || this.owns(id)) return false; this.data.owned[id] = true; this.data.newItems[id] = true; if (out) out.push(id); return true; },
+	// Artículos que se ganan por nivel, partidos o victorias (comprueba todo el catálogo cada vez).
+	checkEarned(out) {
+		const d = this.data;
+		for (const x of CATALOG) {
+			const a = x.acq;
+			if ((a.kind === 'nivel' && d.level >= a.value) || (a.kind === 'partidos' && d.matches >= a.value) || (a.kind === 'victorias' && d.wins >= a.value)) this.grant(x.id, out);
+		}
+	},
+	unlockAch(id, out, items) {
+		const d = this.data;
+		if (d.ach[id] || !ACH_BY[id]) return false;
+		d.ach[id] = Date.now();
+		d.retales += ACH_BY[id].retales || 0;
+		out.push(id);
+		for (const x of CATALOG) if (x.acq.kind === 'logro' && x.acq.value === id) this.grant(x.id, items);
+		return true;
+	},
+	buy(id) {
+		const x = CATALOG_BY[id], price = retalesPrice(x);
+		if (!x || price === null || this.owns(id) || this.data.retales < price) return false;
+		this.data.retales -= price; this.grant(id); this.save();
+		return true;
+	},
+	equip(slot, id) {
+		if (id && (!this.owns(id) || CATALOG_BY[id].slot !== slot)) return false;
+		this.data.equip[slot] = id || (DEFAULT_EQUIP[slot] && slot !== 'cabeza' ? DEFAULT_EQUIP[slot] : null);
+		delete this.data.newItems[id];
+		this.save();
+		return true;
+	},
+	// Retos: se añade uno por día hasta la reserva máxima; no caducan («sin presión diaria»).
+	grantDaily(now) {
+		const c = this.data.challenges, day = dayIndex(now);
+		if (c.lastDay === null) c.lastDay = day - 1;
+		let added = 0;
+		while (c.lastDay < day && c.reserve.length < CH.ReserveMax) {
+			c.lastDay++;
+			const id = this.pickChallenge(c.lastDay, String(added));
+			if (id) { c.reserve.push({ id, progress: 0 }); added++; }
+		}
+		c.lastDay = day;
+		return added;
+	},
+	pickChallenge(day, salt) {
+		const taken = new Set(this.data.challenges.reserve.map((r) => r.id));
+		const pool = CHALLENGES.filter((x) => !taken.has(x.id));
+		if (!pool.length) return null;
+		return pool[hashStr(this.data.created + ':' + day + ':' + salt) % pool.length].id;
+	},
+	canReroll() { return this.data.challenges.rerollDay !== dayIndex(); },
+	reroll(i) {
+		const c = this.data.challenges;
+		if (!this.canReroll() || !c.reserve[i]) return false;
+		const id = this.pickChallenge(dayIndex(), 'r' + i + c.reserve[i].id);
+		if (!id) return false;
+		c.reserve[i] = { id, progress: 0 };
+		c.rerollDay = dayIndex();
+		this.save();
+		return true;
+	},
+	rankedUnlocked() { return this.data.level >= LG.RankedMinLevel && this.data.matches >= LG.RankedMinMatches; },
+
+	// ── Aplicar un partido ───────────────────────────────────────────────────────────────────────────
+	// m = resumen del MatchTracker. Devuelve el informe para la pantalla de resultados.
+	applyMatch(m) {
+		const d = this.data, rep = { xp: [], retales: [], levelUps: [], items: [], ach: [], challenges: [], records: [], ranked: null, inactive: false };
+		const won = m.outcome === 'win', lost = m.outcome === 'loss';
+		// Regla de participación [P-61]: si el bot jugó por ti más de la mitad del tiempo, el partido no da recompensas.
+		if (m.botTime > m.playTime * 0.5) {
+			rep.inactive = true;
+			d.matches++; d.history.unshift({ at: Date.now(), score: m.scoreA + '–' + m.scoreB, outcome: m.outcome, stadium: m.stadium, role: m.role, goals: m.goals, xp: 0, inactive: true });
+			d.history.length = Math.min(d.history.length, 12);
+			this.save();
+			return rep;
+		}
+		// XP (Progression.matchRewards): base + técnicas (máx. 30) + victoria + MVP.
+		rep.xp.push(['Partido jugado', PRG.XPBase]);
+		if (m.techniques) rep.xp.push(['Técnicas', Math.min(m.techniques * PRG.XPPerTechnique, PRG.XPTechniqueCap)]);
+		if (won) rep.xp.push(['Victoria', PRG.XPWin]);
+		if (m.mvp) rep.xp.push(['MVP', PRG.XPMVP]);
+		rep.retales.push(['Partido jugado', RET.PerMatch]);
+		if (won) rep.retales.push(['Victoria', RET.WinBonus]);
+		// Estadísticas, rachas y récords.
+		d.matches++; if (won) { d.wins++; d.streak++; } else { if (lost) d.losses++; else d.draws++; d.streak = 0; }
+		d.bestStreak = Math.max(d.bestStreak, d.streak);
+		d.noFoulRun = m.fouls === 0 ? d.noFoulRun + 1 : 0;
+		const T = d.totals;
+		T.goals += m.goals; T.shots += m.shots; T.passes += m.passes; T.tackles += m.tackles; T.saves += m.saves; T.abilities += m.abilities; T.trapogoles += m.trapogoles; if (m.mvp) T.mvps++;
+		d.positions[m.role] = (d.positions[m.role] || 0) + 1;
+		if (won) d.stadiumWins[m.stadium] = (d.stadiumWins[m.stadium] || 0) + 1;
+		const R = d.records, rec = (key, val, label, better) => { if (val !== null && val !== undefined && (R[key] === null || better(val, R[key]))) { const had = R[key] !== null && R[key] !== 0; R[key] = val; if (had) rep.records.push(label); } };
+		rec('goalsMatch', m.goals, 'Más goles en un partido: ' + m.goals, (a, b) => a > b);
+		if (won) rec('bigWin', m.diff, 'Mayor goleada: +' + m.diff, (a, b) => a > b);
+		if (m.longGoal) rec('longGoal', m.longGoal, 'Gol más lejano: ' + m.longGoal + ' studs', (a, b) => a > b);
+		if (m.fastGoal !== null) rec('fastGoal', m.fastGoal, 'Gol más rápido tras un saque: ' + m.fastGoal.toFixed(1) + ' s', (a, b) => a < b);
+		if (m.hardShot) rec('hardShot', m.hardShot, 'Tiro más fuerte: ' + m.hardShot + ' studs/s', (a, b) => a > b);
+		// Medallas.
+		const A = (id, cond) => { if (cond) this.unlockAch(id, rep.ach, rep.items); };
+		A('primer_gol', m.goals > 0); A('primera_victoria', won); A('hat_trick', m.goals >= 3); A('canonazo', m.longGoal > 45);
+		A('supertiro_gol', m.superGoals > 0); A('paradon', m.saves >= 3); A('placador', m.tackles >= 6); A('asistente', m.passes >= 4);
+		A('remontada', won && m.comeback); A('primer_trapogol', m.trapogoles > 0); A('gol_de_oro', m.goldenGoal); A('mutante', m.mutantGoals > 0);
+		A('racha_3', d.streak >= 3); A('comodin', ARC.Positions.Order.every((r) => d.positions[r])); A('trotamundos', C.Stadiums.Order.every((s) => d.stadiumWins[s]));
+		A('aguja', won && m.rivalLevel === 'Aguja'); A('partidos_10', d.matches >= 10);
+		// Retos diarios: progreso acumulado entre partidos.
+		const counters = { goals: m.goals, passes: m.passes, tackles: m.tackles, abilities: m.abilities, win: won ? 1 : 0, savesAncla: m.role === 'Ancla' ? m.saves : 0, strongShots: m.strongShots, golNieve: m.stadium === 'Nieve' ? m.goals : 0, partidoMuelle: m.role === 'Muelle' ? 1 : 0, farGoals: m.farGoals };
+		const keep = [];
+		for (const r of d.challenges.reserve) {
+			const def = CH_BY[r.id];
+			if (!def) continue;
+			const before = r.progress;
+			r.progress = Math.min(def.goal, r.progress + (counters[def.stat] || 0));
+			if (r.progress >= def.goal) { rep.challenges.push({ id: r.id, text: def.text, done: true }); rep.xp.push(['Reto: ' + def.text, CH.XP]); rep.retales.push(['Reto completado', CH.Retales]); }
+			else { if (r.progress > before) rep.challenges.push({ id: r.id, text: def.text, progress: r.progress, goal: def.goal }); keep.push(r); }
+		}
+		d.challenges.reserve = keep;
+		// Ranked: +20 / −16 / 0 PL; nunca bajas de la división que ya alcanzaste (protección simplificada).
+		if (m.ranked) {
+			const rk = d.ranked, before = rk.points;
+			rk.matches++;
+			rk.points = Math.max(rk.floor, rk.points + (won ? LG.WinPL : lost ? LG.LossPL : LG.DrawPL));
+			const per = LG.PointsPerSubdivision * SUBS.length;
+			rk.floor = Math.max(rk.floor, Math.floor(rk.points / per) * per);
+			rep.ranked = { before, after: rk.points, delta: rk.points - before, up: rankOf(rk.points).idx > rankOf(before).idx };
+		}
+		// Sumar XP y Retales; subir de nivel desbloquea artículos del catálogo.
+		const xpSum = rep.xp.reduce((s, x) => s + x[1], 0);
+		rep.levelBefore = d.level; rep.xpBefore = d.xp;
+		rep.levelUps = this.addXP(xpSum);
+		d.retales += rep.retales.reduce((s, x) => s + x[1], 0);
+		this.checkEarned(rep.items);
+		rep.xpSum = xpSum; rep.retSum = rep.retales.reduce((s, x) => s + x[1], 0) + rep.ach.reduce((s, id) => s + (ACH_BY[id].retales || 0), 0);
+		d.history.unshift({ at: Date.now(), score: m.scoreA + '–' + m.scoreB, outcome: m.outcome, stadium: m.stadium, role: m.role, goals: m.goals, xp: xpSum, ranked: !!m.ranked });
+		d.history.length = Math.min(d.history.length, 12);
+		this.save();
+		return rep;
+	},
+};
+
+// ── Registro del partido del jugador (escucha los eventos de la simulación) ─────────────────────────────
+class MatchTracker {
+	constructor(sim, opts) {
+		this.sim = sim; this.opts = opts;
+		this.shots = 0; this.strongShots = 0; this.hardShot = 0; this.lastShot = null; this.goals = 0; this.longGoal = 0; this.farGoals = 0;
+		this.superGoals = 0; this.mutantGoals = 0; this.goldenGoal = false; this.trapogoles = 0; this.fastGoal = null; this.kickT = 0;
+		this.moments = []; this.playTime = 0;
+		sim.on((k, d) => this.on(k, d));
+	}
+	on(k, d) {
+		const sim = this.sim, me = sim.human;
+		if (!me) return;
+		if (k === 'go') this.kickT = sim.t;
+		if (k === 'shot' && d.p === me) {
+			this.shots++; if (d.f >= 0.8) this.strongShots++;
+			this.hardShot = Math.max(this.hardShot, Math.round(d.speed));
+			this.lastShot = { t: sim.t, x: d.x, z: d.z, supershot: d.supershot, f: d.f };
+		}
+		if (k === 'goal' && d.scorer === me && !d.own) {
+			this.goals++;
+			const shot = this.lastShot && sim.t - this.lastShot.t < 4 ? this.lastShot : null;
+			const dist = shot ? Math.round(Math.abs(-me.side * HL - shot.x)) : 0;
+			this.longGoal = Math.max(this.longGoal, dist);
+			if (dist > 35) this.farGoals++;
+			if (shot && shot.supershot) this.superGoals++;
+			if (sim.mutator) this.mutantGoals++;
+			if (d.trapogol) this.trapogoles++;
+			if (sim.golden) this.goldenGoal = true;
+			const since = sim.t - this.kickT;
+			if (this.fastGoal === null || since < this.fastGoal) this.fastGoal = since;
+			const m = momentOf({ dist, shot, goals: this.goals, golden: sim.golden, mutated: !!sim.mutator, trapogol: d.trapogol, since });
+			this.moments.push(m);
+			if (this.onMoment) this.onMoment(m);
+		}
+	}
+	tick(dt) { if (this.sim.playing) this.playTime += dt; }
+	summary() {
+		const sim = this.sim, me = sim.human, r = sim.results, s = me.stats;
+		return {
+			outcome: r.outcome, scoreA: r.scoreA, scoreB: r.scoreB, diff: Math.abs(r.scoreA - r.scoreB), mvp: r.mvp === me, comeback: r.comeback,
+			role: me.role, stadium: sim.opts.stadium, rivalLevel: sim.opts.level, ranked: !!this.opts.ranked,
+			goals: this.goals, shots: s.shots, passes: s.passes, tackles: s.tackles, saves: s.saves, abilities: s.abilities, fouls: s.fouls,
+			trapogoles: this.trapogoles, techniques: s.techniques || 0, strongShots: this.strongShots, hardShot: this.hardShot, longGoal: this.longGoal, farGoals: this.farGoals,
+			superGoals: this.superGoals, mutantGoals: this.mutantGoals, goldenGoal: this.goldenGoal, fastGoal: this.fastGoal,
+			botTime: s.botTime || 0, playTime: Math.max(1, this.playTime), moments: this.moments,
+		};
+	}
+}
+// Jugada con nombre para el momento del gol (texto grande sobre la pantalla).
+function momentOf(g) {
+	if (g.golden) return { title: '✨ ¡GOL DE ORO!', sub: 'Se acabó el partido', tier: 3 };
+	if (g.trapogol) return { title: '🌀 ¡TRAPOGOL!', sub: 'Catapulta y gol', tier: 3 };
+	if (g.goals === 3) return { title: '🎩 ¡HAT-TRICK!', sub: 'Tres goles tuyos', tier: 3 };
+	if (g.shot && g.shot.supershot) return { title: '🔥 ¡SUPERTIRO!', sub: g.dist + ' studs', tier: 2 };
+	if (g.dist > 45) return { title: '💣 ¡CAÑONAZO!', sub: 'Desde ' + g.dist + ' studs', tier: 2 };
+	if (g.since < 6) return { title: '⚡ ¡RELÁMPAGO!', sub: 'A los ' + g.since.toFixed(1) + ' s del saque', tier: 2 };
+	if (g.mutated) return { title: '🧪 ¡GOL LOCO!', sub: 'Con el balón cambiado', tier: 2 };
+	if (g.goals === 2) return { title: '✌️ ¡DOBLETE!', sub: 'Dos goles tuyos', tier: 1 };
+	if (g.shot && g.shot.f > 0.85) return { title: '💥 ¡GOLAZO!', sub: 'Tiro cargado al ' + Math.round(g.shot.f * 100) + ' %', tier: 1 };
+	return { title: '⚽ ¡GOL!', sub: g.dist ? 'Desde ' + g.dist + ' studs' : '', tier: 0 };
+}
+
+// ── Guía de la primera partida (onboarding) ─────────────────────────────────────────────────────────────
+// Cinco pasos que se completan haciéndolos de verdad; recompensa: el Silbato Colgante (T-12 del Vol. III).
+const COACH_STEPS = [
+	{ id: 'mover', text: 'Muévete con <kbd>W A S D</kbd> o el joystick', touch: 'Muévete con el joystick' },
+	{ id: 'agarrar', text: 'Acércate al balón: se agarra solo', touch: 'Acércate al balón: se agarra solo' },
+	{ id: 'disparar', text: 'Mantén <kbd>Espacio</kbd> y suelta para disparar: más tiempo = más fuerte', touch: 'Mantén 🦶 Disparar y suelta: más tiempo = más fuerte' },
+	{ id: 'pasar', text: 'Pulsa <kbd>E</kbd> para pasar (sin balón: «¡Pásamela!»)', touch: 'Toca 🤝 Pasar (sin balón: «¡Pásamela!»)' },
+	{ id: 'habilidad', text: 'Pulsa <kbd>Q</kbd> para tu habilidad especial', touch: 'Toca la habilidad especial (botón morado)' },
+];

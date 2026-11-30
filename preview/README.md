@@ -37,7 +37,7 @@ reglamentario) y casi no usan la catapulta, porque solo el Muelle la usa y solo 
 | Tecla | Botón | Qué hace |
 |---|---|---|
 | Espacio (mantener) | 🦶 Disparar | Con balón: tiro; cuanto más mantienes, más fuerte y más alto (medidor de fuerza y altura). Sin balón: salta |
-| E | 🤝 Pasar | Pase directo al compañero mejor colocado |
+| E | 🤝 Pasar | Pase directo al compañero mejor colocado. Sin balón: **«¡Pásamela!»** pide el pase al compañero bot que lo lleva |
 | F | 💥 Placaje | Placaje |
 | Q | ⭐ Habilidad | La habilidad de tu posición (el botón enseña cuánto falta para volver a usarla) |
 | R (mantener) | 🚀 Aventar | Cerca de un compañero lo catapultas; si agarras a un rival, lo avientas |
@@ -47,6 +47,27 @@ Posiciones: 🧤 Portero (gigante 3 s, 15 s de espera) · 🛡 Defensor (placaje
 🌀 Muelle (supersalto) · 🧲 Organizador (imán) · 👟 Corredor (turbo) · 🎯 Delantero (más potencia y supertiro).
 El balón cambia cada 22–30 s (gigante, mini, saltarín, flotante, rápido, pesado) y el campo cada 30–40 s (fiesta de
 colores, obstáculos, porterías que se mueven, viento), siempre con aviso. Estadios nuevos: Luna, Volcán y Discoteca.
+
+## Progresión y personalización (se guarda en este navegador)
+
+- **Inicio**: nivel, XP, Retales y título a la vista; **JUGAR** siempre visible (también en móvil, sin desplazarse);
+  «Cambiar» abre estadio, posición, rivales, campo y duración. Intro = jugar.
+- **Progresión** con los valores de la Biblia: XP por partido (100 + 40 si ganas + 20 si eres MVP), curva
+  `400 + 40 × (n − 1)`, Retales (10 + 5), **retos diarios** acumulables (1 al día, reserva de 7, no caducan,
+  300 XP + 50 Retales, 1 cambio al día), 18 **medallas** de habilidad, **récords**, historial y **Ranked** contra bots
+  (se abre en el nivel 10 con 20 partidos; +20 / −16 PL; los rivales suben con tu división).
+- **Vestidor** con artículos del catálogo real (DOC 12): cuerpo, cara, cabeza, cuello, muñecas, espalda, cintura,
+  estela al correr, celebración de gol y título, en un maniquí 3D que gira. Se ganan por nivel, partidos, victorias y
+  medallas, o con Retales en la **Tienda** (solo Común 600 y Poco común 1.500, como `EconomyLogic`). Lo que en Roblox es
+  de pago aparece como «compra opcional en Roblox» y aquí no se vende. **Nada da ventaja**: ni velocidad, ni tamaño de
+  choque, ni fuerza; los colores del equipo nunca se tapan.
+- **Guía de la primera partida** (moverse, agarrar, disparar, pasar, habilidad): se completa haciéndolo; regalo, el
+  Silbato Colgante del tutorial (T-12). «Ya sé jugar» la salta.
+- **Momentos**: cámara de gol y jugadas con nombre (¡Cañonazo!, ¡Hat-trick!, ¡Relámpago!, ¡Paradón!, ¡Robo!…).
+- **Regla 15.1**: a los 30 s sin tocar nada un bot juega por ti; si juega más de la mitad del partido, no hay recompensa.
+- **Dificultad real**: el nivel elegido es el de los rivales; tus compañeros bots juegan a nivel Botón.
+- **Ajustes**: volumen general, música, efectos y comentaristas; agarre automático y fijo; alta legibilidad (contorno
+  del color del equipo, activada por defecto) y reducir movimiento. Música sintetizada (menú, partido y Recta final).
 
 ## Volumen III en la vista previa
 
@@ -83,13 +104,16 @@ colores, obstáculos, porterías que se mueven, viento), siempre con aviso. Esta
 lune run scripts/export_preview.luau   # Config real, rig, comentarios y textos → preview/data.json
 python3 scripts/build_preview.py       # ensambla preview/trapoball_preview.html
 node preview/tools/simtest.js          # prueba de humo: partidos completos de bots en los 3 tamaños de campo (sin navegador)
+node preview/tools/metatest.js         # perfil: XP, retos, tienda, medallas, Ranked y regla de participación
 ```
 
-`./scripts/build.sh` ya hace las tres cosas. El código está en `preview/src/` (01 núcleo, 02–04 simulación y bots,
-05 render con three.js r128, 06 interfaz) y la plantilla en `preview/template.html`.
+`./scripts/build.sh` ya lo hace todo. El código está en `preview/src/` (01 núcleo, 02–04 simulación y bots,
+05 render con three.js r128, 05d perfil y progresión, 05e cosméticos, 05f música, 06 interfaz y pantallas, 07 arranque)
+y la plantilla en `preview/template.html`.
 
 ## Límites (honestidad)
 
 La física del balón, los agarres y el ragdoll de Roblox no se reproducen: aquí son aproximaciones. No hay cadena
-ni muralla, tiros 1v1, repeticiones, tienda, clubes ni liga: eso solo está en el juego de Roblox. Sirve para ver el
+ni muralla, tiros 1v1, repeticiones, clubes ni pase de temporada: eso solo está en el juego de Roblox. El perfil vive en
+el navegador (localStorage): otro navegador u otro dispositivo empieza de cero. Sirve para ver el
 aspecto, el ritmo de un partido y las reglas; la sensación final se prueba en Studio.
