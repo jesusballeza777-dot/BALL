@@ -317,7 +317,11 @@ const Profile = {
 		d.noFoulRun = m.fouls === 0 ? d.noFoulRun + 1 : 0;
 		const T = d.totals;
 		T.goals += m.goals; T.shots += m.shots; T.passes += m.passes; T.tackles += m.tackles; T.saves += m.saves; T.abilities += m.abilities; T.trapogoles += m.trapogoles; if (m.mvp) T.mvps++;
+		// [U-09] Jugar una posición desbloquea sus habilidades (Config.Arcade.AbilityUnlock).
+		const unlockedBefore = unlockedAbilities(d.positions[m.role] || 0);
 		d.positions[m.role] = (d.positions[m.role] || 0) + 1;
+		const unlockedNow = unlockedAbilities(d.positions[m.role]);
+		if (unlockedNow > unlockedBefore) rep.abilityUnlock = { role: m.role, name: abilitiesOf(m.role)[unlockedNow - 1] };
 		if (won) d.stadiumWins[m.stadium] = (d.stadiumWins[m.stadium] || 0) + 1;
 		const R = d.records, rec = (key, val, label, better) => { if (val !== null && val !== undefined && (R[key] === null || better(val, R[key]))) { const had = R[key] !== null && R[key] !== 0; R[key] = val; if (had) rep.records.push(label); } };
 		rec('goalsMatch', m.goals, 'Más goles en un partido: ' + m.goals, (a, b) => a > b);

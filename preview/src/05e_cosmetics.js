@@ -23,10 +23,17 @@ class Particles {
 		this.scene = scene; this.list = [];
 		this.geo = { plane: new THREE.PlaneGeometry(1, 1), sphere: new THREE.SphereGeometry(0.5, 6, 5), disc: new THREE.CylinderGeometry(0.5, 0.5, 0.2, 8), ring: new THREE.RingGeometry(0.62, 0.9, 20), star: new THREE.OctahedronGeometry(0.55, 0), flame: new THREE.ConeGeometry(0.5, 1.6, 5) };
 	}
+	// [U-09] Rendimiento: las partículas se reciclan (sin crear ni destruir mallas y materiales en cada chispa).
 	spawn(o) {
-		if (this.list.length > 140) return;
-		const mat = new THREE.MeshBasicMaterial({ color: o.color, transparent: true, opacity: o.alpha === undefined ? 1 : o.alpha, side: THREE.DoubleSide, depthWrite: false, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending });
-		const m = new THREE.Mesh(this.geo[o.geo || 'sphere'], mat);
+		if (this.list.length > 220) return;
+		this.free = this.free || [];
+		let m = this.free.pop();
+		if (!m) { m = new THREE.Mesh(this.geo.sphere, new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false })); this.scene.add(m); }
+		const mat = m.material;
+		m.geometry = this.geo[o.geo || 'sphere']; m.visible = true; m.rotation.set(0, 0, 0);
+		mat.color.set(o.color); mat.opacity = o.alpha === undefined ? 1 : o.alpha;
+		const bl = o.add ? THREE.AdditiveBlending : THREE.NormalBlending;
+		if (mat.blending !== bl) { mat.blending = bl; mat.needsUpdate = true; }
 		m.scale.setScalar(o.size || 0.5); m.position.set(o.x, o.y, o.z);
 		if (o.look) m.lookAt(m.position.x + o.look.x, m.position.y + o.look.y, m.position.z + o.look.z); else m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
 		this.scene.add(m);
@@ -39,10 +46,10 @@ class Particles {
 			if (q.spin) q.m.rotation.x += dt * q.spin;
 			q.m.material.opacity = q.a0 * (1 - q.t / q.life);
 			if (q.grow) q.m.scale.setScalar(q.s0 * (1 + q.grow * q.t / q.life));
-			if (q.t >= q.life) { this.scene.remove(q.m); q.m.material.dispose(); this.list.splice(i, 1); }
+			if (q.t >= q.life) { q.m.visible = false; (this.free = this.free || []).push(q.m); this.list[i] = this.list[this.list.length - 1]; this.list.pop(); }
 		}
 	}
-	clear() { for (const q of this.list) { this.scene.remove(q.m); q.m.material.dispose(); } this.list = []; }
+	clear() { for (const q of this.list.concat(this.free || [])) { this.scene.remove(q.m || q); (q.m || q).material.dispose(); } this.list = []; this.free = []; }
 }
 const TRAIL = {
 	confeti: { cols: ['#d9454f', '#ffc23c', '#2f8fe0', '#4bae6e', '#ff4fa3'], geo: 'plane', size: 0.5, up: 2, life: 0.9, grav: 6 },

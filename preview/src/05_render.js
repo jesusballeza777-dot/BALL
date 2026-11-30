@@ -47,9 +47,9 @@ class View {
 	constructor(canvas) {
 		this.canvas = canvas;
 		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6)); // más fluido en pantallas densas
+		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW_END ? 1.25 : 1.6)); // más fluido en pantallas densas (modo ligero: 1,25)
 		this.renderer.shadowMap.enabled = true;
-		this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+		this.renderer.shadowMap.type = LOW_END ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 		this.scene = new THREE.Scene();
 		this.camera = new THREE.PerspectiveCamera(C.Camera.FOV, 16 / 9, 0.5, 900);
 		this.camMode = 'follow';
@@ -86,7 +86,8 @@ class View {
 		sun.position.set(-50, 110, 70);
 		sun.castShadow = true;
 		this.shadowFollow = KX > 1; // en campos grandes la sombra sigue a la acción (ventana de ±110 studs)
-		sun.shadow.mapSize.set(this.shadowFollow ? 3072 : 2048, this.shadowFollow ? 3072 : 2048);
+		const shadowRes = LOW_END ? 1536 : this.shadowFollow ? 3072 : 2048;
+		sun.shadow.mapSize.set(shadowRes, shadowRes);
 		const sh = sun.shadow.camera;
 		if (this.shadowFollow) { sh.left = -115; sh.right = 115; sh.top = 85; sh.bottom = -85; } else { sh.left = -85; sh.right = 85; sh.top = 60; sh.bottom = -60; }
 		sh.near = 10; sh.far = 340;
@@ -107,6 +108,7 @@ class View {
 		this.buildFX();
 		this.buildArcade(sim); // [U-06] estadios nuevos, obstáculos, estelas, auras
 		this.buildCosmetics(sim); // vestidor del jugador y alta legibilidad
+		this.buildU09(sim); // [U-09] cañones, setas, placas, artefactos, lava, rayos, segundo balón y público vivo
 	}
 	buildGround(skin) {
 		const g = new THREE.Mesh(new THREE.PlaneGeometry(900 * Math.max(1, KX), 700 * Math.max(1, KX)), new THREE.MeshLambertMaterial({ color: skin.ground }));
@@ -526,6 +528,7 @@ class View {
 		this.updateFX(dt);
 		this.updateArcade(dt);
 		this.updateCosmetics(dt);
+		this.updateU09(dt);
 		this.updateCamera(dt, input);
 		this.renderer.render(this.scene, this.camera);
 	}
@@ -718,7 +721,9 @@ class View {
 			const p = sim.human;
 			const S = K.States;
 			const st = p.state === 'Caido' || p.state === 'Levantandose' ? S.Caido : p.state === 'Lanzado' ? S.Lanzado : sim.ball.holder === p ? S.ConBalon : S.Normal;
-			const dist = st.distance * (input && input.camDist || 1);
+			// [U-09] El balón vuela lejos y alto: la cámara se aleja y encuadra más hacia el balón cuando está lejos.
+			const bd0 = hyp(b.x - p.x, b.z - p.z), far = clamp((bd0 - 18) / 90, 0, 1);
+			const dist = st.distance * (input && input.camDist || 1) * (1 + 0.45 * far + clamp((b.y - 10) / 60, 0, 0.25));
 			let pitchDeg = input && input.pitchOverride !== undefined ? input.pitchOverride : this.pitch;
 			if (sim.ball.holder === p) pitchDeg = Math.min(pitchDeg, -46); // con el balón, cámara más alta: el balón no tapa el campo
 			const pitch = pitchDeg * RAD;
@@ -727,7 +732,8 @@ class View {
 			// El encuadre se desplaza un 30 % hacia el balón si está a menos de 40 studs.
 			const bd = hyp(b.x - p.x, b.z - p.z);
 			if (bd < K.BallFramingRange) { fx += (b.x - p.x) * K.BallFramingShift; fz += (b.z - p.z) * K.BallFramingShift; }
-			look = new THREE.Vector3(fx, 3 + p.y * 0.5, fz);
+			else if (bd < 130) { const k = 0.42 * (1 - (bd - K.BallFramingRange) / (130 - K.BallFramingRange)) + 0.18; fx += (b.x - p.x) * k; fz += (b.z - p.z) * k; } // [U-09]
+			look = new THREE.Vector3(fx, 3 + p.y * 0.5 + clamp(b.y - 8, 0, 18) * 0.35, fz);
 			pos = new THREE.Vector3(p.x - f.x * dist * Math.cos(pitch), Math.max(4, -Math.sin(pitch) * dist + 2), p.z - f.z * dist * Math.cos(pitch));
 		}
 		// Cámara de gol: gira despacio alrededor de quien marcó durante la celebración (se desactiva con «Reducir movimiento»).

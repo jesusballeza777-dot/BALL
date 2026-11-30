@@ -13,8 +13,8 @@ Estructura del DOC 10; textos, comentarios y documentación en **español**.
 - Reglas: DOC 04. Física: DOC 02 + `src/ReplicatedStorage/Shared/Config.luau`. Catálogo: DOC 12 (`CatalogDefinitions.luau`).
 - **Todos los valores de diseño viven en `Config.luau`** (v3.0.0, congelada en ejecución), con su etiqueta
   `[E-xx]`, `[D-xx]`, `[PH-xx]`, `[U-xx]` (petición del propietario) o `[PROTO]`. Nada de números mágicos en el código.
-- Unidad única: **stud** (1 stud = 28 cm). Blandito de 6 studs, balón de 8, campo de 112 × 64,
-  porterías de 60 × 31,5 (U-01…U-04) y área de 64 × 14 (U-05). Modo arcade (U-06, ampliado por U-07: porterías que
+- Unidad única: **stud** (1 stud = 28 cm). Blandito de 6 studs, balón de 8, mapa base de 112 × 64 jugado siempre a escala
+  `Field.PlayScale` = 2 (solo el campo grande, U-09), porterías de 40 × 21 (U-01…U-04, U-09) y área de 64 × 14 (U-05). Modo arcade (U-06, ampliado por U-07: porterías que
   cambian de tamaño, retos de la cancha, tiros con estilo, despeje del portero y reparto del balón): `Config.Arcade`,
   `Logic/ArcadeRules`, `Physics/Abilities`; en la vista previa, `preview/src/04b_arcade.js` y `05c_fx.js`. Los estadios son datos con coordenadas del mapa (§3.23).
 - El código no cambia reglas ni identidad: lo que el documento no fija o contradice se anota en
@@ -42,7 +42,7 @@ Estructura del DOC 10; textos, comentarios y documentación en **español**.
 ## Comandos
 ```bash
 ./scripts/build.sh                 # sintaxis, referencias, rutas de Config, selene, pruebas y 3 lugares
-lune run tests/run.luau            # 315 pruebas (tests/specs/*.spec.luau)
+lune run tests/run.luau            # 333 pruebas (tests/specs/*.spec.luau)
 lune run scripts/check_release.luau --dia=N   # lista de publicación del DOC 14 §14.2 (1 = lunes)
 lune run scripts/check_config.luau # toda ruta Config.X.Y existe
 python3 scripts/check_refs.py      # toda llamada ctx.Modulo.fn existe
@@ -62,7 +62,10 @@ Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
   `05e_cosmetics.js` (efectos y escaparate) y `06b_screens.js` (pantallas). Todo estético: nada de pago para ganar. Decisiones
   P-58…P-74; las láminas del tablero «Proyecto Alejandría» están en `docs/TABLERO_ALEJANDRIA.md` (U-08).
 - Es una simulación simplificada en JS: si cambias reglas en `Shared/Logic` o `Config`, regenera los datos y revisa si
-  hay que reflejar la regla en `preview/src/02_sim.js`–`04_bots.js` (el `BotBrain` está portado a mano).
+  hay que reflejar la regla en `preview/src/02_sim.js`–`04c_u09.js` (el `BotBrain` está portado a mano).
+- U-09 (balón vivo, 4 habilidades por posición con desbloqueo, artefactos, modos del campo, pase apuntado y controles
+  clásicos): motor en `preview/src/04c_u09.js` (pruebas de invariantes en `simtest.js`), efectos y público vivo en
+  `05i_u09fx.js`; reglas puras en `Logic/ArcadeRules` (`u09.spec`); decisiones P-75…P-84 en `docs/DECISION_LOG.md` (§11).
 
 ## Convenciones
 - Pruebas nuevas en `tests/specs/` y registradas en `tests/run.luau`; usa `H.shared("Logic/…")` y los tipos de

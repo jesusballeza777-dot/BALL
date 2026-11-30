@@ -316,4 +316,98 @@ function ArcadeRules.dianaHit(ball, ballRadius: number, target, radius: number, 
 	return math.sqrt((ball.x - target.x) ^ 2 + (ball.y - target.y) ^ 2) <= radius + ballRadius
 end
 
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- [U-09] Balón vivo, 4 habilidades por posición con desbloqueo, pase apuntado y campo con vida.
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+-- Las 4 habilidades de una posición (la 1.ª es `ability`).
+function ArcadeRules.abilitiesOf(position: string, cfg): { string }
+	local p = cfg.Arcade.Positions[position]
+	if not p then
+		return {}
+	end
+	return p.abilities or { p.ability }
+end
+
+-- Cuántas habilidades tiene desbloqueadas quien ha jugado `plays` partidos en esa posición (al menos 1).
+function ArcadeRules.unlockedAbilities(plays: number, cfg): number
+	local n = 0
+	for _, need in cfg.Arcade.AbilityUnlock do
+		if plays >= need then
+			n += 1
+		end
+	end
+	return math.max(1, n)
+end
+
+-- Distancia del pase apuntado tras mantener Pasar `hold` s (crece hasta maxRange × fuerza de la posición).
+function ArcadeRules.aimPassDistance(hold: number, position: string?, cfg): number
+	local A = cfg.Arcade.AimPass
+	local f = math.clamp(hold / A.fillTime, 0, 1)
+	local power = position and cfg.Arcade.PassPowerMult[position] or 1
+	return A.minRange + (A.maxRange * power - A.minRange) * f
+end
+
+-- Velocidad de salida para que el balón caiga a (dx, dz) con una parábola de altura apex·d (mínimo apexMin),
+-- con gravedad g y frenado del aire k: v(t) = v0·e^(−k t) ⇒ distancia = v0 (1 − e^(−k T)) / k.
+-- Devuelve vx, vy, vz y el tiempo de vuelo T.
+function ArcadeRules.lobVelocity(dx: number, dz: number, g: number, k: number, cfg): (number, number, number, number)
+	local A = cfg.Arcade.AimPass
+	local d = math.max(1e-3, math.sqrt(dx * dx + dz * dz))
+	local h = math.max(A.apexMin, A.apex * d)
+	local vy = math.sqrt(2 * g * h)
+	local T = 2 * vy / g
+	local vh = if k > 1e-6 then d * k / (1 - math.exp(-k * T)) else d / T
+	return dx / d * vh, vy, dz / d * vh, T
+end
+
+-- Patada al balón suelto: velocidad y ángulo según la carga (y la fuerza de la posición).
+function ArcadeRules.kick(chargeSeconds: number, position: string?, cfg): (number, number, number)
+	local B = cfg.Arcade.BallFeel
+	local f = math.clamp(chargeSeconds / cfg.Arcade.Shot.chargeTime, 0, 1)
+	local mult = position and cfg.Arcade.ShotPowerMult[position] or 1
+	return (B.kickSpeedMin + (B.kickSpeedMax - B.kickSpeedMin) * f) * mult,
+		B.kickPitchMinDeg + (B.kickPitchMaxDeg - B.kickPitchMinDeg) * f,
+		f
+end
+
+-- Un balón más rápido que catchMaxSpeed no se agarra (rebota en el cuerpo); el portero sí lo para.
+function ArcadeRules.catchable(speed: number, position: string?, cfg): boolean
+	return position == "Ancla" or speed <= cfg.Arcade.BallFeel.catchMaxSpeed
+end
+
+-- Balón caliente: "ok", "aviso" (quedan carryWarn s) o "quema" (sale disparado).
+function ArcadeRules.hotBall(heldSeconds: number, cfg): string
+	local B = cfg.Arcade.BallFeel
+	if heldSeconds >= B.carryMax then
+		return "quema"
+	elseif heldSeconds >= B.carryMax - B.carryWarn then
+		return "aviso"
+	end
+	return "ok"
+end
+
+-- Bote en el suelo: nueva velocidad vertical (0 si ya no bota).
+function ArcadeRules.bounce(vy: number, restitution: number?, cfg): number
+	local B = cfg.Arcade.BallFeel
+	if vy < -B.bounceMinVy then
+		return -vy * (restitution or B.restitution)
+	end
+	return 0
+end
+
+-- Muro del portero: de un solo sentido. Frena lo que va hacia su portería (vx·side > 0) y deja salir los despejes.
+function ArcadeRules.muroBlocks(ballVx: number, keeperSide: number): boolean
+	return ballVx * keeperSide > 0
+end
+
+-- Nadie entra en su propia portería: x máxima de un jugador (sin la red de 9 en su lado).
+function ArcadeRules.maxPlayerX(x: number, side: number, inMouth: boolean, halfLength: number, cfg): number
+	local own = (if x >= 0 then 1 else -1) == side
+	if inMouth and not own then
+		return halfLength + cfg.Field.GoalNetDepth - 1.3
+	end
+	return halfLength - 1.3
+end
+
 return ArcadeRules

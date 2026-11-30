@@ -20,8 +20,17 @@ function roundBox(w, h, d, r, seg) {
 }
 const GEO = {}; // geometrías compartidas (una por medida)
 const rb = (w, h, d, r, seg) => { const k = [w, h, d, r, seg].join(); return GEO[k] || (GEO[k] = roundBox(w, h, d, r, seg)); };
-const lamb = (color, o) => new THREE.MeshLambertMaterial(Object.assign({ color }, o || {}));
-const phong = (color, o) => new THREE.MeshPhongMaterial(Object.assign({ color, shininess: 60, specular: '#555555' }, o || {}));
+// [U-09] Sombreado tipo dibujo animado (toon, 3 tonos) y contorno de tinta: aspecto de juego de animación.
+const TOON_GRAD = (() => { const t = new THREE.DataTexture(new Uint8Array([110, 110, 110, 255, 185, 185, 185, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
+const lamb = (color, o) => new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: TOON_GRAD }, o || {}));
+const phong = (color, o) => { const q = Object.assign({}, o || {}); delete q.shininess; delete q.specular; return new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: TOON_GRAD }, q)); };
+const INK = new THREE.MeshBasicMaterial({ color: '#1a1030', side: THREE.BackSide });
+// Contorno de tinta: una copia un poco mayor de cada pieza principal, por dentro (técnica de casco invertido).
+function inkOutline(root, k) {
+	const list = [];
+	root.traverse((o) => { if (o.isMesh && o.castShadow && o.geometry && o.geometry.type !== 'PlaneGeometry') { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius > 0.32) list.push(o); } });
+	for (const o of list) { const c = new THREE.Mesh(o.geometry, INK); c.scale.setScalar(k || 1.07); c.userData.ghostSkip = true; c.userData.ink = true; o.add(c); }
+}
 const glowMat = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
 const hashStr2 = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const lcg = (seed) => { let s = (seed >>> 0) % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
@@ -267,10 +276,28 @@ function buildAcc(m, id) {
 }
 
 // ── Auras: anillos, orbes, cristales, llamas y rayos alrededor del personaje ─────────────────────────
+// [U-09] Base común de todas las auras: brillo en el suelo que late, columna de luz y destellos que suben.
+const AURA_TEX = {};
+function auraTex(kind) {
+	if (AURA_TEX[kind]) return AURA_TEX[kind];
+	const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+	if (kind === 'floor') { const r = g.createRadialGradient(64, 64, 6, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }
+	else { const l = g.createLinearGradient(0, 128, 0, 0); l.addColorStop(0, 'rgba(255,255,255,.9)'); l.addColorStop(0.5, 'rgba(255,255,255,.25)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(Math.random() * 128, 0, 2, 128); } }
+	return (AURA_TEX[kind] = new THREE.CanvasTexture(c));
+}
 function buildAura(m, kind, color) {
 	const g = new THREE.Group(); m.root.add(g);
 	const col = color || '#3fe0ff';
 	const o = { g, tick: null, spawn: null };
+	const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 7.5), new THREE.MeshBasicMaterial({ map: auraTex('floor'), color: col, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.08; g.add(floor);
+	const pillar = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.6, 8, 20, 1, true), new THREE.MeshBasicMaterial({ map: auraTex('pillar'), color: col, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); pillar.position.y = 4; g.add(pillar);
+	const motes = Array.from({ length: 6 }, (_, i) => { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); g.add(s); return { s, ph: i / 6 }; });
+	const baseTick = (t, dt) => {
+		floor.material.opacity = 0.5 + 0.25 * Math.sin(t * 3); floor.rotation.z += dt * 0.4;
+		pillar.material.map.offset.x = (t * 0.05) % 1; pillar.material.opacity = 0.22 + 0.1 * Math.sin(t * 2.2);
+		for (const k of motes) { const ph = (t * 0.45 + k.ph) % 1, a = k.ph * TWO_PI + t * 0.8; k.s.position.set(Math.cos(a) * 2.1, ph * 8, Math.sin(a) * 2.1); k.s.material.opacity = Math.sin(ph * Math.PI); k.s.material.color.set(col); }
+	};
+	o.baseTick = baseTick;
 	if (kind === 'aro') {
 		const rings = [[2.6, 0.09, 2.2, 1.6, 0.0], [3.0, 0.07, 2.2, -1.1, 0.5]].map(([R, tube, y, sp, tilt]) => { const r = new THREE.Mesh(new THREE.TorusGeometry(R, tube, 8, 40), glowMat(col, 0.75)); r.position.y = y; r.rotation.x = Math.PI / 2 + tilt; g.add(r); const gl = new THREE.Mesh(new THREE.TorusGeometry(R, tube * 3.0, 8, 40), glowMat(col, 0.16)); gl.rotation.copy(r.rotation); gl.position.copy(r.position); g.add(gl); return { r, gl, sp, tilt }; });
 		o.tick = (t, dt) => { for (const k of rings) { k.r.rotation.z += dt * k.sp; k.gl.rotation.z = k.r.rotation.z; const y = 2.2 + Math.sin(t * 2 + k.sp) * 0.3; k.r.position.y = k.gl.position.y = y; } };
@@ -286,6 +313,8 @@ function buildAura(m, kind, color) {
 		let acc = 0;
 		o.tick = (t, dt) => { acc += dt; glow.material.opacity = 0.08 + 0.06 * Math.sin(t * 14); if (acc < 0.07) return; acc = 0; for (const l of lines) { const p = l.geometry.attributes.position, a0 = Math.random() * TWO_PI, y0 = 0.5 + Math.random() * 5, a1 = a0 + (Math.random() - 0.5) * 2.4, y1 = 0.5 + Math.random() * 5; for (let i = 0; i < 8; i++) { const k = i / 7, a = lerp(a0, a1, k), r = 2.7 + (i % 2 ? 0.45 : -0.2) * (i > 0 && i < 7 ? 1 : 0), y = lerp(y0, y1, k) + (i > 0 && i < 7 ? (Math.random() - 0.5) * 1.0 : 0); p.setXYZ(i, Math.cos(a) * r, y, Math.sin(a) * r); } p.needsUpdate = true; l.visible = Math.random() < 0.8; } };
 	} else if (kind === 'llamas') o.spawn = { color: col, rate: 46 };
+	const own = o.tick;
+	o.tick = (t, dt) => { baseTick(t, dt); if (own) own(t, dt); };
 	return o;
 }
 // ── Equipación completa de una figura ─────────────────────────────────────────────────────────────────
@@ -330,6 +359,7 @@ function makeFigura(spec) {
 	// Aro del equipo bajo los pies (ayuda de lectura).
 	const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.0, 24), new THREE.MeshBasicMaterial({ color: T.light, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
 	ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring);
+	if (!LOW_END || !spec.isBot) inkOutline(body); // en modo ligero, contorno solo para ti
 	return {
 		root, flip, body, j, headG, ring, faceMat, faceKind: 'alegre', blinkAt: 2 + Math.random() * 3, blinkUntil: 0, mats, team: spec.team, isBot: !!spec.isBot, parts: { head, torso },
 		cur: {}, loco: null, locoPrev: null, act: null, add: null, gest: null, look: 0, pulseAt: -1, lie: 0, lieDir: 1, spin: 0, wasDown: false, prevState: 'Erguido', prevY: 0, prevVy: 0, ev: {},

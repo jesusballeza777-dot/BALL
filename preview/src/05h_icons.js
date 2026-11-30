@@ -87,9 +87,19 @@ function drawChest(g, cx, cy, w, color, open) {
 	if (open) { g.beginPath(); g.moveTo(x0, y0 + h * 0.42); g.lineTo(x0 + w * 0.06, y0 - h * 0.12); g.quadraticCurveTo(cx, y0 - h * 0.3, x0 + w * 0.94, y0 - h * 0.12); g.lineTo(x0 + w, y0 + h * 0.42); g.closePath(); }
 	else { g.beginPath(); g.moveTo(x0, y0 + h * 0.46); g.quadraticCurveTo(x0 + w * 0.02, y0 + h * 0.02, cx, y0 + h * 0.02); g.quadraticCurveTo(x0 + w * 0.98, y0 + h * 0.02, x0 + w, y0 + h * 0.46); g.closePath(); }
 	g.fill(); g.stroke();
-	g.fillStyle = 'rgba(255,215,90,.95)'; for (const fx of [0.16, 0.8]) g.fillRect(x0 + w * fx, y0 + h * 0.06, w * 0.06, h * 0.94);
-	g.fillStyle = lin(g, cx, y0, cx, y0 + h, ['#fff3a0', '#c8860a']); g.fillRect(cx - w * 0.07, y0 + h * 0.34, w * 0.14, h * 0.2); g.strokeRect(cx - w * 0.07, y0 + h * 0.34, w * 0.14, h * 0.2);
-	g.fillStyle = '#3a2000'; g.beginPath(); g.arc(cx, y0 + h * 0.43, w * 0.02, 0, TWO_PI); g.fill();
+	// [U-09] Más detalle: tablas, brillo superior, esquineras doradas con remaches y una gema del color del cofre en la cerradura.
+	g.save(); g.globalAlpha = 0.22; g.strokeStyle = shade(color, -0.6); g.lineWidth = w * 0.012;
+	for (const fy of [0.6, 0.78]) { g.beginPath(); g.moveTo(x0 + w * 0.04, y0 + h * fy); g.lineTo(x0 + w * 0.96, y0 + h * fy); g.stroke(); }
+	g.restore();
+	g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(cx - w * 0.18, y0 + h * (open ? -0.05 : 0.14), w * 0.2, h * 0.05, -0.2, 0, TWO_PI); g.fill();
+	g.fillStyle = lin(g, 0, y0, 0, y0 + h, ['#ffe58a', '#c8860a']); for (const fx of [0.16, 0.78]) { g.fillRect(x0 + w * fx, y0 + h * 0.06, w * 0.07, h * 0.94); g.strokeRect(x0 + w * fx, y0 + h * 0.42, w * 0.07, h * 0.58); }
+	for (const [ax, ay] of [[0, 0.42], [1, 0.42], [0, 1], [1, 1]]) { const bx = x0 + ax * w, by = y0 + ay * h, sx = ax ? -1 : 1, sy = ay === 1 ? -1 : 1; g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + sx * w * 0.16, by); g.lineTo(bx, by + sy * h * 0.18); g.closePath(); g.fill(); g.stroke(); }
+	g.fillStyle = '#fff3c0'; for (const fx of [0.195, 0.815]) for (const fy of [0.5, 0.7, 0.9]) { g.beginPath(); g.arc(x0 + w * fx, y0 + h * fy, w * 0.014, 0, TWO_PI); g.fill(); }
+	g.fillStyle = lin(g, cx, y0, cx, y0 + h, ['#fff3a0', '#c8860a']); g.beginPath(); g.roundRect ? g.roundRect(cx - w * 0.09, y0 + h * 0.32, w * 0.18, h * 0.24, w * 0.03) : g.rect(cx - w * 0.09, y0 + h * 0.32, w * 0.18, h * 0.24); g.fill(); g.stroke();
+	const gem = shade(color, 0.15), gy = y0 + h * 0.44;
+	g.fillStyle = lin(g, cx, gy - w * 0.06, cx, gy + w * 0.06, [shade(gem, 0.55), shade(gem, -0.25)]); polyPath(g, [[cx, gy - w * 0.065], [cx + w * 0.05, gy], [cx, gy + w * 0.065], [cx - w * 0.05, gy]]); g.fill(); g.lineWidth = w * 0.015; g.stroke();
+	g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(cx - w * 0.015, gy - w * 0.025, w * 0.012, 0, TWO_PI); g.fill();
+	if (open) { g.fillStyle = 'rgba(255,248,200,.95)'; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.32, r = w * (0.42 + (i % 2) * 0.12); const sx = cx + Math.cos(a) * r, sy = y0 + h * 0.2 + Math.sin(a) * r; g.beginPath(); g.moveTo(sx, sy - w * 0.035); g.lineTo(sx + w * 0.012, sy - w * 0.012); g.lineTo(sx + w * 0.035, sy); g.lineTo(sx + w * 0.012, sy + w * 0.012); g.lineTo(sx, sy + w * 0.035); g.lineTo(sx - w * 0.012, sy + w * 0.012); g.lineTo(sx - w * 0.035, sy); g.lineTo(sx - w * 0.012, sy - w * 0.012); g.closePath(); g.fill(); } }
 	g.restore();
 }
 function shade(hex, k) { const c = new THREE.Color(hex); const t = k < 0 ? 0 : 1, a = Math.abs(k); c.r = c.r + (t - c.r) * a; c.g = c.g + (t - c.g) * a; c.b = c.b + (t - c.b) * a; return '#' + c.getHexString(); }

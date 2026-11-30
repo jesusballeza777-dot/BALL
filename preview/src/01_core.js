@@ -14,9 +14,12 @@ let HL = F.Length / 2; // 56
 let HW = F.Width / 2; // 32
 let KX = 1, KZ = 1; // factor lineal del campo respecto al reglamentario
 const ARC = C.Arcade; // [U-06] modo arcade
-const FIELD_SCALES = { Reglamentario: 1, Grande: 2, Gigante: 4 }; // lado ×1, ×2 (área ×4), ×4 (área ×16)
+const BF = ARC.BallFeel; // [U-09] balón vivo
+// [U-09] Rendimiento: modo ligero automático en móviles y equipos con pocos núcleos.
+const LOW_END = typeof window !== 'undefined' && ('ontouchstart' in window || (typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 4));
+// [U-09] Solo existe el campo grande: el mapa base se juega siempre a escala Config.Field.PlayScale (224 × 128).
 function setFieldScale(k) { KX = KZ = k; HL = (F.Length / 2) * k; HW = (F.Width / 2) * k; }
-const GW = F.GoalWidth / 2; // 30 (porterías 60 × 31,5 a petición del propietario, U-04)
+const GW = F.GoalWidth / 2; // 20 (porterías 40 × 21: un tercio más pequeñas que 60 × 31,5, U-09)
 // [U-06] Boca de cada portería: centro z y medio ancho. Normalmente centrada y completa; el evento «Portería móvil»
 // la estrecha y la desliza. sx = signo de x de la portería (−1 = la de Tomate, +1 = la de Cielo).
 const MOUTH = { '-1': { z: 0, hw: GW, h: F.GoalHeight }, '1': { z: 0, hw: GW, h: F.GoalHeight } }; // [U-07] el alto también cambia
@@ -269,4 +272,11 @@ const Sound = {
 	victory() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.35, 'triangle', 0.11, 0, i * 0.15)); [1046, 1318, 1568].forEach((f) => this.tone(f, 0.9, 'sine', 0.05, 0, 0.62)); },
 	defeat() { [392, 370, 349, 262].forEach((f, i) => this.tone(f, 0.4, 'triangle', 0.09, 0, i * 0.22)); },
 	swoosh() { this.tone(500, 0.18, 'sine', 0.05, 900); this.noise(0.15, 0.03); },
+	// [U-09] Balón vivo y campo con vida.
+	kick(f) { this.tone(90 + f * 40, 0.12, 'sine', 0.2 + f * 0.08, -40); this.noise(0.06 + f * 0.05, 0.06 + f * 0.05); },
+	wall(f) { this.tone(70, 0.14, 'sine', 0.08 + f * 0.12, -20); this.noise(0.05, 0.03 + f * 0.04); },
+	thunder() { this.noise(0.7, 0.13); this.tone(60, 0.5, 'sawtooth', 0.05, -25); },
+	quake() { this.tone(45, 0.8, 'sawtooth', 0.08, -10); this.noise(0.9, 0.07); },
+	cannon() { this.tone(80, 0.25, 'square', 0.1, -40); this.noise(0.3, 0.1); this.tone(400, 0.4, 'sine', 0.04, 600, 0.05); },
+	bumper() { this.tone(660, 0.08, 'square', 0.05); this.tone(990, 0.1, 'square', 0.04, 0, 0.05); },
 };

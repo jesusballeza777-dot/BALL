@@ -68,6 +68,7 @@ Object.assign(Sim.prototype, {
 			let traction = 1;
 			const st = C.Stadiums[this.opts.stadium];
 			if (st && p.y === 0) for (const e of st.elements) if (e.kind === 'Hielo' && hyp(p.x, p.z) < e.radius) traction = e.traction;
+			if (p.y === 0 && this.evt && this.evt.name === 'Hielo') traction = Math.min(traction, ARC.ArenaEvents.List.Hielo.traction); // [U-09]
 			const dvx = tx - p.vx, dvz = tz - p.vz, dl = hyp(dvx, dvz);
 			const accelerating = hyp(tx, tz) >= p.speed;
 			const rate = (accelerating ? Math.max(vmax, B.RunSpeed * 0.5) / B.AccelTime : B.RunSpeed / B.BrakeTime) * traction * (p.y > 0 ? 0.35 : 1);
@@ -85,7 +86,8 @@ Object.assign(Sim.prototype, {
 		p.x += p.vx * dt; p.z += p.vz * dt;
 		const mz = HW - 1.3;
 		// Se puede entrar en la portería con el balón (la red mide 9 studs): el gol es «el balón entero cruza la línea».
-		const pMouth = inMouth(Math.sign(p.x), p.z, -1.3) || (p.state === 'Lanzado' && inMouth(Math.sign(p.x), p.z, 1)); // un lanzado fuera de la boca choca con la pared
+		// [U-09] Nadie entra en su PROPIA portería (ni empujado por el balón): evita goles en propia al llevar el balón.
+		const pMouth = Math.sign(p.x) !== p.side && (inMouth(Math.sign(p.x), p.z, -1.3) || (p.state === 'Lanzado' && inMouth(Math.sign(p.x), p.z, 1))); // un lanzado fuera de la boca choca con la pared
 		const mx = (pMouth ? HL + F.GoalNetDepth : HL) - 1.3;
 		if (p.x > mx) { p.x = mx; if (p.vx > 0) p.vx = 0; } else if (p.x < -mx) { p.x = -mx; if (p.vx < 0) p.vx = 0; }
 		if (Math.abs(p.x) > HL - 1.3 && !pMouth) { p.x = Math.sign(p.x) * (HL - 1.3); }
@@ -167,7 +169,9 @@ Object.assign(Sim.prototype, {
 		if (b.holder !== p || !this.canUseHands(p) && p.state !== 'Erguido') return false;
 		const H = C.Hands;
 		const frac = clamp((charge - H.PassChargeMin) / (H.PassChargeMax - H.PassChargeMin), 0, 1);
-		let range = lerp(H.PassRangeMin, H.PassRangeMax, frac);
+		this.endPull(p);
+		const pm = this.passMods(p); // [U-09] fuerza de pase de la posición y Pase bomba
+		let range = lerp(H.PassRangeMin, H.PassRangeMax, frac) * passPower(p.role) * pm.range;
 		let d = V.unit({ x: dx, z: dz });
 		if (d.x === 0 && d.z === 0) d = { x: p.fx, z: p.fz };
 		if (assist) {
@@ -195,6 +199,8 @@ Object.assign(Sim.prototype, {
 		p.regrabUntil = this.t + C.Hands.RegrabCooldown + 0.15;
 		p.stats.passes++; this.log.passes++;
 		p.fa = Math.atan2(d.z, d.x);
+		const recv = this.players.filter((q) => q.team === p.team && q !== p && !q.down).sort((u, w) => hyp(u.x - b.x - b.vx * 0.6, u.z - b.z - b.vz * 0.6) - hyp(w.x - b.x - b.vx * 0.6, w.z - b.z - b.vz * 0.6))[0];
+		this.afterPass(p, recv || null, (2 * b.vy) / GRAV);
 		this.emit('pass', { p, range });
 		return true;
 	},
@@ -219,26 +225,28 @@ Object.assign(Sim.prototype, {
 			return;
 		}
 		// Física libre.
-		b.vy -= GRAV * this.gMul * this.bm.gravity * dt;
+		if (!(b.noGravUntil > this.t)) b.vy -= GRAV * this.gMul * this.bm.gravity * dt; // [U-09] Misil: recto un momento
 		b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
 		let onGround = false;
 		if (b.y - BR <= 0) {
 			b.y = BR;
-			if (b.vy < -7) { b.vy = -b.vy * this.ballRest(); if (-b.vy > 5) this.emit('bounce', { v: -b.vy }); } else b.vy = 0;
+			// [U-09] Balón vivo: bota mucho más (BallFeel.restitution) y sigue botando hasta bounceMinVy.
+			if (b.vy < -BF.bounceMinVy) { b.vy = -b.vy * this.ballRest(); if (b.vy > 5) this.emit('bounce', { v: b.vy }); } else b.vy = 0;
 			onGround = true;
 		}
-		if (b.y + BR > F.CeilingHeight) { b.y = F.CeilingHeight - BR; if (b.vy > 0) b.vy = -b.vy * 0.4; }
+		if (b.y + BR > F.CeilingHeight) { b.y = F.CeilingHeight - BR; if (b.vy > 0) b.vy = -b.vy * BF.wallRestitution; }
 		const st = C.Stadiums[this.opts.stadium];
 		let slip = 1;
 		if (st && onGround) for (const e of st.elements) if (e.kind === 'Hielo' && hyp(b.x, b.z) < e.radius) slip = 0.4;
-		const damp = Math.exp(-C.Ball.LinearDamping * this.bm.damping * dt);
+		if (this.evt && this.evt.name === 'Hielo') slip *= ARC.ArenaEvents.List.Hielo.ballDecel;
+		const damp = Math.exp(-BF.damping * this.bm.damping * dt);
 		b.vx *= damp; b.vz *= damp;
 		if (onGround) {
-			const sp = hyp(b.vx, b.vz), dec = 16 * slip * dt;
+			const sp = hyp(b.vx, b.vz), dec = BF.groundDecel * slip * dt;
 			if (sp <= dec) { b.vx = b.vz = 0; } else { b.vx -= (b.vx / sp) * dec; b.vz -= (b.vz / sp) * dec; }
 		}
 		const sp2 = hyp(b.vx, b.vz);
-		const vcap = C.Ball.MaxSpeed * this.bm.speed * (this.shotBoostUntil > this.t ? 1.9 : 1);
+		const vcap = BF.maxSpeed * this.bm.speed * (this.shotBoostUntil > this.t ? 1.25 : 1);
 		if (sp2 > vcap) { b.vx *= vcap / sp2; b.vz *= vcap / sp2; }
 		b.rolled += sp2 * dt;
 		this.ballWalls();
@@ -251,11 +259,12 @@ Object.assign(Sim.prototype, {
 		this.netClamp();
 	},
 	ballWalls() {
-		const b = this.ball, rest = this.ballRest(), over = b.y - BR > F.WallHeight;
-		const wallRest = Math.max(rest, 0.45);
+		// [U-09] Cristal sobre las paredes hasta cageHeight: el balón rebota siempre y vuelve al juego.
+		const b = this.ball, rest = this.ballRest(), over = b.y - BR > Math.max(F.WallHeight, BF.cageHeight);
+		const wallRest = Math.max(rest, BF.wallRestitution) * (this.bouncyUntil > this.t ? ARC.Abilities.Rebote.wallBoost : 1);
 		// Paredes de las bandas (z).
 		if (Math.abs(b.z) + BR > HW) {
-			if (!over) { const s = Math.sign(b.z); b.z = s * (HW - BR); if (b.vz * s > 0) b.vz = -b.vz * wallRest; this.emit('wallBounce', {}); }
+			if (!over) { const s = Math.sign(b.z); b.z = s * (HW - BR); if (b.vz * s > 0) { if (Math.abs(b.vz) > 14) this.emit('wallBounce', { v: Math.abs(b.vz), x: b.x, y: b.y, z: b.z }); b.vz = -b.vz * wallRest; } }
 			else if (Math.abs(b.z) > HW + 1) { this.outOfBounds(); return; }
 		}
 		// Líneas de gol (x): paredes salvo en la boca de la portería.
@@ -263,7 +272,7 @@ Object.assign(Sim.prototype, {
 		if (Math.abs(b.x) + BR > HL) {
 			const bMouth = inMouth(sx, b.z);
 			if (!bMouth) {
-				if (!over) { b.x = sx * (HL - BR); if (b.vx * sx > 0) b.vx = -b.vx * wallRest; this.emit('wallBounce', {}); }
+				if (!over) { b.x = sx * (HL - BR); if (b.vx * sx > 0) { if (Math.abs(b.vx) > 14) this.emit('wallBounce', { v: Math.abs(b.vx), x: b.x, y: b.y, z: b.z }); b.vx = -b.vx * Math.min(wallRest, BF.endWallRestitution * (this.bouncyUntil > this.t ? 1.6 : 1)); } }
 				else if (Math.abs(b.x) > HL + 1) { this.outOfBounds(); return; }
 			} else if (Math.abs(b.x) < HL + BR + 1 && b.y + BR > mouthOf(sx).h && b.y - BR < mouthOf(sx).h + 1) {
 				// Larguero.
@@ -307,7 +316,11 @@ Object.assign(Sim.prototype, {
 			if (b.y - BR > p.y + 6 || b.y + BR < p.y) continue;
 			const dx = b.x - p.x, dz = b.z - p.z, d = hyp(dx, dz), min = BR + C.Body.RootCapsule.radius;
 			if (d >= min || d < 1e-4) continue;
-			const nx = dx / d, nz = dz / d;
+			// [U-09] El portero bot atrapa el balón que le toca en su zona (antes solo lo empujaba).
+			if (p.role === 'Ancla' && p.brain && !b.holder && this.canCatch(p) && Math.abs(p.x - p.side * HL) < F.AreaDepth * 2.5 && this.t >= p.regrabUntil && p.hands.L.kind === 'Libre' && p.hands.R.kind === 'Libre' && !p.down) { this.attachBall(p, 'R'); this.attachBall(p, 'L'); return; }
+			let nx = dx / d, nz = dz / d;
+			// [U-09] El portero, con el cuerpo, desvía hacia fuera: nunca empuja el balón hacia su propia portería.
+			if (p.role === 'Ancla' && Math.abs(p.x - p.side * HL) < F.AreaDepth * 2.5 && nx * p.side > 0) { nx = -nx; }
 			const approach = (p.vx - b.vx) * nx + (p.vz - b.vz) * nz;
 			b.x = p.x + nx * min; b.z = p.z + nz * min;
 			if (approach > 0.5) {
@@ -315,8 +328,11 @@ Object.assign(Sim.prototype, {
 				const j = ((1 + e) * approach) / (1 + 1 / mB);
 				b.vx += (nx * j) / mB; b.vz += (nz * j) / mB;
 				p.vx -= nx * j * 0.45; p.vz -= nz * j * 0.45;
-				if (!p.pinned && approach > 3) { this.checkSave(p); b.lastTouch = p; this.emit('kick', { p, v: approach }); }
-				b.vy = Math.max(b.vy, Math.min(6, approach * 0.12));
+				// [U-09] Un tiro rival que se desvía en un defensor sigue siendo del que tiró (no es gol en propia).
+				const deflect = b.shotBy && b.shotBy.team !== p.team && this.t - b.shotAt < 2.5 ? b.shotBy : null;
+				if (!p.pinned && approach > 3) { this.checkSave(p); b.lastTouch = deflect || p; this.emit('kick', { p, v: approach }); }
+				// [U-09] Un choque fuerte levanta el balón (antes, como mucho 6): el balón vuela y bota.
+				b.vy = Math.max(b.vy, Math.min(BF.bodyLiftMax, approach * BF.bodyLiftK));
 			}
 		}
 	},
@@ -326,7 +342,7 @@ Object.assign(Sim.prototype, {
 		const b = this.ball, reach = C.Hands.AssistReach, out = [];
 		if (!only || only === 'Balon') {
 			if (b.holder === p) out.push({ type: 'Balon', score: -1 });
-			else if (!(b.holder && b.holder.team === p.team) && !(b.noPickup[p.id] > this.t) && this.t >= p.regrabUntil) {
+			else if (!(b.holder && b.holder.team === p.team) && !(b.noPickup[p.id] > this.t) && this.t >= p.regrabUntil && this.canCatch(p)) {
 				const d = hyp(b.x - p.x, b.z - p.z) - BR;
 				if (d <= reach && b.y - BR < p.y + 5.5 && b.y + BR > p.y) {
 					const u = V.unit({ x: b.x - p.x, z: b.z - p.z });
@@ -492,7 +508,7 @@ Object.assign(Sim.prototype, {
 		const p = this.human;
 		if (!p || !this.opts.autoGrab || !this.playing) return;
 		const b = this.ball;
-		if (b.holder || !this.canUseHands(p) || this.t < p.regrabUntil) return;
+		if (b.holder || !this.canUseHands(p) || this.t < p.regrabUntil || p.kickStart !== null && p.kickStart !== undefined) return;
 		for (const s of ['R', 'L']) if (p.hands[s].kind === 'Libre') { if (this.pressHand(p, s, 'Balon')) break; }
 	},
 	gesture(p, name) {
@@ -687,7 +703,7 @@ Object.assign(Sim.prototype, {
 	},
 	flightUpdate(p) {
 		const b = this.ball;
-		if (!b.holder && p.y > 0 && V.dist(p, b) < BR + 3.6 && Math.abs(p.y + 3 - b.y) < BR + 3 && !(b.noPickup[p.id] > this.t)) {
+		if (!b.holder && p.y > 0 && V.dist(p, b) < BR + 3.6 && Math.abs(p.y + 3 - b.y) < BR + 3 && !(b.noPickup[p.id] > this.t) && this.canCatch(p)) {
 			this.attachBall(p, 'L'); this.attachBall(p, 'R');
 			if (p.flight) p.flight.touchedBall = true;
 			this.emit('flightCatch', { p });

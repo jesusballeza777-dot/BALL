@@ -153,3 +153,21 @@ Ya en Roblox: valores (`Config.Gems`, `Chests`, `Cup`, `Codes`, estadios Marino 
 | Estandartes y mapas Marino y Selva | Arte y física en Studio; luego `enabled = true` | `Match/Arena` |
 | Interfaz neón | Nuevas pantallas con `UI/Theme` en estilo neón | `UI/*` |
 
+## U-09 (balón vivo, campo grande, habilidades por posición, artefactos y modos del campo) — pendiente en Roblox
+
+Ya en Roblox: valores (`Config.Field.GoalWidth/GoalHeight/PlayScale`, `Config.Arcade.BallFeel`, `PassPowerMult`, `AimPass`,
+posiciones Lanzador y Electro con 4 habilidades, `AbilityUnlock`, `BotAbilities`, 22 habilidades nuevas, `FieldFeatures`,
+`Artifacts`, modos del campo nuevos) y las reglas puras de `Logic/ArcadeRules` con sus pruebas (`u09.spec`).
+
+| Qué | Cómo | Dónde |
+|---|---|---|
+| Solo el campo grande | El constructor del estadio y los límites usan `Field.Length × PlayScale` (y `StadiumDefinition.toLocal` escala las coordenadas del mapa) | `Match/ArenaBuilder`, `Match/Match`, `Logic/StadiumDefinition`, `Camera/CameraController` |
+| Balón vivo | `BallFeel` en la física del balón: rebote, cristal hasta el techo, levantamiento por choque, balón caliente y `catchable` | `Physics/Ball`, `Physics/Grab` |
+| Patada al balón suelto | Acción nueva `Kick` con carga (como `Shoot`) y `ArcadeRules.kick` | `Physics/Intents`, `Physics/Abilities` |
+| Pase apuntado | Acción `AimPass` con el punto elegido por el cliente y `ArcadeRules.lobVelocity` validado en el servidor | `Physics/Intents`, `Physics/Abilities` |
+| 4 habilidades por posición | Estado de 4 ranuras por jugador; desbloqueo con los partidos por posición de `PlayerData` | `Physics/Abilities`, `Meta/PlayerData` |
+| Artefactos, cañones, setas, placas, lava, cintas, hielo, tormenta y dos balones | Piezas del estadio y sistema de eventos del servidor | `Match/Arena`, `Match/Events` |
+| Nadie en su propia portería | Colisión del jugador con la boca propia | `Physics/Body` |
+| Controles clásicos | Botones táctiles: tiro, pase (mantener = apuntar), placaje, salto, sprint, aventar y 4 habilidades | `Input/InputController`, `UI/*` |
+| Público vivo, toon y contorno | Partículas y animaciones del público; materiales y contorno en los personajes | `Arena`, `RagdollVisual` |
+

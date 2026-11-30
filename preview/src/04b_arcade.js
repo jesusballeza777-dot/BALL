@@ -80,13 +80,16 @@ Object.assign(Sim.prototype, {
 			if (e.kind === 'Acelerador') this.pads = e.pads.map((at) => Object.assign({ r: e.radius, boost: e.boost, dur: e.duration }, Stadium.toLocal(at)));
 			if (e.kind === 'Geiser') this.geysers = e.geysers.map((at) => Object.assign({ r: e.radius, up: e.up, period: e.period, warning: e.warning }, Stadium.toLocal(at)));
 		}
-		for (const p of this.players) { p.ab = { activeUntil: -1e9, readyAt: 0, name: abilityOf(p.role) }; p.boostUntil = 0; p.shootStart = null; p.superShotUntil = 0; }
+		for (const p of this.players) { p.boostUntil = 0; p.shootStart = null; p.superShotUntil = 0; }
 		this.resetMouths();
 		BR = C.Ball.Diameter / 2;
+		this.u09Init(); // [U-09] 4 habilidades por posición, artefactos, cañones, setas y placas de turbo
 	},
 	resetMouths() { for (const k of ['-1', '1']) { MOUTH[k].z = 0; MOUTH[k].hw = GW; MOUTH[k].h = F.GoalHeight; } },
 	// [U-07] Quien recibe un pase puede tirar «de primera»; la cadena de pases cuenta para el reto «Pases».
 	arcadeAttach(p, passer) {
+		this.ball.noGravUntil = 0; this.ball.homing = null; // [U-09]
+		if (p.act) { p.act.Atraer = 0; p.act.Iman = 0; } // [U-09] la atracción termina al coger el balón (si no, lo devolvería tras pasarlo)
 		if (passer && passer !== p && passer.team === p.team) {
 			p.recvAt = this.t;
 			const pc = this.passChain;
@@ -94,47 +97,8 @@ Object.assign(Sim.prototype, {
 			if (this.fc && this.fc.name === 'Pases' && pc.n >= FCH.List.Pases.count) this.fcComplete(p.team);
 		} else if (!this.passChain.team || this.passChain.team !== p.team) { this.passChain.team = p.team; this.passChain.n = 0; }
 	},
-	ballRest() { return this.bm.restitution !== null && this.bm.restitution !== undefined ? this.bm.restitution : C.Ball.Restitution; },
-	abilityActive(p, name) { return p.ab && p.ab.name === name && this.t < p.ab.activeUntil; },
-	speedMult(p) {
-		let m = 1;
-		if (this.abilityActive(p, 'Turbo')) m *= ARC.Abilities.Turbo.speedMult;
-		if (p.boostUntil > this.t) m *= 1.5;
-		if (this.abilityActive(p, 'Gigante')) m *= 0.85;
-		return m;
-	},
 	giantScale(p) { return this.abilityActive(p, 'Gigante') ? ARC.Abilities.Gigante.scale : 1; },
 
-	// ── Habilidades ────────────────────────────────────────────────────
-	useAbility(p) {
-		if (!p.ab || !p.ab.name || this.t < p.ab.readyAt || p.state === 'Expulsado' || p.down) return false;
-		const name = p.ab.name, A = ARC.Abilities[name];
-		p.ab.activeUntil = this.t + A.duration; p.ab.readyAt = this.t + A.cooldown;
-		if (name === 'PlacajeArea') {
-			for (const q of this.players) {
-				if (q.team === p.team || q.state === 'Expulsado' || this.isProtected(q) || this.abilityActive(q, 'Imparable')) continue;
-				const dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz);
-				if (d <= A.radius && d > 0.01) this.knockDown(q, (dx / d) * A.knock, (dz / d) * A.knock, 0.9, p, 'placaje_area');
-			}
-		} else if (name === 'Supersalto') {
-			if (p.y === 0 && !p.pinned) { p.vy = C.Body.JumpPower * A.jumpMult; p.y = 0.01; p.state = 'Aire'; p.stateT = 0; }
-		} else if (name === 'Supertiro') p.superShotUntil = this.t + A.duration;
-		p.stats.abilities++;
-		this.emit('ability', { p, name });
-		return true;
-	},
-	humanAbility() { if (this.human && this.playing) this.useAbility(this.human); },
-
-	// ── Tiro cargado: más fuerte y más alto cuanto más se mantiene ────────
-	humanShootDown() { const p = this.human; if (p && this.playing && this.ball.holder === p) p.shootStart = this.t; },
-	humanShootUp() {
-		const p = this.human;
-		if (!p || p.shootStart === null || !this.playing) { if (p) p.shootStart = null; return; }
-		const charge = this.t - p.shootStart; p.shootStart = null;
-		if (this.inClearZone(p) && this.ball.holder === p) { this.clearBall(p, charge, charge < 0.25 ? null : { x: p.fx, z: p.fz }); return; }
-		this.shoot(p, charge);
-	},
-	shotCharge(p) { return p && p.shootStart !== null ? clamp((this.t - p.shootStart) / ARC.Shot.chargeTime, 0, 1) : 0; },
 	shoot(p, charge, dirOverride) {
 		const b = this.ball;
 		if (b.holder !== p) return false;
@@ -157,9 +121,11 @@ Object.assign(Sim.prototype, {
 		d = V.unit(d);
 		// Efecto: el movimiento lateral al soltar curva el balón.
 		const inp = p.in || { dx: 0, dz: 0 }, cv = curveAccel(d, { x: inp.dx || 0, z: inp.dz || 0 });
-		this.launchBall(p, d, s.speed * this.bm.speed, s.pitch);
+		const mods = this.shotMods(p, d, s.speed * this.bm.speed, s.pitch); // [U-09] Efecto y Misil
+		this.launchBall(p, mods.d, mods.speed, mods.pitch);
 		b.shotBy = p; b.shotAt = this.t;
-		b.curve = Math.abs(cv.side) > 0.25 ? { ax: cv.ax, az: cv.az, until: this.t + STY.curveTime } : null;
+		b.curve = mods.curve || (Math.abs(cv.side) > 0.25 ? { ax: cv.ax, az: cv.az, until: this.t + STY.curveTime } : null);
+		if (mods.noGrav) b.noGravUntil = this.t + mods.noGrav;
 		this.shotBoostUntil = this.t + 1.2; // un tiro fuerte puede superar la velocidad máxima normal un momento
 		if (supershot) { p.superShotUntil = 0; b.fireUntil = this.t + 1.5; }
 		if (s.quality === 'perfecto') b.fireUntil = Math.max(b.fireUntil || 0, this.t + 0.8);
@@ -171,6 +137,7 @@ Object.assign(Sim.prototype, {
 	// Suelta el balón con dirección, velocidad y ángulo (tiros y despejes).
 	launchBall(p, d, speed, pitchDeg) {
 		const b = this.ball, pitch = pitchDeg * RAD;
+		this.endPull(p);
 		for (const side of ['L', 'R']) if (p.hands[side].kind === 'Balon') p.hands[side].kind = 'Libre';
 		b.holder = null;
 		b.x = p.x + d.x * (BR + 1.6); b.z = p.z + d.z * (BR + 1.6); b.y = Math.max(b.y, BR + 1.2);
@@ -204,12 +171,13 @@ Object.assign(Sim.prototype, {
 	passDirect(p, toQ) {
 		const b = this.ball;
 		if (b.holder !== p) return false;
-		const P = ARC.Pass, f = { x: p.fx, z: p.fz };
+		this.endPull(p);
+		const P = ARC.Pass, f = { x: p.fx, z: p.fz }, pm = this.passMods(p), reach = P.maxRange * KX * passPower(p.role) * pm.range; // [U-09]
 		let best = null, bestS = Infinity, near = null, nearD = Infinity;
 		for (const q of this.players) {
 			if (q.team !== p.team || q === p || q.state === 'Expulsado' || q.down) continue;
 			const dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz);
-			if (d < 1e-3 || d > P.maxRange * KX) continue;
+			if (d < 1e-3 || d > reach) continue;
 			if (d < nearD) { near = q; nearD = d; }
 			const ang = Math.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)) / RAD;
 			if (ang <= P.coneDeg && ang + d * 0.3 < bestS) { best = q; bestS = ang + d * 0.3; }
@@ -218,7 +186,7 @@ Object.assign(Sim.prototype, {
 		if (!q) return false;
 		const tx = q.x + q.vx * P.lead - p.x, tz = q.z + q.vz * P.lead - p.z, dist = hyp(tx, tz);
 		const d = V.unit({ x: tx, z: tz });
-		const flight = clamp(dist / P.speed, 0.25, 1.4);
+		const flight = clamp(dist / (P.speed * Math.sqrt(passPower(p.role)) * pm.speed), 0.25, 1.4);
 		const vy = (GRAV * this.gMul * this.bm.gravity) * flight / 2 * 0.6;
 		for (const side of ['L', 'R']) if (p.hands[side].kind === 'Balon') p.hands[side].kind = 'Libre';
 		b.holder = null;
@@ -226,6 +194,7 @@ Object.assign(Sim.prototype, {
 		b.vx = d.x * dist / flight; b.vz = d.z * dist / flight; b.vy = vy;
 		b.lastTouch = p; b.passer = p; b.noPickup[p.id] = this.t + 0.4; p.regrabUntil = this.t + 0.4;
 		q.passIncoming = this.t + flight + 0.6;
+		this.afterPass(p, q, flight);
 		p.stats.passes++; this.log.passes++;
 		p.fa = Math.atan2(d.z, d.x);
 		this.emit('pass', { p, q, direct: true });
@@ -372,7 +341,7 @@ Object.assign(Sim.prototype, {
 		}
 		// Imán (Organizador): atrae el balón suelto.
 		for (const p of this.players) {
-			if (this.abilityActive(p, 'Iman') && !this.ball.holder) {
+			if (this.abilityActive(p, 'Iman') && !this.ball.holder && !this.isStunned(p)) {
 				const A = ARC.Abilities.Iman, b = this.ball, dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz);
 				if (d < A.radius && d > 2) { b.vx = lerp(b.vx, dx / d * A.pull, 0.12); b.vz = lerp(b.vz, dz / d * A.pull, 0.12); b.vy = Math.max(b.vy, 2); }
 			}
@@ -394,6 +363,7 @@ Object.assign(Sim.prototype, {
 				}
 			}
 		}
+		this.u09Step(dt); // [U-09]
 	},
 	applyMutator(name) {
 		const m = name ? ARC.BallMutators.List[name] : null;
@@ -422,11 +392,13 @@ Object.assign(Sim.prototype, {
 			return;
 		}
 		if (name === 'Viento') { const a = this.rng() < 0.5 ? Math.PI / 2 : -Math.PI / 2; ev.wind = { x: Math.cos(a), z: Math.sin(a), force: D.force }; } // de banda a banda: neutral con las porterías
+		this.u09StartEvent(name); // [U-09] lava, terremoto, dos balones, cañones, tormenta, hielo y cintas
 		this.emit('arenaEvent', { name, label: D.label });
 	},
 	endEvent() {
 		const ev = this.evt;
-		ev.last = ev.name; ev.name = null; ev.obstacles = []; ev.wind = null; ev.variant = null;
+		this.u09EndEvent(ev.name);
+		ev.last = ev.name; ev.name = null; ev.obstacles = []; ev.wind = null; ev.variant = null; ev.nextStrike = 0;
 		this.resetMouths();
 		this.emit('arenaEventEnd', {});
 	},
@@ -457,17 +429,20 @@ Object.assign(Sim.prototype, {
 		const fc = this.fc;
 		if (!fc.name) return;
 		const name = fc.name, R = FCH.Reward;
-		for (const p of this.players) if (p.team === team && p.state !== 'Expulsado') { if (p.ab) p.ab.readyAt = Math.min(p.ab.readyAt, this.t); p.boostUntil = this.t + R.boost; }
+		for (const p of this.players) if (p.team === team && p.state !== 'Expulsado') { for (const a of p.abs || []) a.readyAt = Math.min(a.readyAt, this.t); p.boostUntil = this.t + R.boost; }
 		this.emit('fieldChallengeEnd', { name, done: true, team, data: fc.data });
 		this.fcEnd();
 	},
 	fcEnd() { const fc = this.fc; fc.last = fc.name; fc.name = null; fc.data = null; },
 	// Puntería de un bot hacia un punto a cierta altura: la carga que deja el balón más cerca de esa altura.
-	chargeFor(p, tx, tz, ty) {
-		const dist = hyp(tx - p.x, tz - p.z), g = GRAV * this.gMul * this.bm.gravity;
-		let best = 0.3, err = Infinity;
-		for (let c = 0.05; c <= ARC.Shot.chargeTime; c += 0.05) {
-			const s = arcadeShot(c, p.role, false), v = s.speed * this.bm.speed, pr = s.pitch * RAD, tt = dist / (v * Math.cos(pr));
+	// [U-09] Con el frenado del aire (BallFeel.damping): x(t) = v·(1 − e^(−k t))/k ⇒ t = −ln(1 − k·d/v)/k.
+	chargeFor(p, tx, tz, ty, kick) {
+		const dist = hyp(tx - p.x, tz - p.z), g = GRAV * this.gMul * this.bm.gravity, k = BF.damping * this.bm.damping;
+		let best = ARC.Shot.chargeTime, err = Infinity;
+		for (let c = 0.05; c <= ARC.Shot.chargeTime + 1e-9; c += 0.05) {
+			const s = kick ? kickSpeed(c, p.role) : arcadeShot(c, p.role, false), v = s.speed * this.bm.speed, pr = s.pitch * RAD, vh = v * Math.cos(pr);
+			if (k * dist >= vh * 0.98) continue;
+			const tt = -Math.log(1 - (k * dist) / vh) / k;
 			const y = BR + 1.2 + v * Math.sin(pr) * tt - 0.5 * g * tt * tt, e = Math.abs(y - ty);
 			if (e < err) { err = e; best = c; }
 		}
@@ -546,8 +521,9 @@ Object.assign(Sim.prototype, {
 			}
 			// Tiro: con el balón y a tiro de portería.
 			if (holder === p) {
-				if (p.shootStart === null && dGoal < 46 + 10 * KX && this.rng() < 0.05) p.shootStart = this.t;
-				if (p.shootStart !== null && this.t - p.shootStart >= clamp(dGoal / 60, 0.15, 1.1)) {
+				// [U-09] Con la barra de fuerza nueva se marca desde lejos: el bot carga lo justo para que el balón llegue a media altura.
+				if (p.shootStart === null && dGoal < 105 && this.rng() < 0.05) { p.shootStart = this.t; p.shootWant = this.chargeFor(p, gx, mouthOf(-p.side).z, mouthOf(-p.side).h * 0.45); }
+				if (p.shootStart !== null && this.t - p.shootStart >= (p.shootWant || 0.5)) {
 					const tg = V.unit({ x: gx - p.x, z: mouthOf(-p.side).z + (this.rng() * 2 - 1) * mouthOf(-p.side).hw * 0.6 - p.z });
 					const aimErr = (p.level.aimErrorDeg || 6) * RAD * (this.rng() * 2 - 1), ca = Math.cos(aimErr), sa = Math.sin(aimErr);
 					this.shoot(p, this.t - p.shootStart, { x: tg.x * ca - tg.z * sa, z: tg.x * sa + tg.z * ca });
@@ -569,5 +545,6 @@ Object.assign(Sim.prototype, {
 			else if (name === 'Supersalto') use = !holder && b.y > 10 && dBall < 12;
 			if (use) this.useAbility(p);
 		}
+		this.u09Bots(); // [U-09]
 	},
 });

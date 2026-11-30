@@ -157,12 +157,10 @@ Object.assign(Game, {
 		const chip = (grp, val, label, sub, extra) => `<button class="chip${P[grp] === val ? ' on' : ''}" data-grp="${grp}" data-val="${val}"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}${extra || ''}</button>`;
 		root.innerHTML = `
 			<section><h3>Estadio</h3><div class="chips">${C.Stadiums.Order.map((s) => chip('stadium', s, (STADIUM_ICON[s] || '') + ' ' + (STADIUM_LABEL[s] || s), C.Stadiums[s].concept)).join('')}</div></section>
-			<section><h3>Tu posición</h3><div class="chips">${ARC.Positions.Order.map((r) => chip('role', r, POS_ICON[r] + ' ' + posLabel(r), ABILITY_ICON[ARC.Positions[r].ability] + ' ' + ARC.Positions[r].desc, Profile.data.positions[r] ? '' : '<i class="newtag">sin estrenar</i>')).join('')}</div></section>
+			<section><h3>Tu posición</h3><div class="chips">${ARC.Positions.Order.map((r) => chip('role', r, POS_ICON[r] + ' ' + posLabel(r), ARC.Positions[r].desc, (Profile.data.positions[r] ? '' : '<i class="newtag">sin estrenar</i>') + this.abilityStrip(r))).join('')}</div>
+				<p class="muted">Cada posición tiene 4 habilidades: la primera desde el principio y las otras 3 se desbloquean jugando partidos en esa posición (${ARC.AbilityUnlock.slice(1).join(', ')} partidos).</p></section>
 			<section><h3>Rivales</h3><div class="chips">${C.Bots.LevelOrder.map((l) => chip('level', l, C.Bots.LevelLabels[l], LEVEL_HINT[l])).join('')}</div><p class="muted">Tus compañeros bots juegan siempre a nivel Botón: el nivel elegido cambia de verdad la dificultad.</p></section>
-			<section><h3>Campo y duración</h3><div class="chips">
-				${chip('field', 'Reglamentario', 'Reglamentario', F.Length + ' × ' + F.Width + ' studs · más goles')}
-				${chip('field', 'Grande', 'Grande', F.Length * 2 + ' × ' + F.Width * 2 + ' · recomendado')}
-				${chip('field', 'Gigante', 'Gigante', F.Length * 4 + ' × ' + F.Width * 4 + ' · mucho espacio')}
+			<section><h3>Duración</h3><p class="muted">Campo grande de ${F.Length * F.PlayScale} × ${F.Width * F.PlayScale} studs con porterías de ${F.GoalWidth} × ${F.GoalHeight}, paredes de cristal, cañones, setas y placas de turbo.</p><div class="chips">
 				${chip('length', 'Completa', 'Completa', '2 × 2:30 (reglas reales)')}
 				${chip('length', 'Corta', 'Corta', '2 × 1:00')}
 			</div></section>
@@ -170,7 +168,7 @@ Object.assign(Game, {
 		root.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
 			Sound.init(); Sound.click();
 			this.prefs[b.dataset.grp] = b.dataset.val; this.savePrefs();
-			if (b.dataset.grp === 'stadium' || b.dataset.grp === 'field') this.startSim(Object.assign({}, this.prefs, { watch: true }), true);
+			if (b.dataset.grp === 'stadium') this.startSim(Object.assign({}, this.prefs, { watch: true }), true);
 			const y = root.scrollTop; this.scr_partida(root); root.scrollTop = y;
 		}));
 		$('#go').addEventListener('click', () => { Sound.click(); this.play(false); });
@@ -269,19 +267,24 @@ Object.assign(Game, {
 	}).join('')}</div>`;
 		root.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { Sound.init(); this.openChestUI(b.dataset.open, root); }));
 	},
+	// [U-09] Las 4 habilidades de una posición: desbloqueadas con su icono; las demás con candado y lo que falta.
+	abilityStrip(role) {
+		const plays = Profile.data.positions[role] || 0, n = unlockedAbilities(plays);
+		return `<span class="abstrip">${abilitiesOf(role).map((a, i) => i < n ? `<i class="on" title="${ABILITY_LABEL[a]}: ${ABILITY_DESC[a]}">${ABILITY_ICON[a]}</i>` : `<i title="${ABILITY_LABEL[a]}: se desbloquea con ${ARC.AbilityUnlock[i]} partidos (llevas ${plays})">🔒<sub>${ARC.AbilityUnlock[i]}</sub></i>`).join('')}</span>`;
+	},
 	openChestUI(tier, root) {
 		const res = Profile.openChest(tier);
 		if (!res) return;
 		Sound.unlock();
 		const T = CHESTS.Tiers[tier];
 		const items = res.items.map((id) => CATALOG_BY[id]);
-		const { m } = this.modal(`<div class="reveal" style="--tc:${tierColor(tier)}"><h2>${T.label}</h2><div class="rvChest"><img src="${URL_CHEST(tier, 190, false)}" id="rvImg" alt=""></div>
+		const { m } = this.modal(`<div class="reveal" style="--tc:${tierColor(tier)}"><h2>${T.label}</h2><div class="rvChest"><i class="rays"></i><i class="burst"></i><img src="${URL_CHEST(tier, 190, false)}" id="rvImg" alt=""></div>
 			<div class="rvItems" id="rvItems">${items.map((x, i) => `<div class="rvCard" style="--rc:${RARITY[x.rarity].color};--d:${0.5 + i * 0.35}s">${this.thumb(x)}<b>${x.name}</b><em>${RARITY[x.rarity].label}</em></div>`).join('')}
 			<div class="rvCard cc" style="--d:${0.5 + items.length * 0.35}s">${coinIco()}<b>+${fmtN(res.coins + res.converted)}</b><em>Retales</em></div>
 			<div class="rvCard cc" style="--d:${0.85 + items.length * 0.35}s">${gemIco()}<b>+${fmtN(res.gems)}</b><em>gemas</em></div></div>
 			<button class="goldbtn sm" id="rvOk">¡Genial!</button></div>`, 'wide');
 		Snap.attach(m, figOf(Profile.data.equip.personaje));
-		setTimeout(() => { const i = $('#rvImg'); if (i) i.src = URL_CHEST(tier, 190, true); Sound.levelUp(); }, 350);
+		setTimeout(() => { const i = $('#rvImg'); if (i) i.src = URL_CHEST(tier, 190, true); const c = m.querySelector('.rvChest'); if (c) c.classList.add('open'); Sound.levelUp(); }, 900);
 		if ((Profile.lastAch || []).length) setTimeout(() => this.toast('🏅 Medalla: ' + Profile.lastAch.map((id) => ACH_BY[id].name).join(', ')), 1200);
 		$('#rvOk').addEventListener('click', () => { Sound.click(); $('#modal').remove(); this.refreshCurrency(); this.scr_cofres(root); });
 		this.onModalClose = () => { this.refreshCurrency(); if (this.screen === 'cofres') this.scr_cofres(root); };
@@ -368,10 +371,7 @@ Object.assign(Game, {
 		const tog = (k, l, d, on) => `<button class="chip${on ? ' on' : ''}" data-t="${k}"><b>${l}</b><small>${d}</small></button>`;
 		root.innerHTML = `<section><h3>Sonido</h3>${slider('master', 'General')}${slider('music', 'Música')}${slider('sfx', 'Efectos')}${slider('voices', 'Comentaristas')}
 			<div class="chips">${tog('sound', 'Sonido', P.sound ? 'Activado' : 'Silenciado', P.sound)}</div></section>
-			<section><h3>Juego</h3><div class="chips">
-				${tog('autoGrab', 'Agarre automático', 'Agarras el balón al acercarte', P.autoGrab)}
-				${tog('sticky', 'Agarre fijo', 'Un toque agarra, otro suelta', P.sticky)}
-			</div></section>
+			<section><h3>Controles</h3><p class="muted">Clásicos: mover, sprint, tiro o patada (barra de fuerza), pase (mantén para apuntar), placaje, salto, aventar y las 4 habilidades de tu posición (Q Z X C). El balón se agarra solo al acercarte.</p></section>
 			<section><h3>Accesibilidad</h3><div class="chips">
 				${tog('legible', 'Alta legibilidad', 'Contorno del color del equipo en cada personaje', S.legible)}
 				${tog('reduceMotion', 'Reducir movimiento', 'Sin temblor de cámara ni cámara de gol', S.reduceMotion)}
@@ -420,6 +420,7 @@ Object.assign(Game, {
 				${chestsAll.length ? `<div class="unl chestsGot">${chestsAll.map((t) => `<span class="gotChest" style="--tc:${tierColor(t)}">${img(URL_CHEST(t, 64), 'ic')} ${CHESTS.Tiers[t].label}</span>`).join('')}<small>Se abren en Cofres.</small></div>` : ''}
 				${rep.ranked ? `<div class="rank ${rep.ranked.delta >= 0 ? 'up' : 'down'}">🏅 Ranked: ${rep.ranked.delta >= 0 ? '+' : ''}${rep.ranked.delta} PL · ${rankLabel(rep.ranked.after)} (${rankOf(rep.ranked.after).pl} PL)${rep.ranked.up ? ' · ¡ASCIENDES!' : ''}</div>` : ''}
 				${rep.ach.length ? `<div class="unl">${rep.ach.map((id) => `<span class="medal got sm"><b>${ACH_BY[id].icon}</b>${ACH_BY[id].name}</span>`).join('')}</div>` : ''}
+				${rep.abilityUnlock ? `<div class="unl"><span class="newitem" style="--rc:#9a5cf0">${ABILITY_ICON[rep.abilityUnlock.name]} ¡Habilidad nueva de ${posLabel(rep.abilityUnlock.role)}: ${ABILITY_LABEL[rep.abilityUnlock.name]}!</span></div>` : ''}
 				${rep.items.length ? `<div class="unl">${rep.items.map((id) => `<span class="newitem" style="--rc:${RARITY[CATALOG_BY[id].rarity].color}">🎁 ${CATALOG_BY[id].name}</span>`).join('')}</div>` : ''}
 				${rep.challenges.length ? `<ul class="chl">${rep.challenges.map((c) => `<li>${c.done ? '✅' : '🎯'} ${c.text} ${c.done ? '<b>¡completada!</b>' : `<small>${c.progress}/${c.goal}</small>`}</li>`).join('')}</ul>` : ''}
 				${rep.records.length ? `<ul class="chl">${rep.records.map((t) => `<li>📈 Nuevo récord · ${t}</li>`).join('')}</ul>` : ''}

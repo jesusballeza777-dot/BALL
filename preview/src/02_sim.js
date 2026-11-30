@@ -48,8 +48,8 @@ class Player {
 
 class Sim {
 	constructor(opts) {
-		this.opts = Object.assign({ watch: false, humanRole: 'Corredor', level: 'Boton', stadium: 'Playa', field: 'Reglamentario', halfDur: C.Match.HalfDuration, seed: 7, autoGrab: true, speed: 1 }, opts || {});
-		setFieldScale(FIELD_SCALES[this.opts.field] || 1);
+		this.opts = Object.assign({ watch: false, humanRole: 'Corredor', level: 'Boton', stadium: 'Playa', halfDur: C.Match.HalfDuration, seed: 7, autoGrab: true, speed: 1 }, opts || {});
+		setFieldScale(F.PlayScale || 2); // [U-09] solo el campo grande
 		this.rng = mkRng(this.opts.seed);
 		this.keysHeld = { L: false, R: false }; this.sticky = { L: false, R: false }; this.humanPitch = 40;
 		this.listeners = [];
@@ -116,7 +116,7 @@ class Sim {
 	}
 	dropBallNeutral(x = 0, z = 0) {
 		const b = this.ball;
-		b.holder = null; b.x = x; b.z = z; b.y = BR + C.Ball.NeutralDropHeight; b.vx = b.vz = b.vy = 0; b.stuckT = 0;
+		b.holder = null; b.x = x; b.z = z; b.y = BR + (ARC.FieldFeatures ? ARC.FieldFeatures.SkyDrop.height : C.Ball.NeutralDropHeight); b.vx = b.vz = b.vy = 0; b.stuckT = 0; // [U-09] cae del cielo y bota
 	}
 	startKickoff(kind, team) {
 		this.kickKind = kind; this.kickTeam = team || null;

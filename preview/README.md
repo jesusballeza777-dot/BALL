@@ -17,36 +17,53 @@ reglas del Vol. II, comentaristas, bots por utilidad…). Lo que ves aquí lo de
 
 El menú tiene un selector **Tamaño del campo**:
 
-| Opción | Medidas | Superficie |
-|---|---|---|
-| Reglamentario | 112 × 64 (`Config.Field`, E-04) | ×1 |
-| **Grande** (por defecto) | 224 × 128 | ×4 |
-| Gigante | 448 × 256 | ×16 |
-
-Solo crece el recinto: paredes, gradas, público, escenario, cámara y sombras. Porterías (20 de ancho), áreas
-(32 × 14), círculo central, Blanditos y balón **no cambian de tamaño**, y las posiciones de salida se reparten
-en proporción. En los campos grandes la cámara lateral sigue al balón y aparece un **minimapa** (arriba a la
-izquierda) con jugadores, balón y el encuadre de la cámara. `Config.Field` **no se toca**: el juego de Roblox sigue
-con 112 × 64 hasta que se decida cambiarlo (tendría que registrarse en `docs/DECISION_LOG.md`).
-
-Los bots son el `BotBrain` real, sin retocar: en el campo Grande hacen ~8 goles por partido (12 en el
-reglamentario) y casi no usan la catapulta, porque solo el Muelle la usa y solo en el área rival.
+**Solo existe el campo grande (U-09)**: 224 × 128 studs (`Config.Field.PlayScale = 2` sobre el mapa base de 112 × 64), con
+porterías de **40 × 21** (un tercio más pequeñas que 60 × 31,5), paredes de cristal hasta el techo, cañones en las cuatro
+esquinas, dos setas de pinball y cuatro placas de turbo. Áreas, círculo central, Blanditos y balón no cambian de tamaño. Hay un
+**minimapa** arriba a la izquierda con jugadores, balón y el encuadre de la cámara.
 
 ## Modo arcade
 
 | Tecla | Botón | Qué hace |
 |---|---|---|
-| Espacio (mantener) | 🦶 Disparar | Con balón: tiro; cuanto más mantienes, más fuerte y más alto (medidor de fuerza y altura). Sin balón: salta |
-| E | 🤝 Pasar | Pase directo al compañero mejor colocado. Sin balón: **«¡Pásamela!»** pide el pase al compañero bot que lo lleva |
+| W A S D / joystick | — | Mover · el balón se agarra solo al acercarte |
+| Shift | 👟 Sprint | Correr (gasta resistencia) |
+| Espacio o clic izquierdo (mantener) | 🦶 Tiro / 💥 Patada | Con balón: tiro con **barra de fuerza** (de toque flojo a cañonazo). Sin balón: **patea el balón suelto** desde cualquier parte (en el aire, volea) |
+| E o clic derecho | 🏈 Pase | Toque: pase directo. **Mantener: pase apuntado** con su parábola, el punto de caída y la distancia en metros. Sin balón: «¡Pásamela!» |
+| Q · Z · X · C (o 1–4) | 4 habilidades | Las de tu posición; las 3 últimas se desbloquean jugando en esa posición (1, 3 y 6 partidos) |
 | F | 💥 Placaje | Placaje |
-| Q | ⭐ Habilidad | La habilidad de tu posición (el botón enseña cuánto falta para volver a usarla) |
-| R (mantener) | 🚀 Aventar | Cerca de un compañero lo catapultas; si agarras a un rival, lo avientas |
-| V | ⤒ Saltar | Saltar / levantarse |
+| V | ⤒ Salto | Saltar / levantarse |
+| R (mantener) | 🚀 Aventar | Cerca de un compañero lo catapultas |
+| B | 🎥 | Cámara detrás / lateral |
 
-Posiciones: 🧤 Portero (gigante 3 s, 15 s de espera) · 🛡 Defensor (placaje de área) · 🪨 Tanque (imparable) ·
-🌀 Muelle (supersalto) · 🧲 Organizador (imán) · 👟 Corredor (turbo) · 🎯 Delantero (más potencia y supertiro).
-El balón cambia cada 22–30 s (gigante, mini, saltarín, flotante, rápido, pesado) y el campo cada 30–40 s (fiesta de
-colores, obstáculos, porterías que se mueven, viento), siempre con aviso. Estadios nuevos: Luna, Volcán y Discoteca.
+Posiciones y habilidades (la primera, desde el principio):
+
+| Posición | Habilidades |
+|---|---|
+| 🧤 Portero | Gigante · Atraer (el balón viene de golpe) · Patadón (despeje muy fuerte) · Muro (cristal ante su portería) |
+| 🛡 Defensor | Placaje de área · Robo · Congelar · Escudo |
+| 🪨 Tanque | Imparable · Embestida · Terremoto · Rebote |
+| 🌀 Muelle | Supersalto · Chilena · Trampolín · Cohete |
+| 🧲 Organizador | Imán · Pase mágico · Intercambio · Congelar |
+| 👟 Corredor | Turbo · Dash · Fantasma · Robo |
+| 🎯 Delantero | Supertiro · Volea · Efecto · Misil |
+| 🏈 Lanzador | Pase bomba · Cohete · Patadón · Dash (y pasa un 60 % más lejos) |
+| ⚡ Electro | Rayo · Tormenta · Congelar · Fantasma |
+
+El balón cambia cada 22–30 s (gigante, mini, saltarín, flotante, rápido, pesado) y el campo cada 30–40 s, siempre con aviso:
+fiesta de colores, obstáculos, porterías que se mueven o cambian de tamaño, viento, **lava**, **terremoto**, **dos balones**,
+**cañones**, **tormenta eléctrica**, **pista de hielo** y **cintas transportadoras**. Estadios: Playa, Nieve, Tejado, Luna, Volcán,
+Discoteca, Fondo marino y Selva.
+
+### Balón vivo y campo con vida (U-09)
+
+- El balón **bota, rebota en las paredes y el cristal** (nunca sale), los choques lo levantan y se **patea suelto** desde cualquier parte.
+- **Balón caliente**: si lo llevas más de 4 s, quema y sale disparado (aviso con brillo rojo). Pasa o tira antes.
+- **Artefactos** (cristal con columna de luz): el primero que lo toca desata una tormenta de rayos, un terremoto, se hace gigante,
+  congela a los rivales cercanos o da turbo a su equipo.
+- **Cañones** en las esquinas: entra y sales disparado al campo contrario, con o sin balón.
+- **Público vivo**: aficionados con camiseta de su equipo, brazos, banderas y la ola; saltan cuando su equipo ataca o marca.
+- Personajes con **sombreado de dibujo animado y contorno de tinta**; auras con brillo en el suelo y columna de luz.
 
 ### Más dinamismo (U-07)
 

@@ -113,6 +113,7 @@ Config.CHANGELOG = {
 			"U-06",
 			"U-07",
 			"U-08",
+			"U-09",
 		},
 	},
 }
@@ -435,8 +436,9 @@ Config.Field = {
 	-- [U-01 / U-03 / U-04] Peticiones del propietario sobre la portería del DOC 04 §4.8 (20 × 14): 40 × 42
 	-- (29-nov), 40 × 21 (30-nov) y, después, la mitad más de alto y la mitad más de largo: 60 × 31,5.
 	-- El fondo no cambia. Ver docs/DECISION_LOG.md (sección 7).
-	GoalWidth = 60, -- 40 × 1,5
-	GoalHeight = 31.5, -- 21 × 1,5
+	-- [U-09] (30-nov) «hazlas un tercio de tamaño más pequeñas»: 60 × 31,5 × 2/3 = 40 × 21.
+	GoalWidth = 40,
+	GoalHeight = 21,
 	GoalDepth = 6,
 	-- [P-40 CONFLICTO-V2] Con 6 studs de fondo un balón de 8 no puede cruzar entero el plano (regla 7.1).
 	-- La red del fondo es elástica: su colisión está a GoalNetDepth. Ver docs/DECISION_LOG.md.
@@ -449,6 +451,9 @@ Config.Field = {
 	CenterCircleRadius = 14, -- [DOC 04 §4.8 / E-05] círculo central de radio 14 = distancia de respeto
 	BoundaryHeight = 60, -- [PROTO] pared invisible por encima del techo de juego
 	BenchOffset = Vector3.new(0, 0, 44), -- [PROTO] banquillo (Expulsado) junto a la banda
+	-- [U-09] «Quiero que solo exista el campo grande»: el mapa base (112 × 64, coordenadas del §3.23) se juega
+	-- siempre a escala 2 (224 × 128). Porterías, áreas, círculo central y Blanditos no se escalan.
+	PlayScale = 2,
 	-- Los equipos: Tomate en el campo izquierdo (−X), Cielo en el derecho (+X) (DOC 04 §4.8).
 }
 
@@ -2331,11 +2336,25 @@ Config.Arcade = {
 	-- Alineación por defecto de cada equipo (el Portero siempre; el resto lo elige el jugador o el bot).
 	Lineup = { "Ancla", "Defensor", "Corredor", "Delantero" },
 	Positions = {
-		Order = { "Ancla", "Defensor", "Tanque", "Muelle", "Organizador", "Corredor", "Delantero" },
+		-- [U-09] Dos posiciones nuevas: Lanzador (pasa y avienta más lejos que nadie) y Electro (rayos).
+		-- Cada posición tiene 4 habilidades: `abilities[1]` (= ability) desde el principio y las otras 3 se
+		-- desbloquean jugando partidos en esa posición (Config.Arcade.AbilityUnlock).
+		Order = {
+			"Ancla",
+			"Defensor",
+			"Tanque",
+			"Muelle",
+			"Organizador",
+			"Corredor",
+			"Delantero",
+			"Lanzador",
+			"Electro",
+		},
 		Ancla = {
 			label = "Portero",
 			icon = "🧤",
 			ability = "Gigante",
+			abilities = { "Gigante", "Atraer", "Patadon", "Muro" },
 			depth = 0.82,
 			desc = "Se hace gigante y tapa la portería",
 		},
@@ -2343,6 +2362,7 @@ Config.Arcade = {
 			label = "Defensor",
 			icon = "🛡",
 			ability = "PlacajeArea",
+			abilities = { "PlacajeArea", "Robo", "Congelar", "Escudo" },
 			depth = 0.6,
 			desc = "Placaje de área que derriba a todos los rivales cerca",
 		},
@@ -2350,6 +2370,7 @@ Config.Arcade = {
 			label = "Tanque",
 			icon = "🪨",
 			ability = "Imparable",
+			abilities = { "Imparable", "Embestida", "Terremoto", "Rebote" },
 			depth = 0.45,
 			desc = "Nadie lo derriba y arrolla a quien choca",
 		},
@@ -2357,6 +2378,7 @@ Config.Arcade = {
 			label = "Muelle",
 			icon = "🌀",
 			ability = "Supersalto",
+			abilities = { "Supersalto", "Chilena", "Trampolin", "Cohete" },
 			depth = 0.46,
 			desc = "Salta altísimo y carga la catapulta más rápido",
 		},
@@ -2364,6 +2386,7 @@ Config.Arcade = {
 			label = "Organizador",
 			icon = "🧲",
 			ability = "Iman",
+			abilities = { "Iman", "PaseMagico", "Intercambio", "Congelar" },
 			depth = 0.4,
 			desc = "Atrae el balón suelto hacia sus manoplas",
 		},
@@ -2371,6 +2394,7 @@ Config.Arcade = {
 			label = "Corredor",
 			icon = "👟",
 			ability = "Turbo",
+			abilities = { "Turbo", "Dash", "Fantasma", "Robo" },
 			depth = 0.36,
 			desc = "Turbo de velocidad sin gastar resistencia",
 		},
@@ -2378,10 +2402,31 @@ Config.Arcade = {
 			label = "Delantero",
 			icon = "🎯",
 			ability = "Supertiro",
+			abilities = { "Supertiro", "Volea", "Efecto", "Misil" },
 			depth = 0.28,
 			desc = "Tira más fuerte y prepara un supertiro de fuego",
 		},
+		Lanzador = {
+			label = "Lanzador",
+			icon = "🏈",
+			ability = "PaseBomba",
+			abilities = { "PaseBomba", "Cohete", "Patadon", "Dash" },
+			depth = 0.5,
+			desc = "Avienta el balón más lejos que nadie y lanza pases bomba",
+		},
+		Electro = {
+			label = "Electro",
+			icon = "⚡",
+			ability = "Rayo",
+			abilities = { "Rayo", "Tormenta", "Congelar", "Fantasma" },
+			depth = 0.38,
+			desc = "Lanza rayos que aturden a los rivales y les quitan el balón",
+		},
 	},
+	-- [U-09] Desbloqueo de habilidades: partidos jugados en esa posición para la 1.ª, 2.ª, 3.ª y 4.ª.
+	-- Los bots llevan tantas como marque su nivel (BotAbilities).
+	AbilityUnlock = { 0, 1, 3, 6 },
+	BotAbilities = { Pelusa = 1, Boton = 2, Hilo = 3, Aguja = 4 },
 	-- duration = segundos activa; cooldown = segundos hasta poder usarla otra vez.
 	Abilities = {
 		Gigante = { duration = 3, cooldown = 15, scale = 2 }, -- ejemplo del propietario: 3 s y 15 s de espera
@@ -2391,10 +2436,36 @@ Config.Arcade = {
 		Iman = { duration = 1.5, cooldown = 14, radius = 24, pull = 46 },
 		Turbo = { duration = 3, cooldown = 10, speedMult = 1.6 },
 		Supertiro = { duration = 6, cooldown = 12, powerMult = 1.8 },
+		-- [U-09] Habilidades nuevas (petición del propietario, 30-nov-2026). Radios y distancias en studs.
+		Atraer = { duration = 0.9, cooldown = 16, radius = 40, pull = 80, steal = 14 }, -- portero: el balón viene de golpe
+		Patadon = { duration = 0, cooldown = 9, reach = 10, speed = 104, pitchDeg = 36 }, -- despeje muy fuerte
+		Muro = { duration = 4, cooldown = 18, width = 26, height = 16, offset = 5 }, -- pared de cristal ante su portería
+		Robo = { duration = 0.35, cooldown = 12, range = 22 }, -- se lanza al que lleva el balón y se lo quita
+		Congelar = { duration = 1.2, cooldown = 15, range = 28 }, -- congela al rival más cercano (suelta el balón)
+		Escudo = { duration = 4, cooldown = 16, radius = 16 }, -- los compañeros cerca no pueden ser derribados
+		Embestida = { duration = 0.5, cooldown = 9, speedMult = 3, knock = 28 }, -- carga que derriba
+		Terremoto = { duration = 0, cooldown = 16, radius = 32, up = 30, stun = 0.8 }, -- pisotón: el balón salta
+		Rebote = { duration = 6, cooldown = 14, restitution = 0.95, wallBoost = 1.15 }, -- el balón rebota muchísimo
+		Chilena = { duration = 0, cooldown = 10, reach = 11, height = 18, speed = 105, pitchDeg = 14 },
+		Trampolin = { duration = 9, cooldown = 14, radius = 4.5, up = 46 }, -- deja un trampolín en el suelo
+		Cohete = { duration = 0, cooldown = 12, range = 60, flightTime = 1.1 }, -- se dispara hacia el balón
+		PaseMagico = { duration = 7, cooldown = 12, steer = 6 }, -- el siguiente pase persigue al compañero
+		Intercambio = { duration = 0, cooldown = 16 }, -- cambia el sitio con el compañero más adelantado
+		Dash = { duration = 0.35, cooldown = 6, speedMult = 3.2 },
+		Fantasma = { duration = 3, cooldown = 14, speedMult = 1.15 }, -- nadie lo derriba ni lo agarra
+		Volea = { duration = 0, cooldown = 8, reach = 13, height = 16 }, -- golpea el balón suelto a portería
+		Efecto = { duration = 7, cooldown = 10, accel = 70, angleDeg = 22, time = 1.2 }, -- tiro con mucha curva
+		Misil = { duration = 7, cooldown = 14, speedMult = 1.35, noGravity = 0.9 }, -- tiro recto como un láser
+		PaseBomba = { duration = 7, cooldown = 10, rangeMult = 1.6, speedMult = 1.4 },
+		Rayo = { duration = 0, cooldown = 16, range = 40, stun = 1 }, -- rayo al rival más cercano al balón
+		Tormenta = { duration = 4, cooldown = 24, radius = 22, every = 1.2, stun = 0.8 }, -- nube sobre el balón
 	},
-	ShotPowerMult = { Delantero = 1.3 }, -- el delantero tiene una potencia mayor siempre
+	ShotPowerMult = { Delantero = 1.3, Tanque = 1.15, Lanzador = 1.1 }, -- [U-09] los fuertes tiran más fuerte
+	-- [U-09] Fuerza de pase (y de patada larga): el Lanzador avienta el balón mucho más lejos.
+	PassPowerMult = { Lanzador = 1.6, Ancla = 1.3, Tanque = 1.2, Organizador = 1.25 },
 	-- Tiro cargado: cuanto más se mantiene, más fuerte y más alto. El medidor enseña la fuerza y el ángulo.
-	Shot = { chargeTime = 1.2, speedMin = 34, speedMax = 92, pitchMinDeg = 6, pitchMaxDeg = 36, autoAimDeg = 30 },
+	-- [U-09] Barra de fuerza más amplia: de un toque flojo (26) a un cañonazo (112) que marca desde lejos.
+	Shot = { chargeTime = 1.2, speedMin = 26, speedMax = 112, pitchMinDeg = 4, pitchMaxDeg = 36, autoAimDeg = 30 },
 	-- [U-07] Tiros con más dinamismo (petición del propietario, 30-11-2026):
 	-- · Tiro perfecto: soltar con la carga entre perfectFrom y perfectTo → más velocidad y puntería al palo lejano.
 	-- · Sobrecarga: mantener más de overHold s con la carga llena → el tiro sale desviado (±overErrorDeg).
@@ -2436,6 +2507,19 @@ Config.Arcade = {
 	Spacing = { chasers = 2, laneZ = 0.5, coverMix = 0.55, attackMix = 0.4 },
 	-- Pase directo: elige al compañero mejor colocado delante (o el más cercano) y le da el balón al pie.
 	Pass = { coneDeg = 75, lead = 0.4, speed = 48, maxRange = 70 },
+	-- [U-09] Pase apuntado (como en el fútbol americano): mantener Pasar enseña la parábola y la distancia;
+	-- la distancia crece con el tiempo (de minRange a maxRange × fuerza de la posición en fillTime s).
+	-- Un toque corto (< tapTime s) es el pase directo de siempre. Si el punto cae a menos de snapRadius de un
+	-- compañero, el pase va a él (con su carrera). La altura del arco es apex × distancia (mínimo apexMin).
+	AimPass = {
+		tapTime = 0.18,
+		minRange = 14,
+		maxRange = 110,
+		fillTime = 1.1,
+		snapRadius = 14,
+		apex = 0.22,
+		apexMin = 5,
+	},
 	Throw = { rivalSpeed = 38, rivalUp = 16 }, -- aventar a un rival agarrado
 	-- El balón cambia de repente: se anuncia 2 s antes y dura 14 s.
 	BallMutators = {
@@ -2453,13 +2537,105 @@ Config.Arcade = {
 			Pesada = { label = "Balón pesado", speed = 0.65, restitution = 0.12, gravity = 1.5 },
 		},
 	},
+	-- [U-09] Balón vivo (petición del propietario: «que el balón bote, rebote, le puedas pegar con fuerza y que
+	-- pegue en las paredes»). Sustituye en el modo arcade al rebote del DOC 02 (0,35).
+	BallFeel = {
+		restitution = 0.66, -- bote en el suelo
+		wallRestitution = 0.8, -- rebote en las bandas y el cristal
+		endWallRestitution = 0.45, -- la pared del fondo amortigua: un despeje no vuelve solo a la portería propia
+		bounceMinVy = 3, -- por debajo de esta velocidad vertical deja de botar
+		groundDecel = 11, -- frenado al rodar (studs/s²)
+		damping = 0.4, -- frenado en el aire (en lugar de Ball.LinearDamping)
+		maxSpeed = 112,
+		cageHeight = 40, -- cristal invisible sobre las paredes hasta el techo: el balón siempre vuelve
+		bodyLiftMax = 18, -- un choque fuerte levanta el balón
+		bodyLiftK = 0.5,
+		catchMaxSpeed = 52, -- un balón más rápido no se agarra: rebota en el cuerpo (el portero sí lo para)
+		-- Patada al balón suelto desde cualquier parte: mantener Tiro cerca del balón y soltar.
+		kickReach = 6.5,
+		kickHeight = 12, -- con un salto llegas más alto (+ la altura del salto)
+		kickSpeedMin = 34,
+		kickSpeedMax = 100,
+		kickPitchMinDeg = 6,
+		kickPitchMaxDeg = 32,
+		-- Balón caliente: si alguien lo lleva más de carryMax s, quema y sale disparado hacia delante.
+		carryMax = 4,
+		carryWarn = 1.2,
+		hotPop = { speed = 34, up = 24 },
+	},
+	-- [U-09] Investigación de 5 aspectos que hacen el campo interesante (ver docs/DECISION_LOG.md, U-09):
+	-- 1) paredes de cristal que devuelven el balón, 2) cañones fijos en las esquinas para dispararte,
+	-- 3) setas de pinball que rebotan balón y jugadores, 4) placas de turbo repartidas, 5) saque desde el cielo.
+	FieldFeatures = {
+		-- Coordenadas del mapa base (0–112 × 0–64), simétricas por espejo.
+		Cannons = {
+			at = { { 10, 6 }, { 10, 58 }, { 102, 6 }, { 102, 58 } },
+			radius = 3.5,
+			flightTime = 1.6,
+			reach = 0.62,
+			cooldown = 1.5,
+		},
+		Bumpers = { at = { { 40, 32 }, { 72, 32 } }, radius = 3.2, ballBoost = 1.5, playerKnock = 22 },
+		BoostPads = { at = { { 56, 8 }, { 56, 56 }, { 28, 32 }, { 84, 32 } }, radius = 3, duration = 1.6, mult = 1.5 },
+		SkyDrop = { height = 34 }, -- el balón del saque neutral cae desde el cielo y bota
+	},
+	-- [U-09] Artefactos: aparecen en el campo y el primero que los toca desata su poder.
+	Artifacts = {
+		FirstAt = 18,
+		Every = { 16, 24 },
+		Life = 16, -- segundos en el campo si nadie lo coge
+		Radius = 3,
+		Order = { "Tormenta", "Terremoto", "Gigante", "Copo", "Turbo" },
+		List = {
+			Tormenta = {
+				label = "¡Tormenta de rayos!",
+				icon = "⛈",
+				duration = 5,
+				radius = 28,
+				every = 1.1,
+				stun = 0.9,
+			},
+			Terremoto = { label = "¡Terremoto!", icon = "🌋", duration = 5, every = 1.1, up = 26, stun = 0.6 },
+			Gigante = { label = "¡Gigante!", icon = "🍄", duration = 6 },
+			Copo = { label = "¡Congelados!", icon = "❄", radius = 30, duration = 1.8 },
+			Turbo = { label = "¡Turbo de equipo!", icon = "⚡", duration = 5 },
+		},
+	},
 	-- El campo tiene vida: eventos de 10–15 s anunciados 2 s antes.
 	ArenaEvents = {
 		FirstAt = 40,
 		Every = { 30, 40 },
 		Warning = 2,
-		Order = { "Disco", "Obstaculos", "PorteriaMovil", "Viento", "PorteriaTamano" },
+		-- [U-09] Modos del campo nuevos: lava, terremoto, dos balones, cañones, tormenta y suelo de hielo / cintas.
+		Order = {
+			"Disco",
+			"Obstaculos",
+			"PorteriaMovil",
+			"Viento",
+			"PorteriaTamano",
+			"Lava",
+			"Terremoto",
+			"Multibalon",
+			"Canones",
+			"Tormenta",
+			"Hielo",
+			"Cintas",
+		},
 		List = {
+			Lava = { label = "¡El suelo es lava!", duration = 12, pools = 6, radius = 9, up = 30, ballUp = 34 },
+			Terremoto = { label = "¡Terremoto!", duration = 10, every = 1.4, up = 22, wobble = 6 },
+			Multibalon = { label = "¡Dos balones!", duration = 16, scale = 0.7 }, -- un segundo balón, más pequeño
+			Canones = { label = "¡Cañones en el campo!", duration = 14, count = 4, radius = 4, flightTime = 1.5 },
+			Tormenta = {
+				label = "¡Tormenta eléctrica!",
+				duration = 12,
+				every = 0.9,
+				radius = 6,
+				warn = 1.1,
+				stun = 0.9,
+			},
+			Hielo = { label = "¡Pista de hielo!", duration = 12, traction = 0.25, ballDecel = 0.3 },
+			Cintas = { label = "¡Cintas transportadoras!", duration = 12, bands = 4, speed = 12 },
 			Disco = { label = "¡Fiesta en el campo!", duration = 12 }, -- el césped cambia de color y late
 			Obstaculos = { label = "¡Obstáculos!", duration = 12, count = 6, radius = 2.6, height = 5 },
 			PorteriaMovil = { label = "¡Las porterías se mueven!", duration = 15, width = 30, period = 6 },
