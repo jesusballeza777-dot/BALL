@@ -195,13 +195,20 @@ Object.assign(Game, {
 	},
 	scr_partida(root) {
 		const P = this.prefs;
+		// [U-12] Cancha y balón (por defecto, la cancha del Config y el balón de tela BL-01).
+		const PS = F.PlaySizes;
+		if (!P.fieldSize || !PS[P.fieldSize]) P.fieldSize = PS.Default;
+		if (!P.ballDesign && typeof BALL_DESIGNS !== 'undefined') P.ballDesign = 'BL01';
 		const chip = (grp, val, label, sub, extra) => `<button class="chip${P[grp] === val ? ' on' : ''}" data-grp="${grp}" data-val="${val}"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}${extra || ''}</button>`;
 		root.innerHTML = `
 			<section><h3>Estadio</h3><div class="chips">${C.Stadiums.Order.map((s) => chip('stadium', s, (STADIUM_ICON[s] || '') + ' ' + (STADIUM_LABEL[s] || s), C.Stadiums[s].concept)).join('')}</div></section>
+			<section><h3>Cancha</h3><div class="chips">${PS.Order.map((z) => chip('fieldSize', z, (z === 'Gigante' ? '🏟️ ' : '⚽ ') + PS[z].label, `${F.Length * PS[z].scale} × ${F.Width * PS[z].scale} studs${z === 'Gigante' ? ' · el doble' : ' · ×1,5'}`)).join('')}</div>
+				<p class="muted">Porterías de ${F.GoalWidth} × ${F.GoalHeight} en las dos. Las setas y las placas se mueven, desaparecen y reaparecen en otro sitio; los carretes de hilo ruedan de banda a banda.</p></section>
+			${typeof BALL_DESIGNS !== 'undefined' ? `<section><h3>Balón</h3><div class="chips">${Object.keys(BALL_DESIGNS).map((id) => chip('ballDesign', id, '⚽ ' + BALL_DESIGNS[id].nombre, BALL_DESIGNS[id].coleccion || '')).join('')}</div></section>` : ''}
 			<section><h3>Tu posición</h3><div class="chips">${ARC.Positions.Order.map((r) => chip('role', r, POS_ICON[r] + ' ' + posLabel(r), ARC.Positions[r].desc, (Profile.data.positions[r] ? '' : '<i class="newtag">sin estrenar</i>') + this.abilityStrip(r))).join('')}</div>
 				<p class="muted">Cada posición tiene 4 habilidades: la primera desde el principio y las otras 3 se desbloquean jugando partidos en esa posición (${ARC.AbilityUnlock.slice(1).join(', ')} partidos).</p></section>
 			<section><h3>Rivales</h3><div class="chips">${C.Bots.LevelOrder.map((l) => chip('level', l, C.Bots.LevelLabels[l], LEVEL_HINT[l])).join('')}</div><p class="muted">Tus compañeros bots juegan siempre a nivel Botón: el nivel elegido cambia de verdad la dificultad.</p></section>
-			<section><h3>Duración</h3><p class="muted">Campo grande de ${F.Length * F.PlayScale} × ${F.Width * F.PlayScale} studs con porterías de ${F.GoalWidth} × ${F.GoalHeight}, paredes de cristal, cañones, setas y placas de turbo.</p><div class="chips">
+			<section><h3>Duración</h3><div class="chips">
 				${chip('length', 'Completa', 'Completa', '2 × 2:30 (reglas reales)')}
 				${chip('length', 'Corta', 'Corta', '2 × 1:00')}
 			</div></section>
@@ -209,7 +216,7 @@ Object.assign(Game, {
 		root.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
 			Sound.init(); Sound.click();
 			this.prefs[b.dataset.grp] = b.dataset.val; this.savePrefs();
-			if (b.dataset.grp === 'stadium') this.startSim(Object.assign({}, this.prefs, { watch: true }), true);
+			if (b.dataset.grp === 'stadium' || b.dataset.grp === 'fieldSize' || b.dataset.grp === 'ballDesign') this.startSim(Object.assign({}, this.prefs, { watch: true }), true);
 			const y = root.scrollTop; this.scr_partida(root); root.scrollTop = y;
 		}));
 		$('#go').addEventListener('click', () => { Sound.click(); this.play(false); });

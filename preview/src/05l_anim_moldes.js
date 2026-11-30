@@ -542,13 +542,14 @@ const MOLD_ANIM = (() => {
 			if (!m.moldId || !m.sec) continue;
 			const S = ensure(m), playing = it.cele >= 0 && it.cele <= SIG_DUR && CELE_CLIP[m.cele] === S.sigClip;
 			m.flip.rotation.x = 0; m.body.scale.setScalar(1);
-			if (it.cele < 0 && S.hold) { const pose = {}; blendInto(pose, clipPose('A-01', sc.t + it.ph), 1); blendInto(pose, S.hold, 1); poseRig(m, pose); }
+			const mv = !!sc.matchView && !playing; // [B_vestidor] «Así te verán en el partido»: apéndice plegado y sin utilería
+			if (it.cele < 0 && S.hold && !mv) { const pose = {}; blendInto(pose, clipPose('A-01', sc.t + it.ph), 1); blendInto(pose, S.hold, 1); poseRig(m, pose); }
 			S.appFlap = 0; S.enforce = false;
 			if (ctx.springs) secondary(m, S, dt, sc.t + it.ph, SHOWCASE_SOFT); else restSec(S);
 			showProps(m, S, playing ? 'firma' : 'escaparate', playing ? it.cele / SIG_DUR : 0);
-			for (const pr of S.props) if (!pr.fx) pr.g.visible = true; // en el escaparate la utilería de mano siempre se ve
+			for (const pr of S.props) if (!pr.fx) pr.g.visible = !mv; // en el escaparate la utilería de mano se ve (no en la vista de partido)
 			if (playing) runExtras(m, S, it.cele, ctx);
-			driveAppendix(m, S, 1, dt);
+			driveAppendix(m, S, mv ? 0 : 1, dt);
 		}
 	}
 
