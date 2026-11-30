@@ -16,9 +16,11 @@ const EST = {
 	Stand: { depth: 5, seatInset: 0.6, sideExtra: 30, endExtra: 6 }, // mismo trazado que buildCrowd (05i_u09fx.js)
 	Corner: { dx: 21, dz: 17 }, // esquina exterior: más allá de las gradas laterales (HL + 15) y de las de fondo (HW + 3)
 	Strip: { z: 8.6, x: 11, gap: 24 }, // franja entre la pared (HW + 6) y las gradas (HW + 11,5); hueco del banquillo
-	Pocket: { x: 23, z: 7.4 }, // hueco de la esquina entre gradas de fondo y laterales (cañones de fuelle)
-	Wave: { z: 6.6, len: 18, far: [5.6, 2.2], near: [4.4, 1.6] }, // ola de fieltro: distancia, longitud de onda y alto (base, amplitud)
+	Pocket: { x: 23, z: 7.6, s: 1.3 }, // hueco de la esquina entre las gradas de fondo (z ≤ HW + 3) y las laterales (x ≤ HL + 15): cañones de fuelle
+	Wave: { z: 6.6, len: 18, seg: 2.25, far: [5.6, 2.2], near: [4.4, 1.6] }, // ola de fieltro: distancia, longitud de onda, tramo y alto (base, amplitud)
 	Halo: [[1.9, 0.45], [1.15, 1]], // halo bajo las líneas: [ancho en studs, opacidad relativa]
+	FieldLumaMin: 0.78, // luminancia mínima del color del campo cuando late de color (Discoteca y evento «Disco»): colores suaves
+	Apron: { y: 0.02, half: [450, 350], tile: 24 }, // suelo exterior: altura, medio tamaño (× KX, como buildGround) y repetición
 	Sun: { color: '#fff6e0', dir: [-50, 110, 70] }, // mismo sol que View.build (05_render.js), para compensar el tinte de la luz
 };
 const estCache = { tex: {}, tile: {} };
@@ -111,14 +113,15 @@ function estLineHalo(g, w, h, S, color) {
 // y el que tiñe buildField, para que lo pintado sea exactamente lo que se juega.
 function estIceRadius() { const e = ((C.Stadiums.Nieve && C.Stadiums.Nieve.elements) || []).find((el) => el.kind === 'Hielo'); return e ? e.radius : 0; }
 // Neutraliza el tinte de la luz del estadio sobre el suelo: la luz del cielo (hemisférica) y el sol multiplican cada canal
-// de la textura por m_c; se multiplica el canvas por min(m)/m_c para que la arena se vea arena (y no lima bajo un cielo
-// cian) sin aclarar nada: el campo conserva su brillo y las líneas siguen saturando a blanco.
-function estLightComp(name) {
-	const sk = SKINS[name];
-	if (!sk) return null;
+// de la textura por m_c; se multiplica el canvas por min(min(m), 1)/m_c para que la arena se vea arena (y no lima bajo un
+// cielo cian) y para que un cielo muy claro no queme el suelo a blanco: así las líneas crema siguen destacando.
+// strength (0–1) gradúa la corrección: el Marino conserva parte de su luz de agua.
+function estLightComp(name, strength) {
+	const sk = SKINS[name], st = strength === undefined ? 1 : strength;
+	if (!sk || st <= 0) return null;
 	const sky = new THREE.Color(sk.sky), sun = new THREE.Color(EST.Sun.color), d = EST.Sun.dir, ny = d[1] / Math.hypot(d[0], d[1], d[2]);
-	const m = ['r', 'g', 'b'].map((c) => sky[c] * sk.amb + sun[c] * sk.sun * ny), lo = Math.min(...m);
-	return m.map((v) => Math.round((255 * lo) / v));
+	const m = ['r', 'g', 'b'].map((c) => sky[c] * sk.amb + sun[c] * sk.sun * ny), lo = Math.min(1, ...m);
+	return m.map((v) => Math.round(255 * Math.pow(lo / v, st)));
 }
 function estSym(name) { return (C.Stadiums[name] && C.Stadiums[name].symmetry) || 'Espejo'; }
 
@@ -129,9 +132,9 @@ const EST_FLOOR = {
 	Nieve: { base: '#efe5ca', halo: 'rgba(80,96,130,.2)', seed: 18, ice: ['#d6ecf9', '#a8d3f0'] },
 	Tejado: { base: '#e9dabb', halo: 'rgba(90,64,36,.24)', seed: 19 },
 	Luna: { base: '#d6d8de', halo: 'rgba(50,54,70,.24)', seed: 21 },
-	Volcan: { base: '#c2ad9e', halo: 'rgba(60,34,30,.3)', seed: 22 },
-	Disco: { tiles: ['#fbd9e8', '#d2f1fb', '#fff1bd', '#dcf6d8', '#e9e0fc'], halo: 'rgba(70,40,90,.26)', seed: 23, tile: 16 },
-	Marino: { base: '#e6d6ad', halo: 'rgba(90,70,40,.24)', seed: 24 },
+	Volcan: { base: '#cdb9ab', halo: 'rgba(60,34,30,.3)', seed: 22 },
+	Disco: { comp: 0, tiles: ['#fbd9e8', '#d2f1fb', '#fff1bd', '#dcf6d8', '#e9e0fc'], halo: 'rgba(70,40,90,.26)', seed: 23, tile: 16 },
+	Marino: { comp: 0.35, base: '#f0e3c0', halo: 'rgba(90,70,40,.24)', seed: 24 },
 	Selva: { bands: ['#93d77d', '#87cd71'], halo: 'rgba(20,70,20,.3)', seed: 25, flowers: ['#ff8fb4', '#ffe066', '#ffffff', '#c9a6ff', '#ff9e5e'] },
 };
 const EST_PAINT = {
@@ -400,6 +403,11 @@ const EST_T = {
 		for (let p = 0; p < 6; p++) { g.save(); g.rotate((p / 6) * TWO_PI); g.beginPath(); g.ellipse(0, -32, 17, 30, 0, 0, TWO_PI); g.fill(); g.beginPath(); g.moveTo(0, -10); g.lineTo(0, -56); g.stroke(); g.restore(); }
 		g.fillStyle = '#ffcf3a'; g.beginPath(); g.arc(0, 0, 16, 0, TWO_PI); g.fill(); estDash(g, '#b0781a', 2, [4, 4], (g) => g.arc(0, 0, 11, 0, TWO_PI));
 	}),
+	apron: (key, base, light, dark, seed) => estTex('fuera_' + key, 256, 256, (g, w, h) => {
+		g.fillStyle = base; g.fillRect(0, 0, w, h);
+		estWeave(4, light, dark, seed)(g, w, h);
+		g.globalAlpha = 1; const r = lcg(seed + 1); estSpeckle(g, w, h, r, 900, [light, dark], 2);
+	}),
 	shell: () => estTex('concha', 64, 64, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(160,110,90,.35)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 3, h); }, [1, 1]),
 };
 
@@ -465,7 +473,7 @@ function estScatter(r, n, mode) {
 }
 // Ola de fieltro: cinta ondulada (la textura sigue la cresta porque v crece con la altura local).
 function estWaveGeo(x0, x1, z, base, amp, len, ph) {
-	const n = Math.max(2, Math.ceil((x1 - x0) / 1.5)), rows = 2, pos = [], uv = [], idx = [];
+	const n = Math.max(2, Math.ceil((x1 - x0) / EST.Wave.seg)), rows = 1, pos = [], uv = [], idx = [];
 	for (let i = 0; i <= n; i++) {
 		const x = x0 + ((x1 - x0) * i) / n, top = base + amp * Math.sin((x / len) * TWO_PI + ph);
 		for (let j = 0; j <= rows; j++) { const v = j / rows; pos.push(x, top * v, z + Math.sin((x / len) * Math.PI + ph) * 0.4); uv.push((x - x0) / len, v); }
@@ -475,11 +483,12 @@ function estWaveGeo(x0, x1, z, base, amp, len, ph) {
 	g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
 	return g;
 }
-// Hamaca: asiento y respaldo de tela (cuatro triángulos), mirando a +z.
-function estChairGeo() {
-	const w = 1.05, P = [[1.0, 0.55], [-0.4, 0.2], [-1.3, 2.6]], pos = [], uv = [], idx = [], vs = [0, 0.35, 1];
+// Hamaca: respaldo de tela inclinado (dos triángulos; el asiento queda bajo el aficionado), mirando a +z.
+// sitting = true añade el asiento (hamacas sueltas en la arena).
+function estChairGeo(sitting) {
+	const w = 1.05, P = sitting ? [[1.0, 0.55], [-0.4, 0.2], [-1.3, 2.6]] : [[-0.4, 0.2], [-1.3, 2.6]], vs = sitting ? [0, 0.35, 1] : [0, 1], pos = [], uv = [], idx = [];
 	P.forEach(([z, y], k) => { pos.push(-w, y, z, w, y, z); uv.push(0, vs[k], 1, vs[k]); });
-	for (let k = 0; k < 2; k++) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+	for (let k = 0; k < P.length - 1; k++) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
 	const g = new THREE.BufferGeometry();
 	g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
 	return g;
@@ -496,16 +505,17 @@ const EST_DRESS = {
 	// REF-17: torres de socorrista de cuerda con flotador, sombrillas de retales, hamacas de rayas, ola de fieltro turquesa
 	// a lo largo de las bandas y valla de cuerda con postes.
 	Playa(G, v) {
+		estApron(G, 'Playa', EST_T.apron('playa', '#d6b07a', 'rgba(250,232,196,.45)', 'rgba(140,100,52,.35)', 31));
 		const wood = estLam('#c99a5e'), rope = estLam('#d9c08f'), patch = estLam('#ffffff', { map: EST_T.patchwork(), side: THREE.DoubleSide });
 		estAssemble(G, 'Playa_Torre', estCorners(), [
 			{ name: 'Base', geo: new THREE.CylinderGeometry(4.4, 4.8, 1.2, 14), mat: wood, at: [{ y: 0.6 }] },
 			{ name: 'Cuerpo', geo: new THREE.CylinderGeometry(3.3, 3.5, 9, 14, 1, true), mat: estLam('#ffffff', { map: EST_T.rope() }), at: [{ y: 5.7 }] },
 			{ name: 'Puesto', geo: new THREE.CylinderGeometry(4.4, 4.4, 0.8, 14), mat: wood, at: [{ y: 10.6 }] },
-			{ name: 'Baranda', geo: new THREE.TorusGeometry(3.9, 0.2, 4, 18), mat: rope, at: [{ y: 12.6, rx: Math.PI / 2 }] },
-			{ name: 'Postes', geo: new THREE.CylinderGeometry(0.28, 0.28, 5.2, 6), mat: wood, at: [0, 1, 2, 3].map((k) => ({ x: Math.cos(k * Math.PI / 2 + Math.PI / 4) * 3.9, y: 13.5, z: Math.sin(k * Math.PI / 2 + Math.PI / 4) * 3.9 })) },
+			{ name: 'Baranda', geo: new THREE.TorusGeometry(3.9, 0.2, 3, 14), mat: rope, at: [{ y: 12.6, rx: Math.PI / 2 }] },
+			{ name: 'Postes', geo: new THREE.CylinderGeometry(0.28, 0.28, 5.2, 4, 1, true), mat: wood, at: [0, 1, 2, 3].map((k) => ({ x: Math.cos(k * Math.PI / 2 + Math.PI / 4) * 3.9, y: 13.5, z: Math.sin(k * Math.PI / 2 + Math.PI / 4) * 3.9 })) },
 			{ name: 'Sombrilla', geo: new THREE.ConeGeometry(6, 2.8, 8, 1, true), mat: patch, at: [{ y: 17.4 }] },
-			{ name: 'Remate', geo: new THREE.SphereGeometry(0.6, 8, 6), mat: estLam('#c8323a'), at: [{ y: 19 }] },
-			{ name: 'Flotador', geo: new THREE.TorusGeometry(1.9, 0.65, 8, 16), mat: estLam('#ffffff', { map: EST_T.buoy() }), at: [{ y: 6.4, z: 3.9 }] },
+			{ name: 'Remate', geo: new THREE.SphereGeometry(0.6, 6, 4), mat: estLam('#c8323a'), at: [{ y: 19 }] },
+			{ name: 'Flotador', geo: new THREE.TorusGeometry(1.9, 0.65, 6, 12), mat: estLam('#ffffff', { map: EST_T.buoy() }), at: [{ y: 6.4, z: 3.9 }] },
 		]);
 		// Ola de fieltro turquesa por fuera de las bandas: alta al fondo (asoma sobre la pared) y baja en la banda de la cámara.
 		const W = EST.Wave, wmat = (l, m, d) => estLam('#ffffff', { map: EST_T.wave(l, m, d), side: THREE.DoubleSide });
@@ -520,11 +530,11 @@ const EST_DRESS = {
 			}
 		}
 		// Gradas de hamacas: una hamaca de rayas detrás de cada aficionado, más unas sueltas junto a las sombrillas.
-		const seats = (v.crowd && v.crowd.seats) || [], chair = estChairGeo(), r = lcg(171);
+		const seats = ((v.crowd && v.crowd.seats) || []).filter((s) => !s.end), chair = estChairGeo(false), seat = estChairGeo(true), r = lcg(171);
 		const loose = estPair(Array.from({ length: 8 }, (_, i) => ({ x: -(HL + 36 + (i % 4) * 4.5), y: 0, z: -HW + 8 + Math.floor(i / 4) * 30 + (i % 4) * 1.5, ry: Math.PI / 2, s: 1.4 })), 'Espejo');
-		const all = seats.map((s) => ({ x: s.x - (s.end ? s.face * 0.9 : 0), y: s.y, z: s.z - (s.end ? 0 : s.face * 0.9), ry: s.end ? (s.face > 0 ? Math.PI / 2 : -Math.PI / 2) : (s.face > 0 ? 0 : Math.PI) })).concat(loose);
-		const groups = [[], [], []]; all.forEach((a, i) => groups[(i * 7 + (r() < 0.2 ? 1 : 0)) % 3].push(a));
-		['#c8323a', '#2e5e8c', '#ffc23c'].forEach((c, k) => estAssemble(G, 'Playa_Hamaca', groups[k], [{ name: c, geo: chair, mat: estLam('#ffffff', { map: EST_T.stripes(c), side: THREE.DoubleSide }) }]));
+		const onStand = seats.map((s) => ({ x: s.x, y: s.y, z: s.z - s.face * 0.9, ry: s.face > 0 ? 0 : Math.PI })); // gradas laterales (las de fondo se ven de canto)
+		const pick = (list) => { const g = [[], [], []]; list.forEach((a, i) => g[(i + (r() < 0.25 ? 1 : 0)) % 3].push(a)); return g; }, gs = pick(onStand), gl = pick(loose);
+		['#c8323a', '#2e5e8c', '#ffc23c'].forEach((c, k) => { const mat = estLam('#ffffff', { map: EST_T.stripes(c), side: THREE.DoubleSide }); estAssemble(G, 'Playa_Hamaca', gs[k], [{ name: c, geo: chair, mat }]); estAssemble(G, 'Playa_HamacaSuelta', gl[k], [{ name: c, geo: seat, mat }]); });
 		estStands(G, v, estLam('#ffffff', { map: EST_T.burlapRail() }), estLam('#ffffff', { map: EST_T.planks('playa', '#b98a55', '#6a4020') }), [12, 3.2], [16, 4]);
 		// Sombrillas de retales: detrás de la grada del fondo (asoman por encima), en los fondos y junto a las torres.
 		const um = [];
@@ -535,15 +545,16 @@ const EST_DRESS = {
 		estAssemble(G, 'Playa_SombrillaPalo', umb.map((u) => ({ x: u.x, z: u.z, sy: u.h })), [{ name: 'Palo', geo: new THREE.CylinderGeometry(0.25, 0.25, 1, 5), mat: estLam('#f6efe2'), at: [{ y: 0.5 }] }]);
 		estAssemble(G, 'Playa_Sombrilla', umb.map((u) => ({ x: u.x, z: u.z, y: u.h, ry: u.ry })), [{ name: 'Tela', geo: new THREE.ConeGeometry(6, 2.4, 8, 1, true), mat: patch }]);
 		// Valla de cuerda con postes alrededor de todo el recinto.
-		const posts = [], ropes = [], X = HL + 48, Z = HW + 48, step = 10;
-		const edge = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / step); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, ax = x0 + (x1 - x0) * t0, az = z0 + (z1 - z0) * t0, bx = x0 + (x1 - x0) * t1, bz = z0 + (z1 - z0) * t1; posts.push({ x: ax, z: az }); for (const y of [2.2, 3.6]) ropes.push({ x: (ax + bx) / 2, y, z: (az + bz) / 2, ry: Math.atan2(bx - ax, bz - az), sz: Math.hypot(bx - ax, bz - az) }); } };
+		const posts = [], ropes = [], X = HL + 48, Z = HW + 48, step = 14;
+		const edge = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / step); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, ax = x0 + (x1 - x0) * t0, az = z0 + (z1 - z0) * t0, bx = x0 + (x1 - x0) * t1, bz = z0 + (z1 - z0) * t1; posts.push({ x: ax, z: az }); for (const y of [3.4]) ropes.push({ x: (ax + bx) / 2, y, z: (az + bz) / 2, ry: Math.atan2(bx - ax, bz - az), sz: Math.hypot(bx - ax, bz - az) }); } };
 		edge(-X, -Z, X, -Z); edge(X, -Z, X, Z); edge(X, Z, -X, Z); edge(-X, Z, -X, -Z);
-		estAssemble(G, 'Playa_VallaPoste', posts, [{ name: 'Poste', geo: new THREE.CylinderGeometry(0.45, 0.55, 4.4, 6), mat: wood, at: [{ y: 2.2 }] }]);
+		estAssemble(G, 'Playa_VallaPoste', posts, [{ name: 'Poste', geo: new THREE.CylinderGeometry(0.45, 0.55, 4.4, 5, 1, true), mat: wood, at: [{ y: 2.2 }] }]);
 		estAssemble(G, 'Playa_VallaCuerda', ropes, [{ name: 'Cuerda', geo: new THREE.CylinderGeometry(0.16, 0.16, 1, 4, 1, true), mat: rope, at: [{ rx: Math.PI / 2 }] }]);
 	},
 	// REF-18: muñecos de nieve de punto (gorro y bufanda azules) en las cuatro esquinas, montañas de punto al fondo, gradas de
 	// edredones con copos bordados, borde de borreguillo y la pista de hielo de raso con brillo.
 	Nieve(G, v) {
+		estApron(G, 'Nieve', EST_T.knit('suelo', '#a7b7cf', '#8798b4', '#c3d0e3', [1, 1]), 1);
 		const cream = estLam('#ffffff', { map: EST_T.knit('crema', '#f6f1e4', '#d9cfbd', '#ffffff') }), blue = estLam('#ffffff', { map: EST_T.knit('azul', '#5f86bf', '#3f679f', '#8fb0dc') });
 		estAssemble(G, 'Nieve_Muneco', estCorners().map((a) => Object.assign(a, { s: 1.15 })), [
 			{ name: 'Cuerpo', geo: new THREE.SphereGeometry(4.4, 12, 9), mat: cream, at: [{ y: 4.2 }] },
@@ -559,8 +570,8 @@ const EST_DRESS = {
 		]);
 		// Montañas de punto al fondo y a los lados, con la cumbre nevada de punto crema.
 		const r = lcg(181), mts = [];
-		for (let i = 0; i < 6; i++) mts.push({ x: -(30 + i * 70 + r() * 20), z: -(HW + 190 + r() * 80), r: 55 + r() * 30, h: 80 + r() * 60 });
-		for (let i = 0; i < 2; i++) mts.push({ x: -(HL + 190 + r() * 40), z: -40 + i * 110, r: 50 + r() * 20, h: 70 + r() * 40 });
+		for (let i = 0; i < 6; i++) mts.push({ x: -(30 + i * 75 + r() * 20), z: -(HW + 300 + r() * 90), r: 60 + r() * 30, h: 60 + r() * 50 });
+		for (let i = 0; i < 2; i++) mts.push({ x: -(HL + 280 + r() * 40), z: -60 + i * 130, r: 55 + r() * 20, h: 55 + r() * 35 });
 		const mm = estPair(mts.map((m) => ({ x: m.x, z: m.z, sx: m.r, sy: m.h, sz: m.r, ry: r() * TWO_PI })), 'Espejo');
 		estAssemble(G, 'Nieve_Montana', mm, [
 			{ name: 'Ladera', geo: new THREE.ConeGeometry(1, 1, 10, 1, true), mat: estLam('#ffffff', { map: EST_T.knit('monte', '#7f9ccc', '#5c7bb0', '#a5bde3', [10, 6]) }), at: [{ y: 0.5 }] },
@@ -570,7 +581,7 @@ const EST_DRESS = {
 		const quilt = estLam('#ffffff', { map: EST_T.quilt() });
 		estStands(G, v, quilt, quilt, [10, 10], [10, 10], estLam('#ffffff', { map: EST_T.knit('rulo', '#eef2f8', '#b9c9e2', '#ffffff', [40, 1]) }));
 		// Borde de borreguillo: franja de forro polar entre la pared y las gradas.
-		const fleece = estLam('#ffffff', { map: EST_T.fleece() }), strip = (w, d, x, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fleece); estUV(p.geometry, w / 6, d / 6); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.03, z); p.name = 'PH_Nieve_Borreguillo'; G.add(p); };
+		const fleece = estLam('#ffffff', { map: EST_T.fleece() }), strip = (w, d, x, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fleece); estUV(p.geometry, w / 6, d / 6); p.rotation.x = -Math.PI / 2; p.position.set(x, EST.Apron.y + 0.06, z); p.name = 'PH_Nieve_Borreguillo'; G.add(p); };
 		for (const sz of [-1, 1]) strip(2 * HL + 30, 5.4, 0, sz * (HW + 8.75));
 		for (const sx of [-1, 1]) strip(5.4, 2 * HW + 11, sx * (HL + 12.4), 0);
 		estIcePost(v);
@@ -580,7 +591,7 @@ const EST_DRESS = {
 	Tejado(G, v) {
 		const P = EST.Pocket, a = 0.21, cx = HL + P.x, cz = HW + P.z, ryB = Math.atan2(-Math.cos(a), -Math.sin(a)); // B apunta hacia −x (y un poco hacia −z); A es su giro de 180°
 		const brass = estPhong('#c9a04a', { shininess: 70, specular: '#ffe9b0' }), woodD = estLam('#7a5236'), woodL = estLam('#c79a5a');
-		estAssemble(G, 'Tejado_CanonFuelle', [{ x: -cx, z: -cz, ry: ryB + Math.PI, c: '#b8323e' }, { x: cx, z: cz, ry: ryB, c: '#2f8a8c' }], [
+		estAssemble(G, 'Tejado_CanonFuelle', [{ x: -cx, z: -cz, ry: ryB + Math.PI, s: P.s, c: '#b8323e' }, { x: cx, z: cz, ry: ryB, s: P.s, c: '#2f8a8c' }], [
 			{ name: 'Base', geo: new THREE.BoxGeometry(5, 3, 8), mat: woodD, at: [{ y: 1.5 }] },
 			{ name: 'Marcos', geo: new THREE.BoxGeometry(5.2, 5.2, 0.7), mat: woodL, at: [{ y: 5, z: -3.6 }, { y: 5, z: 2.6 }] },
 			{ name: 'Fuelle', geo: estBellowsGeo(2.6, 5.6, 5), mat: estPhong('#ffffff', { flatShading: true, shininess: 12 }), tint: true, at: [{ y: 5, z: -0.5, rx: Math.PI / 2 }] },
@@ -595,7 +606,7 @@ const EST_DRESS = {
 			{ name: 'Pie', geo: new THREE.BoxGeometry(5, 1, 5), mat: estLam('#4a3a40'), at: [{ y: 0.5 }] },
 			{ name: 'Celosia', geo: new THREE.CylinderGeometry(0.5, 2.4, 26, 4, 1, true), mat: estLam('#ffffff', { map: EST_T.lattice(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }), at: [{ y: 13.5 }] },
 			{ name: 'Mastil', geo: new THREE.CylinderGeometry(0.22, 0.22, 10, 5), mat: brass, at: [{ y: 31 }] },
-			{ name: 'Bobinas', geo: new THREE.TorusGeometry(1.5, 0.32, 5, 14), mat: copper, at: [0, 1, 2, 3, 4].map((k) => ({ y: 27 + k * 1.3, rx: Math.PI / 2, s: 1 - k * 0.08 })) },
+			{ name: 'Bobinas', geo: new THREE.TorusGeometry(1.5, 0.32, 4, 10), mat: copper, at: [0, 1, 2, 3, 4].map((k) => ({ y: 27 + k * 1.3, rx: Math.PI / 2, s: 1 - k * 0.08 })) },
 			{ name: 'Brazo', geo: new THREE.BoxGeometry(0.25, 0.25, 11), mat: brass, at: [{ y: 34 }] },
 			{ name: 'Varillas', geo: new THREE.BoxGeometry(5, 0.18, 0.18), mat: brass, at: [-4, -2, 0, 2, 4].map((z) => ({ y: 34, z, sx: 1 - Math.abs(z) * 0.08 })) },
 			{ name: 'Luz', geo: new THREE.SphereGeometry(0.9, 10, 8), mat: new THREE.MeshBasicMaterial({ color: '#ffd27a' }), at: [{ y: 36.4 }] },
@@ -603,24 +614,24 @@ const EST_DRESS = {
 		// Carretes de hilo y dedales gigantes (parejas giradas 180°).
 		const spools = estPair([{ x: -(HL + 40), z: -20, s: 1.6, c: '#c8323a' }, { x: -(HL + 42), z: 26, s: 1.3, c: '#2e5e8c' }, { x: -60, z: -(HW + 44), s: 2.2, c: '#c8323a' }, { x: -(HL + 36), z: HW + 14, s: 1.2, c: '#ffc23c' }], 'Giro180');
 		estAssemble(G, 'Tejado_Carrete', spools, [
-			{ name: 'Alas', geo: new THREE.CylinderGeometry(3.2, 3.2, 0.8, 14), mat: estLam('#d8ae72'), at: [{ y: 0.4 }, { y: 7.6 }] },
-			{ name: 'Hilo', geo: new THREE.CylinderGeometry(2.5, 2.5, 6.4, 14, 1, true), mat: estLam('#ffffff', { map: EST_T.thread() }), tint: true, at: [{ y: 4 }] },
+			{ name: 'Alas', geo: new THREE.CylinderGeometry(3.2, 3.2, 0.8, 10), mat: estLam('#d8ae72'), at: [{ y: 0.4 }, { y: 7.6 }] },
+			{ name: 'Hilo', geo: new THREE.CylinderGeometry(2.5, 2.5, 6.4, 10, 1, true), mat: estLam('#ffffff', { map: EST_T.thread() }), tint: true, at: [{ y: 4 }] },
 		]);
 		const thimbles = estPair([{ x: -(HL + 40), z: 44, s: 1.5 }, { x: 40, z: -(HW + 44), s: 2 }], 'Giro180');
 		const steel = estPhong('#ffffff', { map: EST_T.thimble(), shininess: 90, specular: '#ffffff' });
 		estAssemble(G, 'Tejado_Dedal', thimbles, [
-			{ name: 'Cuerpo', geo: new THREE.CylinderGeometry(2.3, 2.7, 6, 16, 1, true), mat: steel, at: [{ y: 3 }] },
-			{ name: 'Copa', geo: new THREE.SphereGeometry(2.3, 16, 6, 0, TWO_PI, 0, Math.PI / 2), mat: steel, at: [{ y: 6 }] },
+			{ name: 'Cuerpo', geo: new THREE.CylinderGeometry(2.3, 2.7, 6, 12, 1, true), mat: steel, at: [{ y: 3 }] },
+			{ name: 'Copa', geo: new THREE.SphereGeometry(2.3, 12, 4, 0, TWO_PI, 0, Math.PI / 2), mat: steel, at: [{ y: 6 }] },
 		]);
 		estButtonLights(G, v, ['#ffd27a'], 0.28);
 		estStands(G, v, estLam('#ffffff', { map: EST_T.trunks() }), estLam('#ffffff', { map: EST_T.planks('tejado', '#8a6448', '#3a2418') }), [22, 5.4], [16, 4]);
 		// Ciudad de cartón morada: siluetas con ventanas encendidas, en capas (impostores 2D: dos triángulos cada una).
-		const layers = [['delante', '#7a6ec4', '#a99ee6', 191, -(HW + 92), 820, 105], ['medio', '#5b55a8', '#8580cc', 192, -(HW + 122), 980, 130], ['fondo', '#3f3d86', '#615fae', 193, -(HW + 152), 1150, 150]];
+		const layers = [['delante', '#685cae', '#9a8ed8', 191, -(HW + 92), 820, 92], ['medio', '#4d4796', '#7a74c0', 192, -(HW + 122), 980, 115], ['fondo', '#353374', '#55539c', 193, -(HW + 152), 1150, 135]];
 		for (const [k, body, edge, seed, z, w, h] of layers) {
 			const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: EST_T.city(k, body, edge, seed), transparent: true, alphaTest: 0.4, fog: false }));
 			p.position.set(0, h / 2 - 2, z); p.name = 'PH_Tejado_Ciudad_' + k; G.add(p);
 		}
-		for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(420, 90), new THREE.MeshBasicMaterial({ map: EST_T.city('lado', '#6a60b6', '#9a90de', 194), transparent: true, alphaTest: 0.4, fog: false })); p.rotation.y = -sx * Math.PI / 2; p.position.set(sx * (HL + 120), 43, 0); p.name = 'PH_Tejado_Ciudad_lado'; G.add(p); }
+		for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(420, 90), new THREE.MeshBasicMaterial({ map: EST_T.city('lado', '#5d539f', '#8a80c8', 194), transparent: true, alphaTest: 0.4, fog: false })); p.rotation.y = -sx * Math.PI / 2; p.position.set(sx * (HL + 120), 43, 0); p.name = 'PH_Tejado_Ciudad_lado'; G.add(p); }
 	},
 	// Luna: rocas de fieltro gris y banderas de fieltro en las esquinas.
 	Luna(G, v) {
@@ -654,6 +665,7 @@ const EST_DRESS = {
 	},
 	// Marino: estrellas de mar y conchas por fuera del campo, sobre la arena.
 	Marino(G, v) {
+		estApron(G, 'Marino', EST_T.apron('marino', '#a8946c', 'rgba(230,214,170,.4)', 'rgba(80,64,40,.35)', 33), 0.5);
 		const star = new THREE.Shape();
 		for (let k = 0; k < 10; k++) { const a = (k / 10) * TWO_PI, rr = k % 2 ? 0.45 : 1.2; k ? star.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : star.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
 		const sg = new THREE.ExtrudeGeometry(star, { depth: 0.35, bevelEnabled: false }), cols = ['#ff7a8c', '#ffb04a', '#ff5a6e', '#c85aff'];
@@ -676,6 +688,16 @@ const EST_DRESS = {
 // Escala las coordenadas de textura de una geometría (repetición sin clonar la textura).
 // La v se ancla arriba (v = 1 en el borde superior), para que el remate de la textura quede siempre en lo alto.
 function estUV(geo, u, v) { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * u, 1 - (1 - a.getY(i)) * v); a.needsUpdate = true; }
+// Suelo exterior (marco de cuatro planos alrededor del campo, nunca debajo de él): más oscuro que el campo, para que el
+// campo siga siendo lo más claro de la escena. comp = corrección de la luz del estadio (como el suelo del campo).
+function estApron(G, name, map, comp) {
+	const A = EST.Apron, big = Math.max(1, KX), X = A.half[0] * big, Z = A.half[1] * big, k = estLightComp(name, comp);
+	const mat = estLam('#ffffff', { map });
+	if (k) mat.color.setRGB(k[0] / 255, k[1] / 255, k[2] / 255);
+	const plane = (w, d, x, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); estUV(p.geometry, w / A.tile, d / A.tile); p.rotation.x = -Math.PI / 2; p.position.set(x, A.y, z); p.name = 'PH_' + name + '_SueloExterior'; G.add(p); };
+	for (const sz of [-1, 1]) plane(2 * X, Z - HW, 0, (sz * (Z + HW)) / 2);
+	for (const sx of [-1, 1]) plane(X - HL, 2 * HW, (sx * (X + HL)) / 2, 0);
+}
 // Viste las gradas de buildCrowd (05i_u09fx.js): frente y asiento de cada escalón; roll = rulo opcional en el borde.
 // frontTile y topTile = [ancho, alto] en studs de una repetición de la textura.
 function estStands(G, v, frontMat, topMat, frontTile, topTile, rollMat) {
@@ -696,9 +718,9 @@ function estButtonLights(G, v, cols, haloOp) {
 	const rim = estRim(16, 14).map((a, i) => Object.assign(a, { c: cols[i % cols.length] }));
 	const halo = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: haloOp, depthWrite: false, blending: THREE.AdditiveBlending });
 	estAssemble(G, 'LuzBoton', rim, [
-		{ name: 'Poste', geo: new THREE.CylinderGeometry(0.3, 0.36, 4.6, 6), mat: estPhong('#b8913e', { shininess: 60 }), at: [{ y: 2.3 }] },
-		{ name: 'Boton', geo: new THREE.CylinderGeometry(1.1, 1.1, 0.5, 14), mat: new THREE.MeshBasicMaterial({ color: '#ffffff', map: EST_T.button('luz', '#fff3c8', '#e0a848') }), tint: true, at: [{ y: 5.2, rx: Math.PI / 2 }] },
-		{ name: 'Halo', geo: new THREE.SphereGeometry(2, 8, 6), mat: halo, tint: true, at: [{ y: 5.2, z: 0.3 }] },
+		{ name: 'Poste', geo: new THREE.CylinderGeometry(0.3, 0.36, 4.6, 5, 1, true), mat: estPhong('#b8913e', { shininess: 60 }), at: [{ y: 2.3 }] },
+		{ name: 'Boton', geo: new THREE.CylinderGeometry(1.1, 1.1, 0.5, 10), mat: new THREE.MeshBasicMaterial({ color: '#ffffff', map: EST_T.button('luz', '#fff3c8', '#e0a848') }), tint: true, at: [{ y: 5.2, rx: Math.PI / 2 }] },
+		{ name: 'Halo', geo: new THREE.CircleGeometry(2.2, 10), mat: halo, tint: true, at: [{ y: 5.2, z: 0.35 }, { y: 5.2, z: -0.35, ry: Math.PI }] },
 	]);
 	v.deco.push((dt, t) => { halo.opacity = haloOp * (0.75 + 0.25 * Math.sin(t * 2.2)); });
 }
@@ -716,6 +738,19 @@ function estIcePost(v) {
 	estDash(g, '#6fa3cf', S(0.16), [S(0.6), S(0.45)], (g) => g.arc(cx, cy, R - S(1.0), 0, TWO_PI));
 	g.restore();
 	tex.needsUpdate = true;
+}
+// El campo de la Discoteca (y el evento «Disco») cambia de color cada fotograma (updateArcade, 05c_fx.js) con saturación
+// alta: en los tonos azules quedaba más oscuro que la grada. Justo antes de dibujarlo, se sube su luminancia hasta
+// EST.FieldLumaMin mezclando con blanco (conserva el tono): baldosas de colores suaves y campo siempre lo más claro.
+function estFieldFloor(v) {
+	const fm = v.fieldMesh;
+	if (!fm || fm.userData.estFloor) return;
+	fm.userData.estFloor = true;
+	const white = new THREE.Color(1, 1, 1);
+	fm.onBeforeRender = () => {
+		const c = fm.material.color, l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+		if (l < EST.FieldLumaMin) c.lerp(white, (EST.FieldLumaMin - l) / (1 - l));
+	};
 }
 // Triángulos de un grupo (las InstancedMesh cuentan una vez por copia).
 function estTris(G) {
@@ -746,7 +781,7 @@ Object.assign(View.prototype, {
 		g.save();
 		paint(g, w, h, S, lcg(P.seed), P, name);
 		g.restore();
-		const k = P.comp === false ? null : estLightComp(name);
+		const k = estLightComp(name, P.comp);
 		if (k) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${k[0]},${k[1]},${k[2]})`; g.fillRect(0, 0, w, h); g.restore(); }
 		estLineHalo(g, w, h, S, P.halo);
 	},
@@ -759,6 +794,7 @@ Object.assign(View.prototype, {
 		const dress = EST_DRESS[name];
 		if (dress) dress(G, this, skin);
 		G.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+		estFieldFloor(this);
 		const tris = estTris(G), invaders = estInvaders(G);
 		this.estStats = { name, tris, meshes: G.children.length, invaders };
 		if (tris > EST.TriBudget || invaders.length) console.warn('[P24 · C2] piel fuera de las reglas', this.estStats);
