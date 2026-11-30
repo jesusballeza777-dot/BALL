@@ -6,7 +6,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 // [U-06] Siete posiciones del modo arcade, cada una con su habilidad (Config.Arcade.Positions).
 const POS_ICON = Object.fromEntries(ARC.Positions.Order.map((r) => [r, ARC.Positions[r].icon]));
 const posLabel = (r) => (ARC.Positions[r] ? ARC.Positions[r].label : T('pos_' + r));
-const STADIUM_LABEL = { Volcan: 'Volcán', Disco: 'Discoteca', Luna: 'Luna' };
+const STADIUM_LABEL = { Volcan: 'Volcán', Disco: 'Discoteca', Luna: 'Luna', Marino: 'Fondo marino', Selva: 'Selva' };
 const ABILITY_LABEL = { Gigante: 'Gigante', PlacajeArea: 'Placaje de área', Imparable: 'Imparable', Supersalto: 'Supersalto', Iman: 'Imán', Turbo: 'Turbo', Supertiro: 'Supertiro' };
 const ABILITY_ICON = { Gigante: '🦍', PlacajeArea: '💢', Imparable: '🪨', Supersalto: '🦘', Iman: '🧲', Turbo: '⚡', Supertiro: '🔥' };
 const HAND_ICON = { Libre: '✋', Balon: '⚽', Companero: '🤝', Rival: '✊' };
@@ -30,7 +30,7 @@ const Game = {
 		if (this.isTouch()) app.classList.add('touch');
 		this.view = new View(canvas);
 		this.applySettings();
-		window.addEventListener('resize', () => { this.view.resize(); if (this.screen === 'vestidor') Mannequin.resize(); });
+		window.addEventListener('resize', () => { this.view.resize(); if (this.sc) this.sc.resize(); });
 		window.addEventListener('keydown', (e) => { if (e.code === 'Enter' && this.bg && this.screen === 'home' && !this.menu.hidden) { e.preventDefault(); Sound.init(); this.play(false); } });
 		this.buildHUD();
 		this.buildInput(canvas);
@@ -72,7 +72,7 @@ const Game = {
 		if (!bg) {
 			this.screen = 'match';
 			this.menu.hidden = true; this.overlay.hidden = true; this.hud.hidden = false; this.hud.classList.remove('ended'); this.touchUI.hidden = true; this.showPresentation(); // los controles táctiles aparecen al terminar la presentación
-			$('#rankedTag').hidden = !prefs.ranked; if (prefs.ranked) $('#rankedTag').textContent = '🏅 Ranked · ' + rankLabel(Profile.data.ranked.points);
+			$('#rankedTag').hidden = !(prefs.ranked || prefs.cup); if (prefs.ranked) $('#rankedTag').textContent = '🏅 Ranked · ' + rankLabel(Profile.data.ranked.points); else if (prefs.cup) $('#rankedTag').textContent = '🏆 Copa Trapo · ' + Profile.cupRound().label;
 			Music.play('match'); Music.setIntense(false);
 			if (!prefs.watch) this.coachInit(); else $('#coach').hidden = true;
 		}
@@ -115,6 +115,7 @@ const Game = {
 			<div id="toolbar">
 				<button id="bCam" title="Cámara (C)">🎥</button>
 				<button id="bSnd" title="Sonido">🔊</button>
+				<button id="bEmote" title="Emote (T)">😎</button>
 				<button id="bSpd" title="Velocidad de la simulación">×1</button>
 				<button id="bHelp" title="Controles (H)">❔</button>
 				<button id="bPause" title="Pausa (Esc)">⏸</button>
@@ -130,6 +131,7 @@ const Game = {
 			<div id="rankedTag" hidden></div>
 			<div id="fcbox" hidden></div>`;
 		$('#bCam').addEventListener('click', () => this.toggleCam());
+		$('#bEmote').addEventListener('click', () => this.sendEmote());
 		$('#bSnd').addEventListener('click', () => { Sound.init(); this.prefs.sound = !this.prefs.sound; this.savePrefs(); this.applySettings(); });
 		// [U-06] Barra de acciones: se puede usar con ratón o con el dedo (mantener = cargar).
 		this.hud.querySelectorAll('#actions .act').forEach((b) => {
@@ -176,7 +178,7 @@ const Game = {
 			<li><kbd>F</kbd> <b>placaje</b> · <kbd>Q</kbd> <b>habilidad especial</b> de tu posición (el botón enseña cuánto falta)</li>
 			<li><kbd>R</kbd> <b>aventar</b>: mantén cerca de un compañero para catapultarlo; si agarras a un rival, lo avientas</li>
 			<li>Clic izq./der. (o <kbd>Z</kbd>/<kbd>X</kbd>) manos: agarrar balón, compañeros y rivales · <kbd>V</kbd> saltar</li>
-			<li><kbd>G</kbd> gestos · <kbd>Tab</kbd> marcador · <kbd>C</kbd> cámara · <kbd>[</kbd>/<kbd>]</kbd> girar cámara · <kbd>H</kbd> ayuda · <kbd>Esc</kbd> pausa</li>
+			<li><kbd>T</kbd> emote (el que llevas puesto) · <kbd>G</kbd> gestos · <kbd>Tab</kbd> marcador · <kbd>C</kbd> cámara · <kbd>[</kbd>/<kbd>]</kbd> girar cámara · <kbd>H</kbd> ayuda · <kbd>Esc</kbd> pausa</li>
 			<li>Tiros: suelta en la <b>franja dorada</b> del medidor = <b>tiro perfecto</b> (al palo lejano); si mantienes de más, se desvía. Muévete de lado al soltar = <b>efecto</b>. Tirar nada más recibir = <b>de primera</b>; en el aire = <b>volea</b></li>
 			<li>Portero con el balón cerca de su portería: <kbd>Espacio</kbd> <b>despeja</b> (toque = pase largo o patadón automático)</li>
 			<li>🎯 <b>Retos de la cancha</b>: aro dorado, zona caliente, cadena de 3 pases y diana. El primer equipo que lo cumple recarga sus habilidades y gana un acelerón</li>
@@ -225,7 +227,10 @@ const Game = {
 				if (d.trapogol) { this.banner(T('trapogol'), (d.scorer ? this.nameOf(d.scorer) : '') + ' · ' + tn(d.team), '#9650c8', 3); Sound.trapogol(); }
 				else if (d.own) { this.banner(T('estado_Gol'), T('gol_propia') + ' · ' + tn(d.team), col, 3); Sound.goal(); }
 				else { this.banner(T('estado_Gol'), (d.scorer ? this.nameOf(d.scorer) : '') + ' · ' + tn(d.team), col, 3); Sound.goal(); }
-				this.view.confettiAt(sim.ball.x, 10, sim.ball.z, d.team); this.view.shake = 0.5;
+				const gk = d.scorer && d.scorer.human && LOOK[Profile.data.equip.gol] ? LOOK[Profile.data.equip.gol].gol : 'confeti';
+				this.view.confettiAt(sim.ball.x, 10, sim.ball.z, d.team, gk === 'confeti' ? 1 : 0.35);
+				if (gk !== 'confeti') this.view.goalBurst(gk, d.scorer);
+				this.view.shake = 0.5;
 				break;
 			}
 			case 'foul': {
@@ -382,6 +387,7 @@ const Game = {
 			else if (k === 'KeyX') this.handDown('R');
 			else if (k === 'KeyG') { this.wheelOpen = !this.wheelOpen; $('#wheel').hidden = !this.wheelOpen; }
 			else if (k === 'KeyC') this.toggleCam();
+			else if (k === 'KeyT') this.sendEmote();
 			else if (k === 'KeyH') this.toggleHelp();
 			else if (k === 'Tab') { this.showBoard = true; }
 			else if (/^Digit[1-8]$/.test(k) && this.wheelOpen) this.sendGesture(C.Gestures.List[+k.slice(5) - 1]);

@@ -61,6 +61,21 @@ colores, obstáculos, porterías que se mueven, viento), siempre con aviso. Esta
   la banda. El primer equipo que lo cumple recarga las habilidades y gana un acelerón; a ti te da Retales y medallas.
 - **Menos montoneras**: por equipo solo 2 jugadores van a por el balón; el resto guarda su zona.
 
+## Tablero «Proyecto Alejandría» (U-08)
+
+Hecho a partir de las dos láminas del propietario; la tabla completa, sección por sección, está en `docs/TABLERO_ALEJANDRIA.md`.
+
+- **26 personajes** (pelo, piel y ojos propios) con camiseta (dorsal y escudo), pantalón, medias y botas; el color del equipo
+  manda en camiseta, manoplas y aro. Los bots usan los otros personajes.
+- **Inventario** con miniaturas 3D de cada artículo y un escaparate que gira: personajes, equipación, cara y cabeza (coronas,
+  auriculares, gafas), alas y auras, jugadas (balón, estela, efecto de gol, celebración, emote) e identidad (escudo y título).
+- **Economía sin pago para ganar**: Retales y gemas solo se ganan jugando; los **cofres** (madera, plata, oro, violeta) nunca se
+  compran y muestran sus probabilidades. Todo es estético.
+- **Copa Trapo** (3 rondas contra bots; copas de oro, plata e invicta), **Ranking** personal por divisiones con escudos, **Club**
+  (nombre y escudo), **Código** de regalo y **emotes** (tecla T).
+- **Mapas nuevos**: Fondo marino y Selva, y estandartes con la corona en todos los estadios.
+- Interfaz neón (azul noche, cian, violeta y oro), pensada para móvil: JUGAR siempre queda a la vista.
+
 ## Progresión y personalización (se guarda en este navegador)
 
 - **Inicio**: nivel, XP, Retales y título a la vista; **JUGAR** siempre visible (también en móvil, sin desplazarse);
@@ -121,7 +136,7 @@ node preview/tools/metatest.js         # perfil: XP, retos, tienda, medallas, Ra
 ```
 
 `./scripts/build.sh` ya lo hace todo. El código está en `preview/src/` (01 núcleo, 02–04 simulación y bots,
-05 render con three.js r128, 05d perfil y progresión, 05e cosméticos, 05f música, 06 interfaz y pantallas, 07 arranque)
+05 render con three.js r128, 05d catálogo (05d_catalog) y perfil (05d_meta), 05g figuras 3D, 05h iconos, 05e efectos y escaparate, 05f música, 06 interfaz y pantallas, 07 arranque)
 y la plantilla en `preview/template.html`.
 
 ## Límites (honestidad)

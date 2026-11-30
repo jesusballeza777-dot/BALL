@@ -8,73 +8,11 @@
 const PROFILE_KEY = 'tb_profile';
 const PRG = C.Progression, RET = C.Retales, CH = C.Challenges, LG = C.League;
 
-// ── Catálogo (subconjunto del DOC 12 con arte en la vista previa) ──────────────────────────────────────
-// acq: inicial · nivel N · partidos N · victorias N · logro (medalla) · retales (tienda permanente: solo Común y
-// Poco común, como EconomyLogic.retalesPrice) · roblox (compra opcional con Robux en el juego; aquí no se vende).
-const RARITY = {
-	Comun: { label: 'Común', color: '#9A938A' }, PocoComun: { label: 'Poco común', color: '#3B9A5E' }, Raro: { label: 'Raro', color: '#2F8FE0' },
-	Epico: { label: 'Épico', color: '#7B4BB7' }, Legendario: { label: 'Legendario', color: '#E39B1C' }, EdicionEspecial: { label: 'Edición especial', color: '#C8323A' },
-};
-const SLOTS = [
-	{ id: 'cuerpo', label: 'Cuerpo', icon: '🧵' }, { id: 'rostro', label: 'Cara', icon: '🙂' }, { id: 'cabeza', label: 'Cabeza', icon: '🧢' },
-	{ id: 'cuello', label: 'Cuello', icon: '🎀' }, { id: 'munecas', label: 'Muñecas', icon: '🧤' }, { id: 'espalda', label: 'Espalda', icon: '🎒' },
-	{ id: 'cintura', label: 'Cintura', icon: '🔘' }, { id: 'efecto', label: 'Estela', icon: '✨' }, { id: 'celebracion', label: 'Celebración', icon: '🎉' },
-	{ id: 'titulo', label: 'Título', icon: '🏷️' },
-];
-const it = (id, slot, name, rarity, acq, design) => ({ id, slot, name, rarity, acq, design });
-const CATALOG = [
-	it('cuerpo_lona_de_entreno', 'cuerpo', 'Lona de Entreno', 'Comun', { kind: 'inicial' }, 'Lona beige, costura roja'),
-	it('cuerpo_calcetin_rayado', 'cuerpo', 'Calcetín Rayado', 'Comun', { kind: 'nivel', value: 3 }, 'Punto con rayas'),
-	it('cuerpo_saco_de_patatas', 'cuerpo', 'Saco de Patatas', 'Comun', { kind: 'partidos', value: 10 }, 'Arpillera con sello'),
-	it('cuerpo_toalla_de_playa', 'cuerpo', 'Toalla de Playa', 'Comun', { kind: 'retales' }, 'Rizo con flecos'),
-	it('cuerpo_pana_otonal', 'cuerpo', 'Pana Otoñal', 'PocoComun', { kind: 'nivel', value: 10 }, 'Pana con coderas'),
-	it('cuerpo_vaquero_remendado', 'cuerpo', 'Vaquero Remendado', 'PocoComun', { kind: 'retales' }, 'Denim con 4 remiendos'),
-	it('cuerpo_punto_de_abuela', 'cuerpo', 'Punto de Abuela', 'PocoComun', { kind: 'retales' }, 'Ganchillo de cuadros'),
-	it('cuerpo_lona_de_circo', 'cuerpo', 'Lona de Circo', 'Raro', { kind: 'roblox' }, 'Rayas rojas y blancas'),
-	it('cuerpo_fieltro_arcade', 'cuerpo', 'Fieltro Arcade', 'Raro', { kind: 'roblox' }, 'Píxeles bordados'),
-	it('cuerpo_retal_de_campeon', 'cuerpo', 'Retal de Campeón', 'Raro', { kind: 'victorias', value: 50 }, 'Retales dorados'),
-	it('cara_sonrisa_cosida', 'rostro', 'Sonrisa Cosida', 'Comun', { kind: 'inicial' }, 'Puntada en U'),
-	it('cara_botones_curiosos', 'rostro', 'Botones Curiosos', 'Comun', { kind: 'inicial' }, 'Ojos desiguales'),
-	it('cara_ceno_de_capitan', 'rostro', 'Ceño de Capitán', 'Comun', { kind: 'nivel', value: 5 }, 'Cejas inclinadas'),
-	it('cara_lengua_fuera', 'rostro', 'Lengua Fuera', 'Comun', { kind: 'retales' }, 'Fieltro'),
-	it('cara_guino', 'rostro', 'Guiño', 'PocoComun', { kind: 'retales' }, 'Ojo en X'),
-	it('cara_boca_de_cremallera', 'rostro', 'Boca de Cremallera', 'PocoComun', { kind: 'nivel', value: 20 }, 'Semiabierta'),
-	it('cara_estrellas_en_los_ojos', 'rostro', 'Estrellas en los Ojos', 'Raro', { kind: 'logro', value: 'primer_trapogol' }, 'Lentejuelas'),
-	it('cara_lagrima_de_alegria', 'rostro', 'Lágrima de Alegría', 'Raro', { kind: 'logro', value: 'remontada' }, 'Cuenta azul'),
-	it('acc_gorro_con_pompon', 'cabeza', 'Gorro con Pompón', 'Comun', { kind: 'inicial' }, 'Pompón que bota'),
-	it('acc_diadema_de_sudor', 'cabeza', 'Diadema de Sudor', 'Comun', { kind: 'nivel', value: 4 }, 'Rizo a rayas'),
-	it('acc_gorra_de_visera', 'cabeza', 'Gorra de Visera', 'Comun', { kind: 'retales' }, 'Tela con botón'),
-	it('acc_antenas_de_limpiapipas', 'cabeza', 'Antenas de Limpiapipas', 'Raro', { kind: 'roblox' }, 'Espirales'),
-	it('acc_casco_vikingo_de_fieltro', 'cabeza', 'Casco Vikingo de Fieltro', 'Raro', { kind: 'roblox' }, 'Cuernos blandos'),
-	it('acc_helice_de_gorro', 'cabeza', 'Hélice de Gorro', 'Raro', { kind: 'roblox' }, 'Gira al correr'),
-	it('acc_pajarita', 'cuello', 'Pajarita', 'Comun', { kind: 'retales' }, 'Cuadros'),
-	it('acc_silbato_colgante', 'cuello', 'Silbato Colgante', 'PocoComun', { kind: 'logro', value: 'primeros_pasos' }, 'De juguete'),
-	it('acc_munequeras', 'munecas', 'Muñequeras', 'Comun', { kind: 'nivel', value: 6 }, 'Rizo'),
-	it('acc_mochila_mini', 'espalda', 'Mochila Mini', 'PocoComun', { kind: 'retales' }, 'Lona con chapa'),
-	it('acc_cinturon_de_botones', 'cintura', 'Cinturón de Botones', 'PocoComun', { kind: 'retales' }, '6 botones'),
-	it('efx_confeti_de_retales', 'efecto', 'Confeti de Retales', 'Comun', { kind: 'inicial' }, 'Confeti de tela'),
-	it('efx_pelusa', 'efecto', 'Pelusa', 'Comun', { kind: 'nivel', value: 9 }, 'Nube de pelusa'),
-	it('efx_burbujas', 'efecto', 'Burbujas', 'PocoComun', { kind: 'retales' }, 'Burbujas'),
-	it('efx_botones_saltarines', 'efecto', 'Botones Saltarines', 'PocoComun', { kind: 'retales' }, 'Botones que rebotan'),
-	it('efx_fuegos_de_fieltro', 'efecto', 'Fuegos de Fieltro', 'Epico', { kind: 'roblox' }, 'Fuegos de tela'),
-	it('cele_brazos_al_cielo', 'celebracion', 'Brazos al Cielo', 'Comun', { kind: 'inicial' }, 'Salto'),
-	it('cele_avioncito', 'celebracion', 'Avioncito', 'Comun', { kind: 'nivel', value: 7 }, 'Brazos abiertos'),
-	it('cele_gusano', 'celebracion', 'Gusano', 'PocoComun', { kind: 'retales' }, 'Ondear en el suelo'),
-	it('cele_desmayo_teatral', 'celebracion', 'Desmayo Teatral', 'Raro', { kind: 'roblox' }, 'Cae rígido'),
-	it('tit_novato', 'titulo', 'Novato de Trapo', 'Comun', { kind: 'inicial' }, 'Título'),
-	it('tit_goleador', 'titulo', 'Goleador de Trapo', 'Raro', { kind: 'logro', value: 'hat_trick' }, 'Título'),
-	it('tit_canonero', 'titulo', 'Cañonero', 'Raro', { kind: 'logro', value: 'canonazo' }, 'Título'),
-	it('tit_muro', 'titulo', 'Muro de Algodón', 'Raro', { kind: 'logro', value: 'paradon' }, 'Título'),
-	it('tit_comodin', 'titulo', 'Comodín', 'Epico', { kind: 'logro', value: 'comodin' }, 'Título'),
-	it('tit_trotamundos', 'titulo', 'Trotamundos', 'Epico', { kind: 'logro', value: 'trotamundos' }, 'Título'),
-	it('tit_afilado', 'titulo', 'Afilado como una Aguja', 'Epico', { kind: 'logro', value: 'aguja' }, 'Título'),
-	it('tit_habitual', 'titulo', 'Habitual', 'PocoComun', { kind: 'nivel', value: 30 }, 'Título (nivel 30)'),
-	it('tit_veterano', 'titulo', 'Veterano', 'Legendario', { kind: 'nivel', value: 50 }, 'Título (nivel 50)'),
-];
-const CATALOG_BY = Object.fromEntries(CATALOG.map((x) => [x.id, x]));
-const DEFAULT_EQUIP = { cuerpo: 'cuerpo_lona_de_entreno', rostro: 'cara_sonrisa_cosida', cabeza: null, cuello: null, munecas: null, espalda: null, cintura: null, efecto: null, celebracion: 'cele_brazos_al_cielo', titulo: 'tit_novato' };
 // EconomyLogic.retalesPrice: Común 600, Poco común 1.500 (solo tienda permanente).
 function retalesPrice(item) { return item && item.acq.kind === 'retales' ? (item.rarity === 'Comun' ? RET.Prices.Comun : item.rarity === 'PocoComun' ? RET.Prices.PocoComun : null) : null; }
+// [U-08] Gemas (solo se ganan jugando): compran Raro, Épico y Legendario de la tienda de gemas.
+function gemPrice(item) { return item && item.acq.kind === 'gemas' ? C.Gems.Prices[item.rarity] || null : null; }
+const fmtNum = (n) => Math.round(n).toLocaleString('es-ES');
 function acqText(item) {
 	const a = item.acq;
 	if (a.kind === 'inicial') return 'Inicial';
@@ -82,8 +20,9 @@ function acqText(item) {
 	if (a.kind === 'partidos') return a.value + ' partidos';
 	if (a.kind === 'victorias') return a.value + ' victorias';
 	if (a.kind === 'logro') return 'Medalla: ' + ((ACH_BY[a.value] && ACH_BY[a.value].name) || a.value);
-	if (a.kind === 'retales') return '🧵 ' + retalesPrice(item).toLocaleString('es-ES') + ' Retales';
-	return 'Compra opcional en Roblox';
+	if (a.kind === 'retales') return '🧵 ' + fmtNum(retalesPrice(item)) + ' Retales';
+	if (a.kind === 'gemas') return '💎 ' + fmtNum(gemPrice(item)) + ' gemas';
+	return 'Solo en cofres';
 }
 
 // ── Medallas (logros): retos de habilidad con recompensa estética o de Retales ────────────────────────
@@ -112,6 +51,8 @@ const ACHIEVEMENTS = [
 	{ id: 'retador', icon: '🎯', name: 'Retador', desc: 'Tu equipo supera 3 retos de la cancha en un partido', retales: TR.Plata },
 	{ id: 'tiro_perfecto', icon: '✨', name: 'Tiro perfecto', desc: 'Marca soltando el tiro en la ventana dorada', retales: TR.Bronce },
 	{ id: 'de_primera', icon: '👟', name: 'De primera', desc: 'Marca de primera, nada más recibir un pase', retales: TR.Plata },
+	{ id: 'campeon_copa', icon: '🏆', name: 'Campeón de la Copa', desc: 'Gana la Copa Trapo', retales: TR.Oro },
+	{ id: 'coleccionista', icon: '🃏', name: 'Coleccionista', desc: 'Consigue 10 personajes', retales: TR.Plata },
 	{ id: 'muro_que_despeja', icon: '🧤', name: 'Portero líbero', desc: 'Despeja 4 balones de Portero en un partido', retales: TR.Plata },
 ];
 const ACH_BY = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
@@ -152,12 +93,27 @@ function rankedRivalLevel(points) {
 	return best;
 }
 
+// ── Cofres [U-08] (port de Logic/ChestLogic.luau) ─────────────────────────────────────────────────────
+const CHESTS = C.Chests;
+const chestOdds = (tier) => { const w = CHESTS.Tiers[tier].weights, t = Object.values(w).reduce((a, b) => a + b, 0), o = {}; for (const k in w) o[k] = w[k] / t; return o; };
+function chestPickRarity(tier, available, r) {
+	const w = CHESTS.Tiers[tier].weights, live = RARITY_ORDER.filter((k) => w[k] && (available[k] || 0) > 0);
+	if (!live.length) return null;
+	const total = live.reduce((a, k) => a + w[k], 0);
+	let acc = 0; const x = r * total;
+	for (const k of live) { acc += w[k]; if (x < acc) return k; }
+	return live[live.length - 1];
+}
+const chestRange = (rg, r) => rg[0] + Math.floor(r * (rg[1] - rg[0] + 1));
+function chestForLevel(level) { const S = CHESTS.Sources; return level % 25 === 0 ? S.Level25 : level % 10 === 0 ? S.Level10 : level % 5 === 0 ? S.Level5 : S.LevelUp; }
+function medalGems(ret) { const T = C.Retales.Technique, G = C.Gems.PerMedal; return ret >= T.Oro ? G.Oro : ret >= T.Plata ? G.Plata : G.Bronce; }
+
 // ── Perfil ───────────────────────────────────────────────────────────────────────────────────────────
 const Profile = {
 	data: null,
 	fresh() {
 		return {
-			v: 1, created: Date.now(), level: 1, xp: 0, totalXP: 0, retales: 0,
+			v: 1, created: Date.now(), level: 1, xp: 0, totalXP: 0, retales: 0, gems: 0,
 			matches: 0, wins: 0, draws: 0, losses: 0, streak: 0, bestStreak: 0, noFoulRun: 0,
 			totals: { goals: 0, shots: 0, passes: 0, tackles: 0, saves: 0, abilities: 0, trapogoles: 0, mvps: 0 },
 			records: { goalsMatch: 0, bigWin: 0, longGoal: 0, fastGoal: null, hardShot: 0 },
@@ -165,6 +121,8 @@ const Profile = {
 			challenges: { reserve: [], lastDay: null, rerollDay: null },
 			ranked: { points: 0, matches: 0, floor: 0 },
 			coach: { done: {}, finished: false, skipped: false },
+			chests: { Madera: 0, Plata: 0, Oro: 0, Violeta: 0 }, codes: {}, dorsal: 10, club: { name: 'Trapo FC' },
+			cup: { active: false, round: 0, results: [], conceded: 0 }, cups: { oro: 0, plata: 0, morada: 0 },
 			settings: { master: 0.8, music: 0.5, sfx: 0.9, voices: 0.7, legible: true, reduceMotion: false },
 		};
 	},
@@ -174,10 +132,12 @@ const Profile = {
 		const base = this.fresh();
 		if (d && d.v === 1) {
 			for (const k in base) if (d[k] === undefined) d[k] = base[k];
-			for (const k of ['totals', 'records', 'settings', 'equip', 'challenges', 'ranked', 'coach']) d[k] = Object.assign({}, base[k], d[k]);
+			for (const k of ['totals', 'records', 'settings', 'equip', 'challenges', 'ranked', 'coach', 'chests', 'club', 'cup', 'cups']) d[k] = Object.assign({}, base[k], d[k]);
 		} else d = base;
 		this.data = d;
 		for (const x of CATALOG) if (x.acq.kind === 'inicial') d.owned[x.id] = true;
+		for (const slot in d.equip) { const id = d.equip[slot]; if (id && (!d.owned[id] || slotOf(id) !== slot)) d.equip[slot] = DEFAULT_EQUIP[slot] || null; }
+		for (const s of SLOTS) if (s.req && !d.equip[s.id]) d.equip[s.id] = DEFAULT_EQUIP[s.id];
 		this.grantDaily();
 		this.save();
 		return d;
@@ -208,22 +168,95 @@ const Profile = {
 		if (d.ach[id] || !ACH_BY[id]) return false;
 		d.ach[id] = Date.now();
 		d.retales += ACH_BY[id].retales || 0;
+		d.gems += medalGems(ACH_BY[id].retales || 0);
+		this.addChest(CHESTS.Sources.Medal);
 		out.push(id);
 		for (const x of CATALOG) if (x.acq.kind === 'logro' && x.acq.value === id) this.grant(x.id, items);
 		return true;
 	},
+	// Compra con Retales (Común y Poco común) o con gemas (Raro, Épico y Legendario), nunca con dinero.
 	buy(id) {
-		const x = CATALOG_BY[id], price = retalesPrice(x);
-		if (!x || price === null || this.owns(id) || this.data.retales < price) return false;
-		this.data.retales -= price; this.grant(id); this.save();
+		const x = CATALOG_BY[id], rp = retalesPrice(x), gp = gemPrice(x), d = this.data;
+		if (!x || this.owns(id)) return false;
+		if (rp !== null && d.retales >= rp) d.retales -= rp;
+		else if (gp !== null && d.gems >= gp) d.gems -= gp;
+		else return false;
+		this.grant(id); this.lastAch = []; this.checkCollection(this.lastAch); this.save();
 		return true;
 	},
+	// Ponerse un artículo. Las ranuras opcionales se pueden dejar vacías (id = null); las obligatorias no.
 	equip(slot, id) {
 		if (id && (!this.owns(id) || CATALOG_BY[id].slot !== slot)) return false;
-		this.data.equip[slot] = id || (DEFAULT_EQUIP[slot] && slot !== 'cabeza' ? DEFAULT_EQUIP[slot] : null);
+		if (!id && isReq(slot)) return false;
+		this.data.equip[slot] = id || null;
 		delete this.data.newItems[id];
 		this.save();
 		return true;
+	},
+	setDorsal(n) { this.data.dorsal = clamp(Math.round(n), 0, 99); this.save(); },
+	setClub(name) { const t = String(name || '').replace(/[^\p{L}\p{N} ·.\-]/gu, '').trim().slice(0, 16); if (t.length < 3) return false; this.data.club.name = t; this.save(); return true; },
+	checkCollection(out) {
+		const n = ROSTER.filter((f) => this.owns('fig_' + f[0])).length;
+		if (n >= 10) this.unlockAch('coleccionista', out || [], []);
+		return n;
+	},
+	// ── Cofres: llegan jugando, nunca se compran ─────────────────────────────────────────────────────
+	addChest(tier, n = 1) { if (this.data.chests[tier] !== undefined) this.data.chests[tier] += n; },
+	chestCount() { return Object.values(this.data.chests).reduce((a, b) => a + b, 0); },
+	// Abre un cofre: artículos que aún no tienes (rareza según los pesos), Retales y gemas. rnd = () => 0..1 (pruebas).
+	openChest(tier, rnd = Math.random) {
+		const d = this.data, T = CHESTS.Tiers[tier];
+		if (!T || !(d.chests[tier] > 0)) return null;
+		d.chests[tier]--;
+		const res = { tier, items: [], coins: chestRange(T.coins, rnd()), gems: chestRange(T.gems, rnd()), converted: 0 };
+		for (let i = 0; i < T.items; i++) {
+			const pool = {};
+			for (const x of CATALOG) if (!this.owns(x.id) && x.acq.kind !== 'inicial' && T.weights[x.rarity]) (pool[x.rarity] = pool[x.rarity] || []).push(x);
+			const avail = {}; for (const k in pool) avail[k] = pool[k].length;
+			const rar = chestPickRarity(tier, avail, rnd());
+			if (!rar) { res.converted += 100; continue; }
+			const x = pool[rar][Math.floor(rnd() * pool[rar].length)];
+			this.grant(x.id); res.items.push(x.id);
+		}
+		d.retales += res.coins + res.converted; d.gems += res.gems;
+		this.lastAch = []; this.checkCollection(this.lastAch); this.save();
+		return res;
+	},
+	// ── Códigos (un solo uso) ──────────────────────────────────────────────────────────────────────
+	redeem(code) {
+		const k = String(code || '').trim().toUpperCase(), c = C.Codes[k], d = this.data;
+		if (!c) return { ok: false, text: 'Ese código no existe.' };
+		if (d.codes[k]) return { ok: false, text: 'Ya canjeaste este código.' };
+		d.codes[k] = Date.now();
+		const parts = [];
+		if (c.retales) { d.retales += c.retales; parts.push('🧵 ' + fmtNum(c.retales) + ' Retales'); }
+		if (c.gems) { d.gems += c.gems; parts.push('💎 ' + fmtNum(c.gems) + ' gemas'); }
+		if (c.chest) { this.addChest(c.chest); parts.push('un ' + CHESTS.Tiers[c.chest].label.toLowerCase()); }
+		this.save();
+		return { ok: true, text: '¡Canjeado! Recibes ' + parts.join(' y ') + '.' };
+	},
+	// ── Copa Trapo: eliminatoria de tres rondas contra bots ──────────────────────────────────────────
+	cupRound() { return C.Cup.Rounds[this.data.cup.round]; },
+	startCup() { this.data.cup = { active: true, round: 0, results: [], conceded: 0 }; this.save(); },
+	// Resultado de un partido de la Copa. Devuelve { state: 'next' | 'champion' | 'out', ... }
+	cupMatchDone(m) {
+		const d = this.data, cup = d.cup, rep = { state: 'next', rewards: null, chests: [], cup: null };
+		cup.conceded += m.scoreB;
+		const won = m.outcome === 'win' || (m.outcome === 'draw' && m.shots > 0 && m.wonShootout);
+		cup.results.push({ round: cup.round, score: m.scoreA + '–' + m.scoreB, won });
+		const R = C.Cup.Rewards;
+		if (won && cup.round < C.Cup.Rounds.length - 1) { cup.round++; this.save(); return rep; }
+		cup.active = false;
+		let r = R.Participation, kind = null;
+		if (won) { rep.state = 'champion'; r = R.Champion; kind = cup.conceded === 0 ? 'morada' : 'oro'; }
+		else { rep.state = 'out'; if (cup.round === C.Cup.Rounds.length - 1) { r = R.Finalist; kind = 'plata'; } }
+		d.retales += r.retales; d.gems += r.gems; rep.rewards = r;
+		if (kind) { d.cups[kind]++; rep.cup = kind; }
+		const S = CHESTS.Sources, tier = kind === 'morada' ? S.CupUnbeaten : kind === 'oro' ? S.CupChampion : kind === 'plata' ? S.CupFinalist : null;
+		if (tier) { this.addChest(tier); rep.chests.push(tier); }
+		if (won) this.unlockAch('campeon_copa', [], []);
+		this.save();
+		return rep;
 	},
 	// Retos: se añade uno por día hasta la reserva máxima; no caducan («sin presión diaria»).
 	grantDaily(now) {
@@ -260,7 +293,7 @@ const Profile = {
 	// ── Aplicar un partido ───────────────────────────────────────────────────────────────────────────
 	// m = resumen del MatchTracker. Devuelve el informe para la pantalla de resultados.
 	applyMatch(m) {
-		const d = this.data, rep = { xp: [], retales: [], levelUps: [], items: [], ach: [], challenges: [], records: [], ranked: null, inactive: false };
+		const d = this.data, rep = { xp: [], retales: [], levelUps: [], items: [], ach: [], challenges: [], records: [], ranked: null, inactive: false, gems: 0, chests: [] };
 		const won = m.outcome === 'win', lost = m.outcome === 'loss';
 		// Regla de participación [P-61]: si el bot jugó por ti más de la mitad del tiempo, el partido no da recompensas.
 		if (m.botTime > m.playTime * 0.5) {
@@ -325,8 +358,12 @@ const Profile = {
 		const xpSum = rep.xp.reduce((s, x) => s + x[1], 0);
 		rep.levelBefore = d.level; rep.xpBefore = d.xp;
 		rep.levelUps = this.addXP(xpSum);
+		for (const lv of rep.levelUps) { d.gems += C.Gems.PerLevel; rep.gems += C.Gems.PerLevel; const tier = chestForLevel(lv); this.addChest(tier); rep.chests.push(tier); }
+		if (rep.ranked && rep.ranked.up) { this.addChest(CHESTS.Sources.RankedPromotion); rep.chests.push(CHESTS.Sources.RankedPromotion); }
 		d.retales += rep.retales.reduce((s, x) => s + x[1], 0);
 		this.checkEarned(rep.items);
+		this.checkCollection(rep.ach);
+		for (const id of rep.ach) { rep.gems += medalGems(ACH_BY[id].retales || 0); rep.chests.push(CHESTS.Sources.Medal); } // las medallas ya los pusieron en el perfil
 		rep.xpSum = xpSum; rep.retSum = rep.retales.reduce((s, x) => s + x[1], 0) + rep.ach.reduce((s, id) => s + (ACH_BY[id].retales || 0), 0);
 		d.history.unshift({ at: Date.now(), score: m.scoreA + '–' + m.scoreB, outcome: m.outcome, stadium: m.stadium, role: m.role, goals: m.goals, xp: xpSum, ranked: !!m.ranked });
 		d.history.length = Math.min(d.history.length, 12);
@@ -377,6 +414,13 @@ class MatchTracker {
 		}
 	}
 	tick(dt) { if (this.sim.playing) this.playTime += dt; }
+	// En la Copa un empate tras el gol de oro se decide por tiros a puerta (y, si siguen empatados, a cara o cruz).
+	shootoutWon() {
+		const sim = this.sim, me = sim.human;
+		if (!me || sim.results.outcome !== 'draw') return false;
+		const sum = (team) => sim.players.filter((p) => p.team === team).reduce((a, p) => a + p.stats.shots, 0), a = sum(me.team), b = sum(me.team === 'A' ? 'B' : 'A');
+		return a !== b ? a > b : sim.rng() < 0.5;
+	}
 	summary() {
 		const sim = this.sim, me = sim.human, r = sim.results, s = me.stats;
 		return {
@@ -385,7 +429,7 @@ class MatchTracker {
 			goals: this.goals, shots: s.shots, passes: s.passes, tackles: s.tackles, saves: s.saves, abilities: s.abilities, fouls: s.fouls,
 			trapogoles: this.trapogoles, techniques: s.techniques || 0, strongShots: this.strongShots, hardShot: this.hardShot, longGoal: this.longGoal, farGoals: this.farGoals,
 			superGoals: this.superGoals, mutantGoals: this.mutantGoals, goldenGoal: this.goldenGoal, fastGoal: this.fastGoal,
-			botTime: s.botTime || 0, playTime: Math.max(1, this.playTime), moments: this.moments,
+			botTime: s.botTime || 0, playTime: Math.max(1, this.playTime), moments: this.moments, cup: !!this.opts.cup, wonShootout: this.shootoutWon(),
 			fieldWins: this.fieldWins, clearances: this.clearances, perfectGoals: this.perfectGoals, firstTimeGoals: this.firstTimeGoals, curveGoals: this.curveGoals,
 		};
 	}

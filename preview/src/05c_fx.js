@@ -32,6 +32,7 @@ const ABILITY_COLORS = { Gigante: '#ffd54a', PlacajeArea: '#ff5a46', Imparable: 
 Object.assign(View.prototype, {
 	buildArcade(sim) {
 		const sc = this.scene, name = sim.opts.stadium;
+		this.deco = [];
 		this.fx2 = { rings: [], trail: [], streaks: null, obstacles: new Map(), barriers: [], auras: new Map(), sparks: [], fc: null };
 		// Estela del balón: esferas que se desvanecen.
 		const tg = new THREE.SphereGeometry(1, 10, 8);
@@ -56,7 +57,12 @@ Object.assign(View.prototype, {
 		this.fx2.streakSeeds = Array.from({ length: n }, () => ({ x: (Math.random() * 2 - 1) * HL, y: 1 + Math.random() * 10, z: (Math.random() * 2 - 1) * HW }));
 		// Rocas (Luna, Volcán).
 		for (const s of Stadium.structures(name)) if (s.kind === 'Roca') {
-			const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s.radius * 1.2, 0), new THREE.MeshPhongMaterial({ color: name === 'Volcan' ? '#4a3038' : '#b9bdc8', flatShading: true, shininess: 5 }));
+			if (name === 'Selva') { // tocón de árbol con musgo
+				const t = new THREE.Mesh(new THREE.CylinderGeometry(s.radius, s.radius * 1.15, 3.2, 14), new THREE.MeshLambertMaterial({ color: '#6e4628' })); t.position.set(s.x, 1.6, s.z); t.castShadow = true; sc.add(t);
+				const top = new THREE.Mesh(new THREE.CylinderGeometry(s.radius * 0.95, s.radius * 0.95, 0.2, 14), new THREE.MeshLambertMaterial({ color: '#58c05a' })); top.position.set(s.x, 3.25, s.z); sc.add(top);
+				continue;
+			}
+			const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s.radius * 1.2, 0), new THREE.MeshPhongMaterial({ color: name === 'Volcan' ? '#4a3038' : name === 'Marino' ? '#ff7a8c' : '#b9bdc8', flatShading: true, shininess: name === 'Marino' ? 60 : 5 }));
 			m.position.set(s.x, s.radius * 0.8, s.z); m.rotation.set(Math.random(), Math.random(), 0); m.castShadow = true; sc.add(m);
 		}
 		// Géiseres (Volcán) y aceleradores (Discoteca).
@@ -70,7 +76,7 @@ Object.assign(View.prototype, {
 		}
 		this.padMeshes = [];
 		for (const p of sim.pads || []) {
-			const m = new THREE.Mesh(new THREE.CircleGeometry(p.r, 28), new THREE.MeshBasicMaterial({ color: '#3fe0ff', transparent: true, opacity: 0.75, depthWrite: false }));
+			const m = new THREE.Mesh(new THREE.CircleGeometry(p.r, 28), new THREE.MeshBasicMaterial({ color: name === 'Selva' ? '#7cff6b' : '#3fe0ff', transparent: true, opacity: 0.75, depthWrite: false }));
 			m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.14, p.z); sc.add(m);
 			const arrow = new THREE.Mesh(new THREE.ConeGeometry(p.r * 0.5, p.r * 0.9, 3), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
 			arrow.rotation.x = -Math.PI / 2; arrow.position.set(p.x, 0.3, p.z); sc.add(arrow);
@@ -106,7 +112,8 @@ Object.assign(View.prototype, {
 			}
 			const mirror = new THREE.Mesh(new THREE.IcosahedronGeometry(7, 1), new THREE.MeshPhongMaterial({ color: '#dddddd', shininess: 120, flatShading: true, emissive: '#333333' }));
 			mirror.position.set(0, 42, 0); sc.add(mirror); this.mirrorBall = mirror;
-		}
+		} else if (name === 'Marino') this.buildMarino(big, dz);
+		else if (name === 'Selva') this.buildSelva(big, dz);
 	},
 	ring(x, z, color, r0, r1, dur, y = 0.25) {
 		const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
@@ -202,6 +209,7 @@ Object.assign(View.prototype, {
 				if ((active === 'Turbo' || active === 'Supertiro') && Math.random() < 0.5) this.sparks(p.x - p.vx * 0.05, 1 + Math.random() * 4, p.z - p.vz * 0.05, ABILITY_COLORS[active], 1, 3);
 			}
 		}
+		for (const d of this.deco) d(dt, t);
 		// Anillos y chispas.
 		fx.rings = fx.rings.filter((r) => { r.t += dt; const f = r.t / r.dur; if (f >= 1) { this.scene.remove(r.m); return false; } const rad = lerp(r.r0, r.r1, Math.sqrt(f)); r.m.scale.setScalar(rad); r.m.material.opacity = 0.9 * (1 - f); return true; });
 		fx.sparks = fx.sparks.filter((s) => { s.life -= dt; if (s.life <= 0) { this.scene.remove(s.m); return false; } s.vy -= 40 * dt; s.m.position.x += s.vx * dt; s.m.position.y = Math.max(0.2, s.m.position.y + s.vy * dt); s.m.position.z += s.vz * dt; s.m.rotation.x += dt * 8; s.m.scale.setScalar(Math.min(1, s.life * 2)); return true; });
@@ -304,5 +312,52 @@ Object.assign(View.prototype, {
 			g.userData.fill.scale.setScalar(Math.max(0.01, f)); g.userData.fill.material.color.set(C.Teams[team].color);
 			g.children[0].material.opacity = 0.6 + 0.35 * Math.sin(t * 6);
 		}
+	},
+	// ── [U-08] Fondo marino: corales, algas, peces, burbujas y rayos de sol ──────────────────────────
+	buildMarino(big, dz) {
+		const sc = this.scene, r = lcg(7), spread = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+		const away = (k) => (r() < 0.85 ? -(HW + 26 + r() * 70 * k) : HW + 120 + r() * 60); // la banda de la cámara queda libre
+		const corals = ['#ff7a8c', '#ffb04a', '#c85aff', '#4ad8c0', '#ff4fa3'];
+		for (let i = 0; i < 26 * big; i++) {
+			const g = new THREE.Group(), col = corals[i % corals.length], x = (r() * 2 - 1) * (HL + 90 * big), z = away(big);
+			for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.4 + r() * 1.4, 7 + r() * 12, 7), new THREE.MeshLambertMaterial({ color: col })); c.position.set((r() - 0.5) * 5, 3.5 + r() * 3, (r() - 0.5) * 5); c.rotation.set((r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5); g.add(c); }
+			g.position.set(x, 0, z); sc.add(g);
+		}
+		const weeds = spread(30 * big, () => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 26 + r() * 22, 6), new THREE.MeshLambertMaterial({ color: '#2fbf6a' })); w.position.set((r() * 2 - 1) * (HL + 100 * big), 13, away(big)); sc.add(w); return { w, ph: r() * 6 }; });
+		this.deco.push((dt, t) => { for (const k of weeds) { k.w.rotation.z = Math.sin(t * 0.9 + k.ph) * 0.12; k.w.rotation.x = Math.cos(t * 0.7 + k.ph) * 0.08; } });
+		for (let i = 0; i < 7; i++) { const sh = new THREE.Mesh(new THREE.ConeGeometry(14 + r() * 10, 140, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#aaf0ff', transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); sh.position.set((r() * 2 - 1) * HL * 1.4, 70, away(0.6)); sh.rotation.z = (r() - 0.5) * 0.3; sc.add(sh); }
+		const fishes = spread(9, (i) => {
+			const g = new THREE.Group(), col = ['#ffa02e', '#3fb8ff', '#ff4fa3', '#ffe14d'][i % 4];
+			const body = new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 8), new THREE.MeshLambertMaterial({ color: col })); body.scale.set(1.8, 1, 0.7); g.add(body);
+			const tail = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.2, 4), new THREE.MeshLambertMaterial({ color: col })); tail.rotation.z = Math.PI / 2; tail.position.x = -3.3; g.add(tail);
+			const eye = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), new THREE.MeshBasicMaterial({ color: '#111' })); eye.position.set(1.9, 0.4, 0.9); g.add(eye);
+			g.scale.setScalar(1.3 + r() * 1.2); sc.add(g);
+			return { g, tail, x: (r() * 2 - 1) * HL * 1.6, y: 14 + r() * 34, z: -(HW + 30 + r() * 50), sp: 5 + r() * 7, dir: r() < 0.5 ? 1 : -1, ph: r() * 6 };
+		});
+		this.deco.push((dt, t) => { for (const f of fishes) { f.x += f.dir * f.sp * dt; if (Math.abs(f.x) > HL * 1.8) f.dir *= -1; f.g.position.set(f.x, f.y + Math.sin(t * 1.3 + f.ph) * 2, f.z); f.g.rotation.y = f.dir > 0 ? 0 : Math.PI; f.tail.rotation.y = Math.sin(t * 9 + f.ph) * 0.5; } });
+		const nb = 140, bp = new Float32Array(nb * 3), seed = spread(nb, () => ({ x: (r() * 2 - 1) * (HL + 40), z: (r() * 2 - 1) * (HW + 40), s: 3 + r() * 5, y: r() * 90 }));
+		const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+		const bubbles = new THREE.Points(bg, new THREE.PointsMaterial({ color: '#e8fbff', size: 2.2, transparent: true, opacity: 0.7, depthWrite: false, sizeAttenuation: true })); bubbles.frustumCulled = false; sc.add(bubbles);
+		this.deco.push((dt, t) => { for (let i = 0; i < nb; i++) { const b = seed[i]; b.y += b.s * dt; if (b.y > 100) b.y = 0; bp[i * 3] = b.x + Math.sin(t + i) * 1.2; bp[i * 3 + 1] = b.y; bp[i * 3 + 2] = b.z; } bg.attributes.position.needsUpdate = true; });
+	},
+	// ── [U-08] Selva: árboles gigantes, lianas, antorchas y luciérnagas ──────────────────────────────
+	buildSelva(big, dz) {
+		const sc = this.scene, r = lcg(11), away = (k) => (r() < 0.85 ? -(HW + 22 + r() * 60 * k) : HW + 120 + r() * 60);
+		const greens = ['#2f9a46', '#3dbf5a', '#238a3c', '#58d070'];
+		for (let i = 0; i < 24 * big; i++) {
+			const h = 36 + r() * 36, x = (r() * 2 - 1) * (HL + 80 * big), z = away(big), g = new THREE.Group();
+			const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.4, h, 9), new THREE.MeshLambertMaterial({ color: '#6e4628' })); trunk.position.y = h / 2; g.add(trunk);
+			for (let k = 0; k < 3; k++) { const cn = new THREE.Mesh(new THREE.SphereGeometry(11 - k * 2.4, 12, 9), new THREE.MeshLambertMaterial({ color: greens[(i + k) % 4] })); cn.position.set((r() - 0.5) * 6, h - 2 + k * 5, (r() - 0.5) * 6); cn.scale.y = 0.75; g.add(cn); }
+			const vine = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, h * 0.6, 4), new THREE.MeshLambertMaterial({ color: '#2f8a3a' })); vine.position.set(5, h * 0.6, 0); g.add(vine);
+			g.position.set(x, 0, z); sc.add(g);
+		}
+		for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { // antorchas a lo largo de las bandas
+			const x = (k - 1.5) * (HL / 2) * 0.9, z = sx * (HW + 4.5), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 9, 6), new THREE.MeshLambertMaterial({ color: '#6e4628' })); pole.position.set(x, 4.5, z); sc.add(pole);
+			const fl = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.6, 6), new THREE.MeshBasicMaterial({ color: '#ffb02e' })); fl.position.set(x, 10.2, z); sc.add(fl); this.deco.push((dt, t) => { fl.scale.set(1 + Math.sin(t * 13 + x) * 0.12, 1 + Math.sin(t * 9 + z) * 0.2, 1); });
+		}
+		const nf = 90, fp = new Float32Array(nf * 3), seed = Array.from({ length: nf }, () => ({ x: (r() * 2 - 1) * (HL + 20), y: 2 + r() * 14, z: (r() * 2 - 1) * (HW + 20), ph: r() * 6 }));
+		const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+		const flies = new THREE.Points(fg, new THREE.PointsMaterial({ color: '#fff3a0', size: 2.4, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); flies.frustumCulled = false; sc.add(flies);
+		this.deco.push((dt, t) => { for (let i = 0; i < nf; i++) { const b = seed[i]; fp[i * 3] = b.x + Math.sin(t * 0.6 + b.ph) * 6; fp[i * 3 + 1] = b.y + Math.sin(t * 1.1 + b.ph) * 2; fp[i * 3 + 2] = b.z + Math.cos(t * 0.5 + b.ph) * 6; } fg.attributes.position.needsUpdate = true; flies.material.opacity = 0.65 + 0.3 * Math.sin(t * 3); });
 	},
 });

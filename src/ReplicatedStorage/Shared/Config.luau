@@ -112,6 +112,7 @@ Config.CHANGELOG = {
 			"U-05",
 			"U-06",
 			"U-07",
+			"U-08",
 		},
 	},
 }
@@ -518,7 +519,7 @@ Config.Match = {
 -- Estadios (DOC 03 §3.9–3.13): campo base + elementos como datos + piel + ambiente
 ---------------------------------------------------------------------------
 Config.Stadiums = {
-	Order = { "Playa", "Nieve", "Tejado", "Luna", "Volcan", "Disco" },
+	Order = { "Playa", "Nieve", "Tejado", "Luna", "Volcan", "Disco", "Marino", "Selva" },
 	-- Reglas para cualquier elemento móvil [D-40]: simétrico, anunciado ≥ 2 s, periódico (reloj del servidor),
 	-- moderado (tambalea o lanza, nunca derriba) y neutral con la portería.
 	MinWarning = 2,
@@ -700,6 +701,55 @@ Config.Stadiums = {
 			gold = Color3.fromRGB(255, 205, 70),
 		},
 		music = "Disco",
+	},
+	-- [U-08] Marino y Selva (mapas del tablero «Proyecto Alejandría»). Solo vista previa por ahora (`enabled = false`).
+	Marino = {
+		concept = "Fondo marino con corales, burbujas y rayos de sol",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{ kind = "Gravedad", zone = "Todo", period = 0, gravity = 0.7 }, -- el agua frena los saltos
+		},
+		structures = {
+			{ kind = "Roca", at = { 34, 14 }, radius = 2.2 },
+			{ kind = "Roca", at = { 78, 14 }, radius = 2.2 },
+			{ kind = "Roca", at = { 34, 50 }, radius = 2.2 },
+			{ kind = "Roca", at = { 78, 50 }, radius = 2.2 },
+		},
+		colors = {
+			water = Color3.fromRGB(22, 120, 190),
+			coral = Color3.fromRGB(255, 120, 140),
+			light = Color3.fromRGB(170, 240, 255),
+		},
+		music = "Marino",
+	},
+	Selva = {
+		concept = "Claro de selva con troncos, lianas y hojas saltarinas",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{
+				kind = "Acelerador",
+				zone = "Puntos",
+				period = 0,
+				radius = 3,
+				boost = 1.5,
+				duration = 1.5,
+				pads = { { 56, 16 }, { 56, 48 } }, -- hojas que impulsan
+			},
+		},
+		structures = {
+			{ kind = "Roca", at = { 26, 32 }, radius = 2.4 },
+			{ kind = "Roca", at = { 86, 32 }, radius = 2.4 },
+		},
+		colors = {
+			leaf = Color3.fromRGB(60, 190, 90),
+			bark = Color3.fromRGB(110, 70, 40),
+			light = Color3.fromRGB(255, 240, 160),
+		},
+		music = "Selva",
 	},
 }
 
@@ -2451,6 +2501,92 @@ Config.Arcade = {
 			Diana = { label = "Diana: ¡dale con el balón a la diana de la banda!", radius = 4, height = 6 },
 		},
 	},
+}
+
+---------------------------------------------------------------------------
+-- [U-08] Tablero «Proyecto Alejandría» (petición del propietario, 30-nov-2026): gemas, cofres y Copa Trapo.
+-- Todo es estético: ninguna recompensa cambia velocidad, tamaño de choque ni fuerza (sin pago para ganar).
+-- Las gemas solo se ganan jugando (medallas, niveles, cofres, Copa); compran artículos Raro, Épico y Legendario.
+---------------------------------------------------------------------------
+Config.Gems = {
+	Prices = { Raro = 150, Epico = 300 }, -- los Legendarios no se compran: llegan por medallas, niveles, victorias o cofres
+	PerMedal = { Bronce = 5, Plata = 10, Oro = 25 }, -- según la recompensa en Retales de la medalla (50/100/200)
+	PerLevel = 2, -- gemas al subir de nivel
+}
+
+Config.Chests = {
+	Order = { "Madera", "Plata", "Oro", "Violeta" },
+	-- Cada cofre da `items` artículos que aún no tienes (con las probabilidades de `weights`, siempre visibles en la
+	-- interfaz), Retales y gemas dentro de los rangos. Si ya lo tienes todo, se convierte en Retales.
+	Tiers = {
+		Madera = {
+			label = "Cofre de madera",
+			color = "#B0773A",
+			items = 1,
+			coins = { 40, 120 },
+			gems = { 0, 2 },
+			weights = { Comun = 70, PocoComun = 30 },
+		},
+		Plata = {
+			label = "Cofre de plata",
+			color = "#C9D2E6",
+			items = 1,
+			coins = { 100, 300 },
+			gems = { 2, 8 },
+			weights = { Comun = 35, PocoComun = 40, Raro = 25 },
+		},
+		Oro = {
+			label = "Cofre de oro",
+			color = "#FFC23C",
+			items = 2,
+			coins = { 250, 600 },
+			gems = { 8, 25 },
+			weights = { PocoComun = 30, Raro = 45, Epico = 25 },
+		},
+		Violeta = {
+			label = "Cofre violeta",
+			color = "#8A4DFF",
+			items = 2,
+			coins = { 500, 1200 },
+			gems = { 25, 60 },
+			weights = { Raro = 40, Epico = 40, Legendario = 20 },
+		},
+	},
+	-- Qué cofre llega en cada momento (nunca se compran).
+	Sources = {
+		LevelUp = "Madera",
+		Level5 = "Plata",
+		Level10 = "Oro",
+		Level25 = "Violeta",
+		Medal = "Plata",
+		CupChampion = "Oro",
+		CupFinalist = "Plata",
+		CupUnbeaten = "Violeta",
+		RankedPromotion = "Oro",
+	},
+}
+
+-- Copa Trapo: eliminatoria contra bots, tres rondas de partidos cortos con rivales cada vez más fuertes.
+Config.Cup = {
+	Rounds = {
+		{ label = "Cuartos de final", level = "Boton" },
+		{ label = "Semifinal", level = "Hilo" },
+		{ label = "Final", level = "Aguja" },
+	},
+	Length = "Corta",
+	Rewards = {
+		Champion = { retales = 200, gems = 20 },
+		Finalist = { retales = 60, gems = 5 },
+		Participation = { retales = 20, gems = 0 },
+	},
+}
+
+-- Códigos canjeables una sola vez (en Roblox los valida el servidor; la vista previa los valida en local).
+Config.Codes = {
+	ALEJANDRIA = { chest = "Oro" },
+	TRAPOBALL = { retales = 500 },
+	CORONA = { gems = 100 },
+	GG = { chest = "Madera" },
 }
 
 ---------------------------------------------------------------------------

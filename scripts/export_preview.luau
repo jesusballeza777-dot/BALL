@@ -91,6 +91,10 @@ local keep = {
 	"Mastery",
 	"TrainingYard",
 	"Arcade", -- [U-06] modo arcade
+	"Gems", -- [U-08] gemas, cofres, Copa y códigos
+	"Chests",
+	"Cup",
+	"Codes",
 }
 local cfg = {}
 for _, k in keep do

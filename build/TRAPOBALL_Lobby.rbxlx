@@ -1352,6 +1352,7 @@ Config.CHANGELOG = {
 			"U-05",
 			"U-06",
 			"U-07",
+			"U-08",
 		},
 	},
 }
@@ -1758,7 +1759,7 @@ Config.Match = {
 -- Estadios (DOC 03 §3.9–3.13): campo base + elementos como datos + piel + ambiente
 ---------------------------------------------------------------------------
 Config.Stadiums = {
-	Order = { "Playa", "Nieve", "Tejado", "Luna", "Volcan", "Disco" },
+	Order = { "Playa", "Nieve", "Tejado", "Luna", "Volcan", "Disco", "Marino", "Selva" },
 	-- Reglas para cualquier elemento móvil [D-40]: simétrico, anunciado ≥ 2 s, periódico (reloj del servidor),
 	-- moderado (tambalea o lanza, nunca derriba) y neutral con la portería.
 	MinWarning = 2,
@@ -1940,6 +1941,55 @@ Config.Stadiums = {
 			gold = Color3.fromRGB(255, 205, 70),
 		},
 		music = "Disco",
+	},
+	-- [U-08] Marino y Selva (mapas del tablero «Proyecto Alejandría»). Solo vista previa por ahora (`enabled = false`).
+	Marino = {
+		concept = "Fondo marino con corales, burbujas y rayos de sol",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{ kind = "Gravedad", zone = "Todo", period = 0, gravity = 0.7 }, -- el agua frena los saltos
+		},
+		structures = {
+			{ kind = "Roca", at = { 34, 14 }, radius = 2.2 },
+			{ kind = "Roca", at = { 78, 14 }, radius = 2.2 },
+			{ kind = "Roca", at = { 34, 50 }, radius = 2.2 },
+			{ kind = "Roca", at = { 78, 50 }, radius = 2.2 },
+		},
+		colors = {
+			water = Color3.fromRGB(22, 120, 190),
+			coral = Color3.fromRGB(255, 120, 140),
+			light = Color3.fromRGB(170, 240, 255),
+		},
+		music = "Marino",
+	},
+	Selva = {
+		concept = "Claro de selva con troncos, lianas y hojas saltarinas",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{
+				kind = "Acelerador",
+				zone = "Puntos",
+				period = 0,
+				radius = 3,
+				boost = 1.5,
+				duration = 1.5,
+				pads = { { 56, 16 }, { 56, 48 } }, -- hojas que impulsan
+			},
+		},
+		structures = {
+			{ kind = "Roca", at = { 26, 32 }, radius = 2.4 },
+			{ kind = "Roca", at = { 86, 32 }, radius = 2.4 },
+		},
+		colors = {
+			leaf = Color3.fromRGB(60, 190, 90),
+			bark = Color3.fromRGB(110, 70, 40),
+			light = Color3.fromRGB(255, 240, 160),
+		},
+		music = "Selva",
 	},
 }
 
@@ -3691,6 +3741,92 @@ Config.Arcade = {
 			Diana = { label = "Diana: ¡dale con el balón a la diana de la banda!", radius = 4, height = 6 },
 		},
 	},
+}
+
+---------------------------------------------------------------------------
+-- [U-08] Tablero «Proyecto Alejandría» (petición del propietario, 30-nov-2026): gemas, cofres y Copa Trapo.
+-- Todo es estético: ninguna recompensa cambia velocidad, tamaño de choque ni fuerza (sin pago para ganar).
+-- Las gemas solo se ganan jugando (medallas, niveles, cofres, Copa); compran artículos Raro, Épico y Legendario.
+---------------------------------------------------------------------------
+Config.Gems = {
+	Prices = { Raro = 150, Epico = 300 }, -- los Legendarios no se compran: llegan por medallas, niveles, victorias o cofres
+	PerMedal = { Bronce = 5, Plata = 10, Oro = 25 }, -- según la recompensa en Retales de la medalla (50/100/200)
+	PerLevel = 2, -- gemas al subir de nivel
+}
+
+Config.Chests = {
+	Order = { "Madera", "Plata", "Oro", "Violeta" },
+	-- Cada cofre da `items` artículos que aún no tienes (con las probabilidades de `weights`, siempre visibles en la
+	-- interfaz), Retales y gemas dentro de los rangos. Si ya lo tienes todo, se convierte en Retales.
+	Tiers = {
+		Madera = {
+			label = "Cofre de madera",
+			color = "#B0773A",
+			items = 1,
+			coins = { 40, 120 },
+			gems = { 0, 2 },
+			weights = { Comun = 70, PocoComun = 30 },
+		},
+		Plata = {
+			label = "Cofre de plata",
+			color = "#C9D2E6",
+			items = 1,
+			coins = { 100, 300 },
+			gems = { 2, 8 },
+			weights = { Comun = 35, PocoComun = 40, Raro = 25 },
+		},
+		Oro = {
+			label = "Cofre de oro",
+			color = "#FFC23C",
+			items = 2,
+			coins = { 250, 600 },
+			gems = { 8, 25 },
+			weights = { PocoComun = 30, Raro = 45, Epico = 25 },
+		},
+		Violeta = {
+			label = "Cofre violeta",
+			color = "#8A4DFF",
+			items = 2,
+			coins = { 500, 1200 },
+			gems = { 25, 60 },
+			weights = { Raro = 40, Epico = 40, Legendario = 20 },
+		},
+	},
+	-- Qué cofre llega en cada momento (nunca se compran).
+	Sources = {
+		LevelUp = "Madera",
+		Level5 = "Plata",
+		Level10 = "Oro",
+		Level25 = "Violeta",
+		Medal = "Plata",
+		CupChampion = "Oro",
+		CupFinalist = "Plata",
+		CupUnbeaten = "Violeta",
+		RankedPromotion = "Oro",
+	},
+}
+
+-- Copa Trapo: eliminatoria contra bots, tres rondas de partidos cortos con rivales cada vez más fuertes.
+Config.Cup = {
+	Rounds = {
+		{ label = "Cuartos de final", level = "Boton" },
+		{ label = "Semifinal", level = "Hilo" },
+		{ label = "Final", level = "Aguja" },
+	},
+	Length = "Corta",
+	Rewards = {
+		Champion = { retales = 200, gems = 20 },
+		Finalist = { retales = 60, gems = 5 },
+		Participation = { retales = 20, gems = 0 },
+	},
+}
+
+-- Códigos canjeables una sola vez (en Roblox los valida el servidor; la vista previa los valida en local).
+Config.Codes = {
+	ALEJANDRIA = { chest = "Oro" },
+	TRAPOBALL = { retales = 500 },
+	CORONA = { gems = 100 },
+	GG = { chest = "Madera" },
 }
 
 ---------------------------------------------------------------------------
@@ -8098,6 +8234,92 @@ return ChallengeLogic
         </Item>
         <Item class="ModuleScript" referent="20">
           <Properties>
+            <string name="Name">ChestLogic</string>
+            <string name="Source"><![CDATA[--!strict
+--[[
+	ChestLogic — cofres de recompensa [U-08] (Config.Chests). Lógica pura.
+
+	Los cofres nunca se compran: llegan al subir de nivel, ganar medallas, la Copa Trapo o ascender en Ranked.
+	Cada cofre da artículos que aún no tienes (rareza según los pesos del cofre, visibles en la interfaz), Retales y
+	gemas. Solo cosméticos: ninguna recompensa cambia el rendimiento en el campo.
+]]
+
+local ChestLogic = {}
+
+-- Probabilidad de cada rareza de un cofre (0..1), en el orden de `RarityOrder`.
+function ChestLogic.odds(tier: string, cfg): { [string]: number }
+	local w = cfg.Chests.Tiers[tier].weights
+	local total = 0
+	for _, v in w do
+		total += v
+	end
+	local out = {}
+	for k, v in w do
+		out[k] = v / total
+	end
+	return out
+end
+
+-- Elige una rareza según los pesos. `r` = número aleatorio 0..1. Si no quedan artículos de esa rareza sin tener,
+-- baja a la siguiente rareza más común del cofre; si no queda ninguna, devuelve nil.
+function ChestLogic.pickRarity(tier: string, available: { [string]: number }, r: number, cfg): string?
+	local w = cfg.Chests.Tiers[tier].weights
+	local order = { "Comun", "PocoComun", "Raro", "Epico", "Legendario" }
+	local live, total = {}, 0
+	for _, k in order do
+		if w[k] and (available[k] or 0) > 0 then
+			table.insert(live, k)
+			total += w[k]
+		end
+	end
+	if #live == 0 then
+		return nil
+	end
+	local acc, x = 0, r * total
+	for _, k in live do
+		acc += w[k]
+		if x < acc then
+			return k
+		end
+	end
+	return live[#live]
+end
+
+-- Rango entero [lo, hi] con r 0..1.
+function ChestLogic.range(rng: { number }, r: number): number
+	return rng[1] + math.floor(r * (rng[2] - rng[1] + 1))
+end
+
+-- Qué cofre llega al subir al nivel `level` (el más alto que corresponda).
+function ChestLogic.forLevel(level: number, cfg): string
+	local S = cfg.Chests.Sources
+	if level % 25 == 0 then
+		return S.Level25
+	elseif level % 10 == 0 then
+		return S.Level10
+	elseif level % 5 == 0 then
+		return S.Level5
+	end
+	return S.LevelUp
+end
+
+-- Gemas de una medalla según su recompensa en Retales (escala 50/100/200 de las medallas de técnica).
+function ChestLogic.medalGems(retales: number, cfg): number
+	local T, G = cfg.Retales.Technique, cfg.Gems.PerMedal
+	if retales >= T.Oro then
+		return G.Oro
+	elseif retales >= T.Plata then
+		return G.Plata
+	end
+	return G.Bronce
+end
+
+return ChestLogic
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="21">
+          <Properties>
             <string name="Name">CommentaryDirector</string>
             <string name="Source"><![CDATA[--[[
 	CommentaryDirector — selección de líneas de Rayas y Rombo (DOC 03 §3.6–3.8, Vol. II) [D-21, D-36].
@@ -8353,7 +8575,7 @@ return CommentaryDirector
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="21">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">CosmeticRules</string>
             <string name="Source"><![CDATA[--[[
@@ -8655,7 +8877,7 @@ return CosmeticRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">EconomyLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -8753,7 +8975,7 @@ return EconomyLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">EmblemRules</string>
             <string name="Source"><![CDATA[--[[
@@ -8926,7 +9148,7 @@ return EmblemRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">ExpressionRules</string>
             <string name="Source"><![CDATA[--!strict
@@ -9003,7 +9225,7 @@ return ExpressionRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">FeedbackRules</string>
             <string name="Source"><![CDATA[--!strict
@@ -9224,7 +9446,7 @@ return FeedbackRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">FoulRules</string>
             <string name="Source"><![CDATA[--[[
@@ -9381,7 +9603,7 @@ return FoulRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">GrabValidator</string>
             <string name="Source"><![CDATA[--[[
@@ -9490,7 +9712,7 @@ return GrabValidator
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">HandMatrix</string>
             <string name="Source"><![CDATA[--[[
@@ -9636,7 +9858,7 @@ return HandMatrix
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">LeagueLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -10012,7 +10234,7 @@ return LeagueLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">LiveSwitches</string>
             <string name="Source"><![CDATA[--!strict
@@ -10073,7 +10295,7 @@ return LiveSwitches
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">MasteryLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -10188,7 +10410,7 @@ return MasteryLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">MatchClock</string>
             <string name="Source"><![CDATA[--[[
@@ -10279,7 +10501,7 @@ return MatchClock
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">MatchStateMachine</string>
             <string name="Source"><![CDATA[--[[
@@ -10418,7 +10640,7 @@ return MatchStateMachine
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">MatchmakingLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -10755,7 +10977,7 @@ return MatchmakingLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">ModerationLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -10821,7 +11043,7 @@ return ModerationLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">NoticeQueue</string>
             <string name="Source"><![CDATA[--!strict
@@ -10878,7 +11100,7 @@ return NoticeQueue
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">PlayerSchema</string>
             <string name="Source"><![CDATA[--[[
@@ -11305,7 +11527,7 @@ return PlayerSchema
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Progression</string>
             <string name="Source"><![CDATA[--[[
@@ -11518,7 +11740,7 @@ return Progression
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">ReceiptLedger</string>
             <string name="Source"><![CDATA[--[[
@@ -11595,7 +11817,7 @@ return ReceiptLedger
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Scoring</string>
             <string name="Source"><![CDATA[--[[
@@ -11708,7 +11930,7 @@ return Scoring
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">ShopRotation</string>
             <string name="Source"><![CDATA[--[[
@@ -11855,7 +12077,7 @@ return ShopRotation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">StadiumDefinition</string>
             <string name="Source"><![CDATA[--!strict
@@ -12087,7 +12309,7 @@ return StadiumDefinition
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">TackleRules</string>
             <string name="Source"><![CDATA[--[[
@@ -12200,7 +12422,7 @@ return TackleRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">TechniqueDetector</string>
             <string name="Source"><![CDATA[--!strict
@@ -12354,7 +12576,7 @@ return TechniqueDetector
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">TournamentLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -12476,7 +12698,7 @@ return TournamentLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">TrainingYardLogic</string>
             <string name="Source"><![CDATA[--!strict
@@ -12688,7 +12910,7 @@ return TrainingYardLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">TutorialScript</string>
             <string name="Source"><![CDATA[--!strict
@@ -12858,7 +13080,7 @@ return TutorialScript
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">UnlockRules</string>
             <string name="Source"><![CDATA[--!strict
@@ -12954,7 +13176,7 @@ return UnlockRules
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Net</string>
           <string name="Source"><![CDATA[--[[
@@ -13056,7 +13278,7 @@ return Net
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--[[
@@ -13208,11 +13430,11 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="51">
+      <Item class="Folder" referent="52">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Geometry</string>
             <string name="Source"><![CDATA[--[[
@@ -13348,7 +13570,7 @@ return Geometry
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Signal</string>
             <string name="Source"><![CDATA[--[[
@@ -13416,11 +13638,11 @@ return Signal
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="54">
+  <Item class="ServerScriptService" referent="55">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="55">
+    <Item class="Script" referent="56">
       <Properties>
         <string name="Name">Main</string>
         <token name="RunContext">0</token>
@@ -13618,11 +13840,11 @@ print("[TRAPOBALL] Servidor listo")
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Folder" referent="56">
+    <Item class="Folder" referent="57">
       <Properties>
         <string name="Name">Match</string>
       </Properties>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">ArenaBuilder</string>
           <string name="Source"><![CDATA[--[[
@@ -14260,7 +14482,7 @@ return ArenaBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">Bots</string>
           <string name="Source"><![CDATA[--[[
@@ -14810,7 +15032,7 @@ return Bots
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">FeedbackRelay</string>
           <string name="Source"><![CDATA[--[[
@@ -14941,7 +15163,7 @@ return FeedbackRelay
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">Match</string>
           <string name="Source"><![CDATA[--[[
@@ -16941,7 +17163,7 @@ return Match
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">MatchService</string>
           <string name="Source"><![CDATA[--[[
@@ -17371,7 +17593,7 @@ return MatchService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="62">
+      <Item class="ModuleScript" referent="63">
         <Properties>
           <string name="Name">Tutorial</string>
           <string name="Source"><![CDATA[--[[
@@ -18316,11 +18538,11 @@ return Tutorial
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="63">
+    <Item class="Folder" referent="64">
       <Properties>
         <string name="Name">Meta</string>
       </Properties>
-      <Item class="ModuleScript" referent="64">
+      <Item class="ModuleScript" referent="65">
         <Properties>
           <string name="Name">Alerts</string>
           <string name="Source"><![CDATA[--[[
@@ -18442,7 +18664,7 @@ return Alerts
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="65">
+      <Item class="ModuleScript" referent="66">
         <Properties>
           <string name="Name">Club</string>
           <string name="Source"><![CDATA[--[[
@@ -19586,7 +19808,7 @@ return Club
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="66">
+      <Item class="ModuleScript" referent="67">
         <Properties>
           <string name="Name">Cosmetics</string>
           <string name="Source"><![CDATA[--[[
@@ -19787,7 +20009,7 @@ return Cosmetics
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="67">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">League</string>
           <string name="Source"><![CDATA[--[[
@@ -19928,7 +20150,7 @@ return League
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="68">
+      <Item class="ModuleScript" referent="69">
         <Properties>
           <string name="Name">LiveOps</string>
           <string name="Source"><![CDATA[--[[
@@ -20048,7 +20270,7 @@ return LiveOps
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="69">
+      <Item class="ModuleScript" referent="70">
         <Properties>
           <string name="Name">Lobby</string>
           <string name="Source"><![CDATA[--[[
@@ -20493,7 +20715,7 @@ return Lobby
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="70">
+      <Item class="ModuleScript" referent="71">
         <Properties>
           <string name="Name">Matchmaking</string>
           <string name="Source"><![CDATA[--[[
@@ -21049,7 +21271,7 @@ return Matchmaking
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="71">
+      <Item class="ModuleScript" referent="72">
         <Properties>
           <string name="Name">PlayerData</string>
           <string name="Source"><![CDATA[--[[
@@ -21396,7 +21618,7 @@ return PlayerData
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="72">
+      <Item class="ModuleScript" referent="73">
         <Properties>
           <string name="Name">Requests</string>
           <string name="Source"><![CDATA[--[[
@@ -21500,7 +21722,7 @@ return Requests
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="73">
+      <Item class="ModuleScript" referent="74">
         <Properties>
           <string name="Name">Rewards</string>
           <string name="Source"><![CDATA[--[[
@@ -21960,7 +22182,7 @@ return Rewards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="74">
+      <Item class="ModuleScript" referent="75">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[--[[
@@ -22562,7 +22784,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="75">
+      <Item class="ModuleScript" referent="76">
         <Properties>
           <string name="Name">Telemetry</string>
           <string name="Source"><![CDATA[--[[
@@ -22862,7 +23084,7 @@ return Telemetry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="76">
+      <Item class="ModuleScript" referent="77">
         <Properties>
           <string name="Name">Tournament</string>
           <string name="Source"><![CDATA[--[[
@@ -23151,7 +23373,7 @@ return Tournament
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="77">
+      <Item class="ModuleScript" referent="78">
         <Properties>
           <string name="Name">TrainingYard</string>
           <string name="Source"><![CDATA[--[[
@@ -23545,11 +23767,11 @@ return TrainingYard
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="78">
+    <Item class="Folder" referent="79">
       <Properties>
         <string name="Name">Physics</string>
       </Properties>
-      <Item class="ModuleScript" referent="79">
+      <Item class="ModuleScript" referent="80">
         <Properties>
           <string name="Name">Abilities</string>
           <string name="Source"><![CDATA[--[[
@@ -23826,7 +24048,7 @@ return Abilities
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="80">
+      <Item class="ModuleScript" referent="81">
         <Properties>
           <string name="Name">Actors</string>
           <string name="Source"><![CDATA[--[[
@@ -24066,7 +24288,7 @@ return Actors
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="81">
+      <Item class="ModuleScript" referent="82">
         <Properties>
           <string name="Name">Ball</string>
           <string name="Source"><![CDATA[--[[
@@ -24424,7 +24646,7 @@ return Ball
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="82">
+      <Item class="ModuleScript" referent="83">
         <Properties>
           <string name="Name">Body</string>
           <string name="Source"><![CDATA[--[[
@@ -25264,7 +25486,7 @@ return Body
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="83">
+      <Item class="ModuleScript" referent="84">
         <Properties>
           <string name="Name">Bus</string>
           <string name="Source"><![CDATA[--[[
@@ -25305,7 +25527,7 @@ return Bus
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="84">
+      <Item class="ModuleScript" referent="85">
         <Properties>
           <string name="Name">Catapult</string>
           <string name="Source"><![CDATA[--[[
@@ -25681,7 +25903,7 @@ return Catapult
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="85">
+      <Item class="ModuleScript" referent="86">
         <Properties>
           <string name="Name">Chain</string>
           <string name="Source"><![CDATA[--[[
@@ -26027,7 +26249,7 @@ return Chain
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="86">
+      <Item class="ModuleScript" referent="87">
         <Properties>
           <string name="Name">Grab</string>
           <string name="Source"><![CDATA[--[[
@@ -26826,7 +27048,7 @@ return Grab
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="87">
+      <Item class="ModuleScript" referent="88">
         <Properties>
           <string name="Name">Intents</string>
           <string name="Source"><![CDATA[--[[
@@ -27056,7 +27278,7 @@ return Intents
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="88">
+      <Item class="ModuleScript" referent="89">
         <Properties>
           <string name="Name">Ownership</string>
           <string name="Source"><![CDATA[--[[
@@ -27175,7 +27397,7 @@ return Ownership
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="89">
+      <Item class="ModuleScript" referent="90">
         <Properties>
           <string name="Name">Simulation</string>
           <string name="Source"><![CDATA[--[[
@@ -27260,7 +27482,7 @@ return Simulation
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="90">
+      <Item class="ModuleScript" referent="91">
         <Properties>
           <string name="Name">Tackle</string>
           <string name="Source"><![CDATA[--[[
@@ -27569,7 +27791,7 @@ return Tackle
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="91">
+      <Item class="ModuleScript" referent="92">
         <Properties>
           <string name="Name">Techniques</string>
           <string name="Source"><![CDATA[--[[
@@ -27880,7 +28102,7 @@ return Techniques
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="92">
+      <Item class="ModuleScript" referent="93">
         <Properties>
           <string name="Name">Throw</string>
           <string name="Source"><![CDATA[--[[
@@ -27957,19 +28179,19 @@ return Throw
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="93">
+  <Item class="StarterPlayer" referent="94">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="94">
+    <Item class="StarterPlayerScripts" referent="95">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="95">
+      <Item class="Folder" referent="96">
         <Properties>
           <string name="Name">Audio</string>
         </Properties>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">AudioController</string>
             <string name="Source"><![CDATA[--[[
@@ -28454,11 +28676,11 @@ return AudioController
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="97">
+      <Item class="Folder" referent="98">
         <Properties>
           <string name="Name">Camera</string>
         </Properties>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">CameraController</string>
             <string name="Source"><![CDATA[--[[
@@ -28847,7 +29069,7 @@ return CameraController
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="99">
+      <Item class="ModuleScript" referent="100">
         <Properties>
           <string name="Name">ClientState</string>
           <string name="Source"><![CDATA[--[[
@@ -29108,11 +29330,11 @@ return State
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="100">
+      <Item class="Folder" referent="101">
         <Properties>
           <string name="Name">CosmeticRenderer</string>
         </Properties>
-        <Item class="ModuleScript" referent="101">
+        <Item class="ModuleScript" referent="102">
           <Properties>
             <string name="Name">ArtKit</string>
             <string name="Source"><![CDATA[--[[
@@ -30306,7 +30528,7 @@ return ArtKit
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">CosmeticRenderer</string>
             <string name="Source"><![CDATA[--[[
@@ -31093,11 +31315,11 @@ return CosmeticRenderer
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="103">
+      <Item class="Folder" referent="104">
         <Properties>
           <string name="Name">Feedback</string>
         </Properties>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">FeedbackDirector</string>
             <string name="Source"><![CDATA[--[[
@@ -31302,11 +31524,11 @@ return FeedbackDirector
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="105">
+      <Item class="Folder" referent="106">
         <Properties>
           <string name="Name">Input</string>
         </Properties>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">InputController</string>
             <string name="Source"><![CDATA[--[[
@@ -31939,7 +32161,7 @@ return InputController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="108">
           <Properties>
             <string name="Name">MobileControls</string>
             <string name="Source"><![CDATA[--[[
@@ -32172,7 +32394,7 @@ return MobileControls
           </Properties>
         </Item>
       </Item>
-      <Item class="LocalScript" referent="108">
+      <Item class="LocalScript" referent="109">
         <Properties>
           <string name="Name">Main</string>
           <string name="Source"><![CDATA[--[[
@@ -32299,11 +32521,11 @@ print("[TRAPOBALL] Cliente listo")
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="109">
+      <Item class="Folder" referent="110">
         <Properties>
           <string name="Name">RagdollVisual</string>
         </Properties>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">Animations</string>
             <string name="Source"><![CDATA[--[[
@@ -32702,7 +32924,7 @@ return Animations
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">GameplayAnimations</string>
             <string name="Source"><![CDATA[--[[
@@ -33208,7 +33430,7 @@ return GameplayAnimations
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">RagdollVisual</string>
             <string name="Source"><![CDATA[--[[
@@ -33759,7 +33981,7 @@ return RagdollVisual
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">Replay</string>
             <string name="Source"><![CDATA[--[[
@@ -34179,11 +34401,11 @@ return Replay
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="114">
+      <Item class="Folder" referent="115">
         <Properties>
           <string name="Name">UI</string>
         </Properties>
-        <Item class="ModuleScript" referent="115">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">Emblem</string>
             <string name="Source"><![CDATA[--[[
@@ -34344,11 +34566,11 @@ return Emblem
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="116">
+        <Item class="Folder" referent="117">
           <Properties>
             <string name="Name">Screens</string>
           </Properties>
-          <Item class="ModuleScript" referent="117">
+          <Item class="ModuleScript" referent="118">
             <Properties>
               <string name="Name">HUD</string>
               <string name="Source"><![CDATA[--[[
@@ -35590,7 +35812,7 @@ return HUD
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="118">
+          <Item class="ModuleScript" referent="119">
             <Properties>
               <string name="Name">MatchScreens</string>
               <string name="Source"><![CDATA[--[[
@@ -36295,7 +36517,7 @@ return MatchScreens
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="120">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--[[
@@ -36766,7 +36988,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="120">
+          <Item class="ModuleScript" referent="121">
             <Properties>
               <string name="Name">MetaScreens</string>
               <string name="Source"><![CDATA[--[[
@@ -38333,7 +38555,7 @@ return MetaScreens
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="121">
+          <Item class="ModuleScript" referent="122">
             <Properties>
               <string name="Name">Vestidor</string>
               <string name="Source"><![CDATA[--[[
@@ -38739,7 +38961,7 @@ return Vestidor
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">Theme</string>
             <string name="Source"><![CDATA[--[[
@@ -39047,7 +39269,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">UIRoot</string>
             <string name="Source"><![CDATA[--[[
@@ -39331,7 +39553,7 @@ return UIRoot
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">Viewport</string>
             <string name="Source"><![CDATA[--[[
@@ -39502,14 +39724,14 @@ return Viewport
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="125">
+  <Item class="TextChatService" referent="126">
     <Properties>
       <string name="Name">TextChatService</string>
       <bool name="CreateDefaultCommands">false</bool>
       <bool name="CreateDefaultTextChannels">false</bool>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="126">
+  <Item class="Workspace" referent="127">
     <Properties>
       <string name="Name">Workspace</string>
       <BinaryString name="AttributesSerialize">AQAAAAwAAABUQl9QbGFjZVJvbGUCBQAAAExvYmJ5</BinaryString>

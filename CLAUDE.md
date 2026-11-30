@@ -42,7 +42,7 @@ Estructura del DOC 10; textos, comentarios y documentación en **español**.
 ## Comandos
 ```bash
 ./scripts/build.sh                 # sintaxis, referencias, rutas de Config, selene, pruebas y 3 lugares
-lune run tests/run.luau            # 303 pruebas (tests/specs/*.spec.luau)
+lune run tests/run.luau            # 315 pruebas (tests/specs/*.spec.luau)
 lune run scripts/check_release.luau --dia=N   # lista de publicación del DOC 14 §14.2 (1 = lunes)
 lune run scripts/check_config.luau # toda ruta Config.X.Y existe
 python3 scripts/check_refs.py      # toda llamada ctx.Modulo.fn existe
@@ -57,8 +57,10 @@ Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
 ## Vista previa en el navegador (`preview/`)
 - `preview/trapoball_preview.html` es un solo archivo generado (three.js r128 desde cdnjs). Se edita en `preview/src/*.js`
   y `preview/template.html`; los datos salen de la Config real (`scripts/export_preview.luau` → `preview/data.json`).
-- Perfil, progresión, vestidor y tienda de la vista previa: `preview/src/05d_meta.js` (lógica, probada en `metatest.js`),
-  `05e_cosmetics.js` (arte), `06b_screens.js` (pantallas). Todo estético: nada de pago para ganar. Decisiones P-58…P-66.
+- Perfil, progresión, inventario, tienda, cofres y Copa de la vista previa: `preview/src/05d_catalog.js` (26 personajes y
+  catálogo), `05d_meta.js` (lógica, probada en `metatest.js`), `05g_figuras.js` (modelo 3D de las figuras), `05h_icons.js`,
+  `05e_cosmetics.js` (efectos y escaparate) y `06b_screens.js` (pantallas). Todo estético: nada de pago para ganar. Decisiones
+  P-58…P-74; las láminas del tablero «Proyecto Alejandría» están en `docs/TABLERO_ALEJANDRIA.md` (U-08).
 - Es una simulación simplificada en JS: si cambias reglas en `Shared/Logic` o `Config`, regenera los datos y revisa si
   hay que reflejar la regla en `preview/src/02_sim.js`–`04_bots.js` (el `BotBrain` está portado a mano).
 

@@ -139,3 +139,17 @@ perfecto / sobrecarga / de primera / volea y el despeje del portero (toque = aut
 | Despeje del portero bot | `ArcadeRules.clearance` tras `Clearance.holdMin…holdMax` s o con un rival a `panicRadius` | `Match/Bots` |
 | Medidor con la franja dorada | Mostrar `ShotStyle.perfectFrom…perfectTo` en el medidor del tiro | `UI` |
 
+## U-08 (tablero «Proyecto Alejandría») — pendiente en Roblox
+
+Ya en Roblox: valores (`Config.Gems`, `Chests`, `Cup`, `Codes`, estadios Marino y Selva), `Logic/ChestLogic` y sus pruebas.
+
+| Qué | Cómo | Dónde |
+|---|---|---|
+| 26 personajes | `ModelSheet` nuevo con cabeza, peinado y rostro; cada peinado como accesorio de cabeza; catálogo con el slot `personaje` | `RagdollVisual`, `CosmeticRenderer/ArtKit`, `CatalogDefinitions` (con su arte: lo exige `art.spec`) |
+| Camisetas, pantalones, botas, dorsal y escudo | Texturas de camiseta por diseño con el color del equipo siempre visible | `CosmeticRenderer` |
+| Coronas, auriculares, gafas, alas, auras | Accesorios con `Attachment` y partículas; alas con animación de aleteo | `CosmeticRenderer/ArtKit`, `Feedback` |
+| Balones, estelas y efectos de gol | Skin de balón, `Trail` y efectos de gol propios de quien los lleva | `Physics/Ball` (solo visual), `Feedback/FeedbackDirector` |
+| Gemas, cofres y Copa | Moneda nueva en `PlayerData`; peticiones `OpenChest` y `RedeemCode`; Copa sobre `TournamentLogic` | `Meta/PlayerData`, `Meta/Shop`, `Meta/Requests` |
+| Estandartes y mapas Marino y Selva | Arte y física en Studio; luego `enabled = true` | `Match/Arena` |
+| Interfaz neón | Nuevas pantallas con `UI/Theme` en estilo neón | `UI/*` |
+

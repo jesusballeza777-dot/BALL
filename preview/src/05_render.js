@@ -1,7 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Render 3D (three.js r128): estadio, campo, Blanditos de trapo, balón, porterías, público y cámara
 // ═══════════════════════════════════════════════════════════════════════════
-const CLOTH = { main: '#e2cda0', second: '#c4ac80', ink: '#2a2420' };
 const SKINS = {
 	Playa: { sky: '#9fe7f5', fog: '#c4f0f6', ground: '#f4d9a0', sun: 0.75, amb: 0.62, trim: ['#ff7a59', '#fff3dc'] },
 	Nieve: { sky: '#cfe8f7', fog: '#e4f1fa', ground: '#f3f7fb', sun: 0.7, amb: 0.7, trim: ['#d9454f', '#fff3dc'] },
@@ -10,6 +9,9 @@ const SKINS = {
 	Luna: { sky: '#10122c', fog: '#1a1d40', ground: '#9a9eab', sun: 0.85, amb: 0.8, trim: ['#7ad3ff', '#e6e8f0'], grass: ['#8fd19e', '#7cc28d'] },
 	Volcan: { sky: '#ff9a6a', fog: '#ffb48a', ground: '#5a3a44', sun: 0.9, amb: 0.7, trim: ['#ff5a46', '#ffbe50'], grass: ['#5fcf7a', '#4dbd69'] },
 	Disco: { sky: '#2a1450', fog: '#3a1f66', ground: '#1d1238', sun: 0.65, amb: 1.0, trim: ['#ff4fa3', '#ffcd46'], grass: ['#58d68d', '#46c47c'] },
+	// [U-08] Mapas del tablero «Proyecto Alejandría».
+	Marino: { sky: '#0b5d9e', fog: '#1479b8', ground: '#e6d6a4', sun: 0.8, amb: 0.85, trim: ['#ff7a8c', '#aaf0ff'], grass: ['#4fd1c0', '#3fc1b0'] },
+	Selva: { sky: '#7fd68a', fog: '#8fe0a0', ground: '#3a5a2a', sun: 0.75, amb: 0.7, trim: ['#ffd23c', '#3dbf5a'], grass: ['#3fbf4a', '#34ad40'] },
 };
 const CROWD_COLORS = ['#c8323a', '#ffc23c', '#2e5e8c', '#4bae6e', '#fff3dc', '#e8483b', '#2f8fe0', '#ff7a59'];
 
@@ -32,16 +34,6 @@ const ballTexture = () => canvasTex(512, 256, (g, w, h) => {
 	g.setLineDash([]); g.fillStyle = '#2a2420';
 	for (let i = 0; i < 8; i++) { g.beginPath(); g.arc((i * w) / 8 + w / 16, h / 2, 6, 0, TWO_PI); g.fill(); }
 });
-function patternTex(team) {
-	const T = C.Teams[team];
-	return canvasTex(128, 96, (g, w, h) => {
-		g.fillStyle = T.color; g.fillRect(0, 0, w, h);
-		g.fillStyle = 'rgba(255,255,255,.92)';
-		if (T.pattern === 'Rayas') for (let y = 10; y < h; y += 24) g.fillRect(0, y, w, 9);
-		else for (let y = 14; y < h; y += 26) for (let x = (y / 26) % 2 ? 12 : 28; x < w; x += 32) { g.beginPath(); g.arc(x, y, 7, 0, TWO_PI); g.fill(); }
-		g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
-	});
-}
 function gridLines(w, h, step, color, opacity) {
 	const pts = [];
 	for (let x = 0; x <= w + 1e-6; x += step) pts.push(x - w / 2, -h / 2, 0, x - w / 2, h / 2, 0);
@@ -107,6 +99,7 @@ class View {
 		this.buildGoals();
 		this.buildBenches();
 		this.buildCrowd(skin);
+		this.buildBanners(skin);
 		this.buildScenery(sim.opts.stadium, st);
 		this.buildStructures(sim.opts.stadium);
 		this.buildBall();
@@ -228,6 +221,23 @@ class View {
 			g.position.set(sx * 11, 0, HW + 8.5);
 			this.scene.add(g);
 		}
+	}
+	// [U-08] Estandartes con la corona del tablero, colgados de mástiles a lo largo de las dos bandas.
+	buildBanners(skin) {
+		const tex = canvasTex(128, 256, (g, w, h) => {
+			const l = g.createLinearGradient(0, 0, w, h); l.addColorStop(0, '#2a1a78'); l.addColorStop(1, '#0c1040'); g.fillStyle = l; g.fillRect(0, 0, w, h);
+			g.strokeStyle = '#ffc23c'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12); g.strokeStyle = 'rgba(63,224,255,.8)'; g.lineWidth = 2; g.strokeRect(14, 14, w - 28, h - 28);
+			drawCrown(g, w / 2, h * 0.5, w * 0.62); g.fillStyle = '#ffe27a'; g.font = '800 17px Exo 2, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('TRAPOBALL', w / 2, h * 0.72);
+			g.fillStyle = skin.trim[0]; g.beginPath(); g.moveTo(8, h - 8); g.lineTo(w / 2, h - 40); g.lineTo(w - 8, h - 8); g.closePath(); g.fill();
+		});
+		const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), pole = new THREE.MeshLambertMaterial({ color: '#cfd6f0' });
+		const n = 4 + Math.round(KX * 2), g = new THREE.Group();
+		for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
+			const x = ((i + 0.5) / n - 0.5) * 2 * (HL - 8), z = side * (HW + 5.5);
+			const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 16, 6), pole); p.position.set(x, 8, z); g.add(p);
+			const b = new THREE.Mesh(new THREE.PlaneGeometry(5, 10), mat); b.position.set(x + 0.2, 11, z - side * 0.3); b.rotation.y = side > 0 ? Math.PI : 0; g.add(b);
+		}
+		this.scene.add(g);
 	}
 	buildCrowd(skin) {
 		const stands = new THREE.Group();
@@ -380,7 +390,6 @@ class View {
 		this.scene.add(this.ballShadow);
 	}
 	buildActors() {
-		this.patterns = { A: patternTex('A'), B: patternTex('B') };
 		for (const p of this.sim.players) {
 			const m = this.makeBlandito(p);
 			this.models.set(p, m);
@@ -390,65 +399,6 @@ class View {
 		this.don.position.set(0, 0, HW + 10.5);
 		this.don.rotation.y = Math.PI; // mira al campo desde el banquillo
 		this.scene.add(this.don);
-	}
-	// Blandito articulado (hoja de modelo F-01: 6 studs, cabeza 2,1, brazo 2,2 con manopla 0,9, piernas 1,9).
-	makeBlandito(p) {
-		const T = C.Teams[p.team];
-		const root = new THREE.Group();
-		const flip = new THREE.Group(); flip.position.y = 3; root.add(flip);
-		const body = new THREE.Group(); body.position.y = -3; flip.add(body);
-		const cloth = new THREE.MeshLambertMaterial({ color: CLOTH.main }), cloth2 = new THREE.MeshLambertMaterial({ color: CLOTH.second });
-		const teamMat = new THREE.MeshLambertMaterial({ color: T.color });
-		const add = (parent, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-		const joint = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
-		// Cadera (lastre de arena, centro de masa a 1,9) → cintura → cuello.
-		const hips = joint(body, 0, 1.9, 0);
-		add(hips, new THREE.BoxGeometry(2.0, 0.8, 1.4), cloth, 0, 0.2, 0);
-		const patchMat = new THREE.MeshLambertMaterial({ color: '#d8c49a' }); // parche cosido del lastre (perfil y espalda)
-		add(hips, new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), patchMat, 0, 0.2, 0.71).rotation.x = Math.PI / 2;
-		const waist = joint(hips, 0, 0.6, 0);
-		const front = new THREE.MeshLambertMaterial({ map: this.patterns[p.team] });
-		add(waist, new THREE.BoxGeometry(2.2, 1.2, 1.4), [cloth, cloth, cloth, cloth, cloth, front], 0, 0.6, 0);
-		const neck = joint(waist, 0, 1.25, 0);
-		add(neck, new THREE.SphereGeometry(1.05, 18, 14), cloth, 0, 1.2, 0);
-		// Costura central de la cabeza (seña de identidad, §3.16).
-		const seam = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.035, 4, 24, Math.PI), new THREE.MeshBasicMaterial({ color: '#8a6a4a' }));
-		seam.position.set(0, 1.2, 0); seam.rotation.y = Math.PI / 2; neck.add(seam);
-		const faceMat = new THREE.MeshBasicMaterial({ map: faceTexture('sonrisa', false), transparent: true });
-		const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.3), faceMat);
-		face.position.set(0, 1.15, -1.02); face.rotation.y = Math.PI; neck.add(face);
-		if (p.isBot) { // botón cosido: los bots se distinguen a simple vista (§4.7)
-			const btn = add(waist, new THREE.CylinderGeometry(0.28, 0.28, 0.12, 12), new THREE.MeshLambertMaterial({ color: '#96643a' }), -0.62, 0.9, -0.74);
-			btn.rotation.x = Math.PI / 2;
-		}
-		const j = { hips, waist, neck };
-		for (const [side, sx] of [['L', -1], ['R', 1]]) {
-			const sh = joint(waist, sx * 1.35, 0.95, 0);
-			add(sh, new THREE.BoxGeometry(0.44, 0.95, 0.44), cloth, 0, -0.45, 0);
-			const el = joint(sh, 0, -0.9, 0);
-			add(el, new THREE.BoxGeometry(0.42, 0.85, 0.42), cloth, 0, -0.4, 0);
-			add(el, new THREE.SphereGeometry(0.46, 12, 10), teamMat, 0, -1.15, 0); // manopla (zona reservada al equipo)
-			const deco = T.pattern === 'Rayas'
-				? new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.1, 12), new THREE.MeshLambertMaterial({ color: '#ffffff' }))
-				: new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
-			if (T.pattern === 'Rayas') deco.position.set(0, -1.15, 0); else deco.position.set(0, -1.1, -0.4);
-			el.add(deco);
-			const hip = joint(hips, sx * 0.5, 0, 0);
-			add(hip, new THREE.BoxGeometry(0.65, 0.85, 0.65), cloth2, 0, -0.42, 0);
-			const kn = joint(hip, 0, -0.85, 0);
-			add(kn, new THREE.BoxGeometry(0.6, 0.7, 0.6), cloth2, 0, -0.32, 0);
-			const an = joint(kn, 0, -0.65, 0);
-			add(an, new THREE.BoxGeometry(0.55, 0.4, 0.85), cloth2, 0, -0.2, -0.15);
-			j['sh' + side] = sh; j['el' + side] = el; j['hip' + side] = hip; j['kn' + side] = kn; j['an' + side] = an;
-		}
-		// Aro del equipo bajo los pies (ayuda de lectura de la vista previa).
-		const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.0, 24), new THREE.MeshBasicMaterial({ color: T.light, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
-		ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring);
-		return {
-			root, flip, body, j, ring, faceMat, faceKind: 'sonrisa', mats: { cloth, cloth2 }, team: p.team, blinkAt: 2 + Math.random() * 3, blinkUntil: 0,
-			cur: {}, loco: null, locoPrev: null, act: null, add: null, gest: null, look: 0, pulseAt: -1,
-			lie: 0, lieDir: 1, spin: 0, wasDown: false, prevState: 'Erguido', prevY: 0, prevVy: 0, ev: {},
-		};
 	}
 	// Dispara un clip de acción (capa de acción/torso) o aditivo sobre un jugador.
 	playClip(p, id) {
@@ -531,13 +481,13 @@ class View {
 		this.arc.visible = false; this.arc.frustumCulled = false; this.scene.add(this.arc);
 		this.jets = [];
 	}
-	confettiAt(x, y, z, teamKey) {
+	confettiAt(x, y, z, teamKey, k = 1) {
 		const c = this.cf, T = C.Teams[teamKey];
 		const palette = [T.color, T.light, '#ffffff', '#ffc23c', '#4bae6e'].map((h) => new THREE.Color(h));
 		for (let i = 0; i < c.n; i++) {
 			c.pos[i * 3] = x; c.pos[i * 3 + 1] = y; c.pos[i * 3 + 2] = z;
-			const a = Math.random() * TWO_PI, s = 10 + Math.random() * 30;
-			c.vel[i * 3] = Math.cos(a) * s; c.vel[i * 3 + 1] = 25 + Math.random() * 40; c.vel[i * 3 + 2] = Math.sin(a) * s;
+			const a = Math.random() * TWO_PI, s = (10 + Math.random() * 30) * k;
+			c.vel[i * 3] = Math.cos(a) * s; c.vel[i * 3 + 1] = (25 + Math.random() * 40) * k; c.vel[i * 3 + 2] = Math.sin(a) * s;
 			const col = palette[i % palette.length]; c.col[i * 3] = col.r; c.col[i * 3 + 1] = col.g; c.col[i * 3 + 2] = col.b;
 		}
 		c.life = 2.6; c.pts.visible = true;
@@ -674,17 +624,18 @@ class View {
 			m.flip.rotation.x = lieAng + (st === 'Lanzado' ? -m.spin : 0);
 			const yOff = (m.cur.y = lerp(m.cur.y || 0, pose.y || 0, kAlpha));
 			m.flip.position.y = lerp(3 + yOff, 0.95, m.lie);
+			m.flip.position.z = lerp(m.flip.position.z, -(pose.z || 0), kAlpha); // deslizarse hacia delante (celebración)
 			let sc = 1;
 			if (m.pulseAt >= 0) { const e = t - m.pulseAt, P2 = C.Feedback.Pulse; if (e <= P2.duration) sc = 1 + (P2.scale - 1) * Math.sin(Math.PI * e / P2.duration); else m.pulseAt = -1; }
 			m.body.scale.setScalar(sc);
 			// ── Cara automática (§3.18) y parpadeo A-39 ──
 			let kind = autoFace(p, m.ev, sim.t);
-			if (kind === 'sonrisa' && m.baseFace) kind = m.baseFace;
+			if (kind === 'alegre' && m.baseFace) kind = m.baseFace;
 			let blink = false;
 			if (t >= m.blinkAt) { blink = true; if (t >= m.blinkAt + ANIM.Clips['A-39'].duration) { m.blinkAt = t + 3 + Math.random() * 2; } }
-			if (kind === 'espiral' || kind === 'dormilon' || kind === 'estrellas' || kind === 'guino' || kind === 'lagrima') blink = false;
+			if (['espiral', 'dormilon', 'dormido', 'estrellas', 'guino', 'risa', 'lengua', 'corazones'].includes(kind)) blink = false;
 			const want = kind + (blink ? '_b' : '');
-			if (want !== m.faceKind) { m.faceKind = want; m.faceMat.map = faceTexture(kind, blink); m.faceMat.needsUpdate = true; }
+			if (want !== m.faceKind) { m.faceKind = want; m.faceMat.map = faceTexture(kind, blink, m.eyeColor); m.faceMat.needsUpdate = true; }
 			m.ring.visible = st !== 'Expulsado' && p.y < 0.5;
 			m.ring.material.opacity = p.human ? 1 : 0.8;
 			m.root.visible = true;

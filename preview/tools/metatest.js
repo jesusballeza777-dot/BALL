@@ -6,7 +6,7 @@ const { execFileSync } = require('child_process');
 execFileSync('python3', [path.join(__dirname, '../../scripts/build_preview.py'), '--sim'], { stdio: 'ignore' });
 global.localStorage = { s: {}, getItem(k) { return this.s[k] ?? null; }, setItem(k, v) { this.s[k] = String(v); }, removeItem(k) { delete this.s[k]; } };
 const M = require('../_sim.js');
-const { Profile, C, CATALOG, retalesPrice, rankOf, rankedRivalLevel, momentOf, dayIndex } = M;
+const { Profile, C, CATALOG, CATALOG_BY, ROSTER, FIGS, SLOTS, DEFAULT_EQUIP, LOOK, retalesPrice, gemPrice, rankOf, rankedRivalLevel, momentOf, dayIndex, chestOdds, chestPickRarity, chestRange, chestForLevel, medalGems } = M;
 let failures = 0, passed = 0;
 const eq = (name, got, want) => { if (JSON.stringify(got) === JSON.stringify(want)) passed++; else { failures++; console.log(`  ✗ ${name}: ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`); } };
 const ok = (name, cond) => eq(name, !!cond, true);
@@ -54,6 +54,7 @@ ok('sin Retales suficientes no compra', !Profile.buy('cuerpo_toalla_de_playa'));
 d.retales = 600; ok('compra con Retales justos', Profile.buy('cuerpo_toalla_de_playa') && d.retales === 0 && Profile.owns('cuerpo_toalla_de_playa'));
 ok('no se equipa lo que no tienes', !Profile.equip('cabeza', 'acc_gorra_de_visera'));
 ok('ningún artículo tiene efecto de juego', CATALOG.every((x) => Object.keys(x).sort().join() === 'acq,design,id,name,rarity,slot'));
+ok('ningún artículo del catálogo lleva números de juego en su diseño', CATALOG.every((x) => !/velocidad|fuerza|masa|colisi/i.test(x.design) || x.slot === 'titulo'));
 // Medallas con artículo: Primer Trapogol → Estrellas en los Ojos (logro del catálogo).
 d = fresh(); r = Profile.applyMatch(match({ trapogoles: 1, goals: 1 }));
 ok('Trapogol da su cara del catálogo', r.items.includes('cara_estrellas_en_los_ojos'));
@@ -75,6 +76,86 @@ ok('retos de la cancha dan Retales', r.retales.some((x) => x[0].startsWith('Reto
 ok('medallas Retador, Tiro perfecto, De primera y Portero líbero', ['retador', 'tiro_perfecto', 'de_primera', 'muro_que_despeja'].every((id) => r.ach.includes(id)));
 ok('retos diarios de cancha y despejes completados', r.challenges.filter((c) => c.done).length === 2);
 eq('tiro perfecto con nombre', momentOf({ shot: { quality: 'perfecto' }, goals: 1, dist: 20, since: 30 }).title, '✨ ¡TIRO PERFECTO!');
+
+// ═══ [U-08] Tablero «Proyecto Alejandría» ═══
+// Catálogo: 26 personajes, ranuras con valor por defecto, y todo artículo tiene su parámetro de dibujo.
+eq('26 personajes', ROSTER.length, 26);
+eq('26 personajes en el catálogo', CATALOG.filter((x) => x.slot === 'personaje').length, 26);
+ok('ids de personaje únicos', new Set(ROSTER.map((f) => f[0])).size === 26);
+ok('todo personaje inicial es Común', CATALOG.filter((x) => x.slot === 'personaje' && x.acq.kind === 'inicial').every((x) => x.rarity === 'Comun'));
+ok('hay 5 personajes de salida', CATALOG.filter((x) => x.slot === 'personaje' && x.acq.kind === 'inicial').length === 5);
+ok('los ids del catálogo no se repiten', new Set(CATALOG.map((x) => x.id)).size === CATALOG.length);
+ok('cada ranura obligatoria tiene un artículo inicial puesto por defecto', SLOTS.filter((s) => s.req).every((s) => CATALOG_BY[DEFAULT_EQUIP[s.id]] && CATALOG_BY[DEFAULT_EQUIP[s.id]].acq.kind === 'inicial' && CATALOG_BY[DEFAULT_EQUIP[s.id]].slot === s.id));
+ok('todo artículo con dibujo parametrizado tiene sus parámetros en LOOK', CATALOG.filter((x) => ['cuerpo', 'pantalon', 'botas', 'rostro', 'balon', 'rastro', 'gol', 'emote', 'emblema', 'aura', 'efecto'].includes(x.slot) || (x.slot === 'espalda' && x.id.startsWith('acc_alas'))).every((x) => LOOK[x.id] !== undefined));
+// Monedas: gemas solo para Raro, Épico y Legendario; Retales para Común y Poco común; nunca las dos.
+ok('las gemas solo compran Raro o superior', CATALOG.filter((x) => gemPrice(x) !== null).every((x) => ['Raro', 'Epico', 'Legendario'].includes(x.rarity)));
+ok('ningún artículo se vende por las dos monedas', CATALOG.every((x) => !(retalesPrice(x) !== null && gemPrice(x) !== null)));
+ok('los Legendarios no se compran: solo medallas, niveles, victorias o cofres', CATALOG.filter((x) => x.rarity === 'Legendario').every((x) => x.acq.kind !== 'gemas' && x.acq.kind !== 'retales'));
+d = fresh(); d.gems = 149; ok('sin gemas suficientes no compra', !Profile.buy('acc_gafas_azules'));
+d.gems = 150; ok('compra con gemas justas', Profile.buy('acc_gafas_azules') && d.gems === 0 && Profile.owns('acc_gafas_azules'));
+// Ranuras obligatorias no se pueden dejar vacías; las opcionales, sí.
+d = fresh(); Profile.grant('acc_gorra_roja'); Profile.equip('cabeza', 'acc_gorra_roja');
+ok('ranura opcional se vacía', Profile.equip('cabeza', null) && d.equip.cabeza === null);
+ok('ranura obligatoria no se vacía', !Profile.equip('cuerpo', null) && d.equip.cuerpo === 'cuerpo_lona_de_entreno');
+ok('no se equipa un artículo en otra ranura', !Profile.equip('botas', 'acc_gorra_roja'));
+// Dorsal y club.
+d = fresh(); Profile.setDorsal(120); eq('el dorsal se limita a 99', d.dorsal, 99); Profile.setDorsal(-4); eq('el dorsal no baja de 0', d.dorsal, 0);
+ok('nombre de club válido', Profile.setClub('  Las Estrellas  ') && d.club.name === 'Las Estrellas');
+ok('nombre de club demasiado corto', !Profile.setClub('ab'));
+// Cofres: port de ChestLogic.
+for (const t of C.Chests.Order) eq('probabilidades de ' + t + ' suman 1', +Object.values(chestOdds(t)).reduce((a, b) => a + b, 0).toFixed(9), 1);
+eq('cofre del nivel 3', chestForLevel(3), 'Madera'); eq('cofre del nivel 10', chestForLevel(10), 'Oro'); eq('cofre del nivel 25', chestForLevel(25), 'Violeta');
+eq('rareza con r=0 en Madera', chestPickRarity('Madera', { Comun: 3, PocoComun: 3 }, 0), 'Comun');
+eq('sin Comunes baja a Poco común', chestPickRarity('Madera', { PocoComun: 3 }, 0), 'PocoComun');
+eq('medalla de 200 Retales da 25 gemas', medalGems(200), 25);
+d = fresh(); Profile.addChest('Violeta');
+ok('un cofre violeta nunca da Comunes ni Poco comunes', (() => { for (let i = 0; i < 30; i++) { Profile.addChest('Violeta'); const r = Profile.openChest('Violeta'); if (r.items.some((id) => ['Comun', 'PocoComun'].includes(CATALOG_BY[id].rarity))) return false; } return true; })());
+d = fresh(); Profile.addChest('Oro');
+const before = { r: d.retales, g: d.gems }, res = Profile.openChest('Oro');
+ok('abrir un cofre da 2 artículos nuevos, Retales y gemas', res.items.length === 2 && res.items.every((id) => Profile.owns(id)) && d.retales === before.r + res.coins + res.converted && d.gems === before.g + res.gems && d.chests.Oro === 0);
+ok('no se abre un cofre que no se tiene', Profile.openChest('Plata') === null);
+d = fresh(); for (const x of CATALOG) d.owned[x.id] = true; Profile.addChest('Oro'); const dup = Profile.openChest('Oro');
+ok('si ya lo tienes todo, el cofre se convierte en Retales', dup.items.length === 0 && dup.converted === 200);
+// Cofres por subir de nivel y por medallas (y gemas por nivel).
+d = fresh();
+r = Profile.applyMatch(match({ outcome: 'win', goals: 1 }));
+ok('una medalla da gemas y un cofre de plata', r.ach.includes('primer_gol') && d.gems >= C.Gems.PerMedal.Bronce && d.chests.Plata >= 1 && r.gems >= C.Gems.PerMedal.Bronce && r.chests.includes('Plata'));
+d = fresh(); d.xp = Profile.xpForLevel(1) - 1; const lv = Profile.applyMatch(match({}));
+ok('subir de nivel da gemas y el cofre del nivel', lv.levelUps.length >= 1 && lv.gems >= C.Gems.PerLevel && lv.chests.includes('Madera'));
+// Personajes por nivel: Hielo (nivel 3).
+d = fresh(); Profile.addXP(Profile.xpForLevel(1) + Profile.xpForLevel(2) + 5); const got2 = []; Profile.checkEarned(got2);
+ok('el nivel 3 da el personaje Hielo', got2.includes('fig_hielo'));
+// Coleccionista: 10 personajes.
+d = fresh(); for (const f of ROSTER.slice(0, 10)) Profile.grant('fig_' + f[0]); const col = []; Profile.checkCollection(col);
+ok('10 personajes dan la medalla Coleccionista', col.includes('coleccionista') && !!d.ach.coleccionista);
+// Códigos.
+d = fresh();
+ok('código desconocido', !Profile.redeem('NOEXISTE').ok);
+const c1 = Profile.redeem('trapoball'); ok('código en minúsculas canjea Retales', c1.ok && d.retales === C.Codes.TRAPOBALL.retales);
+ok('el código solo se canjea una vez', !Profile.redeem('TRAPOBALL').ok && d.retales === C.Codes.TRAPOBALL.retales);
+Profile.redeem('CORONA'); eq('código de gemas', d.gems, C.Codes.CORONA.gems);
+Profile.redeem('ALEJANDRIA'); eq('código de cofre', d.chests.Oro, 1);
+// Copa Trapo.
+d = fresh(); Profile.startCup();
+const win = (o) => match(Object.assign({ outcome: 'win', scoreA: 2, scoreB: 0 }, o || {}));
+let cr = Profile.cupMatchDone(win()); eq('gana la ronda 1 y pasa', cr.state + d.cup.round, 'next1');
+cr = Profile.cupMatchDone(win({ scoreB: 1 })); eq('gana la ronda 2 y pasa', cr.state + d.cup.round, 'next2');
+cr = Profile.cupMatchDone(win({ scoreB: 1 }));
+ok('campeón con goles encajados: copa de oro, cofre de oro y premio', cr.state === 'champion' && cr.cup === 'oro' && d.cups.oro === 1 && cr.chests.includes('Oro') && cr.rewards.retales === C.Cup.Rewards.Champion.retales && !d.cup.active && !!d.ach.campeon_copa);
+d = fresh(); Profile.startCup(); Profile.cupMatchDone(win()); Profile.cupMatchDone(win()); cr = Profile.cupMatchDone(win());
+ok('campeón sin encajar ningún gol: copa invicta y cofre violeta', cr.cup === 'morada' && d.cups.morada === 1 && cr.chests.includes('Violeta'));
+d = fresh(); Profile.startCup(); Profile.cupMatchDone(win()); Profile.cupMatchDone(win()); cr = Profile.cupMatchDone(match({ outcome: 'loss', scoreA: 0, scoreB: 1 }));
+ok('perder la final da la copa de plata y cofre de plata', cr.state === 'out' && cr.cup === 'plata' && cr.chests.includes('Plata'));
+d = fresh(); Profile.startCup(); cr = Profile.cupMatchDone(match({ outcome: 'loss', scoreA: 0, scoreB: 2 }));
+ok('perder en cuartos: sin copa, solo participación', cr.state === 'out' && cr.cup === null && cr.rewards.retales === C.Cup.Rewards.Participation.retales && !d.cup.active);
+d = fresh(); Profile.startCup(); cr = Profile.cupMatchDone(match({ outcome: 'draw', scoreA: 1, scoreB: 1, shots: 3, wonShootout: true }));
+ok('un empate se decide por tiros a puerta', cr.state === 'next');
+// Migración: un perfil guardado antes de U-08 (sin gemas, cofres ni ranuras nuevas) se completa y sigue válido.
+localStorage.setItem('tb_profile', JSON.stringify({ v: 1, created: 1, level: 7, xp: 5, totalXP: 100, retales: 300, matches: 4, wins: 2, owned: { cuerpo_lona_de_entreno: true, cuerpo_pana_otonal: true }, equip: { cuerpo: 'cuerpo_pana_otonal', rostro: 'cara_sonrisa_cosida', cabeza: null }, challenges: { reserve: [], lastDay: null, rerollDay: null }, settings: { master: 0.5 } }));
+Profile.load(); d = Profile.data;
+ok('perfil antiguo: conserva nivel, Retales y camiseta', d.level === 7 && d.retales === 300 && d.equip.cuerpo === 'cuerpo_pana_otonal');
+ok('perfil antiguo: gana gemas, cofres, escudo y personaje', d.gems === 0 && d.chests.Oro === 0 && d.equip.emblema === 'emb_estrella_oro' && d.equip.personaje === 'fig_rayo' && d.dorsal === 10);
+
 // Jugadas con nombre.
 eq('gol de oro', momentOf({ golden: true }).title, '✨ ¡GOL DE ORO!');
 eq('cañonazo', momentOf({ dist: 50, goals: 1, since: 20 }).title, '💣 ¡CAÑONAZO!');
