@@ -13,9 +13,15 @@ const F = C.Field;
 let HL = F.Length / 2; // 56
 let HW = F.Width / 2; // 32
 let KX = 1, KZ = 1; // factor lineal del campo respecto al reglamentario
+const ARC = C.Arcade; // [U-06] modo arcade
 const FIELD_SCALES = { Reglamentario: 1, Grande: 2, Gigante: 4 }; // lado ×1, ×2 (área ×4), ×4 (área ×16)
 function setFieldScale(k) { KX = KZ = k; HL = (F.Length / 2) * k; HW = (F.Width / 2) * k; }
-const GW = F.GoalWidth / 2; // 20 (porterías 40 × 21 a petición del propietario, U-01 y U-03)
+const GW = F.GoalWidth / 2; // 30 (porterías 60 × 31,5 a petición del propietario, U-04)
+// [U-06] Boca de cada portería: centro z y medio ancho. Normalmente centrada y completa; el evento «Portería móvil»
+// la estrecha y la desliza. sx = signo de x de la portería (−1 = la de Tomate, +1 = la de Cielo).
+const MOUTH = { '-1': { z: 0, hw: GW }, '1': { z: 0, hw: GW } };
+const mouthOf = (sx) => MOUTH[sx < 0 ? '-1' : '1'];
+const inMouth = (sx, z, pad = 0) => { const m = mouthOf(sx); return Math.abs(z - m.z) <= m.hw + pad; };
 
 // ── Estadios como datos (Vol. III DOC 03 §3.23): coordenadas del mapa 0–112 × 0–64 → espacio local ───
 // En los campos grandes de la vista previa las posiciones se reparten en proporción; los radios no cambian.
@@ -23,7 +29,8 @@ const Stadium = {
 	toLocal(at) { return { x: (at[0] - F.Length / 2) * KX, z: (at[1] - F.Width / 2) * KZ }; },
 	structures(name) {
 		const st = C.Stadiums[name];
-		return ((st && st.structures) || []).map((s) => Object.assign({ kind: s.kind, radius: s.radius }, Stadium.toLocal(s.at)));
+		const list = st && Array.isArray(st.structures) ? st.structures : [];
+		return list.map((s) => Object.assign({ kind: s.kind, radius: s.radius }, Stadium.toLocal(s.at)));
 	},
 	cannons(name) {
 		const out = [];
@@ -52,7 +59,7 @@ const Stadium = {
 		return { vx: (c.target.x - from.x) / T, vy: GRAV * T / 2, vz: (c.target.z - from.z) / T };
 	},
 };
-const BR = C.Ball.Diameter / 2; // 4
+let BR = C.Ball.Diameter / 2; // 4 (el balón cambia de tamaño en el modo arcade)
 const GRAV = C.Physics.Gravity;
 const RAD = Math.PI / 180;
 const TWO_PI = Math.PI * 2;

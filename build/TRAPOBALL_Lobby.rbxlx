@@ -1348,6 +1348,9 @@ Config.CHANGELOG = {
 			"U-01",
 			"U-02",
 			"U-03",
+			"U-04",
+			"U-05",
+			"U-06",
 		},
 	},
 }
@@ -1667,19 +1670,19 @@ Config.Field = {
 	Width = 64,
 	WallHeight = 6, -- [DOC 04 §4.8] paredes hinchables de 6 studs
 	CeilingHeight = 40, -- [DOC 04 §4.8] techo invisible a 40 studs (por encima del larguero de 21)
-	-- [U-01 / U-03] Peticiones del propietario: porterías 2 veces más largas que las del DOC 04 §4.8 (20 × 14) y
-	-- 3 veces más altas (29-nov-2026), luego a la mitad de esa altura (30-nov-2026). El fondo no cambia.
-	-- Ver docs/DECISION_LOG.md (sección 7).
-	GoalWidth = 40, -- 20 × 2
-	GoalHeight = 21, -- 42 / 2 (= 14 × 1,5)
+	-- [U-01 / U-03 / U-04] Peticiones del propietario sobre la portería del DOC 04 §4.8 (20 × 14): 40 × 42
+	-- (29-nov), 40 × 21 (30-nov) y, después, la mitad más de alto y la mitad más de largo: 60 × 31,5.
+	-- El fondo no cambia. Ver docs/DECISION_LOG.md (sección 7).
+	GoalWidth = 60, -- 40 × 1,5
+	GoalHeight = 31.5, -- 21 × 1,5
 	GoalDepth = 6,
 	-- [P-40 CONFLICTO-V2] Con 6 studs de fondo un balón de 8 no puede cruzar entero el plano (regla 7.1).
 	-- La red del fondo es elástica: su colisión está a GoalNetDepth. Ver docs/DECISION_LOG.md.
 	GoalNetDepth = 9,
 	PostThickness = 1,
-	-- [U-02 DERIVADO] El área (32 × 14 en el DOC 04 §4.8) se ensancha a 52 para seguir abrazando la portería con
-	-- los mismos 6 studs de margen por lado; el fondo de 14 no cambia.
-	AreaWidth = 52,
+	-- [U-02 / U-05 DERIVADO] El área (32 × 14 en el DOC 04 §4.8) tiene que abrazar la portería: con una boca de 60
+	-- en un campo de 64, el área ocupa todo el ancho. El fondo de 14 no cambia.
+	AreaWidth = 64,
 	AreaDepth = 14,
 	CenterCircleRadius = 14, -- [DOC 04 §4.8 / E-05] círculo central de radio 14 = distancia de respeto
 	BoundaryHeight = 60, -- [PROTO] pared invisible por encima del techo de juego
@@ -1754,7 +1757,7 @@ Config.Match = {
 -- Estadios (DOC 03 §3.9–3.13): campo base + elementos como datos + piel + ambiente
 ---------------------------------------------------------------------------
 Config.Stadiums = {
-	Order = { "Playa", "Nieve", "Tejado" },
+	Order = { "Playa", "Nieve", "Tejado", "Luna", "Volcan", "Disco" },
 	-- Reglas para cualquier elemento móvil [D-40]: simétrico, anunciado ≥ 2 s, periódico (reloj del servidor),
 	-- moderado (tambalea o lanza, nunca derriba) y neutral con la portería.
 	MinWarning = 2,
@@ -1860,6 +1863,82 @@ Config.Stadiums = {
 			amber = Color3.fromRGB(255, 197, 107), -- #FFC56B Foco
 		},
 		music = "FunkNocturno",
+	},
+	-- [U-06] Estadios nuevos del modo arcade (petición del propietario, 30-nov-2026). Jugables en la vista previa;
+	-- en Roblox quedan fuera de la rotación (`enabled = false`) hasta tener arte y física probados en Studio.
+	Luna = {
+		concept = "Cancha de fieltro gris en la Luna, con la Tierra de fondo",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{ kind = "Gravedad", zone = "Todo", period = 0, gravity = 0.45 }, -- saltos y balones lentos y altos
+		},
+		structures = {
+			{ kind = "Roca", at = { 30, 16 }, radius = 2.5 },
+			{ kind = "Roca", at = { 82, 16 }, radius = 2.5 },
+			{ kind = "Roca", at = { 30, 48 }, radius = 2.5 },
+			{ kind = "Roca", at = { 82, 48 }, radius = 2.5 },
+		},
+		colors = {
+			dust = Color3.fromRGB(200, 204, 214),
+			space = Color3.fromRGB(16, 18, 40),
+			earth = Color3.fromRGB(70, 150, 230),
+		},
+		music = "Espacial",
+	},
+	Volcan = {
+		concept = "Isla de gelatina de fresa con géiseres que soplan",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{
+				kind = "Geiser",
+				zone = "Puntos",
+				period = 15,
+				phase = 0,
+				warning = 2, -- burbujas y silbido
+				radius = 4,
+				up = 55, -- lanza hacia arriba lo que esté encima: nunca derriba
+				geysers = { { 28, 32 }, { 84, 32 } },
+			},
+		},
+		structures = {
+			{ kind = "Roca", at = { 56, 6 }, radius = 2 },
+			{ kind = "Roca", at = { 56, 58 }, radius = 2 },
+		},
+		colors = {
+			lava = Color3.fromRGB(255, 90, 70),
+			rock = Color3.fromRGB(70, 50, 60),
+			glow = Color3.fromRGB(255, 190, 80),
+		},
+		music = "Tambores",
+	},
+	Disco = {
+		concept = "Pista de baile hinchable con luces y aceleradores",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{ kind = "Pista", zone = "Todo", period = 8, phase = 0, warning = 0 }, -- el suelo cambia de color cada 8 s
+			{
+				kind = "Acelerador",
+				zone = "Puntos",
+				period = 0,
+				radius = 3,
+				boost = 1.5, -- ×1,5 de velocidad durante 1,5 s al pisarlo
+				duration = 1.5,
+				pads = { { 40, 20 }, { 72, 20 }, { 40, 44 }, { 72, 44 } },
+			},
+		},
+		structures = {},
+		colors = {
+			pink = Color3.fromRGB(255, 79, 163),
+			cyan = Color3.fromRGB(63, 224, 255),
+			gold = Color3.fromRGB(255, 205, 70),
+		},
+		music = "Disco",
 	},
 }
 
@@ -2364,6 +2443,10 @@ Config.Controls = {
 		Gestures = "G",
 		Scoreboard = "Tab",
 		Menu = "Escape",
+		-- [U-06] Modo arcade: habilidad de la posición, tiro cargado y pase directo.
+		Ability = "Q",
+		Shoot = "K",
+		PassTo = "R",
 	},
 	DefaultGamepad = {
 		Sprint = "ButtonL3",
@@ -2372,6 +2455,9 @@ Config.Controls = {
 		HandRight = "ButtonR2",
 		Throw = "ButtonX",
 		Tackle = "ButtonB",
+		Ability = "ButtonY", -- [U-06]
+		Shoot = "ButtonR1", -- [U-06] mantener para cargar
+		PassTo = "ButtonL1", -- [U-06]
 		Gestures = "DPadUp",
 		Scoreboard = "ButtonSelect",
 		Menu = "ButtonStart",
@@ -3423,6 +3509,113 @@ Config.Unlocks = {
 		CopaFinDeSemana = { weekend = true, opens = { "Copa" }, announce = "banner_modo" },
 	},
 	AlwaysOpen = { "UnirseClub" },
+}
+
+---------------------------------------------------------------------------
+-- Modo arcade [U-06]: posiciones con habilidad especial, tiro cargado, pase directo, balón que cambia y
+-- campo con vida. Petición del propietario (30-nov-2026): no está en la Biblia; todos los valores son [PROTO].
+-- Lógica pura: Logic/ArcadeRules. Ver docs/DECISION_LOG.md (sección 7).
+---------------------------------------------------------------------------
+Config.Arcade = {
+	-- Alineación por defecto de cada equipo (el Portero siempre; el resto lo elige el jugador o el bot).
+	Lineup = { "Ancla", "Defensor", "Corredor", "Delantero" },
+	Positions = {
+		Order = { "Ancla", "Defensor", "Tanque", "Muelle", "Organizador", "Corredor", "Delantero" },
+		Ancla = {
+			label = "Portero",
+			icon = "🧤",
+			ability = "Gigante",
+			depth = 0.82,
+			desc = "Se hace gigante y tapa la portería",
+		},
+		Defensor = {
+			label = "Defensor",
+			icon = "🛡",
+			ability = "PlacajeArea",
+			depth = 0.6,
+			desc = "Placaje de área que derriba a todos los rivales cerca",
+		},
+		Tanque = {
+			label = "Tanque",
+			icon = "🪨",
+			ability = "Imparable",
+			depth = 0.45,
+			desc = "Nadie lo derriba y arrolla a quien choca",
+		},
+		Muelle = {
+			label = "Muelle",
+			icon = "🌀",
+			ability = "Supersalto",
+			depth = 0.46,
+			desc = "Salta altísimo y carga la catapulta más rápido",
+		},
+		Organizador = {
+			label = "Organizador",
+			icon = "🧲",
+			ability = "Iman",
+			depth = 0.4,
+			desc = "Atrae el balón suelto hacia sus manoplas",
+		},
+		Corredor = {
+			label = "Corredor",
+			icon = "👟",
+			ability = "Turbo",
+			depth = 0.36,
+			desc = "Turbo de velocidad sin gastar resistencia",
+		},
+		Delantero = {
+			label = "Delantero",
+			icon = "🎯",
+			ability = "Supertiro",
+			depth = 0.28,
+			desc = "Tira más fuerte y prepara un supertiro de fuego",
+		},
+	},
+	-- duration = segundos activa; cooldown = segundos hasta poder usarla otra vez.
+	Abilities = {
+		Gigante = { duration = 3, cooldown = 15, scale = 2 }, -- ejemplo del propietario: 3 s y 15 s de espera
+		PlacajeArea = { duration = 0.4, cooldown = 12, radius = 9, knock = 30 },
+		Imparable = { duration = 4, cooldown = 15, knock = 26 },
+		Supersalto = { duration = 0, cooldown = 8, jumpMult = 2.4 },
+		Iman = { duration = 1.5, cooldown = 14, radius = 24, pull = 46 },
+		Turbo = { duration = 3, cooldown = 10, speedMult = 1.6 },
+		Supertiro = { duration = 6, cooldown = 12, powerMult = 1.8 },
+	},
+	ShotPowerMult = { Delantero = 1.3 }, -- el delantero tiene una potencia mayor siempre
+	-- Tiro cargado: cuanto más se mantiene, más fuerte y más alto. El medidor enseña la fuerza y el ángulo.
+	Shot = { chargeTime = 1.2, speedMin = 34, speedMax = 92, pitchMinDeg = 6, pitchMaxDeg = 36, autoAimDeg = 30 },
+	-- Pase directo: elige al compañero mejor colocado delante (o el más cercano) y le da el balón al pie.
+	Pass = { coneDeg = 75, lead = 0.4, speed = 48, maxRange = 70 },
+	Throw = { rivalSpeed = 38, rivalUp = 16 }, -- aventar a un rival agarrado
+	-- El balón cambia de repente: se anuncia 2 s antes y dura 14 s.
+	BallMutators = {
+		FirstAt = 22,
+		Every = { 22, 30 },
+		Warning = 2,
+		Duration = 14,
+		Order = { "Gigante", "Mini", "Saltarina", "Flotante", "Rapida", "Pesada" },
+		List = {
+			Gigante = { label = "Balón gigante", scale = 1.6 },
+			Mini = { label = "Balón mini", scale = 0.55, speed = 1.15 },
+			Saltarina = { label = "Balón saltarín", restitution = 0.92 },
+			Flotante = { label = "Balón flotante", gravity = 0.35 },
+			Rapida = { label = "Balón rápido", speed = 1.45, damping = 0.4 },
+			Pesada = { label = "Balón pesado", speed = 0.65, restitution = 0.12, gravity = 1.5 },
+		},
+	},
+	-- El campo tiene vida: eventos de 10–15 s anunciados 2 s antes.
+	ArenaEvents = {
+		FirstAt = 40,
+		Every = { 30, 40 },
+		Warning = 2,
+		Order = { "Disco", "Obstaculos", "PorteriaMovil", "Viento" },
+		List = {
+			Disco = { label = "¡Fiesta en el campo!", duration = 12 }, -- el césped cambia de color y late
+			Obstaculos = { label = "¡Obstáculos!", duration = 12, count = 6, radius = 2.6, height = 5 },
+			PorteriaMovil = { label = "¡Las porterías se mueven!", duration = 15, width = 30, period = 6 },
+			Viento = { label = "¡Viento!", duration = 10, force = 10 },
+		},
+	},
 }
 
 ---------------------------------------------------------------------------
@@ -6503,6 +6696,168 @@ return AnimationRules
         </Item>
         <Item class="ModuleScript" referent="14">
           <Properties>
+            <string name="Name">ArcadeRules</string>
+            <string name="Source"><![CDATA[--!strict
+--[[
+	ArcadeRules — modo arcade [U-06] (petición del propietario, 30-nov-2026). Lógica pura.
+
+	· Posiciones con habilidad especial (Config.Arcade.Positions/Abilities): activar, duración y enfriamiento.
+	· Tiro cargado: cuanto más se mantiene el botón, más fuerte y más alto (con medidor de 0 a 100 %).
+	· Pase directo al compañero mejor colocado.
+	· Balón que cambia de repente (tamaño, bote, flotación, velocidad, peso) y eventos del campo, con aviso previo.
+	· Alineación de 4: Portero + 3 posiciones distintas.
+]]
+
+local ArcadeRules = {}
+
+export type AbilityState = { activeUntil: number, readyAt: number }
+
+function ArcadeRules.abilityOf(position: string, cfg): string?
+	local p = cfg.Arcade.Positions[position]
+	return p and p.ability
+end
+
+function ArcadeRules.newAbility(): AbilityState
+	return { activeUntil = -math.huge, readyAt = -math.huge }
+end
+
+function ArcadeRules.ready(st: AbilityState, now: number): boolean
+	return now >= st.readyAt
+end
+
+-- Activa la habilidad si está lista. Devuelve true si se activó.
+function ArcadeRules.use(st: AbilityState, ability: string, now: number, cfg): boolean
+	local a = cfg.Arcade.Abilities[ability]
+	if not a or now < st.readyAt then
+		return false
+	end
+	st.activeUntil = now + a.duration
+	st.readyAt = now + a.cooldown
+	return true
+end
+
+function ArcadeRules.active(st: AbilityState, now: number): boolean
+	return now < st.activeUntil
+end
+
+-- Fracción del enfriamiento que falta (1 = recién usada, 0 = lista), para el anillo del botón.
+function ArcadeRules.cooldownLeft(st: AbilityState, ability: string, now: number, cfg): number
+	local a = cfg.Arcade.Abilities[ability]
+	if not a or now >= st.readyAt then
+		return 0
+	end
+	return math.clamp((st.readyAt - now) / a.cooldown, 0, 1)
+end
+
+-- Tiro cargado: (fracción 0..1, velocidad, ángulo en grados). El delantero tira más fuerte y el supertiro, más.
+function ArcadeRules.shot(chargeSeconds: number, position: string?, supershot: boolean, cfg): (number, number, number)
+	local S = cfg.Arcade.Shot
+	local f = math.clamp(chargeSeconds / S.chargeTime, 0, 1)
+	local speed = S.speedMin + (S.speedMax - S.speedMin) * f
+	speed *= (position and cfg.Arcade.ShotPowerMult[position]) or 1
+	if supershot then
+		speed *= cfg.Arcade.Abilities.Supertiro.powerMult
+	end
+	local pitch = S.pitchMinDeg + (S.pitchMaxDeg - S.pitchMinDeg) * f
+	return f, speed, pitch
+end
+
+-- Pase directo: mejor compañero dentro del cono delantero (el más cercano al eje); si no hay, el más cercano.
+-- `mates` = { {id, x, z} }; `facing` = {x, z} unitario. Devuelve el id o nil.
+function ArcadeRules.passTarget(from, facing, mates, cfg)
+	local P = cfg.Arcade.Pass
+	local bestId, bestScore = nil, math.huge
+	local nearId, nearD = nil, math.huge
+	for _, m in mates do
+		local dx, dz = m.x - from.x, m.z - from.z
+		local d = math.sqrt(dx * dx + dz * dz)
+		if d > 1e-3 and d <= P.maxRange then
+			if d < nearD then
+				nearId, nearD = m.id, d
+			end
+			local cos = (dx * facing.x + dz * facing.z) / d
+			local ang = math.deg(math.acos(math.clamp(cos, -1, 1)))
+			if ang <= P.coneDeg then
+				local score = ang + d * 0.3
+				if score < bestScore then
+					bestId, bestScore = m.id, score
+				end
+			end
+		end
+	end
+	return bestId or nearId
+end
+
+-- Alineación: Portero + 3 posiciones distintas. `human` (opcional) es la posición que eligió el jugador.
+-- `r` = función aleatoria 0..1 (para variar las de los bots); sin ella, la alineación por defecto.
+function ArcadeRules.lineup(human: string?, r: (() -> number)?, cfg): { string }
+	local out = { "Ancla" }
+	local pool = {}
+	for _, pos in cfg.Arcade.Positions.Order do
+		if pos ~= "Ancla" and pos ~= human then
+			table.insert(pool, pos)
+		end
+	end
+	if human and human ~= "Ancla" then
+		table.insert(out, human)
+	end
+	if r then
+		for i = #pool, 2, -1 do
+			local j = math.floor(r() * i) + 1
+			pool[i], pool[j] = pool[j], pool[i]
+		end
+	else
+		pool = {}
+		for _, pos in cfg.Arcade.Lineup do
+			if pos ~= "Ancla" and pos ~= human then
+				table.insert(pool, pos)
+			end
+		end
+	end
+	local k = 1
+	while #out < 4 and pool[k] do
+		table.insert(out, pool[k])
+		k += 1
+	end
+	return out
+end
+
+-- Siguiente cambio del balón o evento del campo: nombre (sin repetir el anterior) y cuándo (s del reloj).
+function ArcadeRules.nextOf(section, last: string?, now: number, r: () -> number)
+	local order = section.Order
+	local name = order[math.floor(r() * #order) + 1]
+	if name == last and #order > 1 then
+		name = order[(table.find(order, name) :: number) % #order + 1]
+	end
+	local wait = section.Every[1] + (section.Every[2] - section.Every[1]) * r()
+	return name, now + wait
+end
+
+-- Propiedades físicas del balón con un cambio activo (multiplicadores; 1 = normal).
+function ArcadeRules.ballMods(mutator: string?, cfg)
+	local m = mutator and cfg.Arcade.BallMutators.List[mutator]
+	return {
+		scale = (m and m.scale) or 1,
+		speed = (m and m.speed) or 1,
+		gravity = (m and m.gravity) or 1,
+		restitution = m and m.restitution, -- nil = la del balón
+		damping = (m and m.damping) or 1,
+	}
+end
+
+-- Portería móvil: desplazamiento lateral del centro de la boca en el instante t del evento.
+function ArcadeRules.goalOffset(t: number, fieldWidth: number, cfg): number
+	local E = cfg.Arcade.ArenaEvents.List.PorteriaMovil
+	local room = fieldWidth / 2 - E.width / 2
+	return room * math.sin(2 * math.pi * t / E.period)
+end
+
+return ArcadeRules
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="15">
+          <Properties>
             <string name="Name">BodyStates</string>
             <string name="Source"><![CDATA[--[[
 	BodyStates — estados del cuerpo y mezcla de control (DOC 02 §2.1 Vol. I; §2.11 Vol. II).
@@ -6730,7 +7085,7 @@ return BodyStates
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="15">
+        <Item class="ModuleScript" referent="16">
           <Properties>
             <string name="Name">BotBrain</string>
             <string name="Source"><![CDATA[--[[
@@ -7022,7 +7377,7 @@ return BotBrain
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="16">
+        <Item class="ModuleScript" referent="17">
           <Properties>
             <string name="Name">CatapultLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -7187,7 +7542,7 @@ return CatapultLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="17">
+        <Item class="ModuleScript" referent="18">
           <Properties>
             <string name="Name">ChainLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -7347,7 +7702,7 @@ return ChainLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="18">
+        <Item class="ModuleScript" referent="19">
           <Properties>
             <string name="Name">ChallengeLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -7503,7 +7858,7 @@ return ChallengeLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="20">
           <Properties>
             <string name="Name">CommentaryDirector</string>
             <string name="Source"><![CDATA[--[[
@@ -7760,7 +8115,7 @@ return CommentaryDirector
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="20">
+        <Item class="ModuleScript" referent="21">
           <Properties>
             <string name="Name">CosmeticRules</string>
             <string name="Source"><![CDATA[--[[
@@ -8062,7 +8417,7 @@ return CosmeticRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="21">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">EconomyLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -8160,7 +8515,7 @@ return EconomyLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">EmblemRules</string>
             <string name="Source"><![CDATA[--[[
@@ -8333,7 +8688,7 @@ return EmblemRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">ExpressionRules</string>
             <string name="Source"><![CDATA[--!strict
@@ -8410,7 +8765,7 @@ return ExpressionRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">FeedbackRules</string>
             <string name="Source"><![CDATA[--!strict
@@ -8631,7 +8986,7 @@ return FeedbackRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">FoulRules</string>
             <string name="Source"><![CDATA[--[[
@@ -8788,7 +9143,7 @@ return FoulRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">GrabValidator</string>
             <string name="Source"><![CDATA[--[[
@@ -8897,7 +9252,7 @@ return GrabValidator
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">HandMatrix</string>
             <string name="Source"><![CDATA[--[[
@@ -9043,7 +9398,7 @@ return HandMatrix
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">LeagueLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -9419,7 +9774,7 @@ return LeagueLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">LiveSwitches</string>
             <string name="Source"><![CDATA[--!strict
@@ -9480,7 +9835,7 @@ return LiveSwitches
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">MasteryLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -9595,7 +9950,7 @@ return MasteryLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">MatchClock</string>
             <string name="Source"><![CDATA[--[[
@@ -9686,7 +10041,7 @@ return MatchClock
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">MatchStateMachine</string>
             <string name="Source"><![CDATA[--[[
@@ -9825,7 +10180,7 @@ return MatchStateMachine
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">MatchmakingLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -10162,7 +10517,7 @@ return MatchmakingLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">ModerationLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -10228,7 +10583,7 @@ return ModerationLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">NoticeQueue</string>
             <string name="Source"><![CDATA[--!strict
@@ -10285,7 +10640,7 @@ return NoticeQueue
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">PlayerSchema</string>
             <string name="Source"><![CDATA[--[[
@@ -10712,7 +11067,7 @@ return PlayerSchema
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Progression</string>
             <string name="Source"><![CDATA[--[[
@@ -10925,7 +11280,7 @@ return Progression
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">ReceiptLedger</string>
             <string name="Source"><![CDATA[--[[
@@ -11002,7 +11357,7 @@ return ReceiptLedger
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Scoring</string>
             <string name="Source"><![CDATA[--[[
@@ -11115,7 +11470,7 @@ return Scoring
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">ShopRotation</string>
             <string name="Source"><![CDATA[--[[
@@ -11262,7 +11617,7 @@ return ShopRotation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">StadiumDefinition</string>
             <string name="Source"><![CDATA[--!strict
@@ -11494,7 +11849,7 @@ return StadiumDefinition
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">TackleRules</string>
             <string name="Source"><![CDATA[--[[
@@ -11607,7 +11962,7 @@ return TackleRules
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">TechniqueDetector</string>
             <string name="Source"><![CDATA[--!strict
@@ -11761,7 +12116,7 @@ return TechniqueDetector
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">TournamentLogic</string>
             <string name="Source"><![CDATA[--[[
@@ -11883,7 +12238,7 @@ return TournamentLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">TrainingYardLogic</string>
             <string name="Source"><![CDATA[--!strict
@@ -12095,7 +12450,7 @@ return TrainingYardLogic
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">TutorialScript</string>
             <string name="Source"><![CDATA[--!strict
@@ -12265,7 +12620,7 @@ return TutorialScript
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">UnlockRules</string>
             <string name="Source"><![CDATA[--!strict
@@ -12361,7 +12716,7 @@ return UnlockRules
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Net</string>
           <string name="Source"><![CDATA[--[[
@@ -12463,7 +12818,7 @@ return Net
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--[[
@@ -12615,11 +12970,11 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="50">
+      <Item class="Folder" referent="51">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Geometry</string>
             <string name="Source"><![CDATA[--[[
@@ -12755,7 +13110,7 @@ return Geometry
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Signal</string>
             <string name="Source"><![CDATA[--[[
@@ -12823,11 +13178,11 @@ return Signal
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="53">
+  <Item class="ServerScriptService" referent="54">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="54">
+    <Item class="Script" referent="55">
       <Properties>
         <string name="Name">Main</string>
         <token name="RunContext">0</token>
@@ -12908,6 +13263,7 @@ local ORDER = {
 	{ "Throw", Physics.Throw },
 	{ "Chain", Physics.Chain },
 	{ "Techniques", Physics.Techniques },
+	{ "Abilities", Physics.Abilities },
 	{ "Simulation", Physics.Simulation },
 	{ "Telemetry", Meta.Telemetry },
 	{ "PlayerData", Meta.PlayerData },
@@ -13024,11 +13380,11 @@ print("[TRAPOBALL] Servidor listo")
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Folder" referent="55">
+    <Item class="Folder" referent="56">
       <Properties>
         <string name="Name">Match</string>
       </Properties>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">ArenaBuilder</string>
           <string name="Source"><![CDATA[--[[
@@ -13666,7 +14022,7 @@ return ArenaBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">Bots</string>
           <string name="Source"><![CDATA[--[[
@@ -14216,7 +14572,7 @@ return Bots
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">FeedbackRelay</string>
           <string name="Source"><![CDATA[--[[
@@ -14347,7 +14703,7 @@ return FeedbackRelay
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">Match</string>
           <string name="Source"><![CDATA[--[[
@@ -16347,7 +16703,7 @@ return Match
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">MatchService</string>
           <string name="Source"><![CDATA[--[[
@@ -16777,7 +17133,7 @@ return MatchService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">Tutorial</string>
           <string name="Source"><![CDATA[--[[
@@ -17722,11 +18078,11 @@ return Tutorial
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="62">
+    <Item class="Folder" referent="63">
       <Properties>
         <string name="Name">Meta</string>
       </Properties>
-      <Item class="ModuleScript" referent="63">
+      <Item class="ModuleScript" referent="64">
         <Properties>
           <string name="Name">Alerts</string>
           <string name="Source"><![CDATA[--[[
@@ -17848,7 +18204,7 @@ return Alerts
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="64">
+      <Item class="ModuleScript" referent="65">
         <Properties>
           <string name="Name">Club</string>
           <string name="Source"><![CDATA[--[[
@@ -18992,7 +19348,7 @@ return Club
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="65">
+      <Item class="ModuleScript" referent="66">
         <Properties>
           <string name="Name">Cosmetics</string>
           <string name="Source"><![CDATA[--[[
@@ -19193,7 +19549,7 @@ return Cosmetics
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="66">
+      <Item class="ModuleScript" referent="67">
         <Properties>
           <string name="Name">League</string>
           <string name="Source"><![CDATA[--[[
@@ -19334,7 +19690,7 @@ return League
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="67">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">LiveOps</string>
           <string name="Source"><![CDATA[--[[
@@ -19454,7 +19810,7 @@ return LiveOps
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="68">
+      <Item class="ModuleScript" referent="69">
         <Properties>
           <string name="Name">Lobby</string>
           <string name="Source"><![CDATA[--[[
@@ -19899,7 +20255,7 @@ return Lobby
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="69">
+      <Item class="ModuleScript" referent="70">
         <Properties>
           <string name="Name">Matchmaking</string>
           <string name="Source"><![CDATA[--[[
@@ -20455,7 +20811,7 @@ return Matchmaking
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="70">
+      <Item class="ModuleScript" referent="71">
         <Properties>
           <string name="Name">PlayerData</string>
           <string name="Source"><![CDATA[--[[
@@ -20802,7 +21158,7 @@ return PlayerData
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="71">
+      <Item class="ModuleScript" referent="72">
         <Properties>
           <string name="Name">Requests</string>
           <string name="Source"><![CDATA[--[[
@@ -20906,7 +21262,7 @@ return Requests
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="72">
+      <Item class="ModuleScript" referent="73">
         <Properties>
           <string name="Name">Rewards</string>
           <string name="Source"><![CDATA[--[[
@@ -21366,7 +21722,7 @@ return Rewards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="73">
+      <Item class="ModuleScript" referent="74">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[--[[
@@ -21968,7 +22324,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="74">
+      <Item class="ModuleScript" referent="75">
         <Properties>
           <string name="Name">Telemetry</string>
           <string name="Source"><![CDATA[--[[
@@ -22268,7 +22624,7 @@ return Telemetry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="75">
+      <Item class="ModuleScript" referent="76">
         <Properties>
           <string name="Name">Tournament</string>
           <string name="Source"><![CDATA[--[[
@@ -22557,7 +22913,7 @@ return Tournament
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="76">
+      <Item class="ModuleScript" referent="77">
         <Properties>
           <string name="Name">TrainingYard</string>
           <string name="Source"><![CDATA[--[[
@@ -22951,11 +23307,190 @@ return TrainingYard
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="77">
+    <Item class="Folder" referent="78">
       <Properties>
         <string name="Name">Physics</string>
       </Properties>
-      <Item class="ModuleScript" referent="78">
+      <Item class="ModuleScript" referent="79">
+        <Properties>
+          <string name="Name">Abilities</string>
+          <string name="Source"><![CDATA[--[[
+	Abilities — modo arcade [U-06]: habilidades de posición, tiro cargado y pase directo en el servidor.
+
+	El cliente solo pide (acciones `ability`, `shoot` y `passTo` del remoto Action); el servidor decide con
+	Logic/ArcadeRules y sus propias posiciones:
+	  · Gigante (Portero): 3 s con el doble de tamaño visible (atributo `Giant`) y alcance de agarre doble; 15 s.
+	  · Placaje de área (Defensor): derriba a los rivales en 9 studs (los protegidos, no).
+	  · Imparable (Tanque): 4 s sin poder ser placado; arrolla a quien choca.
+	  · Supersalto (Muelle) · Imán (Organizador) · Turbo (Corredor) · Supertiro (Delantero).
+	Tiro: el servidor mide cuánto se mantuvo el botón (no se fía del cliente) y lanza con ArcadeRules.shot.
+	Pendiente de Studio (docs/DOC11_PENDIENTES.md): escalar la malla del portero gigante y afinar fuerzas.
+]]
+
+local Workspace = game:GetService("Workspace")
+
+local Abilities = {}
+
+local ctx, Config, AR, Geometry
+local states = {} -- actor → AbilityState
+local shotStart = {} -- actor → os.clock() al pulsar «Disparar»
+
+local function now(): number
+	return os.clock()
+end
+
+local function stateOf(actor)
+	local s = states[actor]
+	if not s then
+		s = AR.newAbility()
+		states[actor] = s
+	end
+	return s
+end
+
+function Abilities.active(actor, ability: string): boolean
+	local s = states[actor]
+	return s ~= nil and AR.abilityOf(actor.position or "", Config) == ability and AR.active(s, now())
+end
+
+-- Multiplicador de velocidad (Turbo) que usa Body al mover.
+function Abilities.speedMult(actor): number
+	if Abilities.active(actor, "Turbo") then
+		return Config.Arcade.Abilities.Turbo.speedMult
+	end
+	return 1
+end
+
+-- ¿Inmune a placajes? (Imparable)
+function Abilities.unstoppable(actor): boolean
+	return Abilities.active(actor, "Imparable")
+end
+
+function Abilities.use(actor)
+	if not actor or actor.removed or actor.frozen then
+		return
+	end
+	local ability = AR.abilityOf(actor.position or "", Config)
+	if not ability then
+		return
+	end
+	local s = stateOf(actor)
+	if not AR.use(s, ability, now(), Config) then
+		return
+	end
+	local A = Config.Arcade.Abilities[ability]
+	ctx.Actors.setAttr(actor, "Ability", ability)
+	ctx.Actors.setAttr(actor, "AbilityAt", Workspace:GetServerTimeNow())
+	ctx.Actors.setAttr(actor, "AbilityReadyAt", Workspace:GetServerTimeNow() + A.cooldown)
+	if ability == "Gigante" then
+		ctx.Actors.setAttr(actor, "Giant", true)
+		task.delay(A.duration, function()
+			if not actor.removed then
+				ctx.Actors.setAttr(actor, "Giant", false)
+			end
+		end)
+	elseif ability == "PlacajeArea" then
+		for _, o in ctx.Actors.all() do
+			if o.match == actor.match and ctx.Actors.rivals(o, actor) and not o.removed then
+				local d = o.root.Position - actor.root.Position
+				if Vector3.new(d.X, 0, d.Z).Magnitude <= A.radius and now() >= (o.protectedUntil or 0) then
+					ctx.Body.knockDown(o, {
+						reason = "placaje_area",
+						by = actor,
+						impulse = Geometry.flatUnit(d) * A.knock + Vector3.new(0, 10, 0),
+					})
+				end
+			end
+		end
+	elseif ability == "Supersalto" then
+		local v = actor.root.AssemblyLinearVelocity
+		actor.root.AssemblyLinearVelocity = Vector3.new(v.X, Config.Body.JumpPower * A.jumpMult, v.Z)
+	elseif ability == "Iman" then
+		local m = actor.match
+		local ball = m and m.ball
+		if ball and not ball.holder then
+			local d = actor.root.Position - ball.part.Position
+			if d.Magnitude <= A.radius then
+				ball.part.AssemblyLinearVelocity = d.Unit * A.pull + Vector3.new(0, 6, 0)
+			end
+		end
+	end
+	ctx.Bus.fire("Ability", { actor = actor, ability = ability })
+end
+
+-- Tiro cargado: pulsar empieza a medir; soltar dispara hacia `dir` con la fuerza y el ángulo de la carga.
+function Abilities.shoot(actor, down: boolean, dir: Vector3?)
+	if down then
+		shotStart[actor] = now()
+		return
+	end
+	local t0 = shotStart[actor]
+	shotStart[actor] = nil
+	local m = actor.match
+	local ball = m and m.ball
+	if not t0 or not ball or ball.holder ~= actor then
+		return
+	end
+	local _, speed, pitch = AR.shot(now() - t0, actor.position, Abilities.active(actor, "Supertiro"), Config)
+	local flat = if dir and dir.Magnitude > 0.1
+		then Geometry.flatUnit(dir)
+		else Geometry.flatUnit(actor.root.CFrame.LookVector)
+	local th = math.rad(pitch)
+	local v = flat * (speed * math.cos(th)) + Vector3.new(0, speed * math.sin(th), 0)
+	ctx.Ball.detach(ball, v)
+	ball.part.CFrame =
+		CFrame.new(actor.root.Position + flat * (ball.radius + 1.6) + Vector3.new(0, ball.radius * 0.5, 0))
+	ball.thrownBy = actor
+	ball.thrownAt = now()
+	ball.lastTouch = actor
+	ball.lastTouchAt = ball.thrownAt
+	ctx.Bus.fire("Throw", { ball = ball, actor = actor, twoHands = false, range = speed, shot = true })
+end
+
+-- Pase directo al compañero mejor colocado.
+function Abilities.passTo(actor)
+	local m = actor.match
+	local ball = m and m.ball
+	if not ball or ball.holder ~= actor then
+		return
+	end
+	local mates, byId = {}, {}
+	for _, o in ctx.Actors.inMatch(m) do
+		if o ~= actor and ctx.Actors.teammates(o, actor) and o.state ~= "Expulsado" then
+			table.insert(mates, { id = o.id, x = o.root.Position.X, z = o.root.Position.Z })
+			byId[o.id] = o
+		end
+	end
+	local look = Geometry.flatUnit(actor.root.CFrame.LookVector)
+	local id = AR.passTarget(
+		{ x = actor.root.Position.X, z = actor.root.Position.Z },
+		{ x = look.X, z = look.Z },
+		mates,
+		Config
+	)
+	local q = id and byId[id]
+	if not q then
+		return
+	end
+	local lead = q.root.AssemblyLinearVelocity * Config.Arcade.Pass.lead
+	local to = q.root.Position + Vector3.new(lead.X, 0, lead.Z) - actor.root.Position
+	local range =
+		math.clamp(Vector3.new(to.X, 0, to.Z).Magnitude, Config.Hands.PassRangeMin * 0.6, Config.Arcade.Pass.maxRange)
+	ctx.Ball.pass(ball, actor, range, to)
+end
+
+function Abilities.init(c)
+	ctx = c
+	Config = c.Config
+	AR = require(c.Shared.Logic.ArcadeRules)
+	Geometry = require(c.Shared.Util.Geometry)
+end
+
+return Abilities
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="80">
         <Properties>
           <string name="Name">Actors</string>
           <string name="Source"><![CDATA[--[[
@@ -23195,7 +23730,7 @@ return Actors
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="79">
+      <Item class="ModuleScript" referent="81">
         <Properties>
           <string name="Name">Ball</string>
           <string name="Source"><![CDATA[--[[
@@ -23553,7 +24088,7 @@ return Ball
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="80">
+      <Item class="ModuleScript" referent="82">
         <Properties>
           <string name="Name">Body</string>
           <string name="Source"><![CDATA[--[[
@@ -24165,7 +24700,7 @@ function Body.speedFor(actor): number
 		return 0
 	end
 	local effect = HandMatrix.effect(ctx.Grab.comboOf(actor))
-	local base = if actor.sprinting then B.SprintSpeed else B.RunSpeed
+	local base = (if actor.sprinting then B.SprintSpeed else B.RunSpeed) * ctx.Abilities.speedMult(actor)
 	-- Mezcla de control del §2.11: Tambaleo 50 %, Aire 30 %, Colgado 30 % (balanceo)…
 	local mult = effect.speed * BodyStates.control(st, B)
 	if st == "Agarrado" then
@@ -24393,7 +24928,7 @@ return Body
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="81">
+      <Item class="ModuleScript" referent="83">
         <Properties>
           <string name="Name">Bus</string>
           <string name="Source"><![CDATA[--[[
@@ -24434,7 +24969,7 @@ return Bus
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="82">
+      <Item class="ModuleScript" referent="84">
         <Properties>
           <string name="Name">Catapult</string>
           <string name="Source"><![CDATA[--[[
@@ -24810,7 +25345,7 @@ return Catapult
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="83">
+      <Item class="ModuleScript" referent="85">
         <Properties>
           <string name="Name">Chain</string>
           <string name="Source"><![CDATA[--[[
@@ -25156,7 +25691,7 @@ return Chain
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="84">
+      <Item class="ModuleScript" referent="86">
         <Properties>
           <string name="Name">Grab</string>
           <string name="Source"><![CDATA[--[[
@@ -25955,7 +26490,7 @@ return Grab
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="85">
+      <Item class="ModuleScript" referent="87">
         <Properties>
           <string name="Name">Intents</string>
           <string name="Source"><![CDATA[--[[
@@ -26119,6 +26654,15 @@ function Intents.dispatch(player: Player, kind: string, a: any, b: any, c2: any,
 		local aim = if finiteVec(b) then sanitizeMove(b) else nil
 		local pitch = finiteNumber(c2, -89, 89)
 		ctx.Throw.input(actor, a, aim, pitch)
+	elseif kind == "ability" then -- [U-06] habilidad de la posición
+		ctx.Abilities.use(actor)
+	elseif kind == "shoot" then -- [U-06] tiro cargado: a = pulsado/soltado; b = dirección
+		if type(a) ~= "boolean" then
+			return
+		end
+		ctx.Abilities.shoot(actor, a, if finiteVec(b) then sanitizeMove(b) else nil)
+	elseif kind == "passTo" then -- [U-06] pase directo al mejor compañero
+		ctx.Abilities.passTo(actor)
 	elseif kind == "tackle" then
 		ctx.Tackle.request(actor)
 	elseif kind == "jump" then
@@ -26176,7 +26720,7 @@ return Intents
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="86">
+      <Item class="ModuleScript" referent="88">
         <Properties>
           <string name="Name">Ownership</string>
           <string name="Source"><![CDATA[--[[
@@ -26295,7 +26839,7 @@ return Ownership
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="87">
+      <Item class="ModuleScript" referent="89">
         <Properties>
           <string name="Name">Simulation</string>
           <string name="Source"><![CDATA[--[[
@@ -26380,7 +26924,7 @@ return Simulation
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="88">
+      <Item class="ModuleScript" referent="90">
         <Properties>
           <string name="Name">Tackle</string>
           <string name="Source"><![CDATA[--[[
@@ -26517,6 +27061,12 @@ function Tackle.hit(actor, target, kind: string)
 	local t = now()
 	local carries, ballDist, hugs = ballInfo(target)
 
+	-- [U-06] Tanque «Imparable»: no se le puede placar; el placador rebota.
+	if ctx.Abilities.unstoppable(target) then
+		ctx.Body.stumble(actor, "rebote_imparable", -(target.root.Position - actor.root.Position))
+		ctx.Bus.fire("Tackle", { actor = actor, target = target, kind = kind, hit = false, blocked = true })
+		return
+	end
 	-- ¿Doble? Segundo placador distinto (mismo equipo) en < 0,3 s.
 	local prev = target.lastTackled
 	if kind ~= "Empujon" or prev then
@@ -26683,7 +27233,7 @@ return Tackle
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="89">
+      <Item class="ModuleScript" referent="91">
         <Properties>
           <string name="Name">Techniques</string>
           <string name="Source"><![CDATA[--[[
@@ -26994,7 +27544,7 @@ return Techniques
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="90">
+      <Item class="ModuleScript" referent="92">
         <Properties>
           <string name="Name">Throw</string>
           <string name="Source"><![CDATA[--[[
@@ -27071,19 +27621,19 @@ return Throw
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="91">
+  <Item class="StarterPlayer" referent="93">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="92">
+    <Item class="StarterPlayerScripts" referent="94">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="93">
+      <Item class="Folder" referent="95">
         <Properties>
           <string name="Name">Audio</string>
         </Properties>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">AudioController</string>
             <string name="Source"><![CDATA[--[[
@@ -27568,11 +28118,11 @@ return AudioController
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="95">
+      <Item class="Folder" referent="97">
         <Properties>
           <string name="Name">Camera</string>
         </Properties>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">CameraController</string>
             <string name="Source"><![CDATA[--[[
@@ -27961,7 +28511,7 @@ return CameraController
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="97">
+      <Item class="ModuleScript" referent="99">
         <Properties>
           <string name="Name">ClientState</string>
           <string name="Source"><![CDATA[--[[
@@ -28222,11 +28772,11 @@ return State
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="98">
+      <Item class="Folder" referent="100">
         <Properties>
           <string name="Name">CosmeticRenderer</string>
         </Properties>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="101">
           <Properties>
             <string name="Name">ArtKit</string>
             <string name="Source"><![CDATA[--[[
@@ -29420,7 +29970,7 @@ return ArtKit
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="102">
           <Properties>
             <string name="Name">CosmeticRenderer</string>
             <string name="Source"><![CDATA[--[[
@@ -30207,11 +30757,11 @@ return CosmeticRenderer
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="101">
+      <Item class="Folder" referent="103">
         <Properties>
           <string name="Name">Feedback</string>
         </Properties>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">FeedbackDirector</string>
             <string name="Source"><![CDATA[--[[
@@ -30416,11 +30966,11 @@ return FeedbackDirector
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="103">
+      <Item class="Folder" referent="105">
         <Properties>
           <string name="Name">Input</string>
         </Properties>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">InputController</string>
             <string name="Source"><![CDATA[--[[
@@ -30952,6 +31502,12 @@ function InputController.start()
 			stickClickSprint = not stickClickSprint
 		elseif kc == keyFor("Tackle") or isGamepadAction(kc, "Tackle") then
 			InputController.tackle()
+		elseif kc == keyFor("Ability") or isGamepadAction(kc, "Ability") then
+			State.action("ability") -- [U-06] habilidad de la posición
+		elseif kc == keyFor("Shoot") or isGamepadAction(kc, "Shoot") then
+			State.action("shoot", true) -- [U-06] empieza a cargar el tiro
+		elseif kc == keyFor("PassTo") or isGamepadAction(kc, "PassTo") then
+			State.action("passTo") -- [U-06] pase directo
 		elseif kc == keyFor("Throw") or isGamepadAction(kc, "Throw") then
 			InputController.throwPress()
 		elseif kc == keyFor("Jump") or isGamepadAction(kc, "Jump") then
@@ -30980,6 +31536,9 @@ function InputController.start()
 				moveKeys[k] = false
 				return
 			end
+		end
+		if kc == keyFor("Shoot") or isGamepadAction(kc, "Shoot") then
+			State.action("shoot", false, aimDir()) -- [U-06] suelta: dispara con la fuerza cargada
 		end
 		if ut == Enum.UserInputType.MouseButton1 or isGamepadAction(kc, "HandLeft") then
 			InputController.releaseHand("L")
@@ -31044,7 +31603,7 @@ return InputController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">MobileControls</string>
             <string name="Source"><![CDATA[--[[
@@ -31277,7 +31836,7 @@ return MobileControls
           </Properties>
         </Item>
       </Item>
-      <Item class="LocalScript" referent="106">
+      <Item class="LocalScript" referent="108">
         <Properties>
           <string name="Name">Main</string>
           <string name="Source"><![CDATA[--[[
@@ -31404,11 +31963,11 @@ print("[TRAPOBALL] Cliente listo")
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="107">
+      <Item class="Folder" referent="109">
         <Properties>
           <string name="Name">RagdollVisual</string>
         </Properties>
-        <Item class="ModuleScript" referent="108">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">Animations</string>
             <string name="Source"><![CDATA[--[[
@@ -31807,7 +32366,7 @@ return Animations
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">GameplayAnimations</string>
             <string name="Source"><![CDATA[--[[
@@ -32313,7 +32872,7 @@ return GameplayAnimations
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">RagdollVisual</string>
             <string name="Source"><![CDATA[--[[
@@ -32864,7 +33423,7 @@ return RagdollVisual
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">Replay</string>
             <string name="Source"><![CDATA[--[[
@@ -33284,11 +33843,11 @@ return Replay
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="112">
+      <Item class="Folder" referent="114">
         <Properties>
           <string name="Name">UI</string>
         </Properties>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">Emblem</string>
             <string name="Source"><![CDATA[--[[
@@ -33449,11 +34008,11 @@ return Emblem
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="114">
+        <Item class="Folder" referent="116">
           <Properties>
             <string name="Name">Screens</string>
           </Properties>
-          <Item class="ModuleScript" referent="115">
+          <Item class="ModuleScript" referent="117">
             <Properties>
               <string name="Name">HUD</string>
               <string name="Source"><![CDATA[--[[
@@ -34695,7 +35254,7 @@ return HUD
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="116">
+          <Item class="ModuleScript" referent="118">
             <Properties>
               <string name="Name">MatchScreens</string>
               <string name="Source"><![CDATA[--[[
@@ -35400,7 +35959,7 @@ return MatchScreens
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="117">
+          <Item class="ModuleScript" referent="119">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--[[
@@ -35871,7 +36430,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="118">
+          <Item class="ModuleScript" referent="120">
             <Properties>
               <string name="Name">MetaScreens</string>
               <string name="Source"><![CDATA[--[[
@@ -37438,7 +37997,7 @@ return MetaScreens
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="121">
             <Properties>
               <string name="Name">Vestidor</string>
               <string name="Source"><![CDATA[--[[
@@ -37844,7 +38403,7 @@ return Vestidor
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="120">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">Theme</string>
             <string name="Source"><![CDATA[--[[
@@ -38152,7 +38711,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="121">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">UIRoot</string>
             <string name="Source"><![CDATA[--[[
@@ -38436,7 +38995,7 @@ return UIRoot
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Viewport</string>
             <string name="Source"><![CDATA[--[[
@@ -38607,14 +39166,14 @@ return Viewport
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="123">
+  <Item class="TextChatService" referent="125">
     <Properties>
       <string name="Name">TextChatService</string>
       <bool name="CreateDefaultCommands">false</bool>
       <bool name="CreateDefaultTextChannels">false</bool>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="124">
+  <Item class="Workspace" referent="126">
     <Properties>
       <string name="Name">Workspace</string>
       <BinaryString name="AttributesSerialize">AQAAAAwAAABUQl9QbGFjZVJvbGUCBQAAAExvYmJ5</BinaryString>

@@ -6,6 +6,10 @@ const SKINS = {
 	Playa: { sky: '#9fe7f5', fog: '#c4f0f6', ground: '#f4d9a0', sun: 0.75, amb: 0.62, trim: ['#ff7a59', '#fff3dc'] },
 	Nieve: { sky: '#cfe8f7', fog: '#e4f1fa', ground: '#f3f7fb', sun: 0.7, amb: 0.7, trim: ['#d9454f', '#fff3dc'] },
 	Tejado: { sky: '#1e2240', fog: '#272c52', ground: '#2b2f55', sun: 0.7, amb: 0.95, trim: ['#ff4fa3', '#3fe0ff'] },
+	// [U-06] Estadios nuevos del modo arcade.
+	Luna: { sky: '#10122c', fog: '#1a1d40', ground: '#9a9eab', sun: 0.85, amb: 0.8, trim: ['#7ad3ff', '#e6e8f0'], grass: ['#8fd19e', '#7cc28d'] },
+	Volcan: { sky: '#ff9a6a', fog: '#ffb48a', ground: '#5a3a44', sun: 0.9, amb: 0.7, trim: ['#ff5a46', '#ffbe50'], grass: ['#5fcf7a', '#4dbd69'] },
+	Disco: { sky: '#2a1450', fog: '#3a1f66', ground: '#1d1238', sun: 0.65, amb: 1.0, trim: ['#ff4fa3', '#ffcd46'], grass: ['#58d68d', '#46c47c'] },
 };
 const CROWD_COLORS = ['#c8323a', '#ffc23c', '#2e5e8c', '#4bae6e', '#fff3dc', '#e8483b', '#2f8fe0', '#ff7a59'];
 
@@ -51,7 +55,7 @@ class View {
 	constructor(canvas) {
 		this.canvas = canvas;
 		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6)); // más fluido en pantallas densas
 		this.renderer.shadowMap.enabled = true;
 		this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 		this.scene = new THREE.Scene();
@@ -108,6 +112,7 @@ class View {
 		this.buildBall();
 		this.buildActors();
 		this.buildFX();
+		this.buildArcade(sim); // [U-06] estadios nuevos, obstáculos, estelas, auras
 	}
 	buildGround(skin) {
 		const g = new THREE.Mesh(new THREE.PlaneGeometry(900 * Math.max(1, KX), 700 * Math.max(1, KX)), new THREE.MeshLambertMaterial({ color: skin.ground }));
@@ -118,7 +123,8 @@ class View {
 		const PPS = Math.min(14, 4096 / (2 * HL)); // píxeles por stud (la textura nunca pasa de 4096 px)
 		const tex = canvasTex(Math.round(2 * HL * PPS), Math.round(2 * HW * PPS), (g, w, h) => {
 			const bands = Math.max(10, Math.round((2 * HL) / 11.2 / 2) * 2);
-			for (let i = 0; i < bands; i++) { g.fillStyle = i % 2 ? '#47a468' : BRAND.VerdeFieltro; g.fillRect((i * w) / bands, 0, w / bands, h); }
+			const gr = (SKINS[name] && SKINS[name].grass) || ['#52b874', '#5cc47f']; // césped más vivo y saturado
+			for (let i = 0; i < bands; i++) { g.fillStyle = gr[i % 2]; g.fillRect((i * w) / bands, 0, w / bands, h); }
 			// Fieltro: motas.
 			for (let i = 0; i < 9000 * KX * KX; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.035)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
 			const S = (v) => v * PPS, cx = w / 2, cy = h / 2;
@@ -150,8 +156,9 @@ class View {
 			g.save(); g.translate(S(F.AreaDepth + 4), cy); g.rotate(-Math.PI / 2); g.fillText(C.Teams.A.name.toUpperCase(), 0, 0); g.restore();
 			g.save(); g.translate(w - S(F.AreaDepth + 4), cy); g.rotate(Math.PI / 2); g.fillText(C.Teams.B.name.toUpperCase(), 0, 0); g.restore();
 		});
-		const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 2 * HW), new THREE.MeshLambertMaterial({ map: tex }));
+		const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 2 * HW), new THREE.MeshLambertMaterial({ map: tex, emissive: '#000000' }));
 		m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
+		this.fieldMesh = m; // [U-06] el campo cambia de color y late
 		this.scene.add(m);
 		this.hazardFx = new THREE.Group();
 		this.scene.add(this.hazardFx);
@@ -179,6 +186,7 @@ class View {
 		this.scene.add(wallGroup);
 	}
 	buildGoals() {
+		this.goalGroups = {};
 		const post = new THREE.MeshLambertMaterial({ color: BRAND.CremaHilo }), red = new THREE.MeshLambertMaterial({ color: BRAND.RojoTrapo });
 		const net = new THREE.Group();
 		const D = F.GoalNetDepth, H = F.GoalHeight;
@@ -203,6 +211,7 @@ class View {
 			}
 			const top = gridLines(D, F.GoalWidth, 1.25, '#ffffff', 0.45); top.rotation.x = Math.PI / 2; top.rotation.z = Math.PI / 2; top.position.set(sx * (HL + D / 2), H, 0); g.add(top);
 			net.add(g);
+			(this.goalGroups = this.goalGroups || {})[sx] = g; // [U-06] la portería móvil desplaza y estrecha cada una
 		}
 		this.scene.add(net);
 	}
@@ -294,7 +303,7 @@ class View {
 			const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
 			this.snow = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 1.1, transparent: true, opacity: 0.9, depthWrite: false, map: canvasTex(32, 32, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }) }));
 			sc.add(this.snow);
-		} else {
+		} else if (name === 'Tejado') {
 			const r = mkRng(5), N = Math.round(44 * KX);
 			for (let i = 0; i < N; i++) {
 				const w = 14 + r() * 22, h = 30 + r() * 90, x = -260 * KX + i * 12 + r() * 6, z = -150 - r() * 60 - dz;
@@ -361,8 +370,8 @@ class View {
 		}
 	}
 	buildBall() {
-		const tex = ballTexture();
-		this.ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BR, 28, 20), new THREE.MeshLambertMaterial({ map: tex }));
+		const tex = trapoBallTexture(); // [U-06] balón de fútbol de trapo (ya no de playa)
+		this.ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BR, 32, 24), new THREE.MeshPhongMaterial({ map: tex, shininess: 28, specular: '#3a3a3a', emissive: '#000000' }));
 		this.ballMesh.castShadow = true;
 		this.scene.add(this.ballMesh);
 		this.ballShadow = new THREE.Mesh(new THREE.CircleGeometry(BR * 0.95, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.28, depthWrite: false }));
@@ -453,6 +462,7 @@ class View {
 	pulse(p) { const m = this.models.get(p); if (m) m.pulseAt = this.t; }
 	onSimEvent(k, d) {
 		const sim = this.sim;
+		this.onArcadeEvent(k, d);
 		switch (k) {
 			case 'tackleStart': this.playClip(d.p, d.kind === 'Plancha' ? 'A-23' : d.kind === 'Empujon' ? 'A-21' : 'A-22'); break;
 			case 'tackle': if (d.q) { this.playClip(d.q, 'A-29'); this.pulse(d.q); } break;
@@ -562,6 +572,7 @@ class View {
 		this.syncActors(dt);
 		this.syncBall(dt);
 		this.updateFX(dt);
+		this.updateArcade(dt);
 		this.updateCamera(dt, input);
 		this.renderer.render(this.scene, this.camera);
 	}

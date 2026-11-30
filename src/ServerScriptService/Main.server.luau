@@ -75,6 +75,7 @@ local ORDER = {
 	{ "Throw", Physics.Throw },
 	{ "Chain", Physics.Chain },
 	{ "Techniques", Physics.Techniques },
+	{ "Abilities", Physics.Abilities },
 	{ "Simulation", Physics.Simulation },
 	{ "Telemetry", Meta.Telemetry },
 	{ "PlayerData", Meta.PlayerData },

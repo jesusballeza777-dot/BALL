@@ -1,15 +1,19 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Simulación del partido (reglas del Vol. II con los valores de Config)
 // ═══════════════════════════════════════════════════════════════════════════
-const ROLES = ['Ancla', 'Muelle', 'Corredor', 'Corredor'];
+// [U-06] Alineación de 4: Portero + 3 posiciones del modo arcade (Config.Arcade.Positions).
+const ROLES = ARC.Lineup;
 const BOT_NAMES = { A: ['Ana', 'Beni', 'Cleo', 'Dani'], B: ['Eli', 'Fran', 'Gus', 'Hugo'] };
 const FOUL_KINDS = ['PlacajeFantasma', 'PlacajeEspalda', 'SujecionDoble', 'MurallaAreaPropia', 'SujetarCaido', 'PermanenciaArea'];
 
 function formationSpot(side, role, idx) {
-	// Proporciones del campo reglamentario (26/56, 20/56, 17/56 del medio largo); el círculo central no crece (14 studs).
+	// Profundidad de cada posición (fracción del medio largo) y carril por su puesto en la alineación (1–3).
+	// El círculo central no crece (14 studs): nadie sale dentro de él.
 	if (role === 'Ancla') return { x: side * (HL - 10), z: 0 };
-	if (role === 'Muelle') return { x: side * HL * 0.464, z: 12 * KZ };
-	return idx === 0 ? { x: side * HL * 0.357, z: -12 * KZ } : { x: side * HL * 0.304, z: 3 * KZ };
+	const P = ARC.Positions[role];
+	const depth = P ? P.depth : 0.36;
+	const lane = [0, -12, 12, 3][idx] !== undefined ? [0, -12, 12, 3][idx] : 0;
+	return { x: side * Math.max(HL * depth, F.CenterCircleRadius + 3), z: lane * KZ };
 }
 const teamOf = (side) => (side < 0 ? 'A' : 'B');
 const sideOf = (team) => C.Teams[team].side;
@@ -19,7 +23,7 @@ class Player {
 	constructor(id, team, role, slot, isBot, name) {
 		this.id = id; this.team = team; this.side = sideOf(team); this.role = role; this.slot = slot;
 		this.isBot = isBot; this.name = name; this.human = false;
-		const sp = formationSpot(this.side, role, slot > 2 ? 1 : 0);
+		const sp = formationSpot(this.side, role, slot);
 		this.x = sp.x; this.z = sp.z; this.y = 0; this.vx = 0; this.vz = 0; this.vy = 0;
 		this.fa = this.side < 0 ? 0 : Math.PI; // mira a la portería rival
 		this.state = 'Erguido'; this.stateT = 0; this.downT = 0; this.minDown = 0; this.protectUntil = 0;
@@ -62,6 +66,7 @@ class Sim {
 		this.ball = { x: 0, y: BR, z: 0, vx: 0, vy: 0, vz: 0, holder: null, lastTouch: null, passer: null, rolled: 0, stuckT: 0, noPickup: {} };
 		this.matchEnded = false; this.results = null; this.cardsShown = false;
 		this.build();
+		this.arcadeInit();
 		this.placeFormation(true);
 		this.dropBallNeutral();
 		this.state = 'Presentacion';
@@ -74,14 +79,15 @@ class Sim {
 		this.structs = Stadium.structures(this.opts.stadium); // [§3.23] torres, muñecos de nieve, antenas y chimeneas
 		let id = 0;
 		for (const team of ['A', 'B']) {
-			let cor = 0;
-			ROLES.forEach((role, i) => {
-				const idx = role === 'Corredor' ? cor++ : 0;
-				const human = !this.opts.watch && team === 'A' && role === this.opts.humanRole && (role !== 'Corredor' || idx === 0);
+			// [U-06] Tomate: la posición del jugador + la alineación por defecto; Cielo: Portero + 3 al azar.
+			const humanRole = !this.opts.watch && team === 'A' ? this.opts.humanRole : null;
+			const lineup = arcadeLineup(humanRole, team === 'B' || this.opts.watch ? this.rng : null);
+			lineup.forEach((role, i) => {
+				const human = humanRole !== null && role === humanRole;
 				const name = human ? 'Tú' : 'Bot ' + BOT_NAMES[team][i];
-				const p = new Player(id++, team, role, role === 'Corredor' ? 2 + idx : i, !human, name);
+				const p = new Player(id++, team, role, i, !human, name);
 				p.human = human;
-				p.cor = idx;
+				p.cor = i;
 				p.brain = human ? null : { goal: null, queue: [], nextDecide: this.rng() * 0.1, pendingThrow: null, launchAt: null };
 				p.level = C.Bots.Levels[this.opts.level] || C.Bots.Levels.Boton;
 				this.players.push(p);
@@ -140,7 +146,7 @@ class Sim {
 	step(dt) {
 		this.t += dt; this.stateT += dt;
 		const playing = this.playing;
-		if (playing) this.botsThink(dt);
+		if (playing) { this.botsThink(dt); this.arcadeBots(); }
 		else for (const p of this.players) { if (p.brain) p.in = { dx: 0, dz: 0, sprint: false }; }
 		if (!playing && this.human) this.human.in = { dx: 0, dz: 0, sprint: false };
 		for (const p of this.players) this.updatePlayer(p, dt, playing);
@@ -149,6 +155,7 @@ class Sim {
 		this.updateBall(dt);
 		this.collidePlayers(dt);
 		this.updateHazards(dt);
+		this.arcadeStep(dt);
 		if (playing) this.rules(dt);
 		this.updateState(dt);
 		const line = this.director.update(this.t);
@@ -314,7 +321,7 @@ class Sim {
 	// ── Goles ────────────────────────────────────────────────────────────
 	checkGoal() {
 		const b = this.ball;
-		if (Math.abs(b.x) < HL + BR || Math.abs(b.z) > GW || b.y + BR > F.GoalHeight + 0.01) return;
+		if (Math.abs(b.x) < HL + BR || !inMouth(Math.sign(b.x), b.z) || b.y + BR > F.GoalHeight + 0.01) return;
 		const goalSide = Math.sign(b.x); // lado de la portería donde entró
 		const defending = teamOf(goalSide);
 		const scoring = oppTeam(defending);

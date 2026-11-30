@@ -7,7 +7,7 @@ const { execFileSync } = require('child_process');
 execFileSync('python3', [path.join(__dirname, '../../scripts/build_preview.py'), '--sim'], { stdio: 'ignore' });
 const { Sim, C, world } = require('../_sim.js');
 
-const LEVELS = ['Pelusa', 'Boton', 'Hilo', 'Aguja'], STADIUMS = ['Playa', 'Nieve', 'Tejado'];
+const LEVELS = ['Pelusa', 'Boton', 'Hilo', 'Aguja'], STADIUMS = ['Playa', 'Nieve', 'Tejado', 'Luna', 'Volcan', 'Disco'];
 const FIELDS = [['Reglamentario', 12], ['Grande', 8], ['Gigante', 4]]; // [tamaño del campo, partidos]
 let failures = 0;
 const GW_ = C.Field.GoalWidth / 2;
@@ -16,7 +16,7 @@ const fail = (m) => { failures++; console.log('  ✗ ' + m); };
 for (const [field, count] of FIELDS) {
 	const tot = { matches: 0, goals: 0, trap: 0, cat: 0, fouls: 0, area: 0, sin: 0, passes: 0, time: 0 };
 	for (let seed = 1; seed <= count; seed++) {
-		const sim = new Sim({ watch: true, seed, level: LEVELS[seed % 4], stadium: STADIUMS[seed % 3], field, halfDur: C.Match.HalfDuration });
+		const sim = new Sim({ watch: true, seed, level: LEVELS[seed % 4], stadium: STADIUMS[seed % 6], field, halfDur: C.Match.HalfDuration });
 		const { HL, HW } = world();
 		const k = { Reglamentario: 1, Grande: 2, Gigante: 4 }[field];
 		if (HL !== (C.Field.Length / 2) * k || HW !== (C.Field.Width / 2) * k) fail(`${field}: el mundo no mide ${C.Field.Length * k} × ${C.Field.Width * k}`);

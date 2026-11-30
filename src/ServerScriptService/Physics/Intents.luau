@@ -159,6 +159,15 @@ function Intents.dispatch(player: Player, kind: string, a: any, b: any, c2: any,
 		local aim = if finiteVec(b) then sanitizeMove(b) else nil
 		local pitch = finiteNumber(c2, -89, 89)
 		ctx.Throw.input(actor, a, aim, pitch)
+	elseif kind == "ability" then -- [U-06] habilidad de la posición
+		ctx.Abilities.use(actor)
+	elseif kind == "shoot" then -- [U-06] tiro cargado: a = pulsado/soltado; b = dirección
+		if type(a) ~= "boolean" then
+			return
+		end
+		ctx.Abilities.shoot(actor, a, if finiteVec(b) then sanitizeMove(b) else nil)
+	elseif kind == "passTo" then -- [U-06] pase directo al mejor compañero
+		ctx.Abilities.passTo(actor)
 	elseif kind == "tackle" then
 		ctx.Tackle.request(actor)
 	elseif kind == "jump" then

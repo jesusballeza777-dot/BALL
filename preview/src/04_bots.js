@@ -116,13 +116,13 @@ Object.assign(Sim.prototype, {
 		const mates = [], rivals = [];
 		for (const o of this.players) {
 			if (o === p || o.state === 'Expulsado') continue;
-			const e = { id: o.id, pos: { x: o.x, z: o.z }, look: { x: o.fx, z: o.fz }, position: o.role, carrying: this.ball.holder === o, down: o.down || o.state === 'Lanzado', charging: !!(o.catapult && o.catapult.role === 'launcher') };
+			const e = { id: o.id, pos: { x: o.x, z: o.z }, look: { x: o.fx, z: o.fz }, position: brainRole(o.role), carrying: this.ball.holder === o, down: o.down || o.state === 'Lanzado', charging: !!(o.catapult && o.catapult.role === 'launcher') };
 			(o.team === p.team ? mates : rivals).push(e);
 		}
 		const myGoal = { x: p.side * HL, z: 0 }, theirGoal = { x: -p.side * (HL + 4), z: 0 }; // el objetivo está dentro de la red
 		const holder = this.ball.holder;
 		return {
-			me: { id: p.id, team: p.team, position: p.role, pos: { x: p.x, z: p.z }, look: { x: p.fx, z: p.fz }, carrying: holder === p, stamina: p.stamina, catapult: p.catapult ? (p.catapult.role === 'launcher' ? 'launcher' : 'projectile') : null },
+			me: { id: p.id, team: p.team, position: brainRole(p.role), pos: { x: p.x, z: p.z }, look: { x: p.fx, z: p.fz }, carrying: holder === p, stamina: p.stamina, catapult: p.catapult ? (p.catapult.role === 'launcher' ? 'launcher' : 'projectile') : null },
 			ball: { pos: { x: this.ball.x, z: this.ball.z }, holder: holder ? { id: holder.id, team: holder.team } : null },
 			mates, rivals, myGoal, theirGoal,
 			inOwnArea: Math.abs(p.x - myGoal.x) < F.AreaDepth && Math.abs(p.z) < F.AreaWidth / 2,
@@ -134,7 +134,7 @@ Object.assign(Sim.prototype, {
 		const now = this.t;
 		const chasers = {};
 		for (const team of ['A', 'B']) {
-			const list = this.players.filter((q) => q.team === team && q.state !== 'Expulsado').map((q) => ({ id: q.id, pos: { x: q.x, z: q.z }, position: q.role, down: q.down || q.state === 'Lanzado' }));
+			const list = this.players.filter((q) => q.team === team && q.state !== 'Expulsado').map((q) => ({ id: q.id, pos: { x: q.x, z: q.z }, position: brainRole(q.role), down: q.down || q.state === 'Lanzado' }));
 			chasers[team] = BotBrain.chaser(list, { x: this.ball.x, z: this.ball.z });
 		}
 		this.humanAssist();

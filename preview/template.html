@@ -137,6 +137,31 @@ footer .note { color: #b9afa8; }
 	#toolbar button { width: 36px; height: 36px; font-size: 16px; }
 	#foulcard { top: 146px; width: min(280px, 64vw); } #notice { top: 146px; } #banner { top: 30%; }
 }
+
+/* ── [U-06] Barra de acciones del modo arcade y medidor del tiro ── */
+#actions { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(14px, env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(3, 78px); gap: 8px; pointer-events: auto; }
+#actions .act { position: relative; width: 78px; height: 78px; border-radius: 22px; border: 3px solid rgba(255,255,255,.85); background: linear-gradient(160deg, #3a3230, #241e1c); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: 0 5px 0 #000a, 0 8px 18px #0006; cursor: pointer; transition: transform .08s, box-shadow .08s; touch-action: none; overflow: hidden; }
+#actions .act b { font-size: 26px; line-height: 1; } #actions .act span { font: 800 11px var(--texto); letter-spacing: .02em; } #actions .act kbd { font: 700 9px var(--texto); opacity: .8; background: rgba(255,255,255,.18); border-radius: 5px; padding: 0 4px; }
+#actions .act.on, #actions .act:active { transform: translateY(4px); box-shadow: 0 1px 0 #000a, 0 3px 8px #0006; }
+#actions .act.shoot { background: linear-gradient(160deg, #e8483b, #a3221b); grid-row: span 1; }
+#actions .act.shoot svg { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); transform: rotate(-90deg); pointer-events: none; }
+#actions .act.shoot .rg { fill: none; stroke: #ffc23c; stroke-width: 3.2; stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; pathLength: 100; }
+#actions .act.ability { background: linear-gradient(160deg, #7b4bb7, #4a2a7a); }
+#actions .act.ability.ready { animation: abReady 1.1s ease-in-out infinite; border-color: #ffc23c; }
+#actions .act.ability.live { background: linear-gradient(160deg, #ffc23c, #e39b1c); color: #2a2420; }
+#actions .act .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); font: 800 20px var(--display); color: #fff; display: grid; place-items: center; font-style: normal; pointer-events: none; }
+@keyframes abReady { 50% { box-shadow: 0 5px 0 #000a, 0 0 22px #ffc23c; } }
+#shotmeter { position: absolute; right: max(270px, calc(env(safe-area-inset-right, 0px) + 270px)); bottom: 20px; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+#shotmeter .bar { width: 26px; height: 150px; border-radius: 14px; background: rgba(42,36,32,.75); border: 3px solid #fff; position: relative; overflow: hidden; }
+#shotmeter .bar i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #4bae6e; transition: background .15s; }
+#shotmeter b { font: 800 18px var(--display); color: #fff; text-shadow: 0 2px 3px #000; } #shotmeter small { font: 700 11px var(--texto); color: #fff; text-shadow: 0 1px 2px #000; text-align: center; white-space: nowrap; }
+#touch .tb { left: max(16px, env(safe-area-inset-left, 0px)); right: auto !important; bottom: 170px !important; grid-template-columns: repeat(3, 58px) !important; }
+#touch .tb button { width: 58px !important; height: 58px !important; }
+@media (max-width: 640px) {
+	#actions { grid-template-columns: repeat(3, 62px); gap: 6px; } #actions .act { width: 62px; height: 62px; border-radius: 18px; } #actions .act b { font-size: 21px; } #actions .act span { font-size: 9px; } #actions .act kbd { display: none; }
+	#shotmeter { right: 12px; bottom: 170px; }
+	#hands { bottom: 160px; left: 30%; }
+}
 @media (prefers-reduced-motion: reduce) { #banner.pop, .sub { animation: none; } }
 </style>
 <div id="app" role="application" aria-label="TRAPOBALL, vista previa del juego"></div>

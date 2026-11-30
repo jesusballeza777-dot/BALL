@@ -90,6 +90,7 @@ local keep = {
 	"Notices",
 	"Mastery",
 	"TrainingYard",
+	"Arcade", -- [U-06] modo arcade
 }
 local cfg = {}
 for _, k in keep do

@@ -9,7 +9,7 @@ servidor, liga con MMR, clubes y torneos. Implementación de la *Biblia de Dise�
 **Fe de erratas E-01…E-15, que prevalece sobre el Vol. I**) y **Volumen III** (atlas visual, sensación de juego,
 primera experiencia, marca y operación en vivo; erratas E-16…E-18 y decisiones D-43…D-61).
 
-112 archivos de Luau · **279 pruebas automáticas** · 3 lugares de Roblox construidos · Config 3.0.0.
+112 archivos de Luau · **291 pruebas automáticas** · 3 lugares de Roblox construidos · Config 3.0.0.
 Todas las medidas en **studs** (1 stud = 28 cm, E-01). Todos los valores viven en `Shared/Config.luau`.
 
 ---
@@ -56,12 +56,26 @@ compañero** = **catapulta** (alcance 15–50 studs según la carga, Muelle hast
 25°–60°). Balón en una mano y compañero en la otra = **pase de mano a mano**. Mano sobre un rival
 mientras llevas el balón = **Apartar**.
 
+## Modo arcade (petición del propietario)
+
+- **Porterías de 60 × 31,5**; **pase** directo al compañero mejor colocado y **tiro cargado** (cuanto más mantienes,
+  más fuerte y más alto, con medidor de fuerza y altura).
+- **Siete posiciones con habilidad especial**: Portero (se hace gigante 3 s; 15 s de espera), Defensor (placaje de
+  área), Tanque (imparable), Muelle (supersalto), Organizador (imán), Corredor (turbo) y Delantero (más potencia y
+  supertiro de fuego).
+- **El balón cambia de repente** (gigante, mini, saltarín, flotante, rápido, pesado) y **el campo tiene vida**
+  (fiesta de colores, obstáculos que salen del suelo, porterías que se mueven, viento).
+- **Estadios nuevos**: Luna (gravedad baja), Volcán (géiseres) y Discoteca (suelo de colores y aceleradores).
+- Botones grandes y claros: Disparar, Pasar, Placaje, Habilidad, Aventar y Saltar.
+- Todo jugable en la vista previa; en Roblox, datos, lógica y habilidades en el servidor (lo que falta:
+  `docs/DOC11_PENDIENTES.md`).
+
 ## Novedades del Volumen III
 
 - **Estadios como datos** (§3.23): ola de Playa en z 0–8 y 56–64 (14 u, balón 6 u), hielo de Nieve de radio 18 al 25 %
   de fricción, cañones A y B del Tejado con trayectoria fija hasta su zona de aterrizaje, y torres, muñecos de nieve,
   antenas y chimeneas en sus coordenadas, con prueba de simetría.
-- **Porterías de 40 × 21** (2 veces más largas y 1,5 veces más altas que las del DOC 04, a petición del propietario; área de 52).
+- **Porterías de 60 × 31,5** (a petición del propietario; área a todo el ancho).
 - **Técnicas** con las condiciones exactas del §2.20 (una cuenta cada 10 s, solo en Casual, Ranked y torneos) y
   **Patio de Entreno** con nueve ejercicios, medallas y el título «Graduado del Patio».
 - **Sensación de juego**: realce local sin pausas, 21 eventos con sonido, efecto, cámara y vibración, efectos V-01…V-16
@@ -77,7 +91,7 @@ mientras llevas el balón = **Apartar**.
 **Partido (DOC 02 y 04)**
 - Blandito de 6 studs con 16 partes y 14 articulaciones, lastre bajo, **11 estados**, protección de 0,5 s al levantarse.
 - **Matriz de dos manos de 16 filas**, pases cargados, catapulta por alcance con niveles (básica, con balón, rebote, triple), cadena de 2–4, **muralla automática** (< 4 studs/s, 4 s, 3 s de enfriamiento) y **látigo** (1,5× sprint).
-- **Reglamento de 18 reglas**: campo de 112 × 64 con paredes hinchables y porterías de 40 × 21, 2 × 2:30 con paradas de hasta 30 s, **Recta final** (sin cambios de reglas), **6 faltas** (incluida la permanencia en el área), **ventaja de 2 s**, tiro libre al borde del área, expulsión de 20 s a la tercera falta, gol de oro de 60 s y **tiros 1v1** solo en Ranked y torneos.
+- **Reglamento de 18 reglas**: campo de 112 × 64 con paredes hinchables y porterías de 60 × 31,5, 2 × 2:30 con paradas de hasta 30 s, **Recta final** (sin cambios de reglas), **6 faltas** (incluida la permanencia en el área), **ventaja de 2 s**, tiro libre al borde del área, expulsión de 20 s a la tercera falta, gol de oro de 60 s y **tiros 1v1** solo en Ranked y torneos.
 - Posiciones Portero-Ancla, Muelle y 2 Corredores; **propuesta de cambio en el descanso** (5 s).
 - **Bots por utilidad** con 4 niveles (Pelusa, Botón, Hilo, Aguja) que nunca hacen faltas.
 - Estadios **Playa**, **Nieve** y **Tejado** con elementos simétricos y anunciados.
@@ -116,7 +130,7 @@ aplicadas están en [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md); lo que sigue
 ## Verificación
 
 ```bash
-./scripts/build.sh          # sintaxis, referencias, rutas de Config, Selene, 279 pruebas, lista de publicación,
+./scripts/build.sh          # sintaxis, referencias, rutas de Config, Selene, 291 pruebas, lista de publicación,
                             # vista previa y los 3 lugares
 lune run tests/run.luau     # solo las pruebas
 lune run scripts/inspect_place.luau build/TRAPOBALL.rbxlx   # estructura del lugar construido
@@ -126,7 +140,7 @@ Herramientas: [Rojo](https://rojo.space) 7.x, [Lune](https://lune-org.github.io/
 
 ## Estado honesto
 
-- **Verificado aquí**: toda la lógica de reglas y meta (279 pruebas, incluida una simulación de 200
+- **Verificado aquí**: toda la lógica de reglas y meta (291 pruebas, incluida una simulación de 200
   partidos de bots y otra de 500 tickets de emparejamiento), la sintaxis, que cada llamada entre módulos y
   cada ruta de Config existen, el lint y los lugares construidos.
 - **No verificado aquí**: este entorno no ejecuta Roblox Studio. La **sensación física**, la red con 8

@@ -41,8 +41,9 @@ Object.assign(Sim.prototype, {
 
 		// Vertical.
 		if (!p.pinned && (p.y > 0 || p.vy > 0)) {
-			p.vy -= GRAV * dt; p.y += p.vy * dt;
+			p.vy -= GRAV * this.gMul * dt; p.y += p.vy * dt;
 			if (p.y <= 0 && p.vy <= 0) { const impact = -p.vy; p.y = 0; p.vy = 0; this.land(p, impact); }
+			if (p.y > F.CeilingHeight - 7) { p.y = F.CeilingHeight - 7; if (p.vy > 0) p.vy = 0; } // techo invisible
 		}
 		if (p.state === 'Lanzado') this.flightUpdate(p);
 
@@ -56,7 +57,7 @@ Object.assign(Sim.prototype, {
 		if (p.stamina <= 0) p.canSprint = false; else if (p.stamina >= B.Stamina.MinToSprint) p.canSprint = true;
 		const sprint = !!inp.sprint && wl > 0.1 && hm.sprintOK && p.canSprint && !p.lunge && ctrl > 0.5;
 		p.sprinting = sprint;
-		const vmax = (sprint ? B.SprintSpeed : B.RunSpeed) * hm.m;
+		const vmax = (sprint ? B.SprintSpeed : B.RunSpeed) * hm.m * this.speedMult(p);
 
 		if (p.lunge) this.lungeUpdate(p, dt);
 		else if (p.pinned) { p.vx = p.vz = 0; }
@@ -84,10 +85,10 @@ Object.assign(Sim.prototype, {
 		p.x += p.vx * dt; p.z += p.vz * dt;
 		const mz = HW - 1.3;
 		// Se puede entrar en la portería con el balón (la red mide 9 studs): el gol es «el balón entero cruza la línea».
-		const inMouth = Math.abs(p.z) < GW - 1.3 || (p.state === 'Lanzado' && Math.abs(p.z) < GW + 1); // un lanzado fuera de la boca choca con la pared
-		const mx = (inMouth ? HL + F.GoalNetDepth : HL) - 1.3;
+		const pMouth = inMouth(Math.sign(p.x), p.z, -1.3) || (p.state === 'Lanzado' && inMouth(Math.sign(p.x), p.z, 1)); // un lanzado fuera de la boca choca con la pared
+		const mx = (pMouth ? HL + F.GoalNetDepth : HL) - 1.3;
 		if (p.x > mx) { p.x = mx; if (p.vx > 0) p.vx = 0; } else if (p.x < -mx) { p.x = -mx; if (p.vx < 0) p.vx = 0; }
-		if (Math.abs(p.x) > HL - 1.3 && !inMouth) { p.x = Math.sign(p.x) * (HL - 1.3); }
+		if (Math.abs(p.x) > HL - 1.3 && !pMouth) { p.x = Math.sign(p.x) * (HL - 1.3); }
 		if (p.z > mz) { p.z = mz; if (p.vz > 0) p.vz = 0; } else if (p.z < -mz) { p.z = -mz; if (p.vz < 0) p.vz = 0; }
 		// Estructuras del estadio (§3.23): sólidas a ras de suelo.
 		for (const st of this.structs || []) {
@@ -197,7 +198,7 @@ Object.assign(Sim.prototype, {
 			else if (hug) { tx = h.x + fx * (1.3 + BR * 0.62); tz = h.z + fz * (1.3 + BR * 0.62); ty = h.y + 3.9; }
 			else { tx = h.x + fx * 2.3 + rx * 3.1; tz = h.z + fz * 2.3 + rz * 3.1; ty = h.y + 3.6; }
 			// El balón llevado también choca con las paredes (solo entra por la boca de la portería).
-			const mouth = Math.abs(tz) <= GW;
+			const mouth = inMouth(Math.sign(tx), tz);
 			const lx = (mouth ? HL + F.GoalNetDepth : HL) - BR;
 			tx = clamp(tx, -lx, lx); tz = clamp(tz, -(HW - BR), HW - BR);
 			const k = 1 - Math.exp(-32 * dt);
@@ -207,38 +208,39 @@ Object.assign(Sim.prototype, {
 			return;
 		}
 		// Física libre.
-		b.vy -= GRAV * dt;
+		b.vy -= GRAV * this.gMul * this.bm.gravity * dt;
 		b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
 		let onGround = false;
 		if (b.y - BR <= 0) {
 			b.y = BR;
-			if (b.vy < -7) { b.vy = -b.vy * C.Ball.Restitution; if (-b.vy > 5) this.emit('bounce', { v: -b.vy }); } else b.vy = 0;
+			if (b.vy < -7) { b.vy = -b.vy * this.ballRest(); if (-b.vy > 5) this.emit('bounce', { v: -b.vy }); } else b.vy = 0;
 			onGround = true;
 		}
 		if (b.y + BR > F.CeilingHeight) { b.y = F.CeilingHeight - BR; if (b.vy > 0) b.vy = -b.vy * 0.4; }
 		const st = C.Stadiums[this.opts.stadium];
 		let slip = 1;
 		if (st && onGround) for (const e of st.elements) if (e.kind === 'Hielo' && hyp(b.x, b.z) < e.radius) slip = 0.4;
-		const damp = Math.exp(-C.Ball.LinearDamping * dt);
+		const damp = Math.exp(-C.Ball.LinearDamping * this.bm.damping * dt);
 		b.vx *= damp; b.vz *= damp;
 		if (onGround) {
 			const sp = hyp(b.vx, b.vz), dec = 16 * slip * dt;
 			if (sp <= dec) { b.vx = b.vz = 0; } else { b.vx -= (b.vx / sp) * dec; b.vz -= (b.vz / sp) * dec; }
 		}
 		const sp2 = hyp(b.vx, b.vz);
-		if (sp2 > C.Ball.MaxSpeed) { b.vx *= C.Ball.MaxSpeed / sp2; b.vz *= C.Ball.MaxSpeed / sp2; }
+		const vcap = C.Ball.MaxSpeed * this.bm.speed * (this.shotBoostUntil > this.t ? 1.9 : 1);
+		if (sp2 > vcap) { b.vx *= vcap / sp2; b.vz *= vcap / sp2; }
 		b.rolled += sp2 * dt;
 		this.ballWalls();
 		this.ballPlayers();
 		// Un cuerpo pegado a la pared no puede sacar el balón del recinto al empujarlo.
 		if (b.y - BR <= F.WallHeight) {
 			if (Math.abs(b.z) + BR > HW) b.z = Math.sign(b.z) * (HW - BR);
-			if (Math.abs(b.x) + BR > HL && Math.abs(b.z) > GW) b.x = Math.sign(b.x) * (HL - BR);
+			if (Math.abs(b.x) + BR > HL && !inMouth(Math.sign(b.x), b.z)) b.x = Math.sign(b.x) * (HL - BR);
 		}
 		this.netClamp();
 	},
 	ballWalls() {
-		const b = this.ball, rest = C.Ball.Restitution, over = b.y - BR > F.WallHeight;
+		const b = this.ball, rest = this.ballRest(), over = b.y - BR > F.WallHeight;
 		const wallRest = Math.max(rest, 0.45);
 		// Paredes de las bandas (z).
 		if (Math.abs(b.z) + BR > HW) {
@@ -248,8 +250,8 @@ Object.assign(Sim.prototype, {
 		// Líneas de gol (x): paredes salvo en la boca de la portería.
 		const sx = Math.sign(b.x);
 		if (Math.abs(b.x) + BR > HL) {
-			const inMouth = Math.abs(b.z) <= GW;
-			if (!inMouth) {
+			const bMouth = inMouth(sx, b.z);
+			if (!bMouth) {
 				if (!over) { b.x = sx * (HL - BR); if (b.vx * sx > 0) b.vx = -b.vx * wallRest; this.emit('wallBounce', {}); }
 				else if (Math.abs(b.x) > HL + 1) { this.outOfBounds(); return; }
 			} else if (Math.abs(b.x) < HL + BR + 1 && b.y + BR > F.GoalHeight && b.y - BR < F.GoalHeight + 1) {
@@ -258,7 +260,7 @@ Object.assign(Sim.prototype, {
 			} else if (b.y - BR > F.GoalHeight && Math.abs(b.x) > HL + 1) { this.outOfBounds(); return; }
 		}
 		// Postes.
-		for (const px of [-HL, HL]) for (const pz of [-GW, GW]) {
+		for (const px of [-HL, HL]) for (const pz of [mouthOf(-1).z - mouthOf(-1).hw, mouthOf(-1).z + mouthOf(-1).hw, mouthOf(1).z - mouthOf(1).hw, mouthOf(1).z + mouthOf(1).hw].slice(px < 0 ? 0 : 2, px < 0 ? 2 : 4)) {
 			if (b.y - BR > F.GoalHeight) continue;
 			const dx = b.x - px, dz = b.z - pz, d = hyp(dx, dz), min = BR + F.PostThickness / 2;
 			if (d < min && d > 1e-4) {
@@ -273,8 +275,10 @@ Object.assign(Sim.prototype, {
 	// Red elástica detrás de la línea de gol (P-40: 9 studs, el balón entero cabe).
 	netClamp() {
 		const b = this.ball, sx = Math.sign(b.x);
-		if (Math.abs(b.x) > HL && Math.abs(b.z) <= GW + 1) {
-			if (Math.abs(b.z) + BR > GW) { const s = Math.sign(b.z); b.z = s * (GW - BR); if (b.vz * s > 0) b.vz = -b.vz * 0.15; }
+		const mo = mouthOf(sx);
+		if (Math.abs(b.x) > HL && Math.abs(b.z - mo.z) <= mo.hw + 1) {
+			const rz = b.z - mo.z;
+			if (Math.abs(rz) + BR > mo.hw) { const s = Math.sign(rz); b.z = mo.z + s * (mo.hw - BR); if (b.vz * s > 0) b.vz = -b.vz * 0.15; }
 			if (Math.abs(b.x) + BR > HL + F.GoalNetDepth) { b.x = sx * (HL + F.GoalNetDepth - BR); if (b.vx * sx > 0) b.vx = -b.vx * 0.15; }
 			if (b.y + BR > F.GoalHeight) { b.y = F.GoalHeight - BR; if (b.vy > 0) b.vy = -b.vy * 0.15; }
 		}
@@ -296,7 +300,7 @@ Object.assign(Sim.prototype, {
 			const approach = (p.vx - b.vx) * nx + (p.vz - b.vz) * nz;
 			b.x = p.x + nx * min; b.z = p.z + nz * min;
 			if (approach > 0.5) {
-				const e = C.Ball.Restitution, mB = C.Ball.MassRatio;
+				const e = this.ballRest(), mB = C.Ball.MassRatio / this.bm.speed;
 				const j = ((1 + e) * approach) / (1 + 1 / mB);
 				b.vx += (nx * j) / mB; b.vz += (nz * j) / mB;
 				p.vx -= nx * j * 0.45; p.vz -= nz * j * 0.45;
@@ -539,6 +543,7 @@ Object.assign(Sim.prototype, {
 		return null;
 	},
 	tackleHit(p, q, L) {
+		if (this.abilityActive(q, 'Imparable')) { this.stumble(p, 'rebote'); return; } // [U-06] Tanque imparable
 		const T = C.Tackle, now = this.t;
 		L.hit = true;
 		const carrying = this.ball.holder === q;

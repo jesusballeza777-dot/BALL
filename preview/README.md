@@ -32,11 +32,27 @@ con 112 × 64 hasta que se decida cambiarlo (tendría que registrarse en `docs/D
 Los bots son el `BotBrain` real, sin retocar: en el campo Grande hacen ~8 goles por partido (12 en el
 reglamentario) y casi no usan la catapulta, porque solo el Muelle la usa y solo en el área rival.
 
+## Modo arcade
+
+| Tecla | Botón | Qué hace |
+|---|---|---|
+| Espacio (mantener) | 🦶 Disparar | Con balón: tiro; cuanto más mantienes, más fuerte y más alto (medidor de fuerza y altura). Sin balón: salta |
+| E | 🤝 Pasar | Pase directo al compañero mejor colocado |
+| F | 💥 Placaje | Placaje |
+| Q | ⭐ Habilidad | La habilidad de tu posición (el botón enseña cuánto falta para volver a usarla) |
+| R (mantener) | 🚀 Aventar | Cerca de un compañero lo catapultas; si agarras a un rival, lo avientas |
+| V | ⤒ Saltar | Saltar / levantarse |
+
+Posiciones: 🧤 Portero (gigante 3 s, 15 s de espera) · 🛡 Defensor (placaje de área) · 🪨 Tanque (imparable) ·
+🌀 Muelle (supersalto) · 🧲 Organizador (imán) · 👟 Corredor (turbo) · 🎯 Delantero (más potencia y supertiro).
+El balón cambia cada 22–30 s (gigante, mini, saltarín, flotante, rápido, pesado) y el campo cada 30–40 s (fiesta de
+colores, obstáculos, porterías que se mueven, viento), siempre con aviso. Estadios nuevos: Luna, Volcán y Discoteca.
+
 ## Volumen III en la vista previa
 
 - Estadios con las coordenadas del §3.23: torres con flotador (Playa), muñecos de nieve y pista de hielo (Nieve), antenas,
   chimeneas y los cañones A y B con su chorro y su zona de aterrizaje (Tejado).
-- Porterías de 40 × 21 (petición del propietario).
+- Porterías de 60 × 31,5 (petición del propietario).
 - Blandito articulado (cadera, cintura, cuello, codos, rodillas y tobillos) animado con los clips A-01…A-40 de la biblia
   de animación: reposo, andar, correr y sprint con mezclas y pisadas ajustadas a la velocidad, placajes, pases,
   catapulta, saltos, aterrizajes, golpes, levantarse, gestos y taparse la cara tras un gol en propia.
@@ -46,7 +62,7 @@ reglamentario) y casi no usan la catapulta, porque solo el Muelle la usa y solo 
 
 ## Qué incluye
 
-- Campo con paredes hinchables, porterías de 40 × 21 con red de 9 studs, banquillos, público y los estadios **Playa**
+- Campo con paredes hinchables, porterías de 60 × 31,5 con red de 9 studs, banquillos, público y los estadios **Playa**
   (ola cada 30 s), **Nieve** (hielo en el círculo central) y **Tejado** (cañón de aire cada 20 s), todos anunciados.
 - Blanditos con torso y manoplas del equipo (rayas Tomate, lunares Cielo), 11 estados del cuerpo (tambaleo, caída,
   levantarse con protección…), resistencia y sprint, giro brusco, choques por umbrales (18 / 30).

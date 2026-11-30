@@ -607,7 +607,7 @@ function Body.speedFor(actor): number
 		return 0
 	end
 	local effect = HandMatrix.effect(ctx.Grab.comboOf(actor))
-	local base = if actor.sprinting then B.SprintSpeed else B.RunSpeed
+	local base = (if actor.sprinting then B.SprintSpeed else B.RunSpeed) * ctx.Abilities.speedMult(actor)
 	-- Mezcla de control del §2.11: Tambaleo 50 %, Aire 30 %, Colgado 30 % (balanceo)…
 	local mult = effect.speed * BodyStates.control(st, B)
 	if st == "Agarrado" then

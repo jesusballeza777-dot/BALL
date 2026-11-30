@@ -132,6 +132,12 @@ function Tackle.hit(actor, target, kind: string)
 	local t = now()
 	local carries, ballDist, hugs = ballInfo(target)
 
+	-- [U-06] Tanque «Imparable»: no se le puede placar; el placador rebota.
+	if ctx.Abilities.unstoppable(target) then
+		ctx.Body.stumble(actor, "rebote_imparable", -(target.root.Position - actor.root.Position))
+		ctx.Bus.fire("Tackle", { actor = actor, target = target, kind = kind, hit = false, blocked = true })
+		return
+	end
 	-- ¿Doble? Segundo placador distinto (mismo equipo) en < 0,3 s.
 	local prev = target.lastTackled
 	if kind ~= "Empujon" or prev then

@@ -95,3 +95,18 @@ Etiquetas: **[INTERP]** interpretación de un texto ambiguo · **[HUECO]** el do
 1. Diseño decide en DOC 11 (ID + decisión + tipo PROP/HIP).
 2. Se cambia **solo** la línea indicada en `Config.luau` (o el módulo citado) y se sube `Config.VERSION`.
 3. `scripts/build.sh` vuelve a pasar las 149 pruebas; si la decisión cambia una regla, se añade su prueba.
+
+## Modo arcade [U-06] — pendiente en Roblox
+
+La vista previa en el navegador lo tiene todo; en Roblox ya están los datos (`Config.Arcade`), la lógica pura probada
+(`Logic/ArcadeRules`) y, en el servidor, las habilidades, el tiro cargado y el pase directo (`Physics/Abilities`,
+acciones `ability`, `shoot` y `passTo`; teclas Q, K y R; mando Y, R1 y L1). Falta, para hacer en Studio:
+
+| Pieza | Qué falta | Dónde |
+|---|---|---|
+| Cambios del balón | Aplicar `ArcadeRules.ballMods` al balón (tamaño, gravedad con `VectorForce`, rebote, velocidad) y anunciarlos | `Match`, `Physics/Ball` |
+| Eventos del campo | Disco, obstáculos, portería móvil (mover la boca y los postes) y viento | `Match`, `ArenaBuilder` |
+| Estadios Luna, Volcán y Discoteca | Pieles, gravedad lunar, géiseres y aceleradores; luego `enabled = true` | `ArenaBuilder`, `Match.stepHazards` |
+| Portero gigante | Escalar la malla y el alcance (hoy: atributo `Giant`) | `RagdollVisual`, `Grab` |
+| Barra de acciones | Botones grandes de Disparar, Pasar, Placaje, Habilidad, Aventar y Saltar con el medidor del tiro y el anillo de enfriamiento | `UI/Screens/HUD`, `Input/MobileControls` |
+| Bots | Usar habilidades y tirar (la vista previa tiene una versión sencilla en `04b_arcade.js`) | `Match/Bots`, `Logic/BotBrain` |

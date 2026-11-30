@@ -3,7 +3,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 const $ = (sel, root) => (root || document).querySelector(sel);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
-const POS_ICON = { Ancla: C.Positions.Ancla.icon, Muelle: C.Positions.Muelle.icon, Corredor: C.Positions.Corredor.icon };
+// [U-06] Siete posiciones del modo arcade, cada una con su habilidad (Config.Arcade.Positions).
+const POS_ICON = Object.fromEntries(ARC.Positions.Order.map((r) => [r, ARC.Positions[r].icon]));
+const posLabel = (r) => (ARC.Positions[r] ? ARC.Positions[r].label : T('pos_' + r));
+const STADIUM_LABEL = { Volcan: 'Volcán', Disco: 'Discoteca', Luna: 'Luna' };
+const ABILITY_LABEL = { Gigante: 'Gigante', PlacajeArea: 'Placaje de área', Imparable: 'Imparable', Supersalto: 'Supersalto', Iman: 'Imán', Turbo: 'Turbo', Supertiro: 'Supertiro' };
+const ABILITY_ICON = { Gigante: '🦍', PlacajeArea: '💢', Imparable: '🪨', Supersalto: '🦘', Iman: '🧲', Turbo: '⚡', Supertiro: '🔥' };
 const HAND_ICON = { Libre: '✋', Balon: '⚽', Companero: '🤝', Rival: '✊' };
 const COLORBLIND_KEY = 'tb_prefs';
 
@@ -86,7 +91,7 @@ const Game = {
 					${chip('mode', 'Ranked', T('modo_Ranked') + ' 🔒', T('ranked_requisito'), true)}
 				</div></section>
 				<section><h3>Estadio</h3><div class="chips">
-					${C.Stadiums.Order.map((s) => chip('stadium', s, s, C.Stadiums[s].concept)).join('')}
+					${C.Stadiums.Order.map((s) => chip('stadium', s, STADIUM_LABEL[s] || s, C.Stadiums[s].concept)).join('')}
 				</div></section>
 				<section><h3>Tamaño del campo</h3><div class="chips">
 					${chip('field', 'Reglamentario', 'Reglamentario', F.Length + ' × ' + F.Width + ' · medidas de Config (E-04)')}
@@ -94,7 +99,7 @@ const Game = {
 					${chip('field', 'Gigante', 'Gigante · área ×16', F.Length * 4 + ' × ' + F.Width * 4 + ' studs')}
 				</div></section>
 				<section><h3>Tu posición</h3><div class="chips">
-					${C.Positions.Order.map((r) => chip('role', r, POS_ICON[r] + ' ' + T('pos_' + r), T('pos_desc_' + r))).join('')}
+					${ARC.Positions.Order.map((r) => chip('role', r, POS_ICON[r] + ' ' + posLabel(r), ABILITY_ICON[ARC.Positions[r].ability] + ' ' + ARC.Positions[r].desc)).join('')}
 				</div></section>
 				<section><h3>Nivel de los bots</h3><div class="chips">
 					${lv.map((l) => chip('level', l, C.Bots.LevelLabels[l], '')).join('')}
@@ -114,7 +119,7 @@ const Game = {
 				<button id="watch" class="secondary">👁 Mirar partido de bots</button>
 			</div>
 			<footer>
-				<p><b>Controles (PC):</b> WASD mover · Shift sprint · clic izq./der. = mano izquierda/derecha (mantener) · E lanzar/cargar · F placaje · Espacio saltar/levantarse · G gestos · Tab marcador · C cámara · Q/R girar cámara.</p>
+				<p><b>Controles (PC):</b> WASD mover · Shift sprint · <b>Espacio</b> disparar (mantén: más fuerte y más alto) · <b>E</b> pasar al compañero · <b>F</b> placaje · <b>Q</b> habilidad especial · <b>R</b> aventar (lanza a un compañero o al rival que agarras) · <b>V</b> saltar · clic izq./der. manos · G gestos · Tab marcador · C cámara.</p>
 				<p class="note">Es una simulación simplificada con los <b>mismos valores de Config</b> que el juego de Roblox (campo reglamentario 112 × 64 studs, Blandito de 6, balón de 8, reglas del Vol. II). Los campos Grande y Gigante solo existen en esta vista previa: porterías, áreas y jugadores no cambian de tamaño. La física final es la de Roblox Studio.</p>
 			</footer>
 		</div>`;
@@ -154,6 +159,15 @@ const Game = {
 			</div>
 			<div id="stam" title="Resistencia (la costura del brazalete)">${Array.from({ length: 10 }, () => '<i></i>').join('')}</div>
 			<div id="charge" hidden><i></i></div>
+			<div id="shotmeter" hidden><div class="bar"><i></i></div><b id="shotpct">0 %</b><small id="shotinfo"></small></div>
+			<div id="actions">
+				<button class="act shoot" data-a="shoot"><b>🦶</b><span>Disparar</span><kbd>Espacio</kbd><svg viewBox="0 0 36 36"><circle class="rg" cx="18" cy="18" r="16"/></svg></button>
+				<button class="act" data-a="pass"><b>🤝</b><span>Pasar</span><kbd>E</kbd></button>
+				<button class="act" data-a="tackle"><b>💥</b><span>Placaje</span><kbd>F</kbd></button>
+				<button class="act ability" data-a="ability"><b id="abIcon">⭐</b><span id="abName">Habilidad</span><kbd>Q</kbd><i class="cd"></i></button>
+				<button class="act" data-a="hurl"><b>🚀</b><span>Aventar</span><kbd>R</kbd></button>
+				<button class="act" data-a="jump"><b>⤒</b><span>Saltar</span><kbd>V</kbd></button>
+			</div>
 			<div id="toolbar">
 				<button id="bCam" title="Cámara (C)">🎥</button>
 				<button id="bSnd" title="Sonido">🔊</button>
@@ -169,6 +183,14 @@ const Game = {
 			<div id="hint"></div>`;
 		$('#bCam').addEventListener('click', () => this.toggleCam());
 		$('#bSnd').addEventListener('click', () => { Sound.on = !Sound.on; this.prefs.sound = Sound.on; $('#bSnd').textContent = Sound.on ? '🔊' : '🔇'; Sound.init(); });
+		// [U-06] Barra de acciones: se puede usar con ratón o con el dedo (mantener = cargar).
+		this.hud.querySelectorAll('#actions .act').forEach((b) => {
+			const a = b.dataset.a;
+			const down = (e) => { e.preventDefault(); Sound.init(); this.actionDown(a); b.classList.add('on'); };
+			const up = (e) => { e.preventDefault(); this.actionUp(a); b.classList.remove('on'); };
+			b.addEventListener('mousedown', down); b.addEventListener('touchstart', down, { passive: false });
+			b.addEventListener('mouseup', up); b.addEventListener('mouseleave', (e) => { if (b.classList.contains('on')) up(e); }); b.addEventListener('touchend', up, { passive: false });
+		});
 		$('#bSpd').addEventListener('click', () => { this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; $('#bSpd').textContent = '×' + this.speed; });
 		$('#bHelp').addEventListener('click', () => this.toggleHelp());
 		$('#bPause').addEventListener('click', () => this.togglePause());
@@ -201,13 +223,13 @@ const Game = {
 		h.hidden = !h.hidden;
 		if (!h.hidden) h.innerHTML = `<h3>Controles</h3><ul>
 			<li><kbd>W A S D</kbd> mover · <kbd>Shift</kbd> sprint (gasta resistencia)</li>
-			<li><kbd>clic izq.</kbd> mano izquierda · <kbd>clic der.</kbd> mano derecha (mantén para agarrar). También <kbd>Z</kbd> y <kbd>X</kbd></li>
-			<li>Balón en las dos manos = <b>abrazo</b> (−20 %, nadie te lo quita con una mano) · en una = <b>llevar de lado</b></li>
-			<li>Balón en una mano + compañero en la otra = <b>pase de mano a mano</b></li>
-			<li>Las dos manos en el <b>mismo compañero</b> = <b>catapulta</b>: mantén para cargar, <kbd>E</kbd> lanza (alcance 15–50 studs; la inclinación de la cámara marca el ángulo)</li>
-			<li><kbd>E</kbd> con balón: mantén para cargar el pase (12–30 studs) y suelta</li>
-			<li><kbd>F</kbd> placaje (en carrera ≥ 70 % del sprint derriba; si no, empujón) · <kbd>Espacio</kbd> saltar / levantarte</li>
-			<li><kbd>G</kbd> gestos (1–8) · <kbd>Tab</kbd> marcador · <kbd>C</kbd> cámara · <kbd>Q</kbd>/<kbd>R</kbd> girar cámara · <kbd>H</kbd> ayuda · <kbd>Esc</kbd> pausa</li>
+			<li><kbd>Espacio</kbd> con balón: <b>disparar</b>; mantén para cargar (el medidor marca la fuerza y la altura). Sin balón: saltar</li>
+			<li><kbd>E</kbd> <b>pasar</b> al compañero mejor colocado (o lanzar la catapulta si estás cargándola)</li>
+			<li><kbd>F</kbd> <b>placaje</b> · <kbd>Q</kbd> <b>habilidad especial</b> de tu posición (el botón enseña cuánto falta)</li>
+			<li><kbd>R</kbd> <b>aventar</b>: mantén cerca de un compañero para catapultarlo; si agarras a un rival, lo avientas</li>
+			<li>Clic izq./der. (o <kbd>Z</kbd>/<kbd>X</kbd>) manos: agarrar balón, compañeros y rivales · <kbd>V</kbd> saltar</li>
+			<li><kbd>G</kbd> gestos · <kbd>Tab</kbd> marcador · <kbd>C</kbd> cámara · <kbd>[</kbd>/<kbd>]</kbd> girar cámara · <kbd>H</kbd> ayuda · <kbd>Esc</kbd> pausa</li>
+			<li>Habilidades: 🦍 Portero gigante · 💢 Defensor placaje de área · 🪨 Tanque imparable · 🦘 Muelle supersalto · 🧲 Organizador imán · ⚡ Corredor turbo · 🔥 Delantero supertiro</li>
 		</ul><p>Faltas: placar sin balón con el balón a más de 21 studs, placar por la espalda en carrera a quien no lleva el balón, sujeción doble de más de 1,5 s, sujetar a un caído y quedarte más de 3 s en tu área sin ser el portero. A la tercera: 20 s fuera.</p>`;
 	},
 	togglePause() {
@@ -266,13 +288,26 @@ const Game = {
 			case 'halftime': this.banner(T('estado_Descanso'), C.Match.HalftimeDuration + ' s', BRAND.Tinta, 2.5); Sound.longWhistle(); break;
 			case 'final': this.banner(T('estado_Final'), `${d.scoreA} – ${d.scoreB}`, BRAND.RojoTrapo, 2.4); Sound.longWhistle(); break;
 			case 'proposal': this.showProposal(d); break;
-			case 'swapped': this.notice('Cambio de posición: ahora eres ' + T('pos_' + me.role), 2.5); this.buildLabels(); break;
+			case 'swapped': this.notice('Cambio de posición: ahora eres ' + posLabel(me.role), 2.5); this.buildLabels(); break;
 			case 'catapult': Sound.boing(); this.view.shake = Math.max(this.view.shake, 0.25); break;
 			case 'catapultStart': Sound.grab(); break;
 			case 'catapultInterrupted': this.notice('¡Catapulta interrumpida!', 1.6); Sound.thud(); break;
 			case 'fall': Sound.thud(); if (d.p === me) this.view.shake = Math.max(this.view.shake, 0.25); break;
 			case 'grab': Sound.grab(); break;
-			case 'pass': Sound.throw(); break;
+			case 'pass': Sound.throw(); if (d.p === me && d.q) this.notice('🤝 Pase a ' + this.nameOf(d.q), 1); break;
+			case 'shot': Sound.throw(); Sound.boing(); if (d.p === me) this.notice((d.supershot ? '🔥 ¡SUPERTIRO! ' : '🦶 Tiro ') + Math.round(d.f * 100) + ' %', 1.2); break;
+			case 'ability': if (d.p === me) { this.notice(ABILITY_ICON[d.name] + ' ¡' + ABILITY_LABEL[d.name] + '!', 1.4); } Sound.trapogol(); break;
+			case 'mutatorWarn': this.notice('⚠️ ¡El balón va a cambiar!', 1.8); Sound.tick(); break;
+			case 'mutator': this.banner('⚽ ' + d.label, ARC.BallMutators.Duration + ' s', MUT_COLORS[d.name] || BRAND.Tinta, 2); Sound.boing(); break;
+			case 'mutatorEnd': this.notice('⚽ El balón vuelve a la normalidad', 1.4); break;
+			case 'eventWarn': this.notice('⚠️ ' + d.label, 1.8); Sound.tick(); break;
+			case 'arenaEvent': this.banner(d.label, ARC.ArenaEvents.List[d.name].duration + ' s', '#7b4bb7', 2); Sound.goal(); break;
+			case 'arenaEventEnd': this.notice('El campo se calma', 1.2); break;
+			case 'save': if (d.p.team === (me && me.team)) this.notice('🧤 ¡Paradón gigante!', 1.2); Sound.thud(); break;
+			case 'hurl': Sound.boing(); this.view.shake = Math.max(this.view.shake, 0.3); break;
+			case 'geyserWarn': this.notice('🌋 ¡Géiseres!', 1.8); break;
+			case 'geyser': Sound.boing(); this.view.shake = Math.max(this.view.shake, 0.35); break;
+			case 'boostPad': if (d.p === me) Sound.click(); break;
 			case 'bounce': Sound.bounce(); break;
 			case 'neutral': this.notice('⚽ ' + T('bote_neutral'), 1.6); break;
 			case 'advantage': this.notice('✔ ' + T('ventaja'), 1.4); break;
@@ -314,7 +349,7 @@ const Game = {
 	showProposal(d) {
 		this.speed = 1; const sp = $('#bSpd'); if (sp) sp.textContent = '×1'; // los 5 s de la propuesta se miden en tiempo real
 		const pr = $('#proposal'); pr.hidden = false;
-		$('#propText').textContent = T('propuesta_posicion', { pos: POS_ICON[d.position] + ' ' + T('pos_' + d.position), name: d.name });
+		$('#propText').textContent = T('propuesta_posicion', { pos: POS_ICON[d.position] + ' ' + posLabel(d.position), name: d.name });
 		let s = d.seconds;
 		$('#propT').textContent = s + ' s';
 		const iv = setInterval(() => { s--; $('#propT').textContent = s + ' s'; if (s <= 0 || pr.hidden) { clearInterval(iv); pr.hidden = true; } }, 1000);
@@ -342,7 +377,7 @@ const Game = {
 	showPresentation() {
 		const sim = this.sim, pr = $('#presentation');
 		pr.hidden = false;
-		const card = (p) => { const T_ = C.Teams[p.team]; return `<div class="pc" style="--tc:${T_.color}"><b>${POS_ICON[p.role]} ${p.name}${p.isBot ? ' 🔘' : ''}</b><small>${T('pos_' + p.role)}</small></div>`; };
+		const card = (p) => { const T_ = C.Teams[p.team]; return `<div class="pc" style="--tc:${T_.color}"><b>${POS_ICON[p.role]} ${p.name}${p.isBot ? ' 🔘' : ''}</b><small>${posLabel(p.role)}</small></div>`; };
 		const col = (team) => `<div class="pcol">${sim.players.filter((p) => p.team === team).map(card).join('')}</div>`;
 		pr.innerHTML = `<div class="panel"><h2>${T('estado_Presentacion')}</h2><div class="pgrid">${col('A')}<div class="pmid"><div class="vs">${C.Teams.A.name}<br>vs<br>${C.Teams.B.name}</div><p>${sim.opts.stadium}</p><button id="ready" class="primary">✔ ${T('listo')}</button><small id="ptime"></small></div>${col('B')}</div></div>`;
 		$('#ready').addEventListener('click', () => { sim.setReady(); Sound.click(); });
@@ -384,9 +419,12 @@ const Game = {
 			Sound.init();
 			const sim = this.sim;
 			if (k === 'Escape') { if (this.wheelOpen) { this.wheelOpen = false; $('#wheel').hidden = true; } else this.togglePause(); }
-			else if (k === 'Space') sim.humanJump();
-			else if (k === 'KeyE') sim.humanThrowDown();
-			else if (k === 'KeyF') sim.humanTackle();
+			else if (k === 'Space') this.actionDown('shoot');
+			else if (k === 'KeyE') this.actionDown('pass');
+			else if (k === 'KeyF') this.actionDown('tackle');
+			else if (k === 'KeyQ') this.actionDown('ability');
+			else if (k === 'KeyR') this.actionDown('hurl');
+			else if (k === 'KeyV') this.actionDown('jump');
 			else if (k === 'KeyZ') this.handDown('L');
 			else if (k === 'KeyX') this.handDown('R');
 			else if (k === 'KeyG') { this.wheelOpen = !this.wheelOpen; $('#wheel').hidden = !this.wheelOpen; }
@@ -398,7 +436,9 @@ const Game = {
 		const up = (e) => {
 			const k = e.code; this.keys[k] = false;
 			if (this.bg) return;
-			if (k === 'KeyE') this.sim.humanThrowUp();
+			if (k === 'KeyE') this.actionUp('pass');
+			else if (k === 'Space') this.actionUp('shoot');
+			else if (k === 'KeyR') this.actionUp('hurl');
 			else if (k === 'KeyZ') this.handUp('L');
 			else if (k === 'KeyX') this.handUp('R');
 			else if (k === 'Tab') this.showBoard = false;
@@ -422,6 +462,24 @@ const Game = {
 		window.addEventListener('blur', () => { this.keys = {}; });
 		this.buildTouch();
 	},
+	// [U-06] Acciones del modo arcade (teclado, botones en pantalla y táctil usan lo mismo).
+	actionDown(a) {
+		const sim = this.sim, me = sim && sim.human;
+		if (!sim || this.bg || !me) return;
+		if (a === 'shoot') { if (sim.ball.holder === me) sim.humanShootDown(); else sim.humanJump(); }
+		else if (a === 'pass') { if (me.catapult && me.catapult.role === 'launcher') sim.humanThrowDown(); else sim.humanPass(); }
+		else if (a === 'tackle') sim.humanTackle();
+		else if (a === 'ability') sim.humanAbility();
+		else if (a === 'hurl') sim.humanHurlDown();
+		else if (a === 'jump') sim.humanJump();
+	},
+	actionUp(a) {
+		const sim = this.sim;
+		if (!sim || this.bg) return;
+		if (a === 'shoot') sim.humanShootUp();
+		else if (a === 'pass') sim.humanThrowUp();
+		else if (a === 'hurl') sim.humanHurlUp();
+	},
 	handDown(s) { if (this.sim && !this.bg) this.sim.humanPress(s); this.handHeld = this.handHeld || {}; this.handHeld[s] = true; },
 	handUp(s) { if (this.sim && !this.bg) this.sim.humanRelease(s); if (this.handHeld) this.handHeld[s] = false; },
 	applyInput() {
@@ -430,17 +488,17 @@ const Game = {
 		const k = this.keys, v = this.view;
 		let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
 		if (this.stick) { mx += this.stick.x; mz += this.stick.z; }
-		if (k.KeyQ) v.yaw -= 0.03; if (k.KeyR) v.yaw += 0.03;
+		if (k.BracketLeft) v.yaw -= 0.03; if (k.BracketRight) v.yaw += 0.03;
 		const f = { x: Math.cos(v.yaw), z: Math.sin(v.yaw) }, r = { x: -f.z, z: f.x };
 		let dx = f.x * mz + r.x * mx, dz = f.z * mz + r.z * mx;
 		const l = hyp(dx, dz); if (l > 1) { dx /= l; dz /= l; }
 		p.in = { dx, dz, sprint: !!(k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.mag > C.Controls.MobileSprintThreshold) || this.sprintToggle) };
-		p.wantGetUp = !!k.Space || p.wantGetUp;
+		p.wantGetUp = !!k.Space || !!k.KeyV || p.wantGetUp;
 		sim.humanPitch = clamp(Math.abs(v.pitch), C.Catapult.PitchMinDeg, C.Catapult.PitchMaxDeg);
 	},
 	buildTouch() {
 		const t = this.touchUI;
-		t.innerHTML = `<div id="joy"><i></i></div><div class="tb"><button data-a="L">✋ I</button><button data-a="R">✋ D</button><button data-a="E">🚀 E</button><button data-a="F">💥 F</button><button data-a="J">⤒</button><button data-a="S">⚡</button></div>`;
+		t.innerHTML = `<div id="joy"><i></i></div><div class="tb"><button data-a="L">✋ I</button><button data-a="R">✋ D</button><button data-a="S">👟</button></div>`;
 		const joy = $('#joy', t), knob = $('i', joy);
 		const move = (touch) => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = (touch.clientX - cx) / (r.width / 2), dy = (touch.clientY - cy) / (r.height / 2); const m = hyp(dx, dy); if (m > 1) { dx /= m; dy /= m; } this.stick = { x: dx, z: -dy, mag: Math.min(1, m) }; knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`; };
 		joy.addEventListener('touchstart', (e) => { e.preventDefault(); Sound.init(); move(e.changedTouches[0]); }, { passive: false });
@@ -526,12 +584,32 @@ const Game = {
 				ch.hidden = false; ch.firstChild.style.width = (f * 100) + '%';
 			} else if (me.catapult && me.catapult.role === 'launcher') { ch.hidden = false; ch.firstChild.style.width = ((sim.sessionFrac(me.catapult.session) || 0) * 100) + '%'; }
 			else ch.hidden = true;
+			// [U-06] Medidor del tiro: fuerza y altura en vivo; anillo del botón Disparar.
+			const sm = $('#shotmeter');
+			if (me.shootStart !== null && sim.ball.holder === me) {
+				const sh = arcadeShot(sim.t - me.shootStart, me.role, me.superShotUntil > sim.t);
+				sm.hidden = false; sm.querySelector('i').style.height = (sh.f * 100) + '%';
+				sm.querySelector('i').style.background = sh.f > 0.85 ? '#ff5a46' : sh.f > 0.5 ? '#ffc23c' : '#4bae6e';
+				$('#shotpct').textContent = Math.round(sh.f * 100) + ' %';
+				$('#shotinfo').innerHTML = `fuerza ${Math.round(sh.speed)}<br>altura ${Math.round(sh.pitch)}°`;
+				this.hud.querySelector('.act.shoot .rg').style.strokeDashoffset = String(100 - sh.f * 100);
+			} else { sm.hidden = true; this.hud.querySelector('.act.shoot .rg').style.strokeDashoffset = '100'; }
+			const ab = me.ab;
+			if (ab && ab.name) {
+				const A = ARC.Abilities[ab.name], left = Math.max(0, ab.readyAt - sim.t);
+				$('#abIcon').textContent = ABILITY_ICON[ab.name]; $('#abName').textContent = ABILITY_LABEL[ab.name];
+				const btn = this.hud.querySelector('.act.ability');
+				btn.classList.toggle('ready', left <= 0); btn.classList.toggle('live', sim.t < ab.activeUntil);
+				btn.querySelector('.cd').style.height = (left / A.cooldown * 100) + '%';
+				btn.querySelector('.cd').textContent = left > 0 ? Math.ceil(left) : '';
+			}
+			this.hud.querySelector('.act.shoot span').textContent = sim.ball.holder === me ? 'Disparar' : 'Saltar';
 			this.updateAimAids(me);
 			const hint = $('#hint');
 			let h = '';
 			if (sim.state === 'Presentacion') h = '';
 			else if (me.state === 'Caido') h = 'Pulsa <kbd>Espacio</kbd> para levantarte';
-			else if (sim.ball.holder === me) h = 'Mantén <kbd>E</kbd> para cargar el pase · <kbd>F</kbd> placar · suelta las manos para soltar';
+			else if (sim.ball.holder === me) h = 'Mantén <kbd>Espacio</kbd> para disparar (más tiempo = más fuerte y más alto) · <kbd>E</kbd> pasar · <kbd>Q</kbd> habilidad';
 			else if (me.catapult && me.catapult.role === 'launcher') h = 'Mantén y pulsa <kbd>E</kbd> para lanzar a tu compañero';
 			else if (!sim.ball.holder && sim.playing) h = this.prefs.autoGrab ? 'Acércate al balón para agarrarlo · mantén un clic para forzar el agarre' : 'Mantén clic izq./der. cerca del balón para agarrarlo';
 			hint.innerHTML = h; hint.style.opacity = h ? 1 : 0;
@@ -566,7 +644,7 @@ const Game = {
 		v.targetRing.visible = show;
 		// Arco del lanzamiento.
 		let pts = null;
-		if (me.throwStart !== null && sim.playing) {
+		if ((me.throwStart !== null || me.shootStart !== null) && sim.playing) {
 			const H = C.Hands, e = sim.t - me.throwStart;
 			let range, pitch, o = { x: me.x, y: 4.5, z: me.z };
 			if (me.catapult && me.catapult.role === 'launcher') {
@@ -574,6 +652,12 @@ const Game = {
 				if (fr !== null) { const K = C.Catapult; range = lerp(K.RangeMin, K.RangeMax + (me.role === 'Muelle' ? K.MuelleRangeBonus : 0), fr); pitch = clamp(Math.abs(v.pitch), K.PitchMinDeg, K.PitchMaxDeg) * RAD; o.y = K.LiftHeight; }
 			} else if (sim.ball.holder === me) {
 				range = lerp(H.PassRangeMin, H.PassRangeMax, clamp((e - H.PassChargeMin) / (H.PassChargeMax - H.PassChargeMin), 0, 1)); pitch = 30 * RAD;
+			}
+			if (!range && sim.ball.holder === me && me.shootStart !== null) {
+				const sh = arcadeShot(sim.t - me.shootStart, me.role, me.superShotUntil > sim.t);
+				const p2 = sh.pitch * RAD, spd = sh.speed, g2 = GRAV * sim.gMul * sim.bm.gravity;
+				const vx = Math.cos(me.fa) * spd * Math.cos(p2), vz = Math.sin(me.fa) * spd * Math.cos(p2), vy = spd * Math.sin(p2);
+				pts = []; for (let i = 0; i < 24; i++) { const t = i * 0.05; pts.push({ x: o.x + vx * t, y: Math.max(0.3, o.y + vy * t - 0.5 * g2 * t * t), z: o.z + vz * t }); }
 			}
 			if (range) {
 				const sp = Math.sqrt((range * GRAV) / Math.sin(2 * pitch)), vx = Math.cos(me.fa) * sp * Math.cos(pitch), vz = Math.sin(me.fa) * sp * Math.cos(pitch), vy = sp * Math.sin(pitch);

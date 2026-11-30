@@ -527,6 +527,12 @@ function InputController.start()
 			stickClickSprint = not stickClickSprint
 		elseif kc == keyFor("Tackle") or isGamepadAction(kc, "Tackle") then
 			InputController.tackle()
+		elseif kc == keyFor("Ability") or isGamepadAction(kc, "Ability") then
+			State.action("ability") -- [U-06] habilidad de la posición
+		elseif kc == keyFor("Shoot") or isGamepadAction(kc, "Shoot") then
+			State.action("shoot", true) -- [U-06] empieza a cargar el tiro
+		elseif kc == keyFor("PassTo") or isGamepadAction(kc, "PassTo") then
+			State.action("passTo") -- [U-06] pase directo
 		elseif kc == keyFor("Throw") or isGamepadAction(kc, "Throw") then
 			InputController.throwPress()
 		elseif kc == keyFor("Jump") or isGamepadAction(kc, "Jump") then
@@ -555,6 +561,9 @@ function InputController.start()
 				moveKeys[k] = false
 				return
 			end
+		end
+		if kc == keyFor("Shoot") or isGamepadAction(kc, "Shoot") then
+			State.action("shoot", false, aimDir()) -- [U-06] suelta: dispara con la fuerza cargada
 		end
 		if ut == Enum.UserInputType.MouseButton1 or isGamepadAction(kc, "HandLeft") then
 			InputController.releaseHand("L")

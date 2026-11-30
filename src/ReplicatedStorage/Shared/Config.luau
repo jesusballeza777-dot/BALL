@@ -108,6 +108,9 @@ Config.CHANGELOG = {
 			"U-01",
 			"U-02",
 			"U-03",
+			"U-04",
+			"U-05",
+			"U-06",
 		},
 	},
 }
@@ -427,19 +430,19 @@ Config.Field = {
 	Width = 64,
 	WallHeight = 6, -- [DOC 04 §4.8] paredes hinchables de 6 studs
 	CeilingHeight = 40, -- [DOC 04 §4.8] techo invisible a 40 studs (por encima del larguero de 21)
-	-- [U-01 / U-03] Peticiones del propietario: porterías 2 veces más largas que las del DOC 04 §4.8 (20 × 14) y
-	-- 3 veces más altas (29-nov-2026), luego a la mitad de esa altura (30-nov-2026). El fondo no cambia.
-	-- Ver docs/DECISION_LOG.md (sección 7).
-	GoalWidth = 40, -- 20 × 2
-	GoalHeight = 21, -- 42 / 2 (= 14 × 1,5)
+	-- [U-01 / U-03 / U-04] Peticiones del propietario sobre la portería del DOC 04 §4.8 (20 × 14): 40 × 42
+	-- (29-nov), 40 × 21 (30-nov) y, después, la mitad más de alto y la mitad más de largo: 60 × 31,5.
+	-- El fondo no cambia. Ver docs/DECISION_LOG.md (sección 7).
+	GoalWidth = 60, -- 40 × 1,5
+	GoalHeight = 31.5, -- 21 × 1,5
 	GoalDepth = 6,
 	-- [P-40 CONFLICTO-V2] Con 6 studs de fondo un balón de 8 no puede cruzar entero el plano (regla 7.1).
 	-- La red del fondo es elástica: su colisión está a GoalNetDepth. Ver docs/DECISION_LOG.md.
 	GoalNetDepth = 9,
 	PostThickness = 1,
-	-- [U-02 DERIVADO] El área (32 × 14 en el DOC 04 §4.8) se ensancha a 52 para seguir abrazando la portería con
-	-- los mismos 6 studs de margen por lado; el fondo de 14 no cambia.
-	AreaWidth = 52,
+	-- [U-02 / U-05 DERIVADO] El área (32 × 14 en el DOC 04 §4.8) tiene que abrazar la portería: con una boca de 60
+	-- en un campo de 64, el área ocupa todo el ancho. El fondo de 14 no cambia.
+	AreaWidth = 64,
 	AreaDepth = 14,
 	CenterCircleRadius = 14, -- [DOC 04 §4.8 / E-05] círculo central de radio 14 = distancia de respeto
 	BoundaryHeight = 60, -- [PROTO] pared invisible por encima del techo de juego
@@ -514,7 +517,7 @@ Config.Match = {
 -- Estadios (DOC 03 §3.9–3.13): campo base + elementos como datos + piel + ambiente
 ---------------------------------------------------------------------------
 Config.Stadiums = {
-	Order = { "Playa", "Nieve", "Tejado" },
+	Order = { "Playa", "Nieve", "Tejado", "Luna", "Volcan", "Disco" },
 	-- Reglas para cualquier elemento móvil [D-40]: simétrico, anunciado ≥ 2 s, periódico (reloj del servidor),
 	-- moderado (tambalea o lanza, nunca derriba) y neutral con la portería.
 	MinWarning = 2,
@@ -620,6 +623,82 @@ Config.Stadiums = {
 			amber = Color3.fromRGB(255, 197, 107), -- #FFC56B Foco
 		},
 		music = "FunkNocturno",
+	},
+	-- [U-06] Estadios nuevos del modo arcade (petición del propietario, 30-nov-2026). Jugables en la vista previa;
+	-- en Roblox quedan fuera de la rotación (`enabled = false`) hasta tener arte y física probados en Studio.
+	Luna = {
+		concept = "Cancha de fieltro gris en la Luna, con la Tierra de fondo",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{ kind = "Gravedad", zone = "Todo", period = 0, gravity = 0.45 }, -- saltos y balones lentos y altos
+		},
+		structures = {
+			{ kind = "Roca", at = { 30, 16 }, radius = 2.5 },
+			{ kind = "Roca", at = { 82, 16 }, radius = 2.5 },
+			{ kind = "Roca", at = { 30, 48 }, radius = 2.5 },
+			{ kind = "Roca", at = { 82, 48 }, radius = 2.5 },
+		},
+		colors = {
+			dust = Color3.fromRGB(200, 204, 214),
+			space = Color3.fromRGB(16, 18, 40),
+			earth = Color3.fromRGB(70, 150, 230),
+		},
+		music = "Espacial",
+	},
+	Volcan = {
+		concept = "Isla de gelatina de fresa con géiseres que soplan",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{
+				kind = "Geiser",
+				zone = "Puntos",
+				period = 15,
+				phase = 0,
+				warning = 2, -- burbujas y silbido
+				radius = 4,
+				up = 55, -- lanza hacia arriba lo que esté encima: nunca derriba
+				geysers = { { 28, 32 }, { 84, 32 } },
+			},
+		},
+		structures = {
+			{ kind = "Roca", at = { 56, 6 }, radius = 2 },
+			{ kind = "Roca", at = { 56, 58 }, radius = 2 },
+		},
+		colors = {
+			lava = Color3.fromRGB(255, 90, 70),
+			rock = Color3.fromRGB(70, 50, 60),
+			glow = Color3.fromRGB(255, 190, 80),
+		},
+		music = "Tambores",
+	},
+	Disco = {
+		concept = "Pista de baile hinchable con luces y aceleradores",
+		release = "Arcade",
+		enabled = false,
+		symmetry = "Espejo",
+		elements = {
+			{ kind = "Pista", zone = "Todo", period = 8, phase = 0, warning = 0 }, -- el suelo cambia de color cada 8 s
+			{
+				kind = "Acelerador",
+				zone = "Puntos",
+				period = 0,
+				radius = 3,
+				boost = 1.5, -- ×1,5 de velocidad durante 1,5 s al pisarlo
+				duration = 1.5,
+				pads = { { 40, 20 }, { 72, 20 }, { 40, 44 }, { 72, 44 } },
+			},
+		},
+		structures = {},
+		colors = {
+			pink = Color3.fromRGB(255, 79, 163),
+			cyan = Color3.fromRGB(63, 224, 255),
+			gold = Color3.fromRGB(255, 205, 70),
+		},
+		music = "Disco",
 	},
 }
 
@@ -1124,6 +1203,10 @@ Config.Controls = {
 		Gestures = "G",
 		Scoreboard = "Tab",
 		Menu = "Escape",
+		-- [U-06] Modo arcade: habilidad de la posición, tiro cargado y pase directo.
+		Ability = "Q",
+		Shoot = "K",
+		PassTo = "R",
 	},
 	DefaultGamepad = {
 		Sprint = "ButtonL3",
@@ -1132,6 +1215,9 @@ Config.Controls = {
 		HandRight = "ButtonR2",
 		Throw = "ButtonX",
 		Tackle = "ButtonB",
+		Ability = "ButtonY", -- [U-06]
+		Shoot = "ButtonR1", -- [U-06] mantener para cargar
+		PassTo = "ButtonL1", -- [U-06]
 		Gestures = "DPadUp",
 		Scoreboard = "ButtonSelect",
 		Menu = "ButtonStart",
@@ -2183,6 +2269,113 @@ Config.Unlocks = {
 		CopaFinDeSemana = { weekend = true, opens = { "Copa" }, announce = "banner_modo" },
 	},
 	AlwaysOpen = { "UnirseClub" },
+}
+
+---------------------------------------------------------------------------
+-- Modo arcade [U-06]: posiciones con habilidad especial, tiro cargado, pase directo, balón que cambia y
+-- campo con vida. Petición del propietario (30-nov-2026): no está en la Biblia; todos los valores son [PROTO].
+-- Lógica pura: Logic/ArcadeRules. Ver docs/DECISION_LOG.md (sección 7).
+---------------------------------------------------------------------------
+Config.Arcade = {
+	-- Alineación por defecto de cada equipo (el Portero siempre; el resto lo elige el jugador o el bot).
+	Lineup = { "Ancla", "Defensor", "Corredor", "Delantero" },
+	Positions = {
+		Order = { "Ancla", "Defensor", "Tanque", "Muelle", "Organizador", "Corredor", "Delantero" },
+		Ancla = {
+			label = "Portero",
+			icon = "🧤",
+			ability = "Gigante",
+			depth = 0.82,
+			desc = "Se hace gigante y tapa la portería",
+		},
+		Defensor = {
+			label = "Defensor",
+			icon = "🛡",
+			ability = "PlacajeArea",
+			depth = 0.6,
+			desc = "Placaje de área que derriba a todos los rivales cerca",
+		},
+		Tanque = {
+			label = "Tanque",
+			icon = "🪨",
+			ability = "Imparable",
+			depth = 0.45,
+			desc = "Nadie lo derriba y arrolla a quien choca",
+		},
+		Muelle = {
+			label = "Muelle",
+			icon = "🌀",
+			ability = "Supersalto",
+			depth = 0.46,
+			desc = "Salta altísimo y carga la catapulta más rápido",
+		},
+		Organizador = {
+			label = "Organizador",
+			icon = "🧲",
+			ability = "Iman",
+			depth = 0.4,
+			desc = "Atrae el balón suelto hacia sus manoplas",
+		},
+		Corredor = {
+			label = "Corredor",
+			icon = "👟",
+			ability = "Turbo",
+			depth = 0.36,
+			desc = "Turbo de velocidad sin gastar resistencia",
+		},
+		Delantero = {
+			label = "Delantero",
+			icon = "🎯",
+			ability = "Supertiro",
+			depth = 0.28,
+			desc = "Tira más fuerte y prepara un supertiro de fuego",
+		},
+	},
+	-- duration = segundos activa; cooldown = segundos hasta poder usarla otra vez.
+	Abilities = {
+		Gigante = { duration = 3, cooldown = 15, scale = 2 }, -- ejemplo del propietario: 3 s y 15 s de espera
+		PlacajeArea = { duration = 0.4, cooldown = 12, radius = 9, knock = 30 },
+		Imparable = { duration = 4, cooldown = 15, knock = 26 },
+		Supersalto = { duration = 0, cooldown = 8, jumpMult = 2.4 },
+		Iman = { duration = 1.5, cooldown = 14, radius = 24, pull = 46 },
+		Turbo = { duration = 3, cooldown = 10, speedMult = 1.6 },
+		Supertiro = { duration = 6, cooldown = 12, powerMult = 1.8 },
+	},
+	ShotPowerMult = { Delantero = 1.3 }, -- el delantero tiene una potencia mayor siempre
+	-- Tiro cargado: cuanto más se mantiene, más fuerte y más alto. El medidor enseña la fuerza y el ángulo.
+	Shot = { chargeTime = 1.2, speedMin = 34, speedMax = 92, pitchMinDeg = 6, pitchMaxDeg = 36, autoAimDeg = 30 },
+	-- Pase directo: elige al compañero mejor colocado delante (o el más cercano) y le da el balón al pie.
+	Pass = { coneDeg = 75, lead = 0.4, speed = 48, maxRange = 70 },
+	Throw = { rivalSpeed = 38, rivalUp = 16 }, -- aventar a un rival agarrado
+	-- El balón cambia de repente: se anuncia 2 s antes y dura 14 s.
+	BallMutators = {
+		FirstAt = 22,
+		Every = { 22, 30 },
+		Warning = 2,
+		Duration = 14,
+		Order = { "Gigante", "Mini", "Saltarina", "Flotante", "Rapida", "Pesada" },
+		List = {
+			Gigante = { label = "Balón gigante", scale = 1.6 },
+			Mini = { label = "Balón mini", scale = 0.55, speed = 1.15 },
+			Saltarina = { label = "Balón saltarín", restitution = 0.92 },
+			Flotante = { label = "Balón flotante", gravity = 0.35 },
+			Rapida = { label = "Balón rápido", speed = 1.45, damping = 0.4 },
+			Pesada = { label = "Balón pesado", speed = 0.65, restitution = 0.12, gravity = 1.5 },
+		},
+	},
+	-- El campo tiene vida: eventos de 10–15 s anunciados 2 s antes.
+	ArenaEvents = {
+		FirstAt = 40,
+		Every = { 30, 40 },
+		Warning = 2,
+		Order = { "Disco", "Obstaculos", "PorteriaMovil", "Viento" },
+		List = {
+			Disco = { label = "¡Fiesta en el campo!", duration = 12 }, -- el césped cambia de color y late
+			Obstaculos = { label = "¡Obstáculos!", duration = 12, count = 6, radius = 2.6, height = 5 },
+			PorteriaMovil = { label = "¡Las porterías se mueven!", duration = 15, width = 30, period = 6 },
+			Viento = { label = "¡Viento!", duration = 10, force = 10 },
+		},
+	},
 }
 
 ---------------------------------------------------------------------------
