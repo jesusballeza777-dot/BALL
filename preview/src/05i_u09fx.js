@@ -9,20 +9,122 @@ const U9 = {
 	text(txt, size, color) {
 		return canvasTex(128, 128, (g, w, h) => { g.font = `${size || 84}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color || '#fff'; g.fillText(txt, w / 2, h / 2 + 6); });
 	},
-	chevrons: () => canvasTex(128, 128, (g, w, h) => {
-		const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(80,230,255,.95)'); gr.addColorStop(1, 'rgba(20,90,255,.15)');
-		g.fillStyle = gr; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 2, 0, TWO_PI); g.fill();
-		g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.lineJoin = 'round';
-		for (const y of [34, 62, 90]) { g.beginPath(); g.moveTo(34, y + 14); g.lineTo(64, y - 10); g.lineTo(94, y + 14); g.stroke(); }
-	}),
-	lava: () => canvasTex(256, 256, (g, w, h) => {
-		const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, '#fff2a0'); gr.addColorStop(0.35, '#ffb020'); gr.addColorStop(0.75, '#ff4a10'); gr.addColorStop(1, 'rgba(120,10,0,0)');
+	// ── [U-12 · P24] Texturas de tela de los elementos del campo («Los del Estante») ──
+	beltTile: 64, // studs de cinta métrica por cada repetición de su textura (128 × 512 px: 8 px por stud)
+	// Placa de turbo: parche de fieltro azul con borde en zigzag y tres flechas de fieltro crudo cosidas (punta arriba).
+	patch: () => canvasTex(128, 128, (g, w, h) => {
+		const c = w / 2, R = w / 2 - 3;
+		g.save(); g.beginPath(); g.arc(c, c, R, 0, TWO_PI); g.clip();
+		const gr = g.createRadialGradient(c, c, 6, c, c, R); gr.addColorStop(0, '#8ae9ff'); gr.addColorStop(1, '#2f86e0');
 		g.fillStyle = gr; g.fillRect(0, 0, w, h);
-		for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(90,10,0,${0.15 + Math.random() * 0.3})`; g.beginPath(); g.arc(w / 2 + (Math.random() - 0.5) * w * 0.7, h / 2 + (Math.random() - 0.5) * h * 0.7, 4 + Math.random() * 16, 0, TWO_PI); g.fill(); }
+		telaFelt(g, w, h, 700, 51, 'rgba(255,255,255,.45)', 'rgba(0,30,80,.3)');
+		g.restore();
+		g.strokeStyle = BRAND.CremaHilo; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath();
+		for (let k = 0; k <= 80; k++) { const a = (k / 80) * TWO_PI, rr = R - 4 - (k % 2) * 5; g.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr); }
+		g.stroke();
+		for (const y of [32, 58, 84]) {
+			const path = () => { g.beginPath(); g.moveTo(34, y + 18); g.lineTo(64, y - 8); g.lineTo(94, y + 18); g.lineTo(82, y + 24); g.lineTo(64, y + 8); g.lineTo(46, y + 24); g.closePath(); };
+			g.save(); g.translate(2, 3); path(); g.fillStyle = 'rgba(10,30,80,.35)'; g.fill(); g.restore();
+			path(); g.fillStyle = '#fff6e0'; g.fill();
+			g.strokeStyle = TELA.Ocre; g.lineWidth = 2; g.setLineDash([4, 3]); path(); g.stroke(); g.setLineDash([]);
+		}
 	}),
-	belt: () => { const t = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#2b2f3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffc23c'; for (let y = 0; y < h; y += 64) { g.beginPath(); g.moveTo(8, y + 44); g.lineTo(32, y + 14); g.lineTo(56, y + 44); g.lineTo(46, y + 44); g.lineTo(32, y + 28); g.lineTo(18, y + 44); g.fill(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; },
-	hex: () => canvasTex(128, 128, (g, w, h) => { g.fillStyle = 'rgba(120,220,255,.18)'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(190,245,255,.9)'; g.lineWidth = 3; const r = 16; for (let y = 0; y < h + r; y += r * 1.5) for (let x = 0; x < w + r; x += r * 1.732) { const ox = (Math.round(y / (r * 1.5)) % 2) * r * 0.866; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; g.lineTo(x + ox + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.stroke(); } }),
-	dots: (base) => canvasTex(256, 128, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); g.fillStyle = '#fff6e0'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(Math.random() * w, Math.random() * h * 0.8, 8 + Math.random() * 10, 0, TWO_PI); g.fill(); } }),
+	// Lava: charco de fieltro en capas (granate, naranja, ámbar y amarillo) con borde ondulado que nunca pasa del radio
+	// (lo que se ve quema), pespunte en cada capa y brillos.
+	lava: () => canvasTex(256, 256, (g, w, h) => {
+		const c = w / 2, R = w / 2 - 2;
+		const blob = (k, amp, ph, n) => { g.beginPath(); for (let i = 0; i <= 72; i++) { const a = (i / 72) * TWO_PI, rr = R * k * (1 - amp + amp * (0.5 + 0.5 * Math.sin(a * n + ph))); if (i) g.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr); else g.moveTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr); } g.closePath(); };
+		const layers = [[1, 0.06, 0, 5, '#a3241a', '#5a120c'], [0.8, 0.1, 1.3, 6, '#ec5a1c', '#8a2a10'], [0.56, 0.14, 2.1, 4, '#ffa424', '#b85a12'], [0.3, 0.22, 0.4, 3, '#ffe27a', '#d0901e']];
+		for (const [k, amp, ph, n, col] of layers) { blob(k, amp, ph, n); g.fillStyle = col; g.fill(); }
+		g.save(); blob(1, 0.06, 0, 5); g.clip(); telaFelt(g, w, h, 2200, 71, 'rgba(255,240,180,.5)', 'rgba(90,10,0,.4)'); g.restore();
+		g.lineWidth = 3; g.lineCap = 'round'; g.setLineDash([8, 6]);
+		for (const [k, amp, ph, n, , th] of layers) { g.strokeStyle = th; blob(k * 0.94, amp, ph, n); g.stroke(); }
+		g.setLineDash([]); g.fillStyle = 'rgba(255,255,235,.55)';
+		for (const [x, y, rx, ry] of [[0.36, 0.34, 0.1, 0.05], [0.6, 0.3, 0.05, 0.03], [0.3, 0.62, 0.06, 0.03]]) { g.beginPath(); g.ellipse(x * w, y * h, rx * w, ry * h, -0.6, 0, TWO_PI); g.fill(); }
+	}),
+	// Cinta métrica de costurera: amarilla, con ribete rojo, rayas de medida, números y flechas de fieltro rojo cosidas
+	// (punta arriba en el canvas: el código gira cada cinta para que apunten hacia donde empuja).
+	belt: () => { const t = canvasTex(128, 512, (g, w, h) => {
+		g.fillStyle = '#f3d35a'; g.fillRect(0, 0, w, h);
+		telaFelt(g, w, h, 900, 81, 'rgba(255,255,255,.5)', 'rgba(120,80,0,.25)');
+		g.fillStyle = BRAND.RojoTrapo; g.fillRect(0, 0, 7, h); g.fillRect(w - 7, 0, 7, h);
+		g.strokeStyle = BRAND.CremaHilo; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(3.5, 0); g.lineTo(3.5, h); g.moveTo(w - 3.5, 0); g.lineTo(w - 3.5, h); g.stroke(); g.setLineDash([]);
+		g.fillStyle = '#2a2420';
+		for (let y = 0; y < h; y += 8) { const L = y % 64 === 0 ? 20 : y % 32 === 0 ? 14 : 7; g.fillRect(7, y, L, 2); g.fillRect(w - 7 - L, y, L, 2); }
+		g.font = 'bold 13px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+		for (let y = 0; y < h; y += 64) { g.save(); g.translate(36, y + 14); g.rotate(Math.PI / 2); g.fillText(String(10 + (y / 64) * 5), 0, 0); g.restore(); }
+		for (let y = 0; y < h; y += 128) {
+			const path = () => { g.beginPath(); g.moveTo(50, y + 96); g.lineTo(74, y + 56); g.lineTo(98, y + 96); g.lineTo(86, y + 98); g.lineTo(74, y + 78); g.lineTo(62, y + 98); g.closePath(); };
+			path(); g.fillStyle = BRAND.RojoTrapo; g.fill();
+			g.strokeStyle = BRAND.CremaHilo; g.lineWidth = 2; g.setLineDash([4, 3]); path(); g.stroke(); g.setLineDash([]);
+		}
+	}); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; },
+	// Muro del portero: cortina de organza (pliegues verticales translúcidos) con dobladillo pespunteado y lunares bordados.
+	organza: () => canvasTex(128, 128, (g, w, h) => {
+		for (let x = 0; x < w; x++) { const k = 0.5 + 0.5 * Math.sin((x / w) * TWO_PI * 4); g.fillStyle = `rgba(190,235,255,${0.14 + 0.24 * k})`; g.fillRect(x, 0, 1, h); }
+		g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3; g.setLineDash([7, 5]); g.lineCap = 'round';
+		g.strokeRect(5, 5, w - 10, h - 10); g.setLineDash([]);
+		g.fillStyle = 'rgba(255,255,255,.75)';
+		for (let y = 22; y < h - 10; y += 21) for (let x = 18 + ((y / 21) % 2) * 11; x < w - 10; x += 22) { g.beginPath(); g.arc(x, y, 2.2, 0, TWO_PI); g.fill(); }
+	}),
+	// Sombrero de la seta: fieltro con lunares crudos cosidos. v va de la punta (y = 0) al borde (y = h); cada lunar se ensancha
+	// en u (0,5 / sen θ) para verse redondo sobre la cúpula.
+	capDots: (base) => canvasTex(256, 128, (g, w, h) => {
+		g.fillStyle = base; g.fillRect(0, 0, w, h);
+		telaFelt(g, w, h, 1500, 61, 'rgba(255,255,255,.35)', 'rgba(60,0,10,.3)');
+		g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, w, h * 0.12);
+		for (const [v, n, ph] of [[0.2, 3, 0.1], [0.5, 5, 0.45], [0.82, 7, 0.2]]) for (let i = 0; i < n; i++) {
+			const th = (v * Math.PI) / 2, ry = h * 0.095, rx = Math.min(w / n / 2.4, (ry * 0.5) / Math.max(0.25, Math.sin(th))), y = v * h, x0 = ((i + ph) / n) * w;
+			for (const x of [x0, x0 - w, x0 + w]) {
+				g.fillStyle = 'rgba(70,0,10,.3)'; g.beginPath(); g.ellipse(x + 1.5, y + 2, rx, ry, 0, 0, TWO_PI); g.fill();
+				g.fillStyle = '#fff6e4'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TWO_PI); g.fill();
+				g.strokeStyle = TELA.Ocre; g.lineWidth = 1.6; g.setLineDash([3, 2.5]); g.beginPath(); g.ellipse(x, y, rx * 0.8, ry * 0.8, 0, 0, TWO_PI); g.stroke(); g.setLineDash([]);
+			}
+		}
+	}),
+	// Láminas de debajo del sombrero: fieltro crudo con costuras radiales.
+	gills: () => canvasTex(128, 128, (g, w, h) => {
+		g.fillStyle = '#efd9bc'; g.fillRect(0, 0, w, h);
+		g.strokeStyle = 'rgba(140,90,40,.55)'; g.lineWidth = 2; g.setLineDash([4, 3]);
+		for (let k = 0; k < 28; k++) { const a = (k / 28) * TWO_PI; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 14, h / 2 + Math.sin(a) * 14); g.lineTo(w / 2 + Math.cos(a) * 62, h / 2 + Math.sin(a) * 62); g.stroke(); }
+	}),
+	// Ovillo: hebras de lana enrolladas en varias direcciones.
+	yarn: (base) => canvasTex(128, 128, (g, w, h) => {
+		g.fillStyle = base; g.fillRect(0, 0, w, h);
+		const r = lcg(91), c = new THREE.Color(base), hi = '#' + c.clone().lerp(new THREE.Color('#ffffff'), 0.45).getHexString(), lo = '#' + c.clone().multiplyScalar(0.55).getHexString();
+		g.lineCap = 'round';
+		for (let k = 0; k < 26; k++) {
+			const a = r() * Math.PI, ox = r() * w, oy = r() * h, amp = 4 + r() * 6;
+			for (const [col, lw, d] of [[lo, 4.5, 1.2], [hi, 2.4, 0]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let t = -w; t <= w; t += 6) { const x = ox + Math.cos(a) * t - Math.sin(a) * Math.sin(t / 9) * amp + d, y = oy + Math.sin(a) * t + Math.cos(a) * Math.sin(t / 9) * amp + d; if (t === -w) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); }
+		}
+	}),
+	// Bastidor de bordar (trampolín): vichy rosa con una estrella bordada en el centro (mapa plano de la tapa del cilindro).
+	hoop: () => canvasTex(128, 128, (g, w, h) => {
+		g.fillStyle = '#ffd2e6'; g.fillRect(0, 0, w, h);
+		g.fillStyle = 'rgba(255,79,163,.35)'; for (let k = 0; k < w; k += 16) { g.fillRect(k, 0, 8, h); g.fillRect(0, k, w, 8); }
+		g.save(); g.translate(w / 2, h / 2); g.beginPath();
+		for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 14 : 34; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+		g.closePath(); g.fillStyle = '#ff4fa3'; g.fill(); g.strokeStyle = BRAND.CremaHilo; g.lineWidth = 2.5; g.setLineDash([4, 3]); g.stroke(); g.restore();
+	}),
+	// Rejilla de latón de la boca del cañón (mapa plano del círculo).
+	grille: () => canvasTex(64, 64, (g, w, h) => {
+		g.fillStyle = '#3a2a1a'; g.fillRect(0, 0, w, h);
+		g.strokeStyle = '#e0b04a'; g.lineWidth = 2;
+		for (let k = 4; k < w; k += 8) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.moveTo(0, k); g.lineTo(w, k); g.stroke(); }
+	}),
+	// Anillo de puntadas (para RingGeometry: uv plano = x / exterior). k = interior / exterior.
+	ring: (k) => canvasTex(128, 128, (g, w, h) => {
+		const rm = ((1 + k) / 2) * (w / 2), lw = (1 - k) * (w / 2);
+		g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = lw; g.beginPath(); g.arc(w / 2, h / 2, rm, 0, TWO_PI); g.stroke();
+		g.strokeStyle = '#ffffff'; g.lineWidth = lw * 0.6; g.lineCap = 'round'; g.setLineDash([lw * 0.9, lw * 0.9]); g.beginPath(); g.arc(w / 2, h / 2, rm, 0, TWO_PI); g.stroke();
+	}),
+	// Fuelle redondo en acordeón: los anillos alternos se meten hacia dentro (pliegues).
+	bellowsGeo(r, len, folds, radial) {
+		const g = new THREE.CylinderGeometry(r, r * 1.12, len, radial, folds * 2, true), p = g.attributes.position;
+		for (let i = 0; i < p.count; i++) { const k = Math.round(((p.getY(i) + len / 2) / len) * folds * 2); if (k % 2) { p.setX(i, p.getX(i) * 0.8); p.setZ(i, p.getZ(i) * 0.8); } }
+		g.computeVertexNormals();
+		return g;
+	},
 };
 
 Object.assign(View.prototype, {
@@ -30,9 +132,10 @@ Object.assign(View.prototype, {
 	buildU09(sim) {
 		const sc = this.scene, G = new THREE.Group(); sc.add(G);
 		const u = this.u9 = { G, cannons: [], evCannons: [], bumpers: [], pads: [], lava: [], belts: [], tramps: [], walls: [], xballs: [], clouds: [], warns: [], bolts: [], stun: new Map(), shields: new Map(), ghost: new Set(), rings: [], art: null, beltTex: null, t: 0 };
-		// Cristal sobre las paredes (el balón rebota en él): paneles muy sutiles con marco luminoso.
-		const glassH = BF.cageHeight - F.WallHeight, gm = new THREE.MeshBasicMaterial({ color: '#bfe9ff', transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false });
-		const frame = new THREE.LineBasicMaterial({ color: '#9fe3ff', transparent: true, opacity: 0.35 });
+		const lite = LOW_END;
+		// Cristal sobre las paredes (el balón rebota en él): paneles muy sutiles. [U-12 · P24] El marco es un cordón de hilo
+		// crudo tensado (pespunte discontinuo) por arriba y en vertical cada 28 studs.
+		const glassH = BF.cageHeight - F.WallHeight, gm = new THREE.MeshBasicMaterial({ color: '#f4ecdc', transparent: true, opacity: 0.04, side: THREE.DoubleSide, depthWrite: false });
 		for (const sz of [-1, 1]) {
 			const p = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, glassH), gm); p.position.set(0, F.WallHeight + glassH / 2, sz * HW); G.add(p);
 		}
@@ -46,55 +149,70 @@ Object.assign(View.prototype, {
 		for (let x = -HL; x <= HL + 0.1; x += 28) for (const sz of [-1, 1]) fp.push(x, F.WallHeight, sz * HW, x, top, sz * HW);
 		for (const sx of [-1, 1]) for (const sz of [-1, 1]) fp.push(sx * HL, F.WallHeight, sz * HW, sx * HL, top, sz * HW);
 		const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fp), 3));
-		G.add(new THREE.LineSegments(fg, frame));
+		const cord = new THREE.LineSegments(fg, new THREE.LineDashedMaterial({ color: '#f6e6c4', dashSize: 1.4, gapSize: 0.7, transparent: true, opacity: 0.45 }));
+		cord.computeLineDistances(); cord.name = 'PH_Cancha_Cordon'; G.add(cord);
 		// Cañones de las esquinas.
 		for (const c of sim.features.cannons) u.cannons.push(this.u9Cannon(c, false));
 		for (let i = 0; i < 4; i++) { const k = this.u9Cannon({ x: 0, z: 0, r: AEV.Canones.radius }, true); k.g.visible = false; u.evCannons.push(k); }
-		// Setas de pinball.
-		const capTex = U9.dots('#e8344a');
+		// [U-12 · P24] Setas de fieltro con lunares cosidos: el sombrero mide exactamente el radio con el que chocan (s.r) y
+		// el tallo es un muelle de tela (se lee «rebota»). Materiales propios por seta (se vuelven translúcidas por separado).
+		const capTex = U9.capDots('#e0344a'), stemTex = telaSpiralTex(TELA.Crudo, '#e9b85c'), gillTex = U9.gills(), bumpRing = U9.ring((FF.Bumpers.radius + 0.3) / (FF.Bumpers.radius + 1.1));
 		for (const s of sim.features.bumpers) {
-			const g = new THREE.Group(); g.position.set(s.x, 0, s.z);
-			const stem = new THREE.Mesh(new THREE.CylinderGeometry(s.r * 0.55, s.r * 0.7, 3.6, 18), lamb('#fff3dc')); stem.position.y = 1.8; stem.castShadow = true; g.add(stem);
-			const cap = new THREE.Mesh(new THREE.SphereGeometry(s.r * 1.25, 24, 14, 0, TWO_PI, 0, Math.PI / 2), new THREE.MeshToonMaterial({ map: capTex, gradientMap: TOON_GRAD, emissive: '#ff2040', emissiveIntensity: 0 })); cap.position.y = 3.4; cap.castShadow = true; g.add(cap);
-			const ring = new THREE.Mesh(new THREE.RingGeometry(s.r + 0.4, s.r + 1.1, 32), U9.glow('#ff5070', 0.5)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; g.add(ring);
+			const g = new THREE.Group(); g.name = 'PH_Cancha_Seta'; g.position.set(s.x, 0, s.z);
+			const sh = 2.6; // tallo: muelle de tela de cuatro vueltas
+			const stem = new THREE.Mesh(telaUV(new THREE.CylinderGeometry(s.r * 0.48, s.r * 0.62, sh, lite ? 10 : 14, 1), 1, 4), lamb('#ffffff', { map: stemTex })); stem.position.y = sh / 2; stem.castShadow = true; g.add(stem);
+			const capGeo = new THREE.SphereGeometry(s.r * 0.97, lite ? 14 : 20, lite ? 6 : 8, 0, TWO_PI, 0, Math.PI / 2); capGeo.scale(1, 0.7, 1);
+			const cap = new THREE.Mesh(capGeo, new THREE.MeshToonMaterial({ map: capTex, gradientMap: TOON_GRAD, emissive: '#ff2040', emissiveIntensity: 0 })); cap.position.y = sh - 0.1; cap.castShadow = true; g.add(cap);
+			const rim = new THREE.Mesh(new THREE.TorusGeometry(s.r - 0.34, 0.34, lite ? 5 : 6, lite ? 16 : 24), lamb(BRAND.CremaHilo, { map: fabricTex('punto') })); rim.rotation.x = Math.PI / 2; cap.add(rim);
+			const gills = new THREE.Mesh(new THREE.CircleGeometry(s.r - 0.3, lite ? 14 : 20), lamb('#ffffff', { map: gillTex })); gills.rotation.x = Math.PI / 2; gills.position.y = 0.02; cap.add(gills);
+			const ring = new THREE.Mesh(new THREE.RingGeometry(s.r + 0.3, s.r + 1.1, 32), U9.glow('#ff5070', 0.5)); ring.material.map = bumpRing; ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; g.add(ring);
 			G.add(g); u.bumpers.push({ s, g, cap, ring, hit: -9 });
 		}
-		// Placas de turbo repartidas por el campo.
-		const chev = U9.chevrons();
+		// [U-12 · P24] Placas de turbo: parches de fieltro con flechas cosidas; el borde del parche es su radio (pd.r).
+		const patchTex = U9.patch();
 		for (const pd of sim.pads.filter((q) => q.global)) {
-			const m = new THREE.Mesh(new THREE.CircleGeometry(pd.r * 1.15, 32), new THREE.MeshBasicMaterial({ map: chev, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(-pd.x, 0.0001) > 0 ? 0 : Math.PI; m.position.set(pd.x, 0.1, pd.z); G.add(m);
-			const halo = new THREE.Mesh(new THREE.CylinderGeometry(pd.r * 1.15, pd.r * 1.15, 2.4, 24, 1, true), U9.glow('#3fd8ff', 0.16)); halo.position.set(pd.x, 1.2, pd.z); G.add(halo);
+			const m = new THREE.Mesh(new THREE.CircleGeometry(pd.r * 1.05, 28), new THREE.MeshBasicMaterial({ map: patchTex, transparent: true, depthWrite: false })); m.name = 'PH_Cancha_Parche'; m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(-pd.x, 0.0001) > 0 ? 0 : Math.PI; m.position.set(pd.x, 0.1, pd.z); G.add(m);
+			const halo = new THREE.Mesh(new THREE.CylinderGeometry(pd.r * 1.05, pd.r * 1.05, 2.4, 24, 1, true), U9.glow('#3fd8ff', 0.16)); halo.position.set(pd.x, 1.2, pd.z); G.add(halo);
 			u.pads.push({ m, halo, pd });
 		}
-		// Artefacto: cristal flotante con su icono y una columna de luz.
+		// [U-12 · P24] Artefacto: ovillo mágico de lana atravesado por dos agujas de tejer, con su icono, un halo y una columna de luz.
 		{
-			const g = new THREE.Group(); g.visible = false;
-			const gem = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), new THREE.MeshPhongMaterial({ color: '#b07cff', emissive: '#7a3cff', emissiveIntensity: 0.6, shininess: 90, flatShading: true })); gem.position.y = 4.2; g.add(gem);
-			const halo = new THREE.Mesh(new THREE.SphereGeometry(2.6, 18, 12), U9.glow('#b07cff', 0.22)); halo.position.y = 4.2; g.add(halo);
+			const g = new THREE.Group(); g.visible = false; g.name = 'PH_Cancha_Ovillo';
+			const glowMat = { emissive: '#7a3cff', emissiveIntensity: 0.35 };
+			const gem = new THREE.Mesh(new THREE.SphereGeometry(1.6, lite ? 12 : 16, lite ? 8 : 12), lamb('#ffffff', Object.assign({ map: U9.yarn('#b07cff') }, glowMat))); gem.position.y = 4.2; g.add(gem);
+			const wrap = lamb('#e6d4ff', glowMat), wrapGeo = new THREE.TorusGeometry(1.63, 0.1, 4, lite ? 16 : 24);
+			for (let k = 0; k < 3; k++) { const w = new THREE.Mesh(wrapGeo, wrap); w.rotation.set(k * 1.05 + 0.3, k * 0.8, 0); gem.add(w); }
+			const needle = lamb('#d9dde6'), knob = lamb(BRAND.AmarilloBoton), nGeo = new THREE.CylinderGeometry(0.1, 0.1, 4.8, 5), kGeo = new THREE.SphereGeometry(0.28, 6, 4);
+			for (const [rx, rz] of [[0.5, 0.7], [-0.4, -0.6]]) { const n = new THREE.Mesh(nGeo, needle); n.rotation.set(rx, 0, rz); const kn = new THREE.Mesh(kGeo, knob); kn.position.y = 2.4; n.add(kn); gem.add(n); }
+			const tail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(1.5, -0.5, 0.3), new THREE.Vector3(2.3, -1.2, 0.8), new THREE.Vector3(2.0, -2.2, 1.6), new THREE.Vector3(2.6, -3.2, 1.9)]), 10, 0.09, 4), wrap); gem.add(tail);
+			const halo = new THREE.Mesh(new THREE.SphereGeometry(2.6, 18, 12), U9.glow('#b07cff', 0.14)); halo.position.y = 4.2; g.add(halo); // halo suave: que se vea la lana
 			const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.2, 60, 16, 1, true), U9.glow('#d0b0ff', 0.13)); beam.position.y = 30; g.add(beam);
-			const ring = new THREE.Mesh(new THREE.RingGeometry(ART.Radius, ART.Radius + 0.8, 32), U9.glow('#e6d4ff', 0.6)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.15; g.add(ring);
+			const ring = new THREE.Mesh(new THREE.RingGeometry(ART.Radius, ART.Radius + 0.8, 32), U9.glow('#e6d4ff', 0.6)); ring.material.map = U9.ring(ART.Radius / (ART.Radius + 0.8)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.15; g.add(ring);
 			const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: U9.text('⛈'), depthWrite: false })); icon.scale.set(4.2, 4.2, 1); icon.position.y = 8.4; g.add(icon);
 			G.add(g); u.art = { g, gem, halo, beam, ring, icon, name: null };
 		}
-		// Charcos de lava (pool).
+		// [U-12 · P24] Charcos de lava de fieltro (pool): el borde del charco es su radio (lo que se ve quema).
 		const lavaTex = U9.lava();
 		for (let i = 0; i < 8; i++) {
-			const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ map: lavaTex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.09; m.visible = false; G.add(m);
+			const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ map: lavaTex, transparent: true, depthWrite: false })); m.name = 'PH_Cancha_Lava'; m.rotation.x = -Math.PI / 2; m.position.y = 0.09; m.visible = false; G.add(m);
 			const glow = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 3, 24, 1, true), U9.glow('#ff6a20', 0.18)); glow.visible = false; G.add(glow);
 			u.lava.push({ m, glow });
 		}
-		// Cintas transportadoras (pool).
+		// [U-12 · P24] Cintas transportadoras como cinta métrica de costurera (pool); 8 px por stud en los dos ejes.
 		u.beltTex = U9.belt();
-		for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 2 * HW), new THREE.MeshBasicMaterial({ map: u.beltTex.clone(), transparent: true, opacity: 0.85, depthWrite: false })); m.material.map.needsUpdate = true; m.material.map.repeat.set(1, (2 * HW) / 16); m.rotation.x = -Math.PI / 2; m.position.y = 0.08; m.visible = false; G.add(m); u.belts.push(m); }
-		// Trampolines, muros de cristal y balones extra (pools).
+		for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 2 * HW), new THREE.MeshBasicMaterial({ map: u.beltTex.clone(), transparent: true, opacity: 0.92, depthWrite: false })); m.name = 'PH_Cancha_CintaMetrica'; m.material.map.needsUpdate = true; m.material.map.repeat.set(1, (2 * HW) / U9.beltTile); m.rotation.x = -Math.PI / 2; m.position.y = 0.08; m.visible = false; G.add(m); u.belts.push(m); }
+		// Trampolines (bastidores de bordar), muros del portero (cortina de organza) y balones extra (pools).
+		const hoopTex = U9.hoop(), wood = lamb('#c99a5e', { side: THREE.DoubleSide }), R0 = AB.Trampolin.radius;
 		for (let i = 0; i < 6; i++) {
-			const g = new THREE.Group(); g.visible = false;
-			const base = new THREE.Mesh(new THREE.CylinderGeometry(AB.Trampolin.radius, AB.Trampolin.radius * 1.05, 0.7, 24), lamb('#2a2f6a')); base.position.y = 0.35; g.add(base);
-			const pad = new THREE.Mesh(new THREE.CylinderGeometry(AB.Trampolin.radius * 0.85, AB.Trampolin.radius * 0.85, 0.2, 24), lamb('#ff4fa3', { emissive: '#ff4fa3', emissiveIntensity: 0.35 })); pad.position.y = 0.8; g.add(pad);
+			const g = new THREE.Group(); g.visible = false; g.name = 'PH_Cancha_Bastidor';
+			const base = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0 * 1.04, 0.7, lite ? 18 : 24, 1, true), wood); base.position.y = 0.35; g.add(base);
+			const rim = new THREE.Mesh(new THREE.TorusGeometry(R0, 0.26, 5, lite ? 18 : 24), wood); rim.rotation.x = Math.PI / 2; rim.position.y = 0.72; g.add(rim);
+			const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.9), lamb('#e0b04a')); clasp.position.set(R0 + 0.3, 0.55, 0); g.add(clasp);
+			const pad = new THREE.Mesh(new THREE.CylinderGeometry(R0 * 0.94, R0 * 0.94, 0.2, lite ? 18 : 24), lamb('#ffffff', { map: hoopTex, emissive: '#ff4fa3', emissiveIntensity: 0.15 })); pad.position.y = 0.8; g.add(pad);
 			G.add(g); u.tramps.push({ g, pad });
 		}
-		const hexTex = U9.hex();
-		for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ map: hexTex, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; G.add(m); u.walls.push(m); }
+		const orgTex = U9.organza();
+		for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ map: orgTex, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); m.name = 'PH_Cancha_Organza'; m.visible = false; G.add(m); u.walls.push(m); }
 		for (let i = 0; i < 2; i++) {
 			const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), this.ballMesh.material.clone()); m.material.emissive = new THREE.Color('#3fd8ff'); m.material.emissiveIntensity = 0.35; m.castShadow = true; m.visible = false; G.add(m);
 			const halo = new THREE.Mesh(new THREE.SphereGeometry(1.35, 16, 10), U9.glow('#3fd8ff', 0.25)); m.add(halo);
@@ -103,7 +221,7 @@ Object.assign(View.prototype, {
 		// Nubes de tormenta, avisos de rayo y rayos (pools).
 		for (let i = 0; i < 3; i++) {
 			const g = new THREE.Group(); g.visible = false;
-			const cm = lamb('#3a3550', { emissive: '#1a1030', transparent: true, opacity: 0.92 });
+			const cm = cloth('#3a3550', 'fieltro', { emissive: '#1a1030', transparent: true, opacity: 0.92 }); // [U-12 · P24] nubes de guata de fieltro
 			for (let k = 0; k < 7; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 2.5, 12, 8), cm); s.position.set((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 8); g.add(s); }
 			G.add(g); u.clouds.push(g);
 		}
@@ -128,18 +246,27 @@ Object.assign(View.prototype, {
 		// Hielo (modo): una capa brillante sobre el césped.
 		this.iceSheet = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 2 * HW), new THREE.MeshBasicMaterial({ color: '#cfefff', transparent: true, opacity: 0, depthWrite: false })); this.iceSheet.rotation.x = -Math.PI / 2; this.iceSheet.position.y = 0.06; sc.add(this.iceSheet);
 	},
+	// [U-12 · P24] Cañón de fuelle de tela (lámina REF-19): tambor de madera del radio que dispara (c.r) con aro de latón y
+	// botón, fuelle de fieltro en acordeón (rojo; morado en el modo Cañones) y boca de latón con rejilla. Mismo contrato:
+	// { g, pivot, barrel, glow, c, kick } (updateU09 hunde el pivote al disparar y hace latir el anillo de puntadas).
 	u9Cannon(c, ev) {
-		const g = new THREE.Group(); g.position.set(c.x, 0, c.z);
-		const base = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.95, c.r * 1.1, 1.2, 24), lamb('#2c2f3e')); base.position.y = 0.6; base.castShadow = true; g.add(base);
-		const ring = new THREE.Mesh(new THREE.TorusGeometry(c.r * 0.92, 0.25, 8, 28), lamb('#ffc23c', { emissive: '#ffb000', emissiveIntensity: 0.5 })); ring.rotation.x = Math.PI / 2; ring.position.y = 1.25; g.add(ring);
+		const u = this.u9, lite = LOW_END;
+		const T = u.cannonTex || (u.cannonTex = { grille: U9.grille(), ring: U9.ring(c.r / (c.r + 0.9)), btn: telaTex('botonCanon', 64, 64, (g, w) => { g.fillStyle = '#b07a44'; g.fillRect(0, 0, w, w); telaButton(g, w / 2, w / 2, w * 0.46, BRAND.AmarilloBoton, TELA.Ocre); }) });
+		const g = new THREE.Group(); g.name = 'PH_Cancha_CanonFuelle'; g.position.set(c.x, 0, c.z);
+		const brass = lamb('#e0b04a', { emissive: '#ffb000', emissiveIntensity: 0.25 });
+		const base = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.95, c.r, 1.2, lite ? 14 : 20), cloth('#b07a44', 'lona')); base.position.y = 0.6; base.castShadow = true; g.add(base);
+		const ring = new THREE.Mesh(new THREE.TorusGeometry(c.r * 0.92, 0.25, 4, lite ? 14 : 20), brass); ring.rotation.x = Math.PI / 2; ring.position.y = 1.25; g.add(ring);
 		const pivot = new THREE.Group(); pivot.position.y = 1.6; g.add(pivot);
-		const barrel = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.55, c.r * 0.72, c.r * 2.2, 20, 1, true), lamb(ev ? '#8a3cff' : '#3a3f58', { side: THREE.DoubleSide })); barrel.position.y = c.r * 1.1; barrel.castShadow = true; pivot.add(barrel);
-		const lip = new THREE.Mesh(new THREE.TorusGeometry(c.r * 0.58, 0.28, 8, 24), lamb('#ffc23c')); lip.rotation.x = Math.PI / 2; lip.position.y = c.r * 2.2; pivot.add(lip);
-		// Inclinado hacia el campo contrario.
+		const barrel = new THREE.Mesh(U9.bellowsGeo(c.r * 0.62, c.r * 1.8, lite ? 4 : 6, lite ? 10 : 14), cloth(ev ? '#8a3cff' : '#b8323a', 'fieltro', { side: THREE.DoubleSide })); barrel.position.y = c.r * 0.95; barrel.castShadow = true; pivot.add(barrel);
+		const mouth = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.6, c.r * 0.66, c.r * 0.45, lite ? 12 : 16, 1, true), lamb('#e0b04a', { side: THREE.DoubleSide })); mouth.position.y = c.r * 2.05; pivot.add(mouth);
+		const lip = new THREE.Mesh(new THREE.TorusGeometry(c.r * 0.6, 0.26, 4, lite ? 12 : 16), brass); lip.rotation.x = Math.PI / 2; lip.position.y = c.r * 2.28; pivot.add(lip);
+		const grille = new THREE.Mesh(new THREE.CircleGeometry(c.r * 0.58, lite ? 12 : 16), lamb('#ffffff', { map: T.grille })); grille.rotation.x = -Math.PI / 2; grille.position.y = c.r * 2.12; pivot.add(grille);
+		// Inclinado hacia el campo contrario; el botón del tambor mira al campo.
 		const dir = -Math.sign(c.x || 1);
 		pivot.rotation.z = -dir * 0.55;
-		const glow = new THREE.Mesh(new THREE.RingGeometry(c.r, c.r + 0.9, 32), U9.glow('#ffc23c', 0.5)); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.12; g.add(glow);
-		this.u9.G.add(g);
+		const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.22, 12), lamb('#ffffff', { map: T.btn })); btn.rotation.z = Math.PI / 2; btn.position.set(dir * (c.r * 0.98 + 0.05), 0.62, 0); g.add(btn);
+		const glow = new THREE.Mesh(new THREE.RingGeometry(c.r, c.r + 0.9, 32), U9.glow('#ffc23c', 0.5)); glow.material.map = T.ring; glow.rotation.x = -Math.PI / 2; glow.position.y = 0.12; g.add(glow);
+		u.G.add(g);
 		return { g, pivot, barrel, glow, c, kick: 0 };
 	},
 
@@ -188,7 +315,8 @@ Object.assign(View.prototype, {
 			if (this.parts && Math.random() < dt * 6) { const a = Math.random() * TWO_PI, r = Math.random() * p.r * 0.8; this.parts.spawn({ x: p.x + Math.cos(a) * r, y: 0.4, z: p.z + Math.sin(a) * r, vy: 3 + Math.random() * 5, life: 0.8, size: 0.5 + Math.random() * 0.5, color: Math.random() < 0.5 ? '#ffb020' : '#ff5010', geo: 'sphere', add: true, grav: 6 }); }
 		});
 		// Cintas.
-		u.belts.forEach((m, i) => { const b = sim.belts[i]; m.visible = !!b; if (b) { m.position.set(b.x, 0.08, 0); m.material.map.offset.y -= b.dir * b.speed * dt / 16; } });
+		// [U-12 · P24] Las flechas de la cinta métrica apuntan hacia donde empuja (dir > 0: +z) y avanzan con ella.
+		u.belts.forEach((m, i) => { const b = sim.belts[i]; m.visible = !!b; if (b) { m.position.set(b.x, 0.08, 0); m.rotation.z = b.dir > 0 ? Math.PI : 0; m.material.map.offset.y -= (b.speed * dt) / U9.beltTile; } });
 		// Hielo.
 		const ice = sim.evt && sim.evt.name === 'Hielo';
 		this.iceSheet.material.opacity = lerp(this.iceSheet.material.opacity, ice ? 0.32 + 0.05 * Math.sin(t * 3) : 0, 1 - Math.exp(-4 * dt));

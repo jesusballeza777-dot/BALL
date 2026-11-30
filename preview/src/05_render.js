@@ -43,6 +43,143 @@ function gridLines(w, h, step, color, opacity) {
 	return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// [U-12 · P24] Cancha de tela («Los del Estante», láminas REF-17…19): líneas de pespunte, paredes acolchadas, porterías de
+// tubo de tela con red de punto y banderines de fieltro. MAQUETAS (PH_): solo aspecto; la colisión no cambia (paredes en
+// |x| = HL y |z| = HW, postes de F.PostThickness, alturas de Config). Lo repetido va fusionado en una geometría por tramo;
+// las texturas son canvas pequeños (≤ 256 px) y se guardan entre partidos.
+// ═══════════════════════════════════════════════════════════════════════════
+const TELA = {
+	Hilo: BRAND.CremaHilo, // hilo claro de las líneas del campo
+	Brillo: 'rgba(255,255,255,.6)', // brillo de cada puntada
+	Sombra: 'rgba(70,45,20,.16)', // sombra bajo cada puntada (relieve del pespunte)
+	Ocre: '#c8923a', // hilo ocre de las costuras de las piezas
+	Linea: { cordon: 0.8, cordonAlfa: 0.75, ancho: 0.58, puntada: 1.4, hueco: 0.55, sombra: 0.12 }, // studs: cordón de fondo, puntada y relieve
+	Boton: { r: 1.6, aro: 0.26, agujero: 0.22, sep: 0.46 }, // botón cosido del saque (studs)
+	Retal: 'rgba(255,250,236,.09)', // velo claro de los retales (áreas y círculo central)
+	Pared: { grosor: 5.2, almohada: 6, tramos: [3, 2], pellizco: 0.14, mezcla: 0.15, lumaMax: 0.58 }, // acolchado: grosor y largo de cada almohada (studs), tramos por almohada [escritorio, móvil], pellizco de la costura, mezcla con el crudo y luminancia máxima (el campo es lo más claro)
+	// Retales de la pared por estadio (tonos medios de tela; sin entrada: los colores del estadio, SKINS.trim).
+	Retales: { Playa: ['#ff7a59', '#3fb8b4'], Nieve: ['#d9454f', '#6f9cc8'], Tejado: ['#9a2f3f', '#3d5a8c'], Luna: ['#5a7fb8', '#8a8da6'], Volcan: ['#c8402e', '#d08a2e'], Disco: ['#c23c86', '#c99a2a'], Marino: ['#e0606f', '#3f9fb8'], Selva: ['#d9a62a', '#2f9a48'] },
+	Poste: { espiral: BRAND.RojoTrapo, nudo: 0.68 }, // tubo de tela crudo con costura en espiral; nudo en cada esquina
+	Red: { celda: 1.6, comba: 0.9, alfa: 0.95 }, // red de punto: celda (studs), comba del fondo y opacidad
+	Banderin: { palo: 7.5, alto: 3.2, largo: 4.6 }, // banderines de esquina sobre el puf
+	Crudo: '#efe3c8', // tela cruda (mezclas y ribetes)
+};
+const telaCache = {};
+// Textura canvas cacheada; repeat = true la deja lista para repetirse (los UV de cada malla dicen cuántas veces).
+function telaTex(key, w, h, draw, repeat) {
+	if (telaCache[key]) return telaCache[key];
+	const t = canvasTex(w, h, draw);
+	if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+	return (telaCache[key] = t);
+}
+const telaMix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
+// Oscurece un color hasta una luminancia máxima (luma Rec. 709 sobre los valores del color).
+function telaLumaCap(hex, max) { const c = new THREE.Color(hex), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; if (l > max) c.multiplyScalar(max / l); return '#' + c.getHexString(); }
+function telaUV(geo, u, v) { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * u, a.getY(i) * v); a.needsUpdate = true; return geo; }
+// Fibras de fieltro sobre un canvas (semilla fija: la misma tela en cada partido).
+function telaFelt(g, w, h, n, seed, light, dark) {
+	const r = lcg(seed); g.lineWidth = 1;
+	for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, a = r() * Math.PI, l = 1 + r() * 3; g.globalAlpha = 0.2 + r() * 0.35; g.strokeStyle = r() < 0.5 ? light : dark; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+	g.globalAlpha = 1;
+}
+// Pespunte con relieve sobre un canvas: cordón suave de fondo (de lejos la línea se lee entera), sombra de cada puntada,
+// puntada de hilo claro y su brillo. S = studs → píxeles; path(g) añade los trazos al camino actual.
+function telaStitch(g, S, path, o) {
+	const L = Object.assign({}, TELA.Linea, o || {}), lw = S(L.ancho), dash = [Math.max(1, S(L.puntada) - lw), S(L.hueco) + lw];
+	g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+	g.globalAlpha = L.cordonAlfa; g.strokeStyle = L.color || TELA.Hilo; g.lineWidth = S(L.cordon); g.beginPath(); path(g); g.stroke();
+	g.globalAlpha = 1; g.setLineDash(dash); g.lineWidth = lw;
+	g.save(); g.translate(S(L.sombra), S(L.sombra)); g.strokeStyle = TELA.Sombra; g.beginPath(); path(g); g.stroke(); g.restore();
+	g.strokeStyle = L.color || TELA.Hilo; g.beginPath(); path(g); g.stroke();
+	g.strokeStyle = TELA.Brillo; g.lineWidth = lw * 0.32; g.setLineDash([dash[0] * 0.55, dash[1] + dash[0] * 0.45]); g.lineDashOffset = -dash[0] * 0.12;
+	g.save(); g.translate(-lw * 0.12, -lw * 0.12); g.beginPath(); path(g); g.stroke(); g.restore();
+	g.restore();
+}
+// Botón cosido con hilo en cruz (centro del campo, pufs, cañones). x, y y r en píxeles.
+function telaButton(g, x, y, r, color, thread) {
+	const B = TELA.Boton, k = r / B.r;
+	g.save();
+	g.fillStyle = 'rgba(60,40,20,.28)'; g.beginPath(); g.arc(x + r * 0.08, y + r * 0.1, r, 0, TWO_PI); g.fill();
+	g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, TWO_PI); g.fill();
+	g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = B.aro * k; g.beginPath(); g.arc(x, y, r - B.aro * k, 0, TWO_PI); g.stroke();
+	g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = B.aro * k * 0.6; g.beginPath(); g.arc(x, y, r - B.aro * k * 1.6, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
+	const s = B.sep * k, hr = B.agujero * k;
+	g.strokeStyle = thread; g.lineWidth = hr * 1.1; g.lineCap = 'round';
+	g.beginPath(); g.moveTo(x - s, y - s); g.lineTo(x + s, y + s); g.moveTo(x + s, y - s); g.lineTo(x - s, y + s); g.stroke();
+	g.fillStyle = 'rgba(40,25,10,.55)';
+	for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.arc(x + dx * s, y + dy * s, hr * 0.55, 0, TWO_PI); g.fill(); }
+	g.restore();
+}
+// Perfil del acolchado de la pared (d = hacia fuera desde la cara interior, y = altura): cara interior casi recta (el balón
+// rebota en |z| = HW), lomo redondo y cara exterior. lite = menos vértices (móvil).
+function telaQuiltProfile(T, H, lite) {
+	return lite ? [[0, 0], [0, H * 0.45], [0.6, H * 0.88], [T / 2, H], [T - 0.6, H * 0.88], [T, H * 0.45], [T, 0]]
+		: [[0, 0], [0, H * 0.4], [0.3, H * 0.75], [1.1, H * 0.95], [T / 2, H], [T - 1.1, H * 0.95], [T - 0.3, H * 0.75], [T, H * 0.4], [T, 0]];
+}
+// Tramo de pared acolchada a lo largo de x (centrado en 0; el perfil crece hacia +z): almohadas con la costura pellizcada.
+// u = media almohada por unidad (la textura lleva dos almohadas), v = recorrido del perfil.
+function telaQuiltGeo(len, T, H, lite) {
+	const P = TELA.Pared, prof = telaQuiltProfile(T, H, lite), puffs = Math.max(1, Math.round(len / P.almohada)), segs = P.tramos[lite ? 1 : 0], n = puffs * segs;
+	const acc = [0];
+	for (let j = 1; j < prof.length; j++) acc.push(acc[j - 1] + Math.hypot(prof[j][0] - prof[j - 1][0], prof[j][1] - prof[j - 1][1]));
+	const tot = acc[acc.length - 1], cx = T / 2, cy = H / 2, pos = [], uv = [], idx = [], m = prof.length;
+	for (let i = 0; i <= n; i++) {
+		const x = -len / 2 + (len * i) / n, pinch = P.pellizco * Math.cos((Math.PI * (i % segs)) / segs) ** 2;
+		prof.forEach(([d, y], j) => { pos.push(x, y - Math.max(0, y - cy) * pinch, d + (cx - d) * pinch); uv.push(i / segs / 2, acc[j] / tot); });
+	}
+	for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+	const g = new THREE.BufferGeometry();
+	g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+	return g;
+}
+// Tela de la pared: dos almohadas de retal (colores del estadio mezclados con crudo), costura ocre en cada pellizco, pespunte
+// a lo largo del lomo y un punto de cruz (el «atado» del edredón) en el centro de cada almohada, por las dos caras.
+function telaQuiltTex(c0, c1) {
+	return telaTex('pared' + c0 + c1, 256, 128, (g, w, h) => {
+		[c0, c1].forEach((c, k) => { g.fillStyle = c; g.fillRect(k * w / 2, 0, w / 2, h); });
+		telaFelt(g, w, h, 1400, 41, 'rgba(255,255,255,.5)', 'rgba(0,0,0,.25)');
+		g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, h * 0.47, w, h * 0.06);
+		g.strokeStyle = TELA.Ocre; g.lineWidth = 3; g.lineCap = 'round'; g.setLineDash([7, 6]);
+		for (const x of [3, w / 2 - 3, w / 2 + 3, w - 3]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+		g.beginPath(); g.moveTo(0, h * 0.5); g.lineTo(w, h * 0.5); g.stroke();
+		g.setLineDash([]); g.lineWidth = 3.5;
+		for (let k = 0; k < 2; k++) for (const y of [h * 0.28, h * 0.72]) { const x = (k + 0.5) * w / 2, s = 6; g.beginPath(); g.moveTo(x - s, y - s); g.lineTo(x + s, y + s); g.moveTo(x + s, y - s); g.lineTo(x - s, y + s); g.stroke(); }
+	}, true);
+}
+// Tubo de tela cruda con costura en espiral (postes y larguero): rayas diagonales que dan una vuelta por repetición.
+function telaSpiralTex(base, band) {
+	return telaTex('espiral' + base + band, 64, 64, (g, w, h) => {
+		g.fillStyle = base; g.fillRect(0, 0, w, h);
+		telaFelt(g, w, h, 160, 7, 'rgba(255,255,255,.5)', 'rgba(0,0,0,.2)');
+		g.save(); g.beginPath();
+		for (const o of [-w, 0, w]) { g.moveTo(o, h); g.lineTo(o + w * 0.38, h); g.lineTo(o + w * 0.38 + w, 0); g.lineTo(o + w, 0); g.closePath(); }
+		g.fillStyle = band; g.fill(); g.restore();
+		g.strokeStyle = TELA.Ocre; g.lineWidth = 2.5; g.setLineDash([5, 4]); g.lineCap = 'round';
+		for (const o of [-w, 0, w]) for (const d of [0, w * 0.38]) { g.beginPath(); g.moveTo(o + d, h); g.lineTo(o + d + w, 0); g.stroke(); }
+	}, true);
+}
+// Red de punto: hilos gruesos en rombo con un nudo en cada cruce, sobre fondo transparente (dos celdas por repetición).
+function telaNetTex() {
+	return telaTex('red', 128, 128, (g, w, h) => {
+		g.clearRect(0, 0, w, h); g.lineCap = 'round';
+		const seg = (x0, y0, x1, y1) => { for (const [c, lw, o] of [['rgba(90,70,40,.45)', 7, 1.2], [TELA.Hilo, 5, 0], ['rgba(255,255,255,.7)', 1.6, -1]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x0 + o, y0 + o); g.lineTo(x1 + o, y1 + o); g.stroke(); } };
+		for (const o of [-w, 0, w]) { seg(o, 0, o + w, h); seg(o + w, 0, o, h); seg(o + w / 2, 0, o + w * 1.5, h); seg(o - w / 2, 0, o + w / 2, h); }
+		g.fillStyle = TELA.Hilo;
+		for (const [x, y] of [[0, 0], [w / 2, 0], [w, 0], [0, h / 2], [w / 4, h / 4], [w * 0.75, h / 4], [w / 4, h * 0.75], [w * 0.75, h * 0.75], [w / 2, h / 2], [w, h / 2], [0, h], [w / 2, h], [w, h]]) { g.beginPath(); g.arc(x, y, 4.5, 0, TWO_PI); g.fill(); }
+	}, true);
+}
+// Fieltro con borde pespunteado (banderines y estandartes).
+function telaPennantTex(color, key) {
+	return telaTex('banderin' + color + (key || ''), 128, 64, (g, w, h) => {
+		g.fillStyle = color; g.fillRect(0, 0, w, h);
+		telaFelt(g, w, h, 500, 13, 'rgba(255,255,255,.45)', 'rgba(0,0,0,.25)');
+		g.strokeStyle = TELA.Hilo; g.lineWidth = 3; g.setLineDash([7, 5]); g.lineCap = 'round';
+		g.beginPath(); g.moveTo(6, 6); g.lineTo(w - 14, h / 2); g.lineTo(6, h - 6); g.closePath(); g.stroke();
+		g.setLineDash([]); telaButton(g, w * 0.3, h / 2, 9, BRAND.AmarilloBoton, TELA.Ocre);
+	});
+}
+
 class View {
 	constructor(canvas) {
 		this.canvas = canvas;
@@ -142,19 +279,30 @@ class View {
 				g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.setLineDash([10, 10]);
 				g.beginPath(); g.moveTo(0, S(8)); g.lineTo(w, S(8)); g.moveTo(0, h - S(8)); g.lineTo(w, h - S(8)); g.stroke(); g.setLineDash([]);
 			}
-			g.strokeStyle = BRAND.CremaHilo; g.lineWidth = S(0.55); g.lineCap = 'round';
-			g.strokeRect(S(0.3), S(0.3), w - S(0.6), h - S(0.6));
-			g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, h); g.stroke();
-			g.beginPath(); g.arc(cx, cy, S(F.CenterCircleRadius), 0, TWO_PI); g.stroke();
-			g.fillStyle = BRAND.CremaHilo; g.beginPath(); g.arc(cx, cy, S(0.8), 0, TWO_PI); g.fill();
-			for (const sx of [0, 1]) {
-				const x0 = sx ? w - S(F.AreaDepth) : 0;
-				g.strokeRect(x0, cy - S(F.AreaWidth / 2), S(F.AreaDepth), S(F.AreaWidth));
-				g.strokeRect(sx ? w - S(2) : 0, cy - S(F.GoalWidth / 2), S(2), S(F.GoalWidth));
+			// [U-12 · P24] Líneas cosidas: el mismo trazado de siempre, como pespunte de hilo claro sobre un cordón suave.
+			// Las áreas y el círculo central son retales (un velo claro) y el punto del saque, un botón cosido.
+			const R0 = S(F.CenterCircleRadius);
+			g.fillStyle = TELA.Retal;
+			g.beginPath(); g.arc(cx, cy, R0, 0, TWO_PI); g.fill();
+			for (const sx of [0, 1]) g.fillRect(sx ? w - S(F.AreaDepth) : 0, cy - S(F.AreaWidth / 2), S(F.AreaDepth), S(F.AreaWidth));
+			telaStitch(g, S, (p) => {
+				p.rect(S(0.3), S(0.3), w - S(0.6), h - S(0.6));
+				p.moveTo(cx, 0); p.lineTo(cx, h);
+				p.moveTo(cx + R0, cy); p.arc(cx, cy, R0, 0, TWO_PI);
+				for (const sx of [0, 1]) {
+					p.rect(sx ? w - S(F.AreaDepth) : 0, cy - S(F.AreaWidth / 2), S(F.AreaDepth), S(F.AreaWidth));
+					p.rect(sx ? w - S(2) : 0, cy - S(F.GoalWidth / 2), S(2), S(F.GoalWidth));
+				}
+			});
+			telaButton(g, cx, cy, S(TELA.Boton.r), BRAND.CremaHilo, TELA.Ocre);
+			// Nombres bordados: relleno suave y contorno de pespunte.
+			g.font = `bold ${S(5)}px Fredoka, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
+			for (const [x, rot, name] of [[S(F.AreaDepth + 4), -Math.PI / 2, C.Teams.A.name], [w - S(F.AreaDepth + 4), Math.PI / 2, C.Teams.B.name]]) {
+				g.save(); g.translate(x, cy); g.rotate(rot);
+				g.fillStyle = 'rgba(255,243,220,.4)'; g.fillText(name.toUpperCase(), 0, 0);
+				g.strokeStyle = 'rgba(255,243,220,.8)'; g.lineWidth = S(0.16); g.setLineDash([S(0.5), S(0.3)]); g.strokeText(name.toUpperCase(), 0, 0);
+				g.restore();
 			}
-			g.fillStyle = 'rgba(255,243,220,.5)'; g.font = `bold ${S(5)}px Fredoka, sans-serif`; g.textAlign = 'center';
-			g.save(); g.translate(S(F.AreaDepth + 4), cy); g.rotate(-Math.PI / 2); g.fillText(C.Teams.A.name.toUpperCase(), 0, 0); g.restore();
-			g.save(); g.translate(w - S(F.AreaDepth + 4), cy); g.rotate(Math.PI / 2); g.fillText(C.Teams.B.name.toUpperCase(), 0, 0); g.restore();
 		});
 		const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 2 * HW), new THREE.MeshLambertMaterial({ map: tex, emissive: '#000000' }));
 		m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
@@ -163,53 +311,82 @@ class View {
 		this.hazardFx = new THREE.Group();
 		this.scene.add(this.hazardFx);
 	}
+	// [U-12 · P24] Paredes como bandas acolchadas de edredón: almohadas de retal con la costura pellizcada, la cara interior
+	// en |z| = HW y |x| = HL (donde rebota el balón) y la altura de la pared (F.WallHeight). En cada esquina, un puf con su
+	// botón y un banderín de fieltro del equipo que defiende ese lado.
 	buildWalls(skin) {
-		const R = 3, len = 8, cols = skin.trim;
-		const wallGroup = new THREE.Group();
-		const mats = cols.map((c) => new THREE.MeshLambertMaterial({ color: c }));
-		const mkTube = (x, z, alongX, l, i) => {
-			const m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, l, 14), mats[i % 2]);
-			m.position.set(x, R, z);
-			if (alongX) m.rotation.z = Math.PI / 2; else m.rotation.x = Math.PI / 2;
-			m.castShadow = true; m.receiveShadow = true;
-			wallGroup.add(m);
+		const P = TELA.Pared, T = P.grosor, H = F.WallHeight, lite = LOW_END;
+		const wallGroup = new THREE.Group(); wallGroup.name = 'PH_Cancha_Paredes';
+		const cols = (TELA.Retales[this.sim.opts.stadium] || skin.trim).map((c) => telaLumaCap(telaMix(c, TELA.Crudo, P.mezcla), P.lumaMax));
+		// Lambert (no toon): el sombreado suave dibuja el abombado de cada almohada y no aclara la banda (el campo manda).
+		const mat = new THREE.MeshLambertMaterial({ map: telaQuiltTex(cols[0], cols[1]) });
+		const bind = new THREE.MeshLambertMaterial({ color: telaMix(cols[0], '#5a3a22', 0.35), side: THREE.DoubleSide }); // ribete de las tapas
+		const prof = telaQuiltProfile(T, H, lite), capShape = new THREE.Shape(prof.map(([d, y]) => new THREE.Vector2(d, y)));
+		const capGeo = new THREE.ShapeGeometry(capShape);
+		const run = (len, x, z, ry, name) => {
+			const g = new THREE.Group(); g.name = 'PH_Cancha_Pared_' + name; g.position.set(x, 0, z); g.rotation.y = ry;
+			const m = new THREE.Mesh(telaQuiltGeo(len, T, H, lite), mat); m.castShadow = true; m.receiveShadow = true; g.add(m);
+			for (const e of [-1, 1]) { const c = new THREE.Mesh(capGeo, bind); c.rotation.y = -Math.PI / 2; c.position.x = (e * len) / 2; g.add(c); } // el perfil (d, y) pasa a (z, y)
+			wallGroup.add(g);
 		};
-		for (const sz of [-1, 1]) for (let i = 0; i < Math.round((2 * HL) / len); i++) mkTube(-HL + len * (i + 0.5), sz * (HW + R), true, len, i);
-		for (const sx of [-1, 1]) {
-			const segLen = HW - GW; // desde el poste hasta la esquina
-			for (const sz of [-1, 1]) for (let i = 0; i < Math.round(segLen / len); i++) mkTube(sx * (HL + R), sz * (GW + (i + 0.5) * (segLen / Math.round(segLen / len))), false, segLen / Math.round(segLen / len), i + (sx > 0 ? 1 : 0));
-		}
+		// Bandas: de esquina a esquina (cubren el hueco de la esquina); fondos: del poste a la banda.
+		for (const sz of [-1, 1]) run(2 * (HL + T), 0, sz * HW, sz > 0 ? 0 : Math.PI, sz > 0 ? 'BandaSur' : 'BandaNorte');
+		const segLen = HW - GW;
+		for (const sx of [-1, 1]) for (const sz of [-1, 1]) run(segLen, sx * HL, sz * (GW + segLen / 2), sx > 0 ? Math.PI / 2 : -Math.PI / 2, (sx > 0 ? 'FondoEste' : 'FondoOeste') + (sz > 0 ? 'Sur' : 'Norte'));
+		// Pufs de esquina con botón y banderín.
+		const B = TELA.Banderin, pufR = T * 0.62;
+		const pufGeo = new THREE.SphereGeometry(pufR, lite ? 10 : 14, lite ? 6 : 8), pufMat = new THREE.MeshLambertMaterial({ map: telaQuiltTex(cols[0], cols[0]) });
+		const btnGeo = new THREE.CylinderGeometry(1.1, 1.1, 0.4, 12), btnMat = lamb('#ffffff', { map: telaTex('botonPuf', 64, 64, (g, w) => { g.fillStyle = TELA.Crudo; g.fillRect(0, 0, w, w); telaButton(g, w / 2, w / 2, w * 0.48, BRAND.AmarilloBoton, TELA.Ocre); }) });
+		const stick = new THREE.CylinderGeometry(0.16, 0.16, B.palo, 6), stickMat = lamb('#c99a5e');
+		const flagShape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(B.largo, -B.alto / 2), new THREE.Vector2(0, -B.alto)]);
+		const flagGeo = new THREE.ShapeGeometry(flagShape); telaUV(flagGeo, 1 / B.largo, 1 / B.alto);
+		const fixUV = flagGeo.attributes.uv; for (let i = 0; i < fixUV.count; i++) fixUV.setY(i, 1 + fixUV.getY(i)); // y de la forma en [−alto, 0] → v en [0, 1]
 		for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-			const s = new THREE.Mesh(new THREE.SphereGeometry(R, 12, 10), mats[0]);
-			s.position.set(sx * (HL + R), R, sz * (HW + R)); wallGroup.add(s);
+			const g = new THREE.Group(); g.name = 'PH_Cancha_Puf'; g.position.set(sx * (HL + T / 2), 0, sz * (HW + T / 2));
+			const puf = new THREE.Mesh(pufGeo, pufMat); puf.scale.y = (H * 1.05) / (2 * pufR); puf.position.y = H * 0.52; puf.castShadow = true; g.add(puf);
+			const btn = new THREE.Mesh(btnGeo, btnMat); btn.position.y = H * 1.07; g.add(btn);
+			const st = new THREE.Mesh(stick, stickMat); st.position.y = H + B.palo / 2; g.add(st);
+			const team = sideOf('A') === sx ? 'A' : 'B';
+			const fl = new THREE.Mesh(flagGeo, lamb('#ffffff', { map: telaPennantTex(C.Teams[team].color), side: THREE.DoubleSide }));
+			fl.position.set(0.1, H + B.palo - 0.2, 0); fl.rotation.y = sx > 0 ? Math.PI : 0; g.add(fl);
+			wallGroup.add(g);
 		}
 		this.scene.add(wallGroup);
 	}
+	// [U-12 · P24] Porterías de tubo de tela acolchado (crudo con costura en espiral y nudos en las esquinas) y red de punto
+	// que cuelga con algo de comba. Los postes miden F.PostThickness (lo mismo con lo que choca el balón).
 	buildGoals() {
 		this.goalGroups = {};
-		const post = new THREE.MeshLambertMaterial({ color: BRAND.CremaHilo }), red = new THREE.MeshLambertMaterial({ color: BRAND.RojoTrapo });
-		const net = new THREE.Group();
-		const D = F.GoalNetDepth, H = F.GoalHeight;
+		const N = TELA.Red, D = F.GoalNetDepth, H = F.GoalHeight, r0 = F.PostThickness / 2, lite = LOW_END, W = F.GoalWidth;
+		const post = lamb('#ffffff', { map: telaSpiralTex(TELA.Crudo, TELA.Poste.espiral) });
+		const thin = lamb('#ffffff', { map: telaSpiralTex(TELA.Crudo, telaMix(TELA.Poste.espiral, TELA.Crudo, 0.5)) });
+		const knotGeo = new THREE.SphereGeometry(TELA.Poste.nudo, 8, 6), knotMat = lamb(TELA.Poste.espiral);
+		const netMat = lamb('#ffffff', { map: telaNetTex(), transparent: true, opacity: N.alfa, side: THREE.DoubleSide, depthWrite: false });
+		const veil = new THREE.MeshBasicMaterial({ color: TELA.Hilo, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false });
+		// Tubo con la espiral a 45°: una vuelta de textura por cada perímetro de largo.
+		const tube = (r, l, mat) => new THREE.Mesh(telaUV(new THREE.CylinderGeometry(r, r, l, lite ? 8 : 12, 1), 1, l / (TWO_PI * r)), mat);
+		const netPlane = (w, h, sw, sh) => telaUV(new THREE.PlaneGeometry(w, h, sw, sh), w / (2 * N.celda), h / (2 * N.celda));
+		const net = new THREE.Group(); net.name = 'PH_Cancha_Porterias';
 		for (const sx of [-1, 1]) {
-			const g = new THREE.Group();
-			const cyl = (r, l, mat) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 10), mat);
+			const g = new THREE.Group(); g.name = 'PH_Cancha_Porteria' + (sx < 0 ? 'Oeste' : 'Este');
 			for (const sz of [-1, 1]) {
-				const p = cyl(F.PostThickness / 2, H, post); p.position.set(sx * HL, H / 2, sz * GW); p.castShadow = true; g.add(p);
-				const b = cyl(F.PostThickness / 2 + 0.05, 1.6, red); b.position.set(sx * HL, 4, sz * GW); g.add(b);
-				const b2 = cyl(F.PostThickness / 2 + 0.05, 1.6, red); b2.position.set(sx * HL, 9, sz * GW); g.add(b2);
-				const back = cyl(0.25, H, post); back.position.set(sx * (HL + D), H / 2, sz * GW); g.add(back);
+				const p = tube(r0, H, post); p.position.set(sx * HL, H / 2, sz * GW); p.castShadow = true; g.add(p);
+				const back = tube(0.25, H, thin); back.position.set(sx * (HL + D), H / 2, sz * GW); g.add(back);
+				for (const x of [HL, HL + D]) { const k = new THREE.Mesh(knotGeo, knotMat); k.position.set(sx * x, H, sz * GW); k.scale.setScalar(x === HL ? 1 : 0.6); g.add(k); }
 			}
-			const bar = cyl(F.PostThickness / 2, F.GoalWidth, post); bar.rotation.x = Math.PI / 2; bar.position.set(sx * HL, H, 0); g.add(bar);
-			const bar2 = cyl(0.25, F.GoalWidth, post); bar2.rotation.x = Math.PI / 2; bar2.position.set(sx * (HL + D), H, 0); g.add(bar2);
-			// Redes: cuadrícula + velo translúcido.
-			const back = gridLines(F.GoalWidth, H, 1.25, '#ffffff', 0.55); back.rotation.y = Math.PI / 2; back.position.set(sx * (HL + D), H / 2, 0); g.add(back);
-			const veil = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
-			const vb = new THREE.Mesh(new THREE.PlaneGeometry(F.GoalWidth, H), veil); vb.rotation.y = Math.PI / 2; vb.position.copy(back.position); g.add(vb);
+			const bar = tube(r0, W, post); bar.rotation.x = Math.PI / 2; bar.position.set(sx * HL, H, 0); bar.castShadow = true; g.add(bar);
+			const bar2 = tube(0.25, W, thin); bar2.rotation.x = Math.PI / 2; bar2.position.set(sx * (HL + D), H, 0); g.add(bar2);
+			// Red de punto: el fondo cuelga hacia fuera (comba); los lados y el techo, tensos. Velo crudo muy suave detrás.
+			const bg = netPlane(W, H, lite ? 4 : 8, lite ? 3 : 5), bp = bg.attributes.position;
+			for (let i = 0; i < bp.count; i++) { const u = bp.getX(i) / W + 0.5, v = bp.getY(i) / H + 0.5; bp.setZ(i, sx * N.comba * Math.sin(Math.PI * u) * Math.sin(Math.PI * v)); }
+			bg.computeVertexNormals();
+			const back = new THREE.Mesh(bg, netMat); back.rotation.y = Math.PI / 2; back.position.set(sx * (HL + D), H / 2, 0); g.add(back);
+			const vb = new THREE.Mesh(new THREE.PlaneGeometry(W, H), veil); vb.rotation.y = Math.PI / 2; vb.position.copy(back.position); g.add(vb);
 			for (const sz of [-1, 1]) {
-				const side = gridLines(D, H, 1.25, '#ffffff', 0.45); side.position.set(sx * (HL + D / 2), H / 2, sz * GW); g.add(side);
+				const side = new THREE.Mesh(netPlane(D, H, 1, 1), netMat); side.position.set(sx * (HL + D / 2), H / 2, sz * GW); g.add(side);
 				const vs = new THREE.Mesh(new THREE.PlaneGeometry(D, H), veil); vs.position.copy(side.position); g.add(vs);
 			}
-			const top = gridLines(D, F.GoalWidth, 1.25, '#ffffff', 0.45); top.rotation.x = Math.PI / 2; top.rotation.z = Math.PI / 2; top.position.set(sx * (HL + D / 2), H, 0); g.add(top);
+			const top = new THREE.Mesh(netPlane(D, W, 1, 1), netMat); top.rotation.x = -Math.PI / 2; top.position.set(sx * (HL + D / 2), H, 0); g.add(top);
 			net.add(g);
 			(this.goalGroups = this.goalGroups || {})[sx] = g; // [U-06] la portería móvil desplaza y estrecha cada una
 		}
@@ -229,19 +406,24 @@ class View {
 		}
 	}
 	// [U-08] Estandartes con la corona del tablero, colgados de mástiles a lo largo de las dos bandas.
+	// [U-12 · P24] De fieltro azul noche con borde pespunteado en ocre y punta de banderín; el mástil es una aguja de tejer.
 	buildBanners(skin) {
 		const tex = canvasTex(128, 256, (g, w, h) => {
-			const l = g.createLinearGradient(0, 0, w, h); l.addColorStop(0, '#2a1a78'); l.addColorStop(1, '#0c1040'); g.fillStyle = l; g.fillRect(0, 0, w, h);
-			g.strokeStyle = '#ffc23c'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12); g.strokeStyle = 'rgba(63,224,255,.8)'; g.lineWidth = 2; g.strokeRect(14, 14, w - 28, h - 28);
-			drawCrown(g, w / 2, h * 0.5, w * 0.62); g.fillStyle = '#ffe27a'; g.font = '800 17px Exo 2, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('TRAPOBALL', w / 2, h * 0.72);
-			g.fillStyle = skin.trim[0]; g.beginPath(); g.moveTo(8, h - 8); g.lineTo(w / 2, h - 40); g.lineTo(w - 8, h - 8); g.closePath(); g.fill();
+			g.fillStyle = '#23246a'; g.fillRect(0, 0, w, h);
+			telaFelt(g, w, h, 1600, 29, 'rgba(160,170,255,.35)', 'rgba(0,0,20,.4)');
+			g.fillStyle = skin.trim[0]; g.beginPath(); g.moveTo(0, h - 46); g.lineTo(w / 2, h - 14); g.lineTo(w, h - 46); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fill();
+			g.strokeStyle = TELA.Ocre; g.lineWidth = 4; g.setLineDash([9, 6]); g.lineCap = 'round'; g.strokeRect(9, 9, w - 18, h - 70);
+			g.setLineDash([5, 5]); g.lineWidth = 2.5; g.strokeStyle = TELA.Hilo; g.beginPath(); g.moveTo(6, h - 52); g.lineTo(w / 2, h - 22); g.lineTo(w - 6, h - 52); g.stroke(); g.setLineDash([]);
+			drawCrown(g, w / 2, h * 0.42, w * 0.6); g.fillStyle = '#ffe27a'; g.font = '800 17px Exo 2, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('TRAPOBALL', w / 2, h * 0.64);
 		});
-		const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), pole = new THREE.MeshLambertMaterial({ color: '#cfd6f0' });
-		const n = 4 + Math.round(KX * 2), g = new THREE.Group();
+		const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), pole = lamb('#c99a5e'), knob = lamb(BRAND.AmarilloBoton);
+		const n = 4 + Math.round(KX * 2), g = new THREE.Group(); g.name = 'PH_Cancha_Estandartes';
+		const poleGeo = new THREE.CylinderGeometry(0.22, 0.12, 16, 6), knobGeo = new THREE.SphereGeometry(0.55, 8, 6), flagGeo = new THREE.PlaneGeometry(5, 10);
 		for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
 			const x = ((i + 0.5) / n - 0.5) * 2 * (HL - 8), z = side * (HW + 5.5);
-			const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 16, 6), pole); p.position.set(x, 8, z); g.add(p);
-			const b = new THREE.Mesh(new THREE.PlaneGeometry(5, 10), mat); b.position.set(x + 0.2, 11, z - side * 0.3); b.rotation.y = side > 0 ? Math.PI : 0; g.add(b);
+			const p = new THREE.Mesh(poleGeo, pole); p.position.set(x, 8, z); g.add(p);
+			const k = new THREE.Mesh(knobGeo, knob); k.position.set(x, 16.2, z); g.add(k);
+			const b = new THREE.Mesh(flagGeo, mat); b.position.set(x + 0.2, 11, z - side * 0.3); b.rotation.y = side > 0 ? Math.PI : 0; g.add(b);
 		}
 		this.scene.add(g);
 	}
@@ -640,6 +822,7 @@ class View {
 			// ── Cara automática (§3.18) y parpadeo A-39 ──
 			let kind = autoFace(p, m.ev, sim.t);
 			if (kind === 'alegre' && m.baseFace) kind = m.baseFace;
+			else if (kind === 'ceno' && m.baseFace === 'ceno') kind = 'fiero'; // [P24] el Ceño de Capitán se nota aunque el molde ya frunza el ceño
 			let blink = false;
 			if (t >= m.blinkAt) { blink = true; if (t >= m.blinkAt + ANIM.Clips['A-39'].duration) { m.blinkAt = t + 3 + Math.random() * 2; } }
 			if (['espiral', 'dormilon', 'dormido', 'estrellas', 'guino', 'risa', 'lengua', 'corazones'].includes(kind)) blink = false;
