@@ -7,6 +7,8 @@
 	· Pase directo al compañero mejor colocado.
 	· Balón que cambia de repente (tamaño, bote, flotación, velocidad, peso) y eventos del campo, con aviso previo.
 	· Alineación de 4: Portero + 3 posiciones distintas.
+	[U-07] Tiro perfecto, sobrecarga, efecto, de primera y volea; porterías que cambian de tamaño; despeje del
+	portero; reparto de quién va a por el balón (que no se amontonen todos) y retos de la cancha.
 ]]
 
 local ArcadeRules = {}
@@ -151,6 +153,167 @@ function ArcadeRules.goalOffset(t: number, fieldWidth: number, cfg): number
 	local E = cfg.Arcade.ArenaEvents.List.PorteriaMovil
 	local room = fieldWidth / 2 - E.width / 2
 	return room * math.sin(2 * math.pi * t / E.period)
+end
+
+-- [U-07] Calidad del tiro según cuánto se mantuvo: "perfecto" (ventana), "sobrecarga" (demasiado) o "normal".
+function ArcadeRules.shotQuality(chargeSeconds: number, cfg): string
+	local S, St = cfg.Arcade.Shot, cfg.Arcade.ShotStyle
+	local f = chargeSeconds / S.chargeTime
+	if f >= St.perfectFrom and f <= St.perfectTo then
+		return "perfecto"
+	end
+	if chargeSeconds > S.chargeTime + St.overHold then
+		return "sobrecarga"
+	end
+	return "normal"
+end
+
+-- [U-07] Tiro con estilo: ctx = { firstTime = bool, airborne = bool }. Devuelve
+-- { f, speed, pitch, quality, firstTime, volley, errorDeg }.
+function ArcadeRules.styleShot(chargeSeconds: number, position: string?, supershot: boolean, ctx, cfg)
+	local St = cfg.Arcade.ShotStyle
+	local quality = ArcadeRules.shotQuality(chargeSeconds, cfg)
+	local charge = chargeSeconds
+	local firstTime = ctx and ctx.firstTime or false
+	if firstTime then
+		charge = math.max(charge, St.firstTimeMinCharge * cfg.Arcade.Shot.chargeTime)
+	end
+	local f, speed, pitch = ArcadeRules.shot(charge, position, supershot, cfg)
+	if quality == "perfecto" then
+		speed *= St.perfectMult
+	end
+	if firstTime then
+		speed *= St.firstTimeMult
+	end
+	local volley = ctx and ctx.airborne or false
+	if volley then
+		speed *= St.volleyMult
+		pitch = math.max(0, pitch - St.volleyPitchDeg)
+	end
+	return {
+		f = f,
+		speed = speed,
+		pitch = pitch,
+		quality = quality,
+		firstTime = firstTime,
+		volley = volley,
+		errorDeg = if quality == "sobrecarga" then St.overErrorDeg else 0,
+	}
+end
+
+-- [U-07] Efecto: aceleración lateral (perpendicular al tiro) según el movimiento al soltar. dir unitario.
+function ArcadeRules.curveAccel(dir, input, cfg): (number, number)
+	local side = dir.x * input.z - dir.z * input.x -- componente lateral del movimiento (−1…1)
+	side = math.clamp(side, -1, 1)
+	local a = cfg.Arcade.ShotStyle.curveAccel * side
+	return -dir.z * a, dir.x * a
+end
+
+-- [U-07] Tamaño de la portería de un lado (−1/1) durante «PorteriaTamano». leaderSide = lado del equipo que va
+-- ganando (o nil con empate). Devuelve (medio ancho, alto). El ancho nunca pasa de la banda (maxHalfWidth).
+function ArcadeRules.goalSize(
+	variant: string,
+	side: number,
+	leaderSide: number?,
+	maxHalfWidth: number,
+	cfg
+): (number, number)
+	local F = cfg.Field
+	local V = cfg.Arcade.ArenaEvents.List.PorteriaTamano.Variants
+	local v = V[variant]
+	local w, h = 1, 1
+	if variant == "Lider" then
+		if leaderSide == nil then
+			v = V.Gigantes
+			w, h = v.width, v.height
+		elseif side == leaderSide then
+			w, h = v.width, v.height
+		else
+			w, h = v.loserWidth, v.loserHeight
+		end
+	elseif v then
+		w, h = v.width, v.height
+	end
+	return math.min(F.GoalWidth / 2 * w, maxHalfWidth), F.GoalHeight * h
+end
+
+-- [U-07] Despeje del portero. keeper = {x, z, side}; mates/rivals = { {id, x, z} }; halfWidth del campo.
+-- Pase largo al compañero libre más adelantado o, si no hay, patadón hacia la banda con menos rivales.
+-- Devuelve { kind = "pase", id } o { kind = "despeje", x, z } (punto objetivo).
+function ArcadeRules.clearance(keeper, mates, rivals, halfWidth: number, cfg)
+	local Cl = cfg.Arcade.Clearance
+	local fwd = -keeper.side -- hacia la portería rival
+	local bestId, bestAdv = nil, -math.huge
+	for _, m in mates do
+		local adv = (m.x - keeper.x) * fwd
+		if adv >= Cl.passMinAdvance and adv <= cfg.Arcade.Pass.maxRange * 1.6 then
+			local open = true
+			for _, r in rivals do
+				if math.sqrt((r.x - m.x) ^ 2 + (r.z - m.z) ^ 2) < Cl.openRadius then
+					open = false
+					break
+				end
+			end
+			if open and adv > bestAdv then
+				bestId, bestAdv = m.id, adv
+			end
+		end
+	end
+	if bestId then
+		return { kind = "pase", id = bestId }
+	end
+	local left, right = 0, 0
+	for _, r in rivals do
+		if (r.x - keeper.x) * fwd > 0 then
+			if r.z < 0 then
+				left += 1
+			else
+				right += 1
+			end
+		end
+	end
+	local sz = if left < right then -1 elseif right < left then 1 elseif keeper.z < 0 then -1 else 1
+	return { kind = "despeje", x = keeper.x + fwd * 60, z = sz * halfWidth * Cl.sideZ }
+end
+
+-- [U-07] Quién va a por el balón: por equipo, los `chasers` jugadores de campo más cercanos (nunca el portero
+-- ni los caídos). players = { {id, team, x, z, keeper, down} }. Devuelve un conjunto { [id] = true }.
+function ArcadeRules.chasers(players, ball, cfg)
+	local n = cfg.Arcade.Spacing.chasers
+	local byTeam = {}
+	for _, p in players do
+		if not p.keeper and not p.down then
+			byTeam[p.team] = byTeam[p.team] or {}
+			table.insert(byTeam[p.team], { id = p.id, d = (p.x - ball.x) ^ 2 + (p.z - ball.z) ^ 2 })
+		end
+	end
+	local out = {}
+	for _, list in byTeam do
+		table.sort(list, function(a, b)
+			return a.d < b.d
+		end)
+		for i = 1, math.min(n, #list) do
+			out[list[i].id] = true
+		end
+	end
+	return out
+end
+
+-- [U-07] Retos de la cancha. Aro vertical (perpendicular al eje x) en {x, y, z}: el centro del balón lo cruza.
+function ArcadeRules.ringHit(prevX: number, ball, ring, radius: number): boolean
+	local crossed = (prevX - ring.x) * (ball.x - ring.x) <= 0 and prevX ~= ball.x
+	if not crossed then
+		return false
+	end
+	return math.sqrt((ball.y - ring.y) ^ 2 + (ball.z - ring.z) ^ 2) <= radius
+end
+
+-- Diana en la banda (z = ±medio ancho): el balón la toca dentro de su radio.
+function ArcadeRules.dianaHit(ball, ballRadius: number, target, radius: number, halfWidth: number): boolean
+	if math.abs(ball.z) + ballRadius < halfWidth - 0.5 or math.sign(ball.z) ~= math.sign(target.z) then
+		return false
+	end
+	return math.sqrt((ball.x - target.x) ^ 2 + (ball.y - target.y) ^ 2) <= radius + ballRadius
 end
 
 return ArcadeRules

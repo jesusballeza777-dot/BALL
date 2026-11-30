@@ -274,6 +274,23 @@ details.tbl { margin-top: 10px; } details.tbl summary { cursor: pointer; font: 6
 	#stam { bottom: 92px; } .touch #stam { bottom: 12px; } .touch #subs { bottom: 40px; } #shotmeter { right: 220px; bottom: 14px; } #shotmeter .bar { height: 110px; }
 }
 @media (prefers-reduced-motion: reduce) { .primary.huge, #moment.show, .lvl.pop, .newitem { animation: none; } #moment.show { opacity: 1; } }
+
+/* ── [U-07] Medidor con franja dorada, reto de la cancha ── */
+#shotmeter .bar u.sweet { position: absolute; left: 0; right: 0; bottom: 78%; height: 14%; background: rgba(255,194,60,.35); border-top: 2px solid #ffc23c; border-bottom: 2px solid #ffc23c; z-index: 1; pointer-events: none; }
+#shotmeter .bar i { z-index: 0; }
+#shotmeter.perfect .bar { border-color: #ffc23c; box-shadow: 0 0 18px #ffc23c; } #shotmeter.perfect b { color: #ffc23c; }
+#shotmeter.over .bar { border-color: #ff5a46; animation: shake .12s linear infinite; } #shotmeter.over b { color: #ff8a7a; }
+#shotmeter.clear .bar u.sweet { display: none; } #shotmeter.clear b { color: #bfeaff; font-size: 14px; }
+@keyframes shake { 50% { transform: translateX(2px); } }
+#fcbox { position: absolute; left: 50%; top: 100px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; background: rgba(42,36,32,.82); border: 2px solid #ffc23c; color: #fff3dc; border-radius: 14px; padding: 5px 12px; font: 600 13px var(--display); max-width: min(92vw, 420px); text-align: center; pointer-events: none; }
+#fcbox small { font: 800 11px var(--texto); color: #ffc23c; } #fcbox .cbar { width: 150px; }
+#fcbox .dots { display: flex; gap: 6px; } #fcbox .dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.25); } #fcbox .dots i.on { background: #ffc23c; }
+#hud.ended #fcbox { display: none !important; }
+#hud.fc #notice { top: 176px; }
+@media (max-width: 640px) { #fcbox { top: 168px !important; width: min(86vw, 340px); } #hud.fc #notice { top: 244px; } #hud.fc #coach { display: none; } }
+@media (max-height: 520px) and (orientation: landscape) { #fcbox { top: 96px !important; } #hud.fc #notice { top: 166px; } #hud.fc #coach { display: none; } }
+@media (max-width: 640px) { #fcbox { top: 96px; font-size: 11.5px; } }
+@media (max-height: 520px) and (orientation: landscape) { #fcbox { top: 62px; font-size: 11px; padding: 3px 10px; } }
 </style>
 <div id="app" role="application" aria-label="TRAPOBALL, vista previa del juego"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

@@ -699,6 +699,7 @@ class View {
 			const axis = new THREE.Vector3(b.vz, 0, -b.vx).normalize();
 			bm.rotateOnWorldAxis(axis, (sp * dt) / BR);
 		}
+		if (b.curve) bm.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dt * 22 * Math.sign(b.curve.ax * b.vz - b.curve.az * b.vx || 1)); // [U-07] efecto
 		const h = Math.max(0, b.y - BR);
 		this.ballShadow.position.set(b.x, 0.1, b.z);
 		this.ballShadow.scale.setScalar(1 / (1 + h * 0.04));

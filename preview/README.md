@@ -48,6 +48,19 @@ Posiciones: 🧤 Portero (gigante 3 s, 15 s de espera) · 🛡 Defensor (placaje
 El balón cambia cada 22–30 s (gigante, mini, saltarín, flotante, rápido, pesado) y el campo cada 30–40 s (fiesta de
 colores, obstáculos, porterías que se mueven, viento), siempre con aviso. Estadios nuevos: Luna, Volcán y Discoteca.
 
+### Más dinamismo (U-07)
+
+- **Tiros**: suelta en la **franja dorada** del medidor = **tiro perfecto** (más rápido, al palo lejos del portero);
+  mantener de más = **sobrecarga** (se desvía). Moverte de lado al soltar = **efecto** (el balón curva). Tirar nada
+  más recibir un pase = **de primera**; en el aire = **volea** (más fuerte y más raso).
+- **Portero**: con el balón cerca de su portería, el botón pasa a **Despejar** (toque = pase largo al compañero libre
+  más adelantado o patadón a la banda con menos rivales; mantener = hacia donde mira). Los porteros bots también despejan.
+- **Porterías que cambian de tamaño**: gigantes, mini o «la del líder crece» (la del que va ganando crece y la del que
+  pierde encoge).
+- **Retos de la cancha** cada 25–35 s: aro dorado, zona caliente (aguanta el balón 3 s), cadena de 3 pases y diana en
+  la banda. El primer equipo que lo cumple recarga las habilidades y gana un acelerón; a ti te da Retales y medallas.
+- **Menos montoneras**: por equipo solo 2 jugadores van a por el balón; el resto guarda su zona.
+
 ## Progresión y personalización (se guarda en este navegador)
 
 - **Inicio**: nivel, XP, Retales y título a la vista; **JUGAR** siempre visible (también en móvil, sin desplazarse);

@@ -111,6 +111,7 @@ Config.CHANGELOG = {
 			"U-04",
 			"U-05",
 			"U-06",
+			"U-07",
 		},
 	},
 }
@@ -2344,6 +2345,45 @@ Config.Arcade = {
 	ShotPowerMult = { Delantero = 1.3 }, -- el delantero tiene una potencia mayor siempre
 	-- Tiro cargado: cuanto más se mantiene, más fuerte y más alto. El medidor enseña la fuerza y el ángulo.
 	Shot = { chargeTime = 1.2, speedMin = 34, speedMax = 92, pitchMinDeg = 6, pitchMaxDeg = 36, autoAimDeg = 30 },
+	-- [U-07] Tiros con más dinamismo (petición del propietario, 30-11-2026):
+	-- · Tiro perfecto: soltar con la carga entre perfectFrom y perfectTo → más velocidad y puntería al palo lejano.
+	-- · Sobrecarga: mantener más de overHold s con la carga llena → el tiro sale desviado (±overErrorDeg).
+	-- · Efecto: la dirección lateral del movimiento al soltar curva el balón (curveAccel studs/s² durante curveTime s).
+	-- · De primera: tirar antes de firstTimeWindow s tras recibir un pase → firstTimeMult y carga mínima firstTimeMinCharge.
+	-- · Volea: tirar en el aire → volleyMult y el ángulo baja volleyPitchDeg (tiro a la red, no al cielo).
+	ShotStyle = {
+		perfectFrom = 0.78,
+		perfectTo = 0.92,
+		perfectMult = 1.1,
+		perfectAim = 0.9,
+		overHold = 0.45,
+		overErrorDeg = 11,
+		curveAccel = 30,
+		curveTime = 0.9,
+		firstTimeWindow = 0.6,
+		firstTimeMult = 1.15,
+		firstTimeMinCharge = 0.45,
+		volleyMult = 1.12,
+		volleyPitchDeg = 8,
+	},
+	-- [U-07] Despeje del portero: con el balón en su zona, lo aleja del peligro. Pase largo a un compañero libre
+	-- adelantado; si no hay, patadón hacia la banda con menos rivales del campo contrario.
+	Clearance = {
+		zoneDepth = 30, -- studs desde su línea de gol en los que el portero despeja en vez de conducir
+		holdMin = 0.35, -- el bot espera al menos esto con el balón…
+		holdMax = 0.9, -- …y como mucho esto
+		panicRadius = 9, -- con un rival a menos de esto, despeja ya
+		passMinAdvance = 28, -- el compañero tiene que estar al menos así de adelantado respecto al portero
+		openRadius = 7, -- y sin rivales a menos de esto
+		speedMin = 58,
+		speedMax = 86,
+		pitchMinDeg = 30,
+		pitchMaxDeg = 46,
+		sideZ = 0.55, -- fracción del medio ancho hacia la banda elegida
+	},
+	-- [U-07] Que no se amontonen todos: por equipo, como mucho `chasers` jugadores van a por el balón; el resto
+	-- guarda su zona (defensa: entre el balón y su portería; ataque: abiertos a las bandas).
+	Spacing = { chasers = 2, laneZ = 0.5, coverMix = 0.55, attackMix = 0.4 },
 	-- Pase directo: elige al compañero mejor colocado delante (o el más cercano) y le da el balón al pie.
 	Pass = { coneDeg = 75, lead = 0.4, speed = 48, maxRange = 70 },
 	Throw = { rivalSpeed = 38, rivalUp = 16 }, -- aventar a un rival agarrado
@@ -2368,12 +2408,47 @@ Config.Arcade = {
 		FirstAt = 40,
 		Every = { 30, 40 },
 		Warning = 2,
-		Order = { "Disco", "Obstaculos", "PorteriaMovil", "Viento" },
+		Order = { "Disco", "Obstaculos", "PorteriaMovil", "Viento", "PorteriaTamano" },
 		List = {
 			Disco = { label = "¡Fiesta en el campo!", duration = 12 }, -- el césped cambia de color y late
 			Obstaculos = { label = "¡Obstáculos!", duration = 12, count = 6, radius = 2.6, height = 5 },
 			PorteriaMovil = { label = "¡Las porterías se mueven!", duration = 15, width = 30, period = 6 },
 			Viento = { label = "¡Viento!", duration = 10, force = 10 },
+			-- [U-07] Las porterías cambian de tamaño (ancho × width, alto × height; el ancho nunca pasa de la banda).
+			-- «Lider»: crece la portería del equipo que va ganando y encoge la del que pierde (con empate, Gigantes).
+			PorteriaTamano = {
+				label = "¡Las porterías cambian de tamaño!",
+				duration = 14,
+				grow = 1.2, -- segundos de la transición
+				Order = { "Gigantes", "Mini", "Lider" },
+				Variants = {
+					Gigantes = { label = "¡Porterías gigantes!", width = 1.25, height = 1.5 },
+					Mini = { label = "¡Porterías mini!", width = 0.5, height = 0.6 },
+					Lider = {
+						label = "¡La portería del líder crece!",
+						width = 1.25,
+						height = 1.5,
+						loserWidth = 0.7,
+						loserHeight = 0.8,
+					},
+				},
+			},
+		},
+	},
+	-- [U-07] Retos de la cancha: aparecen en el campo cada 25–35 s y duran 15 s; el primer equipo que lo cumple
+	-- recarga las habilidades de todos sus jugadores y gana un acelerón de `boost` s. Se anuncian 2 s antes.
+	FieldChallenges = {
+		FirstAt = 28,
+		Every = { 25, 35 },
+		Warning = 2,
+		Duration = 15,
+		Order = { "Aro", "Zona", "Pases", "Diana" },
+		Reward = { boost = 3, retales = 5 },
+		List = {
+			Aro = { label = "Aro dorado: ¡mete el balón por el aro!", radius = 5, height = 6 }, -- aro vertical
+			Zona = { label = "Zona caliente: ¡aguanta el balón dentro 3 s!", radius = 8, hold = 3 },
+			Pases = { label = "Cadena: ¡3 pases seguidos sin perderlo!", count = 3 },
+			Diana = { label = "Diana: ¡dale con el balón a la diana de la banda!", radius = 4, height = 6 },
 		},
 	},
 }

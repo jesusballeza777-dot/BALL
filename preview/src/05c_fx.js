@@ -32,7 +32,7 @@ const ABILITY_COLORS = { Gigante: '#ffd54a', PlacajeArea: '#ff5a46', Imparable: 
 Object.assign(View.prototype, {
 	buildArcade(sim) {
 		const sc = this.scene, name = sim.opts.stadium;
-		this.fx2 = { rings: [], trail: [], streaks: null, obstacles: new Map(), barriers: [], auras: new Map(), sparks: [] };
+		this.fx2 = { rings: [], trail: [], streaks: null, obstacles: new Map(), barriers: [], auras: new Map(), sparks: [], fc: null };
 		// Estela del balón: esferas que se desvanecen.
 		const tg = new THREE.SphereGeometry(1, 10, 8);
 		for (let i = 0; i < 14; i++) {
@@ -132,7 +132,18 @@ Object.assign(View.prototype, {
 		} else if (k === 'shot') {
 			const p = d.p;
 			this.ring(p.x, p.z, d.supershot ? '#ff8a1e' : '#ffffff', 1, 4 + d.f * 6, 0.3);
-			if (p.human) { this.kick = 0.12 + d.f * 0.18; this.shake = Math.max(this.shake, 0.15 + d.f * 0.35); }
+			// [U-07] Cada tipo de tiro se ve distinto: perfecto (oro), de primera (azul), volea (blanco), sobrecarga (humo).
+			if (d.quality === 'perfecto') { this.ring(p.x, p.z, '#ffc23c', 2, 14, 0.5); this.sparks(sim.ball.x, sim.ball.y, sim.ball.z, '#ffc23c', 22, 22); this.flash = Math.max(this.flash || 0, 0.25); }
+			if (d.quality === 'sobrecarga') this.sparks(sim.ball.x, sim.ball.y, sim.ball.z, '#9a948c', 14, 8);
+			if (d.firstTime) this.sparks(sim.ball.x, sim.ball.y, sim.ball.z, '#3fe0ff', 16, 18);
+			if (d.volley) this.ring(sim.ball.x, sim.ball.z, '#ffffff', 1, 9, 0.35);
+			if (p.human) { this.kick = 0.12 + d.f * 0.18 + (d.quality === 'perfecto' ? 0.12 : 0); this.shake = Math.max(this.shake, 0.15 + d.f * 0.35); }
+		} else if (k === 'clearance') {
+			this.ring(d.p.x, d.p.z, '#3fa8ff', 1.5, 10, 0.4); this.sparks(sim.ball.x, sim.ball.y, sim.ball.z, '#bfeaff', 14, 16);
+		} else if (k === 'fieldChallengeEnd' && d.done && d.data) {
+			const col = C.Teams[d.team].color, x = d.data.x || sim.ball.x, z = d.data.z !== undefined ? d.data.z : sim.ball.z;
+			this.ring(x, clamp(z, -HW + 1, HW - 1), '#ffc23c', 2, 16, 0.7); this.sparks(x, d.data.y || 3, clamp(z, -HW + 1, HW - 1), col, 30, 22);
+			for (const p of sim.players) if (p.team === d.team) this.ring(p.x, p.z, '#3fe0ff', 1, 5, 0.4);
 		} else if (k === 'mutator') {
 			this.sparks(sim.ball.x, sim.ball.y, sim.ball.z, MUT_COLORS[d.name] || '#ffffff', 30, 20);
 			this.ring(sim.ball.x, sim.ball.z, MUT_COLORS[d.name] || '#ffffff', 2, 14, 0.6);
@@ -211,12 +222,12 @@ Object.assign(View.prototype, {
 			const f = clamp((t - v.born) / 0.35, 0, 1); v.g.position.y = lerp(-o.h, 0, backOut(f)); v.g.children[1].rotation.z += dt * 2;
 		}
 		// Porterías móviles: cada boca se desplaza y estrecha; barreras doradas cierran el resto de la línea de gol.
-		const moving = sim.evt && sim.evt.name === 'PorteriaMovil';
+		const moving = !!(sim.evt && (sim.evt.name === 'PorteriaMovil' || sim.evt.name === 'PorteriaTamano'));
 		for (const sx of [-1, 1]) {
 			const g = this.goalGroups && this.goalGroups[sx];
 			if (!g) continue;
-			const mo = mouthOf(sx);
-			g.position.z = mo.z; g.scale.z = mo.hw / GW;
+			const mo = mouthOf(sx), kk = 1 - Math.exp(-12 * dt);
+			g.position.z = mo.z; g.scale.z = lerp(g.scale.z, mo.hw / GW, kk); g.scale.y = lerp(g.scale.y, mo.h / F.GoalHeight, kk); // [U-07] el tamaño cambia
 		}
 		for (const br of fx.barriers) {
 			const mo = mouthOf(br.sx);
@@ -225,6 +236,7 @@ Object.assign(View.prototype, {
 			br.m.visible = moving && len > 0.5;
 			br.m.scale.z = len; br.m.position.set(br.sx * (HL + 0.6), 3, (z0 + z1) / 2);
 		}
+		this.updateFieldChallenge(dt);
 		// Campo con vida: late suavemente; en la fiesta (o en la Discoteca) cambia de color.
 		const fm = this.fieldMesh && this.fieldMesh.material;
 		if (fm) {
@@ -252,5 +264,45 @@ Object.assign(View.prototype, {
 		}
 		// Golpe de cámara al disparar (micro-zoom).
 		if (this.kick > 0) { this.kick = Math.max(0, this.kick - dt); this.camera.fov = lerp(this.camera.fov, C.Camera.FOV * (1 - this.kick * 0.5), 0.5); this.camera.updateProjectionMatrix(); }
+	},
+	// ── [U-07] Retos de la cancha: aro dorado, zona caliente y diana ─────
+	updateFieldChallenge(dt) {
+		const sim = this.sim, fc = sim.fc, fx = this.fx2, t = this.t;
+		const want = fc && fc.name && fc.data && fc.name !== 'Pases' ? fc : null;
+		if (fx.fc && (!want || fx.fc.data !== want.data)) { this.scene.remove(fx.fc.g); fx.fc = null; }
+		if (want && !fx.fc) {
+			const g = new THREE.Group(), d = want.data, gold = new THREE.MeshBasicMaterial({ color: '#ffc23c' });
+			if (want.name === 'Aro') {
+				const ring = new THREE.Mesh(new THREE.TorusGeometry(d.r, 0.45, 10, 40), new THREE.MeshLambertMaterial({ color: '#ffc23c', emissive: '#8a5a00' }));
+				ring.rotation.y = Math.PI / 2; g.add(ring);
+				const veil = new THREE.Mesh(new THREE.CircleGeometry(d.r, 32), new THREE.MeshBasicMaterial({ color: '#fff3a0', transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+				veil.rotation.y = Math.PI / 2; g.add(veil);
+				const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, d.y - d.r, 6), new THREE.MeshLambertMaterial({ color: '#c89a3c' })); pole.position.y = -(d.y - d.r) / 2 - d.r; g.add(pole);
+				g.position.set(d.x, d.y, d.z);
+			} else if (want.name === 'Zona') {
+				const edge = new THREE.Mesh(new THREE.RingGeometry(d.r - 0.6, d.r, 40), new THREE.MeshBasicMaterial({ color: '#ffc23c', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+				edge.rotation.x = -Math.PI / 2; g.add(edge);
+				const fill = new THREE.Mesh(new THREE.CircleGeometry(d.r - 0.6, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+				fill.rotation.x = -Math.PI / 2; fill.position.y = 0.02; fill.scale.setScalar(0.01); g.add(fill); g.userData.fill = fill;
+				g.position.set(d.x, 0.12, d.z);
+			} else if (want.name === 'Diana') {
+				const tex = canvasTex(128, 128, (c, w, h) => { const cols = ['#c8323a', '#fff3dc', '#c8323a', '#fff3dc', '#ffc23c']; for (let i = 0; i < 5; i++) { c.fillStyle = cols[i]; c.beginPath(); c.arc(64, 64, 62 - i * 12.5, 0, TWO_PI); c.fill(); } });
+				const disc = new THREE.Mesh(new THREE.CircleGeometry(d.r, 32), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+				g.add(disc); g.position.set(d.x, d.y, d.z - Math.sign(d.z) * 0.4);
+				const halo = new THREE.Mesh(new THREE.RingGeometry(d.r, d.r + 0.6, 32), gold); halo.position.z = -Math.sign(d.z) * 0.01; g.add(halo);
+			}
+			g.userData.born = t;
+			this.scene.add(g); fx.fc = { g, data: want.data, name: want.name };
+			this.sparks(want.data.x, want.data.y || 1, clamp(want.data.z, -HW + 1, HW - 1), '#ffc23c', 18, 14);
+		}
+		if (!fx.fc) return;
+		const g = fx.fc.g, e = t - g.userData.born, left = fc.until - sim.t;
+		g.scale.setScalar(backOut(clamp(e / 0.4, 0, 1)) * (left < 3 ? 0.9 + 0.1 * Math.sin(t * 18) : 1));
+		if (fx.fc.name === 'Aro') g.children[0].rotation.x += dt * 1.5;
+		if (fx.fc.name === 'Zona') {
+			const pr = fc.data.prog, team = pr.A >= pr.B ? 'A' : 'B', f = clamp(Math.max(pr.A, pr.B) / FCH.List.Zona.hold, 0, 1);
+			g.userData.fill.scale.setScalar(Math.max(0.01, f)); g.userData.fill.material.color.set(C.Teams[team].color);
+			g.children[0].material.opacity = 0.6 + 0.35 * Math.sin(t * 6);
+		}
 	},
 });

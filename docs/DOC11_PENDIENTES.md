@@ -124,3 +124,18 @@ La vista previa ya lo tiene; en Roblox, el progreso, los retos, la tienda y el v
 | Participación (P-61) | Sin recompensas si el bot jugó más de la mitad (regla 15.1 ya existe en `Match.stepInactivity`) | `Logic/Progression.matchRewards`, `Meta/PlayerData` |
 | Momentos y cámara de gol (P-66) | Jugadas con nombre en el cliente y cámara de celebración | `Feedback/FeedbackDirector`, `Camera` |
 | Música por estado | Menú, partido y Recta final con el bus de música de `Config.Audio.Buses` | `Audio` |
+
+## U-07 (porterías que cambian, retos de la cancha, tiros con estilo, despeje y reparto) — pendiente en Roblox
+
+Ya en Roblox: valores (`Config.Arcade`), reglas puras probadas (`Logic/ArcadeRules`) y, en `Physics/Abilities`, el tiro
+perfecto / sobrecarga / de primera / volea y el despeje del portero (toque = automático; mantener = dirigido).
+
+| Qué | Cómo | Dónde |
+|---|---|---|
+| Porterías que cambian de tamaño | Escalar los postes, larguero y red con `ArcadeRules.goalSize`; el detector de gol usa la boca actual | `Match/Arena`, `Physics/Ball` |
+| Efecto del tiro | `ArcadeRules.curveAccel` con la `MoveDirection` al soltar, aplicado con una `VectorForce` durante `curveTime` | `Physics/Abilities`, `Physics/Ball` |
+| Retos de la cancha | Aro, zona, cadena de pases y diana con `ringHit` / `dianaHit`; recompensa: habilidades recargadas y acelerón | `Match`, cliente (`UI`, `Feedback`) |
+| Reparto del balón | `ArcadeRules.chasers`: el resto de bots a su zona | `Match/Bots`, `Logic/BotBrain` |
+| Despeje del portero bot | `ArcadeRules.clearance` tras `Clearance.holdMin…holdMax` s o con un rival a `panicRadius` | `Match/Bots` |
+| Medidor con la franja dorada | Mostrar `ShotStyle.perfectFrom…perfectTo` en el medidor del tiro | `UI` |
+

@@ -108,6 +108,11 @@ const ACHIEVEMENTS = [
 	{ id: 'trotamundos', icon: '🗺️', name: 'Trotamundos', desc: 'Gana en los 6 estadios', retales: TR.Oro },
 	{ id: 'aguja', icon: '🪡', name: 'Afilado', desc: 'Gana contra bots de nivel Aguja', retales: TR.Oro },
 	{ id: 'partidos_10', icon: '🧶', name: 'Diez partidos', desc: 'Juega 10 partidos', retales: TR.Bronce },
+	// [U-07]
+	{ id: 'retador', icon: '🎯', name: 'Retador', desc: 'Tu equipo supera 3 retos de la cancha en un partido', retales: TR.Plata },
+	{ id: 'tiro_perfecto', icon: '✨', name: 'Tiro perfecto', desc: 'Marca soltando el tiro en la ventana dorada', retales: TR.Bronce },
+	{ id: 'de_primera', icon: '👟', name: 'De primera', desc: 'Marca de primera, nada más recibir un pase', retales: TR.Plata },
+	{ id: 'muro_que_despeja', icon: '🧤', name: 'Portero líbero', desc: 'Despeja 4 balones de Portero en un partido', retales: TR.Plata },
 ];
 const ACH_BY = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 
@@ -124,6 +129,9 @@ const CHALLENGES = [
 	{ id: 'gol_nieve', text: 'Marca un gol en Nieve', stat: 'golNieve', goal: 1 },
 	{ id: 'muelle_2', text: 'Juega 2 partidos de Muelle', stat: 'partidoMuelle', goal: 2 },
 	{ id: 'gol_lejano', text: 'Marca un gol desde más de 35 studs', stat: 'farGoals', goal: 1 },
+	{ id: 'cancha_2', text: 'Supera 2 retos de la cancha con tu equipo', stat: 'fieldWins', goal: 2 },
+	{ id: 'efecto_1', text: 'Marca un gol con efecto', stat: 'curveGoals', goal: 1 },
+	{ id: 'despejes_3', text: 'Despeja 3 balones de Portero', stat: 'clearances', goal: 3 },
 ];
 const CH_BY = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]));
 const dayIndex = (ms) => Math.floor((ms || Date.now()) / 86400000);
@@ -269,6 +277,7 @@ const Profile = {
 		if (m.mvp) rep.xp.push(['MVP', PRG.XPMVP]);
 		rep.retales.push(['Partido jugado', RET.PerMatch]);
 		if (won) rep.retales.push(['Victoria', RET.WinBonus]);
+		if (m.fieldWins) rep.retales.push(['Retos de la cancha × ' + m.fieldWins, m.fieldWins * ARC.FieldChallenges.Reward.retales]);
 		// Estadísticas, rachas y récords.
 		d.matches++; if (won) { d.wins++; d.streak++; } else { if (lost) d.losses++; else d.draws++; d.streak = 0; }
 		d.bestStreak = Math.max(d.bestStreak, d.streak);
@@ -290,8 +299,9 @@ const Profile = {
 		A('remontada', won && m.comeback); A('primer_trapogol', m.trapogoles > 0); A('gol_de_oro', m.goldenGoal); A('mutante', m.mutantGoals > 0);
 		A('racha_3', d.streak >= 3); A('comodin', ARC.Positions.Order.every((r) => d.positions[r])); A('trotamundos', C.Stadiums.Order.every((s) => d.stadiumWins[s]));
 		A('aguja', won && m.rivalLevel === 'Aguja'); A('partidos_10', d.matches >= 10);
+		A('retador', m.fieldWins >= 3); A('tiro_perfecto', m.perfectGoals > 0); A('de_primera', m.firstTimeGoals > 0); A('muro_que_despeja', m.clearances >= 4);
 		// Retos diarios: progreso acumulado entre partidos.
-		const counters = { goals: m.goals, passes: m.passes, tackles: m.tackles, abilities: m.abilities, win: won ? 1 : 0, savesAncla: m.role === 'Ancla' ? m.saves : 0, strongShots: m.strongShots, golNieve: m.stadium === 'Nieve' ? m.goals : 0, partidoMuelle: m.role === 'Muelle' ? 1 : 0, farGoals: m.farGoals };
+		const counters = { goals: m.goals, passes: m.passes, tackles: m.tackles, abilities: m.abilities, win: won ? 1 : 0, savesAncla: m.role === 'Ancla' ? m.saves : 0, strongShots: m.strongShots, golNieve: m.stadium === 'Nieve' ? m.goals : 0, partidoMuelle: m.role === 'Muelle' ? 1 : 0, farGoals: m.farGoals, fieldWins: m.fieldWins || 0, curveGoals: m.curveGoals || 0, clearances: m.clearances || 0 };
 		const keep = [];
 		for (const r of d.challenges.reserve) {
 			const def = CH_BY[r.id];
@@ -332,6 +342,7 @@ class MatchTracker {
 		this.shots = 0; this.strongShots = 0; this.hardShot = 0; this.lastShot = null; this.goals = 0; this.longGoal = 0; this.farGoals = 0;
 		this.superGoals = 0; this.mutantGoals = 0; this.goldenGoal = false; this.trapogoles = 0; this.fastGoal = null; this.kickT = 0;
 		this.moments = []; this.playTime = 0;
+		this.fieldWins = 0; this.clearances = 0; this.perfectGoals = 0; this.firstTimeGoals = 0; this.curveGoals = 0; // [U-07]
 		sim.on((k, d) => this.on(k, d));
 	}
 	on(k, d) {
@@ -341,8 +352,10 @@ class MatchTracker {
 		if (k === 'shot' && d.p === me) {
 			this.shots++; if (d.f >= 0.8) this.strongShots++;
 			this.hardShot = Math.max(this.hardShot, Math.round(d.speed));
-			this.lastShot = { t: sim.t, x: d.x, z: d.z, supershot: d.supershot, f: d.f };
+			this.lastShot = { t: sim.t, x: d.x, z: d.z, supershot: d.supershot, f: d.f, quality: d.quality, firstTime: d.firstTime, volley: d.volley, curve: d.curve };
 		}
+		if (k === 'fieldChallengeEnd' && d.done && d.team === me.team) this.fieldWins++;
+		if (k === 'clearance' && d.p === me) this.clearances++;
 		if (k === 'goal' && d.scorer === me && !d.own) {
 			this.goals++;
 			const shot = this.lastShot && sim.t - this.lastShot.t < 4 ? this.lastShot : null;
@@ -350,6 +363,9 @@ class MatchTracker {
 			this.longGoal = Math.max(this.longGoal, dist);
 			if (dist > 35) this.farGoals++;
 			if (shot && shot.supershot) this.superGoals++;
+			if (shot && shot.quality === 'perfecto') this.perfectGoals++;
+			if (shot && shot.firstTime) this.firstTimeGoals++;
+			if (shot && shot.curve) this.curveGoals++;
 			if (sim.mutator) this.mutantGoals++;
 			if (d.trapogol) this.trapogoles++;
 			if (sim.golden) this.goldenGoal = true;
@@ -370,6 +386,7 @@ class MatchTracker {
 			trapogoles: this.trapogoles, techniques: s.techniques || 0, strongShots: this.strongShots, hardShot: this.hardShot, longGoal: this.longGoal, farGoals: this.farGoals,
 			superGoals: this.superGoals, mutantGoals: this.mutantGoals, goldenGoal: this.goldenGoal, fastGoal: this.fastGoal,
 			botTime: s.botTime || 0, playTime: Math.max(1, this.playTime), moments: this.moments,
+			fieldWins: this.fieldWins, clearances: this.clearances, perfectGoals: this.perfectGoals, firstTimeGoals: this.firstTimeGoals, curveGoals: this.curveGoals,
 		};
 	}
 }
@@ -379,6 +396,10 @@ function momentOf(g) {
 	if (g.trapogol) return { title: '🌀 ¡TRAPOGOL!', sub: 'Catapulta y gol', tier: 3 };
 	if (g.goals === 3) return { title: '🎩 ¡HAT-TRICK!', sub: 'Tres goles tuyos', tier: 3 };
 	if (g.shot && g.shot.supershot) return { title: '🔥 ¡SUPERTIRO!', sub: g.dist + ' studs', tier: 2 };
+	if (g.shot && g.shot.quality === 'perfecto') return { title: '✨ ¡TIRO PERFECTO!', sub: 'Al palo lejano', tier: 2 };
+	if (g.shot && g.shot.volley) return { title: '🦵 ¡VOLEA!', sub: 'Sin dejarla caer', tier: 2 };
+	if (g.shot && g.shot.firstTime) return { title: '👟 ¡DE PRIMERA!', sub: 'Nada más recibir', tier: 2 };
+	if (g.shot && g.shot.curve) return { title: '↪️ ¡CON EFECTO!', sub: 'Curvado a la red', tier: 1 };
 	if (g.dist > 45) return { title: '💣 ¡CAÑONAZO!', sub: 'Desde ' + g.dist + ' studs', tier: 2 };
 	if (g.since < 6) return { title: '⚡ ¡RELÁMPAGO!', sub: 'A los ' + g.since.toFixed(1) + ' s del saque', tier: 2 };
 	if (g.mutated) return { title: '🧪 ¡GOL LOCO!', sub: 'Con el balón cambiado', tier: 2 };

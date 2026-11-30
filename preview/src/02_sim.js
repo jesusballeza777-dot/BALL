@@ -343,7 +343,7 @@ class Sim {
 	// ── Goles ────────────────────────────────────────────────────────────
 	checkGoal() {
 		const b = this.ball;
-		if (Math.abs(b.x) < HL + BR || !inMouth(Math.sign(b.x), b.z) || b.y + BR > F.GoalHeight + 0.01) return;
+		if (Math.abs(b.x) < HL + BR || !inMouth(Math.sign(b.x), b.z) || b.y + BR > mouthOf(Math.sign(b.x)).h + 0.01) return;
 		const goalSide = Math.sign(b.x); // lado de la portería donde entró
 		const defending = teamOf(goalSide);
 		const scoring = oppTeam(defending);

@@ -1351,6 +1351,7 @@ Config.CHANGELOG = {
 			"U-04",
 			"U-05",
 			"U-06",
+			"U-07",
 		},
 	},
 }
@@ -3584,6 +3585,45 @@ Config.Arcade = {
 	ShotPowerMult = { Delantero = 1.3 }, -- el delantero tiene una potencia mayor siempre
 	-- Tiro cargado: cuanto más se mantiene, más fuerte y más alto. El medidor enseña la fuerza y el ángulo.
 	Shot = { chargeTime = 1.2, speedMin = 34, speedMax = 92, pitchMinDeg = 6, pitchMaxDeg = 36, autoAimDeg = 30 },
+	-- [U-07] Tiros con más dinamismo (petición del propietario, 30-11-2026):
+	-- · Tiro perfecto: soltar con la carga entre perfectFrom y perfectTo → más velocidad y puntería al palo lejano.
+	-- · Sobrecarga: mantener más de overHold s con la carga llena → el tiro sale desviado (±overErrorDeg).
+	-- · Efecto: la dirección lateral del movimiento al soltar curva el balón (curveAccel studs/s² durante curveTime s).
+	-- · De primera: tirar antes de firstTimeWindow s tras recibir un pase → firstTimeMult y carga mínima firstTimeMinCharge.
+	-- · Volea: tirar en el aire → volleyMult y el ángulo baja volleyPitchDeg (tiro a la red, no al cielo).
+	ShotStyle = {
+		perfectFrom = 0.78,
+		perfectTo = 0.92,
+		perfectMult = 1.1,
+		perfectAim = 0.9,
+		overHold = 0.45,
+		overErrorDeg = 11,
+		curveAccel = 30,
+		curveTime = 0.9,
+		firstTimeWindow = 0.6,
+		firstTimeMult = 1.15,
+		firstTimeMinCharge = 0.45,
+		volleyMult = 1.12,
+		volleyPitchDeg = 8,
+	},
+	-- [U-07] Despeje del portero: con el balón en su zona, lo aleja del peligro. Pase largo a un compañero libre
+	-- adelantado; si no hay, patadón hacia la banda con menos rivales del campo contrario.
+	Clearance = {
+		zoneDepth = 30, -- studs desde su línea de gol en los que el portero despeja en vez de conducir
+		holdMin = 0.35, -- el bot espera al menos esto con el balón…
+		holdMax = 0.9, -- …y como mucho esto
+		panicRadius = 9, -- con un rival a menos de esto, despeja ya
+		passMinAdvance = 28, -- el compañero tiene que estar al menos así de adelantado respecto al portero
+		openRadius = 7, -- y sin rivales a menos de esto
+		speedMin = 58,
+		speedMax = 86,
+		pitchMinDeg = 30,
+		pitchMaxDeg = 46,
+		sideZ = 0.55, -- fracción del medio ancho hacia la banda elegida
+	},
+	-- [U-07] Que no se amontonen todos: por equipo, como mucho `chasers` jugadores van a por el balón; el resto
+	-- guarda su zona (defensa: entre el balón y su portería; ataque: abiertos a las bandas).
+	Spacing = { chasers = 2, laneZ = 0.5, coverMix = 0.55, attackMix = 0.4 },
 	-- Pase directo: elige al compañero mejor colocado delante (o el más cercano) y le da el balón al pie.
 	Pass = { coneDeg = 75, lead = 0.4, speed = 48, maxRange = 70 },
 	Throw = { rivalSpeed = 38, rivalUp = 16 }, -- aventar a un rival agarrado
@@ -3608,12 +3648,47 @@ Config.Arcade = {
 		FirstAt = 40,
 		Every = { 30, 40 },
 		Warning = 2,
-		Order = { "Disco", "Obstaculos", "PorteriaMovil", "Viento" },
+		Order = { "Disco", "Obstaculos", "PorteriaMovil", "Viento", "PorteriaTamano" },
 		List = {
 			Disco = { label = "¡Fiesta en el campo!", duration = 12 }, -- el césped cambia de color y late
 			Obstaculos = { label = "¡Obstáculos!", duration = 12, count = 6, radius = 2.6, height = 5 },
 			PorteriaMovil = { label = "¡Las porterías se mueven!", duration = 15, width = 30, period = 6 },
 			Viento = { label = "¡Viento!", duration = 10, force = 10 },
+			-- [U-07] Las porterías cambian de tamaño (ancho × width, alto × height; el ancho nunca pasa de la banda).
+			-- «Lider»: crece la portería del equipo que va ganando y encoge la del que pierde (con empate, Gigantes).
+			PorteriaTamano = {
+				label = "¡Las porterías cambian de tamaño!",
+				duration = 14,
+				grow = 1.2, -- segundos de la transición
+				Order = { "Gigantes", "Mini", "Lider" },
+				Variants = {
+					Gigantes = { label = "¡Porterías gigantes!", width = 1.25, height = 1.5 },
+					Mini = { label = "¡Porterías mini!", width = 0.5, height = 0.6 },
+					Lider = {
+						label = "¡La portería del líder crece!",
+						width = 1.25,
+						height = 1.5,
+						loserWidth = 0.7,
+						loserHeight = 0.8,
+					},
+				},
+			},
+		},
+	},
+	-- [U-07] Retos de la cancha: aparecen en el campo cada 25–35 s y duran 15 s; el primer equipo que lo cumple
+	-- recarga las habilidades de todos sus jugadores y gana un acelerón de `boost` s. Se anuncian 2 s antes.
+	FieldChallenges = {
+		FirstAt = 28,
+		Every = { 25, 35 },
+		Warning = 2,
+		Duration = 15,
+		Order = { "Aro", "Zona", "Pases", "Diana" },
+		Reward = { boost = 3, retales = 5 },
+		List = {
+			Aro = { label = "Aro dorado: ¡mete el balón por el aro!", radius = 5, height = 6 }, -- aro vertical
+			Zona = { label = "Zona caliente: ¡aguanta el balón dentro 3 s!", radius = 8, hold = 3 },
+			Pases = { label = "Cadena: ¡3 pases seguidos sin perderlo!", count = 3 },
+			Diana = { label = "Diana: ¡dale con el balón a la diana de la banda!", radius = 4, height = 6 },
 		},
 	},
 }
@@ -6706,6 +6781,8 @@ return AnimationRules
 	· Pase directo al compañero mejor colocado.
 	· Balón que cambia de repente (tamaño, bote, flotación, velocidad, peso) y eventos del campo, con aviso previo.
 	· Alineación de 4: Portero + 3 posiciones distintas.
+	[U-07] Tiro perfecto, sobrecarga, efecto, de primera y volea; porterías que cambian de tamaño; despeje del
+	portero; reparto de quién va a por el balón (que no se amontonen todos) y retos de la cancha.
 ]]
 
 local ArcadeRules = {}
@@ -6850,6 +6927,167 @@ function ArcadeRules.goalOffset(t: number, fieldWidth: number, cfg): number
 	local E = cfg.Arcade.ArenaEvents.List.PorteriaMovil
 	local room = fieldWidth / 2 - E.width / 2
 	return room * math.sin(2 * math.pi * t / E.period)
+end
+
+-- [U-07] Calidad del tiro según cuánto se mantuvo: "perfecto" (ventana), "sobrecarga" (demasiado) o "normal".
+function ArcadeRules.shotQuality(chargeSeconds: number, cfg): string
+	local S, St = cfg.Arcade.Shot, cfg.Arcade.ShotStyle
+	local f = chargeSeconds / S.chargeTime
+	if f >= St.perfectFrom and f <= St.perfectTo then
+		return "perfecto"
+	end
+	if chargeSeconds > S.chargeTime + St.overHold then
+		return "sobrecarga"
+	end
+	return "normal"
+end
+
+-- [U-07] Tiro con estilo: ctx = { firstTime = bool, airborne = bool }. Devuelve
+-- { f, speed, pitch, quality, firstTime, volley, errorDeg }.
+function ArcadeRules.styleShot(chargeSeconds: number, position: string?, supershot: boolean, ctx, cfg)
+	local St = cfg.Arcade.ShotStyle
+	local quality = ArcadeRules.shotQuality(chargeSeconds, cfg)
+	local charge = chargeSeconds
+	local firstTime = ctx and ctx.firstTime or false
+	if firstTime then
+		charge = math.max(charge, St.firstTimeMinCharge * cfg.Arcade.Shot.chargeTime)
+	end
+	local f, speed, pitch = ArcadeRules.shot(charge, position, supershot, cfg)
+	if quality == "perfecto" then
+		speed *= St.perfectMult
+	end
+	if firstTime then
+		speed *= St.firstTimeMult
+	end
+	local volley = ctx and ctx.airborne or false
+	if volley then
+		speed *= St.volleyMult
+		pitch = math.max(0, pitch - St.volleyPitchDeg)
+	end
+	return {
+		f = f,
+		speed = speed,
+		pitch = pitch,
+		quality = quality,
+		firstTime = firstTime,
+		volley = volley,
+		errorDeg = if quality == "sobrecarga" then St.overErrorDeg else 0,
+	}
+end
+
+-- [U-07] Efecto: aceleración lateral (perpendicular al tiro) según el movimiento al soltar. dir unitario.
+function ArcadeRules.curveAccel(dir, input, cfg): (number, number)
+	local side = dir.x * input.z - dir.z * input.x -- componente lateral del movimiento (−1…1)
+	side = math.clamp(side, -1, 1)
+	local a = cfg.Arcade.ShotStyle.curveAccel * side
+	return -dir.z * a, dir.x * a
+end
+
+-- [U-07] Tamaño de la portería de un lado (−1/1) durante «PorteriaTamano». leaderSide = lado del equipo que va
+-- ganando (o nil con empate). Devuelve (medio ancho, alto). El ancho nunca pasa de la banda (maxHalfWidth).
+function ArcadeRules.goalSize(
+	variant: string,
+	side: number,
+	leaderSide: number?,
+	maxHalfWidth: number,
+	cfg
+): (number, number)
+	local F = cfg.Field
+	local V = cfg.Arcade.ArenaEvents.List.PorteriaTamano.Variants
+	local v = V[variant]
+	local w, h = 1, 1
+	if variant == "Lider" then
+		if leaderSide == nil then
+			v = V.Gigantes
+			w, h = v.width, v.height
+		elseif side == leaderSide then
+			w, h = v.width, v.height
+		else
+			w, h = v.loserWidth, v.loserHeight
+		end
+	elseif v then
+		w, h = v.width, v.height
+	end
+	return math.min(F.GoalWidth / 2 * w, maxHalfWidth), F.GoalHeight * h
+end
+
+-- [U-07] Despeje del portero. keeper = {x, z, side}; mates/rivals = { {id, x, z} }; halfWidth del campo.
+-- Pase largo al compañero libre más adelantado o, si no hay, patadón hacia la banda con menos rivales.
+-- Devuelve { kind = "pase", id } o { kind = "despeje", x, z } (punto objetivo).
+function ArcadeRules.clearance(keeper, mates, rivals, halfWidth: number, cfg)
+	local Cl = cfg.Arcade.Clearance
+	local fwd = -keeper.side -- hacia la portería rival
+	local bestId, bestAdv = nil, -math.huge
+	for _, m in mates do
+		local adv = (m.x - keeper.x) * fwd
+		if adv >= Cl.passMinAdvance and adv <= cfg.Arcade.Pass.maxRange * 1.6 then
+			local open = true
+			for _, r in rivals do
+				if math.sqrt((r.x - m.x) ^ 2 + (r.z - m.z) ^ 2) < Cl.openRadius then
+					open = false
+					break
+				end
+			end
+			if open and adv > bestAdv then
+				bestId, bestAdv = m.id, adv
+			end
+		end
+	end
+	if bestId then
+		return { kind = "pase", id = bestId }
+	end
+	local left, right = 0, 0
+	for _, r in rivals do
+		if (r.x - keeper.x) * fwd > 0 then
+			if r.z < 0 then
+				left += 1
+			else
+				right += 1
+			end
+		end
+	end
+	local sz = if left < right then -1 elseif right < left then 1 elseif keeper.z < 0 then -1 else 1
+	return { kind = "despeje", x = keeper.x + fwd * 60, z = sz * halfWidth * Cl.sideZ }
+end
+
+-- [U-07] Quién va a por el balón: por equipo, los `chasers` jugadores de campo más cercanos (nunca el portero
+-- ni los caídos). players = { {id, team, x, z, keeper, down} }. Devuelve un conjunto { [id] = true }.
+function ArcadeRules.chasers(players, ball, cfg)
+	local n = cfg.Arcade.Spacing.chasers
+	local byTeam = {}
+	for _, p in players do
+		if not p.keeper and not p.down then
+			byTeam[p.team] = byTeam[p.team] or {}
+			table.insert(byTeam[p.team], { id = p.id, d = (p.x - ball.x) ^ 2 + (p.z - ball.z) ^ 2 })
+		end
+	end
+	local out = {}
+	for _, list in byTeam do
+		table.sort(list, function(a, b)
+			return a.d < b.d
+		end)
+		for i = 1, math.min(n, #list) do
+			out[list[i].id] = true
+		end
+	end
+	return out
+end
+
+-- [U-07] Retos de la cancha. Aro vertical (perpendicular al eje x) en {x, y, z}: el centro del balón lo cruza.
+function ArcadeRules.ringHit(prevX: number, ball, ring, radius: number): boolean
+	local crossed = (prevX - ring.x) * (ball.x - ring.x) <= 0 and prevX ~= ball.x
+	if not crossed then
+		return false
+	end
+	return math.sqrt((ball.y - ring.y) ^ 2 + (ball.z - ring.z) ^ 2) <= radius
+end
+
+-- Diana en la banda (z = ±medio ancho): el balón la toca dentro de su radio.
+function ArcadeRules.dianaHit(ball, ballRadius: number, target, radius: number, halfWidth: number): boolean
+	if math.abs(ball.z) + ballRadius < halfWidth - 0.5 or math.sign(ball.z) ~= math.sign(target.z) then
+		return false
+	end
+	return math.sqrt((ball.x - target.x) ^ 2 + (ball.y - target.y) ^ 2) <= radius + ballRadius
 end
 
 return ArcadeRules
@@ -23334,6 +23572,7 @@ local Abilities = {}
 local ctx, Config, AR, Geometry
 local states = {} -- actor → AbilityState
 local shotStart = {} -- actor → os.clock() al pulsar «Disparar»
+local recvAt = {} -- [U-07] actor → cuándo recibió un pase de un compañero (tiro de primera)
 
 local function now(): number
 	return os.clock()
@@ -23431,11 +23670,39 @@ function Abilities.shoot(actor, down: boolean, dir: Vector3?)
 	if not t0 or not ball or ball.holder ~= actor then
 		return
 	end
-	local _, speed, pitch = AR.shot(now() - t0, actor.position, Abilities.active(actor, "Supertiro"), Config)
+	local held = now() - t0
+	-- [U-07] El portero en su zona despeja: un toque = automático (pase largo o patadón); mantener = hacia donde mira.
+	if Abilities.inClearZone(actor) then
+		Abilities.clear(actor, held, if held < 0.25 then nil else dir)
+		return
+	end
+	local airborne = actor.humanoid ~= nil and actor.humanoid.FloorMaterial == Enum.Material.Air
+	local firstTime = recvAt[actor] ~= nil and now() - recvAt[actor] <= Config.Arcade.ShotStyle.firstTimeWindow
+	recvAt[actor] = nil
+	local s = AR.styleShot(
+		held,
+		actor.position,
+		Abilities.active(actor, "Supertiro"),
+		{ firstTime = firstTime, airborne = airborne },
+		Config
+	)
 	local flat = if dir and dir.Magnitude > 0.1
 		then Geometry.flatUnit(dir)
 		else Geometry.flatUnit(actor.root.CFrame.LookVector)
-	local th = math.rad(pitch)
+	if s.errorDeg > 0 then -- sobrecarga: el tiro se desvía
+		flat = CFrame.Angles(0, math.rad(s.errorDeg) * (if math.random() < 0.5 then -1 else 1), 0)
+			:VectorToWorldSpace(flat)
+	end
+	Abilities.kick(actor, ball, flat, s.speed, s.pitch)
+	ctx.Bus.fire(
+		"Throw",
+		{ ball = ball, actor = actor, twoHands = false, range = s.speed, shot = true, quality = s.quality }
+	)
+end
+
+-- Suelta el balón con dirección plana, velocidad y ángulo (tiros y despejes).
+function Abilities.kick(actor, ball, flat: Vector3, speed: number, pitchDeg: number)
+	local th = math.rad(pitchDeg)
 	local v = flat * (speed * math.cos(th)) + Vector3.new(0, speed * math.sin(th), 0)
 	ctx.Ball.detach(ball, v)
 	ball.part.CFrame =
@@ -23444,11 +23711,63 @@ function Abilities.shoot(actor, down: boolean, dir: Vector3?)
 	ball.thrownAt = now()
 	ball.lastTouch = actor
 	ball.lastTouchAt = ball.thrownAt
-	ctx.Bus.fire("Throw", { ball = ball, actor = actor, twoHands = false, range = speed, shot = true })
+end
+
+-- [U-07] Zona de despeje del portero: cerca de su propia línea de gol.
+function Abilities.inClearZone(actor): boolean
+	if actor.position ~= "Ancla" or not actor.root then
+		return false
+	end
+	local goalX = (actor.side or Config.Teams[actor.team].side) * Config.Field.Length / 2
+	return math.abs(actor.root.Position.X - goalX) <= Config.Arcade.Clearance.zoneDepth
+end
+
+-- [U-07] Despeje: pase largo al compañero libre más adelantado o patadón hacia la banda con menos rivales.
+function Abilities.clear(actor, held: number, dir: Vector3?)
+	local m = actor.match
+	local ball = m and m.ball
+	if not ball or ball.holder ~= actor then
+		return
+	end
+	local Cl = Config.Arcade.Clearance
+	local side = actor.side or Config.Teams[actor.team].side
+	local flat, f
+	if dir and dir.Magnitude > 0.1 then
+		flat = Geometry.flatUnit(dir)
+		f = math.clamp(held / Config.Arcade.Shot.chargeTime, 0, 1)
+	else
+		local mates, rivals = {}, {}
+		for _, o in ctx.Actors.inMatch(m) do
+			if o ~= actor and o.state ~= "Expulsado" and o.root then
+				local e = { id = o.id, x = o.root.Position.X, z = o.root.Position.Z }
+				table.insert(if ctx.Actors.teammates(o, actor) then mates else rivals, e)
+			end
+		end
+		local p = actor.root.Position
+		local c = AR.clearance({ x = p.X, z = p.Z, side = side }, mates, rivals, Config.Field.Width / 2, Config)
+		if c.kind == "pase" then
+			Abilities.passTo(actor, c.id)
+			ctx.Bus.fire("Clearance", { actor = actor, kind = "pase" })
+			return
+		end
+		flat = Geometry.flatUnit(Vector3.new(c.x - p.X, 0, c.z - p.Z))
+		f = 0.6 + math.random() * 0.4
+	end
+	if flat.X * -side < 0.2 then -- nunca hacia su propia portería
+		flat = Geometry.flatUnit(Vector3.new(-side * 0.6, 0, if flat.Z ~= 0 then flat.Z else 0.5))
+	end
+	Abilities.kick(
+		actor,
+		ball,
+		flat,
+		Cl.speedMin + (Cl.speedMax - Cl.speedMin) * f,
+		Cl.pitchMinDeg + (Cl.pitchMaxDeg - Cl.pitchMinDeg) * f
+	)
+	ctx.Bus.fire("Clearance", { actor = actor, kind = "despeje" })
 end
 
 -- Pase directo al compañero mejor colocado.
-function Abilities.passTo(actor)
+function Abilities.passTo(actor, targetId: number?)
 	local m = actor.match
 	local ball = m and m.ball
 	if not ball or ball.holder ~= actor then
@@ -23468,6 +23787,9 @@ function Abilities.passTo(actor)
 		mates,
 		Config
 	)
+	if targetId and byId[targetId] then
+		id = targetId
+	end
 	local q = id and byId[id]
 	if not q then
 		return
@@ -23484,6 +23806,20 @@ function Abilities.init(c)
 	Config = c.Config
 	AR = require(c.Shared.Logic.ArcadeRules)
 	Geometry = require(c.Shared.Util.Geometry)
+	-- [U-07] Quien recibe un pase de un compañero puede tirar «de primera».
+	c.Bus.on("Grab", function(e)
+		local m = e.actor and e.actor.match
+		local ball = m and m.ball
+		if
+			e.kind == "Balon"
+			and ball
+			and ball.thrownBy
+			and ball.thrownBy ~= e.actor
+			and c.Actors.teammates(ball.thrownBy, e.actor)
+		then
+			recvAt[e.actor] = now()
+		end
+	end)
 end
 
 return Abilities

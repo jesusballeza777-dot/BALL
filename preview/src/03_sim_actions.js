@@ -150,6 +150,7 @@ Object.assign(Sim.prototype, {
 		const b = this.ball;
 		if (b.holder && b.holder !== p) { const h = b.holder; for (const s of ['L', 'R']) if (h.hands[s].kind === 'Balon') h.hands[s].kind = 'Libre'; }
 		this.checkSave(p);
+		this.arcadeAttach(p, b.passer); // [U-07] tiro de primera y cadena de pases
 		b.holder = p; b.lastTouch = p; b.passer = null; b.stuckT = 0;
 		p.hands[side].kind = 'Balon'; p.hands[side].target = null; p.hands[side].seeking = false;
 		this.emit('grab', { p });
@@ -264,14 +265,14 @@ Object.assign(Sim.prototype, {
 			if (!bMouth) {
 				if (!over) { b.x = sx * (HL - BR); if (b.vx * sx > 0) b.vx = -b.vx * wallRest; this.emit('wallBounce', {}); }
 				else if (Math.abs(b.x) > HL + 1) { this.outOfBounds(); return; }
-			} else if (Math.abs(b.x) < HL + BR + 1 && b.y + BR > F.GoalHeight && b.y - BR < F.GoalHeight + 1) {
+			} else if (Math.abs(b.x) < HL + BR + 1 && b.y + BR > mouthOf(sx).h && b.y - BR < mouthOf(sx).h + 1) {
 				// Larguero.
-				b.y = F.GoalHeight - BR; if (b.vy > 0) b.vy = -b.vy * rest; this.emit('wallBounce', {});
-			} else if (b.y - BR > F.GoalHeight && Math.abs(b.x) > HL + 1) { this.outOfBounds(); return; }
+				b.y = mouthOf(sx).h - BR; if (b.vy > 0) b.vy = -b.vy * rest; this.emit('wallBounce', {});
+			} else if (b.y - BR > mouthOf(sx).h && Math.abs(b.x) > HL + 1) { this.outOfBounds(); return; }
 		}
 		// Postes.
 		for (const px of [-HL, HL]) for (const pz of [mouthOf(-1).z - mouthOf(-1).hw, mouthOf(-1).z + mouthOf(-1).hw, mouthOf(1).z - mouthOf(1).hw, mouthOf(1).z + mouthOf(1).hw].slice(px < 0 ? 0 : 2, px < 0 ? 2 : 4)) {
-			if (b.y - BR > F.GoalHeight) continue;
+			if (b.y - BR > mouthOf(px).h) continue;
 			const dx = b.x - px, dz = b.z - pz, d = hyp(dx, dz), min = BR + F.PostThickness / 2;
 			if (d < min && d > 1e-4) {
 				const nx = dx / d, nz = dz / d;
@@ -290,7 +291,7 @@ Object.assign(Sim.prototype, {
 			const rz = b.z - mo.z;
 			if (Math.abs(rz) + BR > mo.hw) { const s = Math.sign(rz); b.z = mo.z + s * (mo.hw - BR); if (b.vz * s > 0) b.vz = -b.vz * 0.15; }
 			if (Math.abs(b.x) + BR > HL + F.GoalNetDepth) { b.x = sx * (HL + F.GoalNetDepth - BR); if (b.vx * sx > 0) b.vx = -b.vx * 0.15; }
-			if (b.y + BR > F.GoalHeight) { b.y = F.GoalHeight - BR; if (b.vy > 0) b.vy = -b.vy * 0.15; }
+			if (b.y + BR > mo.h) { b.y = mo.h - BR; if (b.vy > 0) b.vy = -b.vy * 0.15; }
 		}
 	},
 	outOfBounds() {

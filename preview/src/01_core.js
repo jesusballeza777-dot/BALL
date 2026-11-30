@@ -19,7 +19,7 @@ function setFieldScale(k) { KX = KZ = k; HL = (F.Length / 2) * k; HW = (F.Width 
 const GW = F.GoalWidth / 2; // 30 (porterías 60 × 31,5 a petición del propietario, U-04)
 // [U-06] Boca de cada portería: centro z y medio ancho. Normalmente centrada y completa; el evento «Portería móvil»
 // la estrecha y la desliza. sx = signo de x de la portería (−1 = la de Tomate, +1 = la de Cielo).
-const MOUTH = { '-1': { z: 0, hw: GW }, '1': { z: 0, hw: GW } };
+const MOUTH = { '-1': { z: 0, hw: GW, h: F.GoalHeight }, '1': { z: 0, hw: GW, h: F.GoalHeight } }; // [U-07] el alto también cambia
 const mouthOf = (sx) => MOUTH[sx < 0 ? '-1' : '1'];
 const inMouth = (sx, z, pad = 0) => { const m = mouthOf(sx); return Math.abs(z - m.z) <= m.hw + pad; };
 

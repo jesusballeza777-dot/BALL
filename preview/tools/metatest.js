@@ -10,7 +10,7 @@ const { Profile, C, CATALOG, retalesPrice, rankOf, rankedRivalLevel, momentOf, d
 let failures = 0, passed = 0;
 const eq = (name, got, want) => { if (JSON.stringify(got) === JSON.stringify(want)) passed++; else { failures++; console.log(`  ✗ ${name}: ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`); } };
 const ok = (name, cond) => eq(name, !!cond, true);
-const match = (o) => Object.assign({ outcome: 'loss', scoreA: 1, scoreB: 2, diff: 1, mvp: false, comeback: false, role: 'Corredor', stadium: 'Playa', rivalLevel: 'Boton', ranked: false, goals: 0, shots: 0, passes: 0, tackles: 0, saves: 0, abilities: 0, fouls: 0, trapogoles: 0, techniques: 0, strongShots: 0, hardShot: 0, longGoal: 0, farGoals: 0, superGoals: 0, mutantGoals: 0, goldenGoal: false, fastGoal: null, botTime: 0, playTime: 300, moments: [] }, o);
+const match = (o) => Object.assign({ fieldWins: 0, clearances: 0, perfectGoals: 0, firstTimeGoals: 0, curveGoals: 0, outcome: 'loss', scoreA: 1, scoreB: 2, diff: 1, mvp: false, comeback: false, role: 'Corredor', stadium: 'Playa', rivalLevel: 'Boton', ranked: false, goals: 0, shots: 0, passes: 0, tackles: 0, saves: 0, abilities: 0, fouls: 0, trapogoles: 0, techniques: 0, strongShots: 0, hardShot: 0, longGoal: 0, farGoals: 0, superGoals: 0, mutantGoals: 0, goldenGoal: false, fastGoal: null, botTime: 0, playTime: 300, moments: [] }, o);
 const fresh = () => { localStorage.removeItem('tb_profile'); Profile.load(); Profile.data.challenges.reserve = []; return Profile.data; };
 
 // Curva de XP (Progression.xpForLevel; §7.6: nivel 10 = 5.040 XP acumulada).
@@ -68,6 +68,13 @@ eq('rivales de Seda', rankedRivalLevel(1200), 'Aguja');
 // Récords: solo se anuncian cuando se mejora uno anterior.
 d = fresh(); Profile.applyMatch(match({ goals: 1 })); r = Profile.applyMatch(match({ goals: 2 }));
 ok('récord mejorado anunciado', r.records.some((t) => t.startsWith('Más goles')));
+// [U-07] Retos de la cancha, tiros con estilo y despejes.
+d = fresh(); d.challenges.reserve = [{ id: 'cancha_2', progress: 0 }, { id: 'despejes_3', progress: 0 }];
+r = Profile.applyMatch(match({ fieldWins: 3, clearances: 4, perfectGoals: 1, firstTimeGoals: 1, goals: 2 }));
+ok('retos de la cancha dan Retales', r.retales.some((x) => x[0].startsWith('Retos de la cancha') && x[1] === 3 * C.Arcade.FieldChallenges.Reward.retales));
+ok('medallas Retador, Tiro perfecto, De primera y Portero líbero', ['retador', 'tiro_perfecto', 'de_primera', 'muro_que_despeja'].every((id) => r.ach.includes(id)));
+ok('retos diarios de cancha y despejes completados', r.challenges.filter((c) => c.done).length === 2);
+eq('tiro perfecto con nombre', momentOf({ shot: { quality: 'perfecto' }, goals: 1, dist: 20, since: 30 }).title, '✨ ¡TIRO PERFECTO!');
 // Jugadas con nombre.
 eq('gol de oro', momentOf({ golden: true }).title, '✨ ¡GOL DE ORO!');
 eq('cañonazo', momentOf({ dist: 50, goals: 1, since: 20 }).title, '💣 ¡CAÑONAZO!');

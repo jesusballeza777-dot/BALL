@@ -103,7 +103,7 @@ const Game = {
 			</div>
 			<div id="stam" title="Resistencia (la costura del brazalete)">${Array.from({ length: 10 }, () => '<i></i>').join('')}</div>
 			<div id="charge" hidden><i></i></div>
-			<div id="shotmeter" hidden><div class="bar"><i></i></div><b id="shotpct">0 %</b><small id="shotinfo"></small></div>
+			<div id="shotmeter" hidden><div class="bar"><u class="sweet"></u><i></i></div><b id="shotpct">0 %</b><small id="shotinfo"></small></div>
 			<div id="actions">
 				<button class="act shoot" data-a="shoot"><b>🦶</b><span>Disparar</span><kbd>Espacio</kbd><svg viewBox="0 0 36 36"><circle class="rg" cx="18" cy="18" r="16"/></svg></button>
 				<button class="act" data-a="pass"><b>🤝</b><span>Pasar</span><kbd>E</kbd></button>
@@ -127,7 +127,8 @@ const Game = {
 			<div id="hint"></div>
 			<div id="coach" hidden></div>
 			<div id="moment"></div>
-			<div id="rankedTag" hidden></div>`;
+			<div id="rankedTag" hidden></div>
+			<div id="fcbox" hidden></div>`;
 		$('#bCam').addEventListener('click', () => this.toggleCam());
 		$('#bSnd').addEventListener('click', () => { Sound.init(); this.prefs.sound = !this.prefs.sound; this.savePrefs(); this.applySettings(); });
 		// [U-06] Barra de acciones: se puede usar con ratón o con el dedo (mantener = cargar).
@@ -176,6 +177,9 @@ const Game = {
 			<li><kbd>R</kbd> <b>aventar</b>: mantén cerca de un compañero para catapultarlo; si agarras a un rival, lo avientas</li>
 			<li>Clic izq./der. (o <kbd>Z</kbd>/<kbd>X</kbd>) manos: agarrar balón, compañeros y rivales · <kbd>V</kbd> saltar</li>
 			<li><kbd>G</kbd> gestos · <kbd>Tab</kbd> marcador · <kbd>C</kbd> cámara · <kbd>[</kbd>/<kbd>]</kbd> girar cámara · <kbd>H</kbd> ayuda · <kbd>Esc</kbd> pausa</li>
+			<li>Tiros: suelta en la <b>franja dorada</b> del medidor = <b>tiro perfecto</b> (al palo lejano); si mantienes de más, se desvía. Muévete de lado al soltar = <b>efecto</b>. Tirar nada más recibir = <b>de primera</b>; en el aire = <b>volea</b></li>
+			<li>Portero con el balón cerca de su portería: <kbd>Espacio</kbd> <b>despeja</b> (toque = pase largo o patadón automático)</li>
+			<li>🎯 <b>Retos de la cancha</b>: aro dorado, zona caliente, cadena de 3 pases y diana. El primer equipo que lo cumple recarga sus habilidades y gana un acelerón</li>
 			<li>Habilidades: 🦍 Portero gigante · 💢 Defensor placaje de área · 🪨 Tanque imparable · 🦘 Muelle supersalto · 🧲 Organizador imán · ⚡ Corredor turbo · 🔥 Delantero supertiro</li>
 		</ul><p>Faltas: placar sin balón con el balón a más de 21 studs, placar por la espalda en carrera a quien no lleva el balón, sujeción doble de más de 1,5 s, sujetar a un caído y quedarte más de 3 s en tu área sin ser el portero. A la tercera: 20 s fuera.</p>`;
 	},
@@ -245,7 +249,15 @@ const Game = {
 			case 'fall': Sound.thud(); if (d.p === me) this.view.shake = Math.max(this.view.shake, 0.25); break;
 			case 'grab': Sound.grab(); if (d.p === me && sim.ball.holder === me) this.coachDone('agarrar'); break;
 			case 'pass': Sound.throw(); if (d.p === me && d.q) { this.notice('🤝 Pase a ' + this.nameOf(d.q), 1); this.coachDone('pasar'); } break;
-			case 'shot': Sound.throw(); Sound.boing(); if (d.p === me) { this.notice((d.supershot ? '🔥 ¡SUPERTIRO! ' : '🦶 Tiro ') + Math.round(d.f * 100) + ' %', 1.2); this.coachDone('disparar'); } break;
+			case 'shot': {
+				Sound.throw(); Sound.boing();
+				if (d.quality === 'perfecto') Sound.unlock();
+				if (d.p !== me) break;
+				const tags = [d.supershot && '🔥 ¡Supertiro!', d.quality === 'perfecto' && '✨ ¡Tiro perfecto!', d.quality === 'sobrecarga' && '💨 Demasiado cargado', d.firstTime && '👟 ¡De primera!', d.volley && '🦵 ¡Volea!', d.curve && '↪️ Con efecto'].filter(Boolean);
+				this.notice(tags.length ? tags.join(' · ') : '🦶 Tiro ' + Math.round(d.f * 100) + ' %', 1.4);
+				this.coachDone('disparar');
+				break;
+			}
 			case 'ability': if (d.p === me) { this.notice(ABILITY_ICON[d.name] + ' ¡' + ABILITY_LABEL[d.name] + '!', 1.4); this.coachDone('habilidad'); } Sound.trapogol(); break;
 			case 'mutatorWarn': this.notice('⚠️ ¡El balón va a cambiar!', 1.8); Sound.tick(); break;
 			case 'mutator': this.banner('⚽ ' + d.label, ARC.BallMutators.Duration + ' s', MUT_COLORS[d.name] || BRAND.Tinta, 2); Sound.boing(); break;
@@ -272,6 +284,14 @@ const Game = {
 			case 'comment': this.showSubtitle(d); break;
 			case 'gesture': this.showGestureBubble(d.p, d.name); break;
 			case 'results': this.finishMatch(d); break;
+			case 'fieldChallengeWarn': this.notice('🎯 Llega un reto de la cancha…', 1.8); Sound.tick(); break;
+			case 'fieldChallenge': this.banner('🎯 ' + d.label, FCH.Duration + ' s · premio: habilidades + acelerón', '#c98f1c', 2.4); Sound.unlock(); break;
+			case 'fieldChallengeEnd':
+				if (!d.done) this.notice('🎯 Nadie superó el reto', 1.4);
+				else if (me && d.team === me.team) { this.moment({ title: '🎯 ¡RETO SUPERADO!', sub: 'Habilidades recargadas + acelerón', tier: 2 }); Sound.levelUp(); }
+				else { this.notice('🎯 ' + C.Teams[d.team].name + ' superó el reto', 1.8); Sound.danger(); }
+				break;
+			case 'clearance': if (d.p === me) this.moment({ title: '🧤 ¡DESPEJE!', sub: d.kind === 'pase' ? 'Pase largo a ' + this.nameOf(d.q) : 'Lejos del peligro', tier: 1 }); Sound.boing(); break;
 			case 'botTakeover': if (d.p === me) { this.notice('🤖 Un bot juega por ti (regla 15.1). Muévete para volver.', 3); Sound.danger(); } break;
 			case 'botRelease': if (d.p === me) this.notice('🎮 ¡Vuelves a mandar tú!', 1.4); break;
 			case 'passRequest': if (d.p === me) { me._bubble = { text: '🙋 ¡Pásamela!', until: performance.now() + 1200 }; Sound.tone(660, 0.08, 'triangle', 0.06); Sound.tone(880, 0.1, 'triangle', 0.06, 0, 0.08); this.coachDone('pasar'); } break;
@@ -474,6 +494,8 @@ const Game = {
 			g.fillStyle = C.Teams[p.team].color; g.strokeStyle = '#ffffff'; g.lineWidth = p === sim.human ? 2 : 1;
 			g.beginPath(); g.arc(X(p.x), Z(p.z), p === sim.human ? 4.2 : 3, 0, TWO_PI); g.fill(); g.stroke();
 		}
+		const fcd = sim.fc && sim.fc.name && sim.fc.data;
+		if (fcd && fcd.x !== undefined) { g.strokeStyle = '#ffc23c'; g.lineWidth = 2; g.beginPath(); g.arc(X(fcd.x), Z(clamp(fcd.z, -HW, HW)), 5, 0, TWO_PI); g.stroke(); }
 		g.fillStyle = '#ffffff'; g.strokeStyle = '#2a2420'; g.lineWidth = 1.5;
 		g.beginPath(); g.arc(X(sim.ball.x), Z(sim.ball.z), 3.4, 0, TWO_PI); g.fill(); g.stroke();
 		// Encuadre de la cámara (zona visible aproximada).
@@ -524,11 +546,13 @@ const Game = {
 			// [U-06] Medidor del tiro: fuerza y altura en vivo; anillo del botón Disparar.
 			const sm = $('#shotmeter');
 			if (me.shootStart !== null && sim.ball.holder === me) {
-				const sh = arcadeShot(sim.t - me.shootStart, me.role, me.superShotUntil > sim.t);
+				const held = sim.t - me.shootStart, sh = arcadeShot(held, me.role, me.superShotUntil > sim.t), q = shotQuality(held);
+				const clearing = sim.inClearZone(me);
 				sm.hidden = false; sm.querySelector('i').style.height = (sh.f * 100) + '%';
-				sm.querySelector('i').style.background = sh.f > 0.85 ? '#ff5a46' : sh.f > 0.5 ? '#ffc23c' : '#4bae6e';
-				$('#shotpct').textContent = Math.round(sh.f * 100) + ' %';
-				$('#shotinfo').innerHTML = `fuerza ${Math.round(sh.speed)}<br>altura ${Math.round(sh.pitch)}°`;
+				sm.querySelector('i').style.background = q === 'perfecto' ? '#ffc23c' : q === 'sobrecarga' ? '#ff5a46' : sh.f > 0.5 ? '#f0a23c' : '#4bae6e';
+				sm.classList.toggle('perfect', q === 'perfecto' && !clearing); sm.classList.toggle('over', q === 'sobrecarga' && !clearing); sm.classList.toggle('clear', clearing);
+				$('#shotpct').textContent = clearing ? 'DESPEJE' : q === 'perfecto' ? '¡PERFECTO!' : q === 'sobrecarga' ? '¡Demasiado!' : Math.round(sh.f * 100) + ' %';
+				$('#shotinfo').innerHTML = clearing ? 'lejos del peligro' : `fuerza ${Math.round(sh.speed)}<br>altura ${Math.round(sh.pitch)}°`;
 				this.hud.querySelector('.act.shoot .rg').style.strokeDashoffset = String(100 - sh.f * 100);
 			} else { sm.hidden = true; this.hud.querySelector('.act.shoot .rg').style.strokeDashoffset = '100'; }
 			const ab = me.ab;
@@ -542,6 +566,8 @@ const Game = {
 			}
 			const holds = sim.ball.holder === me, mateHolds = sim.ball.holder && sim.ball.holder.team === me.team && !holds;
 			this.hud.querySelector('.act.shoot').classList.toggle('idle', !holds);
+			this.hud.querySelector('.act.shoot span').textContent = holds && sim.inClearZone(me) ? 'Despejar' : 'Disparar';
+			this.updateFieldBox(sim, me);
 			this.hud.querySelector('.act[data-a=pass] span').textContent = mateHolds ? '¡Pásamela!' : 'Pasar';
 			this.hud.querySelector('.act[data-a=pass]').classList.toggle('ask', !!mateHolds);
 			if (this.touchBtns) for (const s of ['L', 'R']) { const k = me.hands[s].kind; this.touchBtns[s].textContent = (HAND_ICON[k] || '✋') + ' ' + (s === 'L' ? 'I' : 'D'); this.touchBtns[s].classList.toggle('on', k !== 'Libre'); }
@@ -550,6 +576,7 @@ const Game = {
 			let h = '';
 			if (sim.state === 'Presentacion') h = '';
 			else if (me.state === 'Caido') h = 'Pulsa <kbd>Espacio</kbd> para levantarte';
+			else if (sim.ball.holder === me && sim.inClearZone(me)) h = '🧤 <kbd>Espacio</kbd>: despejar (toque = automático · mantén = hacia donde miras)';
 			else if (sim.ball.holder === me) h = 'Mantén <kbd>Espacio</kbd> para disparar (más tiempo = más fuerte y más alto) · <kbd>E</kbd> pasar · <kbd>Q</kbd> habilidad';
 			else if (me.catapult && me.catapult.role === 'launcher') h = 'Mantén y pulsa <kbd>E</kbd> para lanzar a tu compañero';
 			else if (!sim.ball.holder && sim.playing) h = this.prefs.autoGrab ? 'Acércate al balón para agarrarlo · mantén un clic para forzar el agarre' : 'Mantén clic izq./der. cerca del balón para agarrarlo';
@@ -570,6 +597,19 @@ const Game = {
 		this.updateLabels(now);
 		this.updateArrow();
 		this.updateScoreboard();
+	},
+	// [U-07] Reto de la cancha activo: qué hay que hacer, cuánto queda y el progreso de tu equipo.
+	updateFieldBox(sim, me) {
+		const box = $('#fcbox'), fc = sim.fc;
+		const on = !!(fc && fc.name && sim.playing);
+		this.hud.classList.toggle('fc', on);
+		if (!on) { box.hidden = true; return; }
+		const left = Math.max(0, Math.ceil(fc.until - sim.t)), D = FCH.List[fc.name];
+		let prog = '';
+		if (fc.name === 'Zona') { const v = fc.data.prog[me.team] || 0; prog = `<span class="cbar"><i style="width:${clamp(v / D.hold, 0, 1) * 100}%"></i></span>`; }
+		else if (fc.name === 'Pases') { const pc = sim.passChain, n = pc.team === me.team ? pc.n : 0; prog = `<span class="dots">${Array.from({ length: D.count }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; }
+		box.hidden = false;
+		box.innerHTML = `<b>🎯 ${D.label}</b>${prog}<small>${left} s</small>`;
 	},
 	updateAimAids(me) {
 		const sim = this.sim, v = this.view;

@@ -18,6 +18,7 @@ local Abilities = {}
 local ctx, Config, AR, Geometry
 local states = {} -- actor → AbilityState
 local shotStart = {} -- actor → os.clock() al pulsar «Disparar»
+local recvAt = {} -- [U-07] actor → cuándo recibió un pase de un compañero (tiro de primera)
 
 local function now(): number
 	return os.clock()
@@ -115,11 +116,39 @@ function Abilities.shoot(actor, down: boolean, dir: Vector3?)
 	if not t0 or not ball or ball.holder ~= actor then
 		return
 	end
-	local _, speed, pitch = AR.shot(now() - t0, actor.position, Abilities.active(actor, "Supertiro"), Config)
+	local held = now() - t0
+	-- [U-07] El portero en su zona despeja: un toque = automático (pase largo o patadón); mantener = hacia donde mira.
+	if Abilities.inClearZone(actor) then
+		Abilities.clear(actor, held, if held < 0.25 then nil else dir)
+		return
+	end
+	local airborne = actor.humanoid ~= nil and actor.humanoid.FloorMaterial == Enum.Material.Air
+	local firstTime = recvAt[actor] ~= nil and now() - recvAt[actor] <= Config.Arcade.ShotStyle.firstTimeWindow
+	recvAt[actor] = nil
+	local s = AR.styleShot(
+		held,
+		actor.position,
+		Abilities.active(actor, "Supertiro"),
+		{ firstTime = firstTime, airborne = airborne },
+		Config
+	)
 	local flat = if dir and dir.Magnitude > 0.1
 		then Geometry.flatUnit(dir)
 		else Geometry.flatUnit(actor.root.CFrame.LookVector)
-	local th = math.rad(pitch)
+	if s.errorDeg > 0 then -- sobrecarga: el tiro se desvía
+		flat = CFrame.Angles(0, math.rad(s.errorDeg) * (if math.random() < 0.5 then -1 else 1), 0)
+			:VectorToWorldSpace(flat)
+	end
+	Abilities.kick(actor, ball, flat, s.speed, s.pitch)
+	ctx.Bus.fire(
+		"Throw",
+		{ ball = ball, actor = actor, twoHands = false, range = s.speed, shot = true, quality = s.quality }
+	)
+end
+
+-- Suelta el balón con dirección plana, velocidad y ángulo (tiros y despejes).
+function Abilities.kick(actor, ball, flat: Vector3, speed: number, pitchDeg: number)
+	local th = math.rad(pitchDeg)
 	local v = flat * (speed * math.cos(th)) + Vector3.new(0, speed * math.sin(th), 0)
 	ctx.Ball.detach(ball, v)
 	ball.part.CFrame =
@@ -128,11 +157,63 @@ function Abilities.shoot(actor, down: boolean, dir: Vector3?)
 	ball.thrownAt = now()
 	ball.lastTouch = actor
 	ball.lastTouchAt = ball.thrownAt
-	ctx.Bus.fire("Throw", { ball = ball, actor = actor, twoHands = false, range = speed, shot = true })
+end
+
+-- [U-07] Zona de despeje del portero: cerca de su propia línea de gol.
+function Abilities.inClearZone(actor): boolean
+	if actor.position ~= "Ancla" or not actor.root then
+		return false
+	end
+	local goalX = (actor.side or Config.Teams[actor.team].side) * Config.Field.Length / 2
+	return math.abs(actor.root.Position.X - goalX) <= Config.Arcade.Clearance.zoneDepth
+end
+
+-- [U-07] Despeje: pase largo al compañero libre más adelantado o patadón hacia la banda con menos rivales.
+function Abilities.clear(actor, held: number, dir: Vector3?)
+	local m = actor.match
+	local ball = m and m.ball
+	if not ball or ball.holder ~= actor then
+		return
+	end
+	local Cl = Config.Arcade.Clearance
+	local side = actor.side or Config.Teams[actor.team].side
+	local flat, f
+	if dir and dir.Magnitude > 0.1 then
+		flat = Geometry.flatUnit(dir)
+		f = math.clamp(held / Config.Arcade.Shot.chargeTime, 0, 1)
+	else
+		local mates, rivals = {}, {}
+		for _, o in ctx.Actors.inMatch(m) do
+			if o ~= actor and o.state ~= "Expulsado" and o.root then
+				local e = { id = o.id, x = o.root.Position.X, z = o.root.Position.Z }
+				table.insert(if ctx.Actors.teammates(o, actor) then mates else rivals, e)
+			end
+		end
+		local p = actor.root.Position
+		local c = AR.clearance({ x = p.X, z = p.Z, side = side }, mates, rivals, Config.Field.Width / 2, Config)
+		if c.kind == "pase" then
+			Abilities.passTo(actor, c.id)
+			ctx.Bus.fire("Clearance", { actor = actor, kind = "pase" })
+			return
+		end
+		flat = Geometry.flatUnit(Vector3.new(c.x - p.X, 0, c.z - p.Z))
+		f = 0.6 + math.random() * 0.4
+	end
+	if flat.X * -side < 0.2 then -- nunca hacia su propia portería
+		flat = Geometry.flatUnit(Vector3.new(-side * 0.6, 0, if flat.Z ~= 0 then flat.Z else 0.5))
+	end
+	Abilities.kick(
+		actor,
+		ball,
+		flat,
+		Cl.speedMin + (Cl.speedMax - Cl.speedMin) * f,
+		Cl.pitchMinDeg + (Cl.pitchMaxDeg - Cl.pitchMinDeg) * f
+	)
+	ctx.Bus.fire("Clearance", { actor = actor, kind = "despeje" })
 end
 
 -- Pase directo al compañero mejor colocado.
-function Abilities.passTo(actor)
+function Abilities.passTo(actor, targetId: number?)
 	local m = actor.match
 	local ball = m and m.ball
 	if not ball or ball.holder ~= actor then
@@ -152,6 +233,9 @@ function Abilities.passTo(actor)
 		mates,
 		Config
 	)
+	if targetId and byId[targetId] then
+		id = targetId
+	end
 	local q = id and byId[id]
 	if not q then
 		return
@@ -168,6 +252,20 @@ function Abilities.init(c)
 	Config = c.Config
 	AR = require(c.Shared.Logic.ArcadeRules)
 	Geometry = require(c.Shared.Util.Geometry)
+	-- [U-07] Quien recibe un pase de un compañero puede tirar «de primera».
+	c.Bus.on("Grab", function(e)
+		local m = e.actor and e.actor.match
+		local ball = m and m.ball
+		if
+			e.kind == "Balon"
+			and ball
+			and ball.thrownBy
+			and ball.thrownBy ~= e.actor
+			and c.Actors.teammates(ball.thrownBy, e.actor)
+		then
+			recvAt[e.actor] = now()
+		end
+	end)
 end
 
 return Abilities
