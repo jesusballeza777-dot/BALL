@@ -71,15 +71,17 @@ Object.assign(Sim.prototype, {
 			if (p.y === 0 && this.evt && this.evt.name === 'Hielo') traction = Math.min(traction, ARC.ArenaEvents.List.Hielo.traction); // [U-09]
 			const dvx = tx - p.vx, dvz = tz - p.vz, dl = hyp(dvx, dvz);
 			const accelerating = hyp(tx, tz) >= p.speed;
-			const rate = (accelerating ? Math.max(vmax, B.RunSpeed * 0.5) / B.AccelTime : B.RunSpeed / B.BrakeTime) * traction * (p.y > 0 ? 0.35 : 1);
+			// [U-10] Controles más ágiles (Config.Arcade.Feel): arranca, frena y gira antes; más control en el aire.
+			const FE = ARC.Feel;
+			const rate = (accelerating ? Math.max(vmax, B.RunSpeed * 0.5) / (B.AccelTime * FE.accelTimeMult) : B.RunSpeed / (B.BrakeTime * FE.brakeTimeMult)) * traction * (p.y > 0 ? FE.airControl : 1);
 			const stp = rate * dt;
 			if (dl <= stp) { p.vx = tx; p.vz = tz; } else { p.vx += (dvx / dl) * stp; p.vz += (dvz / dl) * stp; }
 			// Orientación y giro brusco.
 			if (wl > 0.1 && ctrl > 0) {
 				const target = Math.atan2(wz, wx);
 				const vang = p.speed > 4 ? Math.atan2(p.vz, p.vx) : target;
-				if (Math.abs(angDiff(vang, target)) > B.TurnStumbleAngle * RAD && p.speed >= B.SprintSpeed * B.TurnStumbleSpeedFrac && p.state === 'Erguido' && p.y === 0) this.stumble(p, 'giro');
-				const maxTurn = B.TurnRateDeg * RAD * dt;
+				if (FE.turnStumble && Math.abs(angDiff(vang, target)) > B.TurnStumbleAngle * RAD && p.speed >= B.SprintSpeed * B.TurnStumbleSpeedFrac && p.state === 'Erguido' && p.y === 0) this.stumble(p, 'giro');
+				const maxTurn = FE.turnRateDeg * RAD * dt;
 				p.fa += clamp(angDiff(p.fa, target), -maxTurn, maxTurn);
 			}
 		}

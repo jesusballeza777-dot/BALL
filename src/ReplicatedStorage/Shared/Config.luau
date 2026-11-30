@@ -114,6 +114,7 @@ Config.CHANGELOG = {
 			"U-07",
 			"U-08",
 			"U-09",
+			"U-10",
 		},
 	},
 }
@@ -2562,6 +2563,32 @@ Config.Arcade = {
 		carryMax = 4,
 		carryWarn = 1.2,
 		hotPop = { speed = 34, up = 24 },
+	},
+	-- [U-10] Sensibilidad de los controles (petición del propietario, 30-nov-2026: «mejora la sensibilidad de los
+	-- controles y del área visual»). Vale para todos los Blanditos del modo arcade (también los bots).
+	Feel = {
+		accelTimeMult = 0.6, -- arranca un 40 % antes (Body.AccelTime × 0,6)
+		brakeTimeMult = 0.6, -- y frena un 40 % antes
+		turnRateDeg = 900, -- gira más rápido (Body.TurnRateDeg es 540)
+		turnStumble = false, -- un giro brusco a toda velocidad ya no hace tambalear
+		airControl = 0.6, -- control en el aire (antes 0,35)
+		kickReachBonus = 1.5, -- ayuda de patada: tu alcance crece 1,5 studs
+		joyDeadZone = 0.12, -- joystick: zona muerta…
+		joyCurve = 1.35, -- …y curva de respuesta (más precisión con poco recorrido)
+	},
+	-- [U-10] Cámara del modo arcade: «Balón» gira sola para que tu Blandito y el balón estén siempre en pantalla
+	-- (el DOC 05 §5.9 limita el giro automático a 30°: ese modo sigue disponible como «Detrás»).
+	Camera = {
+		modes = { "Balon", "Detras", "Lateral" },
+		defaultMode = "Balon",
+		fov = { Normal = 62, Amplio = 70, MuyAmplio = 78 },
+		defaultFov = "Amplio",
+		ballCamRate = 3.2, -- rapidez del giro (1/s)
+		ballCamDeadDeg = 6, -- no gira por diferencias menores
+		ballCamMinDist = 9, -- con el balón más cerca, no gira (evita vueltas locas)
+		lookToBall = 0.38, -- el encuadre se desplaza hacia el balón esta fracción
+		landingMarker = true, -- marca dónde caerá el balón cuando vuela
+		minBallPixels = 16, -- el halo del balón nunca se ve más pequeño que esto
 	},
 	-- [U-09] Investigación de 5 aspectos que hacen el campo interesante (ver docs/DECISION_LOG.md, U-09):
 	-- 1) paredes de cristal que devuelven el balón, 2) cañones fijos en las esquinas para dispararte,

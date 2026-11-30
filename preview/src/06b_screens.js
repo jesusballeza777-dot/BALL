@@ -369,14 +369,26 @@ Object.assign(Game, {
 		const S = Profile.data.settings, P = this.prefs;
 		const slider = (k, l) => `<label class="sl"><span>${l}</span><input type="range" min="0" max="100" value="${Math.round(S[k] * 100)}" data-k="${k}"><b>${Math.round(S[k] * 100)}</b></label>`;
 		const tog = (k, l, d, on) => `<button class="chip${on ? ' on' : ''}" data-t="${k}"><b>${l}</b><small>${d}</small></button>`;
+		const cam = (k, v, l, d) => `<button class="chip${String(P[k]) === v ? ' on' : ''}" data-cam="${k}" data-v="${v}"><b>${l}</b>${d ? `<small>${d}</small>` : ''}</button>`; // [U-10]
 		root.innerHTML = `<section><h3>Sonido</h3>${slider('master', 'General')}${slider('music', 'Música')}${slider('sfx', 'Efectos')}${slider('voices', 'Comentaristas')}
 			<div class="chips">${tog('sound', 'Sonido', P.sound ? 'Activado' : 'Silenciado', P.sound)}</div></section>
-			<section><h3>Controles</h3><p class="muted">Clásicos: mover, sprint, tiro o patada (barra de fuerza), pase (mantén para apuntar), placaje, salto, aventar y las 4 habilidades de tu posición (Q Z X C). El balón se agarra solo al acercarte.</p></section>
+			<section><h3>Cámara</h3>
+				<div class="chips">${cam('camMode', 'ball', '⚽ Balón', 'Gira sola para ver siempre el balón')}${cam('camMode', 'follow', '🏃 Detrás', 'Detrás de ti (gira como mucho 30°)')}${cam('camMode', 'side', '📺 Lateral', 'Como en la tele')}</div>
+				<div class="chips">${cam('fov', 'Normal', 'Visión normal', ARC.Camera.fov.Normal + '°')}${cam('fov', 'Amplio', 'Visión amplia', ARC.Camera.fov.Amplio + '° · recomendado')}${cam('fov', 'MuyAmplio', 'Visión muy amplia', ARC.Camera.fov.MuyAmplio + '°')}</div>
+				<div class="chips">${cam('camDist', '0.85', 'Cerca', '')}${cam('camDist', '1', 'Normal', '')}${cam('camDist', '1.2', 'Lejos', 'Ves más campo')}</div>
+				<div class="chips">${cam('camSens', '0.6', 'Giro suave', '[ ] y arrastrar')}${cam('camSens', '1', 'Giro normal', '')}${cam('camSens', '1.6', 'Giro rápido', '')}</div></section>
+			<section><h3>Controles</h3><p class="muted">Clásicos: mover, sprint, tiro o patada (barra de fuerza), pase (mantén para apuntar), placaje, salto, aventar y las 4 habilidades de tu posición (Q Z X C). El balón se agarra solo al acercarte. En el móvil, el joystick aparece donde pongas el dedo en la mitad izquierda.</p></section>
 			<section><h3>Accesibilidad</h3><div class="chips">
 				${tog('legible', 'Alta legibilidad', 'Contorno del color del equipo en cada personaje', S.legible)}
 				${tog('reduceMotion', 'Reducir movimiento', 'Sin temblor de cámara ni cámara de gol', S.reduceMotion)}
 			</div></section>`;
 		root.querySelectorAll('input[type=range]').forEach((r) => r.addEventListener('input', () => { S[r.dataset.k] = r.value / 100; r.nextElementSibling.textContent = r.value; this.applySettings(); Profile.save(); }));
+		root.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => {
+			const k = b.dataset.cam, v = b.dataset.v;
+			P[k] = k === 'camDist' || k === 'camSens' ? +v : v;
+			this.savePrefs(); this.applyCamPrefs(); Sound.click();
+			const y = root.scrollTop; this.scr_ajustes(root); root.scrollTop = y;
+		}));
 		root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
 			Sound.init(); const k = b.dataset.t;
 			if (k in S) S[k] = !S[k]; else this.prefs[k] = !this.prefs[k];

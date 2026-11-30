@@ -32,7 +32,7 @@ const PREFS_KEY = 'tb_prefs';
 const Game = {
 	view: null, sim: null, opts: null, speed: 1, paused: false, started: false,
 	keys: {}, camAuto: true, showBoard: false, notices: [], noticeUntil: 0, bannerUntil: 0, cardUntil: 0, wheelOpen: false, lastCountdown: -1,
-	prefs: { mode: 'Casual', stadium: 'Playa', field: 'Grande', role: 'Corredor', level: 'Boton', length: 'Completa', autoGrab: true, sticky: false, sound: true, watch: false },
+	prefs: { mode: 'Casual', stadium: 'Playa', field: 'Grande', role: 'Corredor', level: 'Boton', length: 'Completa', autoGrab: true, sticky: false, sound: true, watch: false, camMode: 'ball', fov: ARC.Camera.defaultFov, camDist: 1, camSens: 1 },
 
 	init() {
 		const app = $('#app');
@@ -79,8 +79,9 @@ const Game = {
 		this.sim = sim;
 		if (bg) sim.setReady();
 		this.view.build(sim);
-		this.view.camMode = (prefs.watch || bg) ? 'side' : 'follow';
+		this.view.camMode = (prefs.watch || bg) ? 'side' : (this.prefs.camMode || 'ball');
 		this.view.yaw = 0; this.view.pitch = -35;
+		this.applyCamPrefs();
 		this.paused = false; this.speed = 1;
 		this.buildLabels();
 		sim.on((k, d) => this.onEvent(k, d));
@@ -183,7 +184,18 @@ const Game = {
 		}
 		this.markEl = el('div', 'mark', '⬇'); this.markEl.hidden = true; this.labels.appendChild(this.markEl);
 	},
-	toggleCam() { this.view.camMode = this.view.camMode === 'follow' ? 'side' : 'follow'; this.notice(this.view.camMode === 'follow' ? 'Cámara detrás de tu Blandito' : 'Cámara lateral', 1.4); },
+	// [U-10] Tres cámaras: Balón (gira sola hacia el balón), Detrás (como el DOC 05, máx. 30°) y Lateral.
+	toggleCam() {
+		const order = ['ball', 'follow', 'side'], v = this.view;
+		v.camMode = order[(order.indexOf(v.camMode) + 1) % order.length];
+		if (!this.bg && this.sim && !this.sim.opts.watch) { this.prefs.camMode = v.camMode; this.savePrefs(); }
+		this.notice({ ball: '⚽ Cámara al balón', follow: '🏃 Cámara detrás de ti', side: '📺 Cámara lateral' }[v.camMode], 1.4);
+	},
+	applyCamPrefs() {
+		const P = this.prefs;
+		if (this.view) this.view.fovFollow = ARC.Camera.fov[P.fov] || ARC.Camera.fov[ARC.Camera.defaultFov];
+		this.camDist = +P.camDist || 1;
+	},
 	toggleHelp() {
 		const h = $('#help');
 		h.hidden = !h.hidden;
@@ -456,10 +468,10 @@ const Game = {
 		window.addEventListener('mouseup', () => { if (this.bg) return; if (this.mouseAct) { this.actionUp(this.mouseAct); this.mouseAct = null; } this.drag = null; });
 		window.addEventListener('mousemove', (e) => {
 			if (!this.drag || this.bg || !e.shiftKey && !(e.buttons & 4)) return;
-			this.view.yaw += (e.clientX - this.drag.x) * 0.006; this.view.pitch = clamp(this.view.pitch + (e.clientY - this.drag.y) * 0.2, -60, -12);
+			this.view.yaw += (e.clientX - this.drag.x) * 0.006 * (+this.prefs.camSens || 1); this.view.manualYawUntil = this.view.t + 1.5; this.view.pitch = clamp(this.view.pitch + (e.clientY - this.drag.y) * 0.2, -60, -12);
 			this.drag.x = e.clientX; this.drag.y = e.clientY;
 		});
-		canvas.addEventListener('wheel', (e) => { this.camDist = clamp((this.camDist || 1) + e.deltaY * 0.001, 0.7, 1.5); e.preventDefault(); }, { passive: false });
+		canvas.addEventListener('wheel', (e) => { this.camDist = clamp((this.camDist || 1) + e.deltaY * 0.001, 0.7, 1.6); e.preventDefault(); }, { passive: false });
 		window.addEventListener('blur', () => { this.keys = {}; });
 		this.buildTouch();
 	},
@@ -501,7 +513,8 @@ const Game = {
 		const k = this.keys, v = this.view;
 		let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
 		if (this.stick) { mx += this.stick.x; mz += this.stick.z; }
-		if (k.BracketLeft) v.yaw -= 0.03; if (k.BracketRight) v.yaw += 0.03;
+		const sens = +this.prefs.camSens || 1;
+		if (k.BracketLeft || k.BracketRight) { v.yaw += (k.BracketRight ? 1 : -1) * 0.035 * sens; v.manualYawUntil = v.t + 1.5; } // [U-10] girar a mano pausa el giro automático
 		const f = { x: Math.cos(v.yaw), z: Math.sin(v.yaw) }, r = { x: -f.z, z: f.x };
 		let dx = f.x * mz + r.x * mx, dz = f.z * mz + r.z * mx;
 		const l = hyp(dx, dz); if (l > 1) { dx /= l; dz /= l; }
@@ -513,12 +526,31 @@ const Game = {
 	},
 	buildTouch() {
 		const t = this.touchUI;
-		t.innerHTML = `<div id="joy"><i></i></div>`; // [U-09] controles clásicos: joystick + botones de acción y de habilidad
-		const joy = $('#joy', t), knob = $('i', joy);
-		const move = (touch) => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = (touch.clientX - cx) / (r.width / 2), dy = (touch.clientY - cy) / (r.height / 2); const m = hyp(dx, dy); if (m > 1) { dx /= m; dy /= m; } this.stick = { x: dx, z: -dy, mag: Math.min(1, m) }; knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`; };
-		joy.addEventListener('touchstart', (e) => { e.preventDefault(); Sound.init(); if (this.sim) this.sim.humanActivity(); move(e.changedTouches[0]); }, { passive: false });
-		joy.addEventListener('touchmove', (e) => { e.preventDefault(); move(e.changedTouches[0]); }, { passive: false });
-		joy.addEventListener('touchend', () => { this.stick = null; knob.style.transform = ''; });
+		// [U-09/U-10] Controles clásicos: joystick flotante (aparece donde pones el dedo en la mitad izquierda), con zona muerta
+		// y curva de respuesta (Config.Arcade.Feel), más los botones de acción y de habilidad.
+		t.innerHTML = `<div id="joyzone"></div><div id="joy"><i></i></div>`;
+		const joy = $('#joy', t), knob = $('i', joy), zone = $('#joyzone', t), FE = ARC.Feel;
+		let center = null, tid = null;
+		const move = (touch) => {
+			const r = joy.getBoundingClientRect(), cx = center ? center.x : r.left + r.width / 2, cy = center ? center.y : r.top + r.height / 2;
+			let dx = (touch.clientX - cx) / (r.width / 2), dy = (touch.clientY - cy) / (r.height / 2);
+			const m = hyp(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+			const mm = Math.min(1, m), eff = mm < FE.joyDeadZone ? 0 : Math.pow((mm - FE.joyDeadZone) / (1 - FE.joyDeadZone), FE.joyCurve);
+			const k = mm > 1e-3 ? eff / mm : 0;
+			this.stick = eff > 0 ? { x: dx * k, z: -dy * k, mag: eff } : null;
+			knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`;
+		};
+		const start = (e, floating) => {
+			e.preventDefault(); Sound.init(); if (this.sim) this.sim.humanActivity();
+			const tc = e.changedTouches[0]; tid = tc.identifier;
+			if (floating) { center = { x: tc.clientX, y: tc.clientY }; joy.classList.add('float'); joy.style.left = (tc.clientX - joy.offsetWidth / 2) + 'px'; joy.style.top = (tc.clientY - joy.offsetHeight / 2) + 'px'; joy.style.bottom = 'auto'; }
+			move(tc);
+		};
+		const end = (e) => { for (const tc of e.changedTouches) if (tc.identifier === tid) { this.stick = null; center = null; tid = null; knob.style.transform = ''; joy.classList.remove('float'); joy.style.left = joy.style.top = joy.style.bottom = ''; } };
+		const mv = (e) => { e.preventDefault(); for (const tc of e.changedTouches) if (tc.identifier === tid) move(tc); };
+		joy.addEventListener('touchstart', (e) => start(e, false), { passive: false });
+		zone.addEventListener('touchstart', (e) => start(e, true), { passive: false });
+		for (const el2 of [joy, zone]) { el2.addEventListener('touchmove', mv, { passive: false }); el2.addEventListener('touchend', end); el2.addEventListener('touchcancel', end); }
 	},
 
 	// ── Actualización del HUD cada cuadro ───────────────────────────────
@@ -759,7 +791,7 @@ const Game = {
 		a.style.transform = `translate(${px}px,${py}px) translate(-50%,-50%)`;
 		a.firstChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
 		const ref = this.sim.human || { x: 0, z: 0 };
-		a.lastChild.textContent = Math.round(hyp(b.x - ref.x, b.z - ref.z)) + ' studs';
+		a.lastChild.textContent = '⚽ ' + Math.round(hyp(b.x - ref.x, b.z - ref.z) * C.Units.CentimetersPerStud / 100) + ' m' + (b.y > 12 ? ' ↑' : '');
 	},
 	updateScoreboard() {
 		const sb = $('#scoreboard');

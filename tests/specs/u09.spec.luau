@@ -164,4 +164,29 @@ return function(H)
 			end
 		end)
 	end)
+
+	describe("Sensibilidad de controles y cámara [U-10]", function()
+		it("el modo arcade arranca, frena y gira antes que el cuerpo del DOC 02", function()
+			local Fe = A.Feel
+			expect(Fe.accelTimeMult < 1 and Fe.brakeTimeMult < 1).toBeTruthy()
+			expect(Fe.turnRateDeg > Config.Body.TurnRateDeg).toBeTruthy()
+			expect(Fe.airControl > 0.35 and Fe.airControl <= 1).toBeTruthy()
+			expect(Fe.kickReachBonus >= 0).toBeTruthy()
+		end)
+		it("joystick con zona muerta y curva razonables", function()
+			expect(A.Feel.joyDeadZone > 0 and A.Feel.joyDeadZone < 0.3).toBeTruthy()
+			expect(A.Feel.joyCurve >= 1 and A.Feel.joyCurve <= 2).toBeTruthy()
+		end)
+		it(
+			"tres cámaras; la de por defecto sigue al balón y el campo de visión es mayor que el del DOC 05",
+			function()
+				local Cam = A.Camera
+				expect(#Cam.modes).toBe(3)
+				expect(table.find(Cam.modes, Cam.defaultMode) ~= nil).toBeTruthy()
+				expect(Cam.fov[Cam.defaultFov] > Config.Camera.FOV).toBeTruthy()
+				expect(Cam.fov.Normal < Cam.fov.Amplio and Cam.fov.Amplio < Cam.fov.MuyAmplio).toBeTruthy()
+				expect(Cam.ballCamRate > 0 and Cam.ballCamMinDist > 0).toBeTruthy()
+			end
+		)
+	end)
 end

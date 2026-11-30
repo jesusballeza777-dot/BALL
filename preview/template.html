@@ -459,6 +459,11 @@ details.tbl { margin-top: 10px; } details.tbl summary { cursor: pointer; font: 6
 .rvChest.open .burst { animation: burst .7s ease-out 1 forwards; } @keyframes burst { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(5); } }
 .rvChest.open img { animation: chestPop .5s cubic-bezier(.2,1.8,.4,1) 1; } @keyframes chestPop { 0% { transform: scale(1.2); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .rvChest img, .rvChest.open .rays, .rvChest.open .burst, .rvChest.open img { animation: none; } }
+/* [U-10] Joystick flotante: zona táctil en la mitad izquierda (debajo del joystick fijo). */
+#joyzone { position: absolute; left: 0; bottom: 0; width: 46%; height: 58%; pointer-events: auto; touch-action: none; }
+#joy { pointer-events: auto; z-index: 2; } #joy.float { opacity: .85; }
+#arrow span { font-weight: 800; }
+.tag.me span { font-size: 14px !important; padding: 3px 10px !important; border: 2px solid #ffd23c; box-shadow: 0 0 12px rgba(255,210,60,.85); } .tag.me::after { content: '▼'; display: block; text-align: center; color: #ffd23c; font-size: 13px; line-height: 12px; text-shadow: 0 0 6px #000; }
 </style>
 <div id="app" role="application" aria-label="TRAPOBALL, vista previa del juego"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

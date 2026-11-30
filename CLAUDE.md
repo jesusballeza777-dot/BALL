@@ -42,7 +42,7 @@ Estructura del DOC 10; textos, comentarios y documentación en **español**.
 ## Comandos
 ```bash
 ./scripts/build.sh                 # sintaxis, referencias, rutas de Config, selene, pruebas y 3 lugares
-lune run tests/run.luau            # 333 pruebas (tests/specs/*.spec.luau)
+lune run tests/run.luau            # 336 pruebas (tests/specs/*.spec.luau)
 lune run scripts/check_release.luau --dia=N   # lista de publicación del DOC 14 §14.2 (1 = lunes)
 lune run scripts/check_config.luau # toda ruta Config.X.Y existe
 python3 scripts/check_refs.py      # toda llamada ctx.Modulo.fn existe
@@ -66,6 +66,8 @@ Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
 - U-09 (balón vivo, 4 habilidades por posición con desbloqueo, artefactos, modos del campo, pase apuntado y controles
   clásicos): motor en `preview/src/04c_u09.js` (pruebas de invariantes en `simtest.js`), efectos y público vivo en
   `05i_u09fx.js`; reglas puras en `Logic/ArcadeRules` (`u09.spec`); decisiones P-75…P-84 en `docs/DECISION_LOG.md` (§11).
+- U-10 (cámara al balón, ayudas para leer el balón, controles más finos): `Config.Arcade.Feel` y `Config.Arcade.Camera`;
+  `View.autoYaw` (05_render), `buildReadability`/`updateReadability` (05i), joystick flotante (06_ui); P-85…P-88 (§12).
 
 ## Convenciones
 - Pruebas nuevas en `tests/specs/` y registradas en `tests/run.luau`; usa `H.shared("Logic/…")` y los tipos de

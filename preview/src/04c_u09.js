@@ -401,7 +401,7 @@ Object.assign(Sim.prototype, {
 	kickableBall(p) {
 		let best = null, bd = Infinity;
 		for (const o of [this.ball].concat(this.xballs)) {
-			if (o.holder || !inKickReach(p, o, BF.kickReach, BF.kickHeight)) continue;
+			if (o.holder || !inKickReach(p, o, BF.kickReach + ARC.Feel.kickReachBonus, BF.kickHeight)) continue; // [U-10] ayuda de patada
 			const d = hyp(o.x - p.x, o.z - p.z);
 			if (d < bd) { bd = d; best = o; }
 		}

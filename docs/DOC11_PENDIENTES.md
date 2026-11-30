@@ -171,3 +171,11 @@ posiciones Lanzador y Electro con 4 habilidades, `AbilityUnlock`, `BotAbilities`
 | Controles clásicos | Botones táctiles: tiro, pase (mantener = apuntar), placaje, salto, sprint, aventar y 4 habilidades | `Input/InputController`, `UI/*` |
 | Público vivo, toon y contorno | Partículas y animaciones del público; materiales y contorno en los personajes | `Arena`, `RagdollVisual` |
 
+## U-10 (seguir el balón y controles más finos) — pendiente en Roblox
+
+| Qué | Cómo | Dónde |
+|---|---|---|
+| Cámara al balón | Modo nuevo con `Arcade.Camera` (giro suave, zona muerta, pausa al girar a mano) | `Camera/CameraController` |
+| Ayudas para leer el balón | Halo con tamaño mínimo, línea de altura, punto de caída y anillo de patada | `Feedback/FeedbackDirector` |
+| Controles | `Arcade.Feel` en el movimiento; joystick flotante con zona muerta y curva | `Physics/Body`, `Input/InputController` |
+

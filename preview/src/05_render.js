@@ -727,6 +727,7 @@ class View {
 			let pitchDeg = input && input.pitchOverride !== undefined ? input.pitchOverride : this.pitch;
 			if (sim.ball.holder === p) pitchDeg = Math.min(pitchDeg, -46); // con el balón, cámara más alta: el balón no tapa el campo
 			const pitch = pitchDeg * RAD;
+			this.autoYaw(dt, p, b);
 			const f = { x: Math.cos(this.yaw), z: Math.sin(this.yaw) };
 			let fx = p.x, fz = p.z;
 			// El encuadre se desplaza un 30 % hacia el balón si está a menos de 40 studs.
@@ -744,16 +745,17 @@ class View {
 			look = new THREE.Vector3(gc.x, 3.2, gc.z);
 		} else if (gc) this.goalCam = null;
 		// La cámara nunca atraviesa las paredes: se acota al recinto (Camera.clampToWalls del juego).
-		if (this.camMode === 'follow' && sim.human) {
+		if (this.camMode !== 'side' && sim.human) {
 			pos.x = clamp(pos.x, -(HL + 6), HL + 6); pos.z = clamp(pos.z, -(HW + 2), HW + 2);
 			pos.y = Math.max(pos.y, 6);
 		}
 		const k = 1 - Math.exp(-(this.camMode === 'side' || !sim.human ? 4 : 9) * dt);
 		this.camPos.lerp(pos, k);
 		this.camLook.lerp(look, k);
-		const wantFov = (this.camMode === 'side' || !sim.human) ? 40 : K.FOV;
+		const wantFov = (this.camMode === 'side' || !sim.human) ? 40 : (this.fovFollow || K.FOV); // [U-10] campo de visión elegido en Ajustes
 		const portrait = this.h > this.w ? Math.min(1.7, (16 / 9) / (this.w / this.h)) : 1;
-		if (Math.abs(cam.fov - wantFov * portrait) > 0.05) { cam.fov = lerp(cam.fov, wantFov * portrait, 1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix(); }
+		const fovT = Math.min(96, wantFov * portrait); // [U-10] en vertical, como mucho 96° (más, y todo se ve lejano y diminuto)
+		if (Math.abs(cam.fov - fovT) > 0.05) { cam.fov = lerp(cam.fov, fovT, 1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix(); }
 		cam.position.copy(this.camPos);
 		if (this.shake > 0 && !this.reduceMotion) cam.position.add(new THREE.Vector3((Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2, (Math.random() - 0.5) * this.shake * 2.2));
 		cam.lookAt(this.camLook);
@@ -763,6 +765,25 @@ class View {
 			this.sun.position.set(this.sunFocus.x - 50, 110, this.sunFocus.z + 70);
 			this.sun.target.updateMatrixWorld();
 		}
+	}
+	// [U-10] Giro automático de la cámara. «ball»: mira del jugador hacia el balón (o hacia la portería rival si lo
+	// llevas), con zona muerta y suavizado; «follow»: como el DOC 05 §5.9, nunca más de 30° del eje de ataque.
+	autoYaw(dt, p, b) {
+		const AC = ARC.Camera, now = this.t;
+		if (this.manualYawUntil && now < this.manualYawUntil) return;
+		const base = p.side < 0 ? 0 : Math.PI;
+		let target;
+		if (b.holder === p) { const mo = mouthOf(-p.side); target = Math.atan2(mo.z - p.z, -p.side * HL - p.x); }
+		else {
+			const px = b.x + b.vx * 0.25, pz = b.z + b.vz * 0.25, d = hyp(px - p.x, pz - p.z);
+			if (d < AC.ballCamMinDist) return;
+			target = Math.atan2(pz - p.z, px - p.x);
+		}
+		if (this.camMode === 'follow') { const lim = C.Camera.MaxAutoRotateDeg * RAD; target = base + clamp(angDiff(base, target), -lim, lim); }
+		else if (this.camMode !== 'ball') return;
+		const diff = angDiff(this.yaw, target);
+		if (Math.abs(diff) < AC.ballCamDeadDeg * RAD) return;
+		this.yaw += diff * (1 - Math.exp(-AC.ballCamRate * dt));
 	}
 	project(x, y, z) {
 		const v = new THREE.Vector3(x, y, z).project(this.camera);

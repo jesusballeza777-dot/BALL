@@ -55,6 +55,14 @@ fiesta de colores, obstáculos, porterías que se mueven o cambian de tamaño, v
 **cañones**, **tormenta eléctrica**, **pista de hielo** y **cintas transportadoras**. Estadios: Playa, Nieve, Tejado, Luna, Volcán,
 Discoteca, Fondo marino y Selva.
 
+### Seguir el balón y controles finos (U-10)
+
+- **Cámara al balón** (por defecto): gira sola para tener a tu Blandito y al balón en pantalla; con el balón en las manos mira a la
+  portería rival. B alterna Balón → Detrás → Lateral; en Ajustes eliges también el campo de visión, la distancia y la sensibilidad.
+- **Leer el balón**: halo que se ve a lo lejos, línea de altura, marca amarilla de dónde caerá y anillo verde cuando está al alcance de tu patada.
+- **Tú**: etiqueta «★ Tú» destacada, anillo bajo tus pies y flecha en el suelo hacia donde miras.
+- **Controles más ágiles**: arrancas, frenas y giras antes, sin tambaleo por giro brusco y con más control en el aire; joystick flotante.
+
 ### Balón vivo y campo con vida (U-09)
 
 - El balón **bota, rebota en las paredes y el cristal** (nunca sale), los choques lo levantan y se **patea suelto** desde cualquier parte.

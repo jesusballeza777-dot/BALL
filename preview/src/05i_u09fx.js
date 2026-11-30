@@ -124,6 +124,7 @@ Object.assign(View.prototype, {
 		this.aimRing.add(ar, ad, ax); this.aimRing.position.y = 0.16; sc.add(this.aimRing); this.aimRingParts = [ar, ad, ax];
 		// Halo del balón caliente.
 		this.hotHalo = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), U9.glow('#ff4a10', 0)); sc.add(this.hotHalo);
+		this.buildReadability(sim);
 		// Hielo (modo): una capa brillante sobre el césped.
 		this.iceSheet = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 2 * HW), new THREE.MeshBasicMaterial({ color: '#cfefff', transparent: true, opacity: 0, depthWrite: false })); this.iceSheet.rotation.x = -Math.PI / 2; this.iceSheet.position.y = 0.06; sc.add(this.iceSheet);
 	},
@@ -233,7 +234,91 @@ Object.assign(View.prototype, {
 		this.hotHalo.material.opacity = heat * 0.55;
 		if (heat > 0) { this.ballMesh.material.emissive.set('#ff3a00'); this.ballMesh.material.emissiveIntensity = Math.max(this.ballMesh.material.emissiveIntensity, heat * (0.6 + 0.3 * Math.sin(t * 24))); if (this.parts && Math.random() < heat * dt * 30) this.parts.spawn({ x: b.x, y: b.y + BR, z: b.z, vy: 4, life: 0.5, size: 0.6, color: '#ff8a20', geo: 'flame', add: true, grav: -3 }); }
 		if (this.aimRing.visible) { this.aimRingParts[0].rotation.z += dt * 2; this.aimRingParts[1].material.opacity = 0.18 + 0.08 * Math.sin(t * 8); }
+		this.updateReadability(dt);
 		this.updateCrowd(dt);
+	},
+	// ── [U-10] Leer el balón y encontrarte siempre ─────────────────────────
+	buildReadability(sim) {
+		const sc = this.scene, R = this.rd = {};
+		const radial = canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.55, 'rgba(255,255,255,0)'); r.addColorStop(0.68, 'rgba(255,255,255,.95)'); r.addColorStop(0.8, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+		// Halo del balón: nunca se ve más pequeño que minBallPixels (a lo lejos sigue siendo fácil de seguir).
+		R.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial, color: '#fff6c8', transparent: true, depthWrite: false, depthTest: false, opacity: 0.85 })); R.halo.renderOrder = 998; sc.add(R.halo);
+		// Línea de altura (del balón al suelo) y anillo bajo el balón.
+		const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+		R.line = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: '#ffffff', dashSize: 0.8, gapSize: 0.6, transparent: true, opacity: 0.75 })); R.line.frustumCulled = false; sc.add(R.line);
+		R.under = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 36), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); R.under.rotation.x = -Math.PI / 2; sc.add(R.under);
+		// Dónde va a caer.
+		R.land = new THREE.Group();
+		const l1 = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 40), new THREE.MeshBasicMaterial({ color: '#ffd23c', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); l1.rotation.x = -Math.PI / 2;
+		const l2 = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: '#ffd23c', transparent: true, opacity: 0.18, depthWrite: false })); l2.rotation.x = -Math.PI / 2;
+		const l3 = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 20), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide })); l3.rotation.x = -Math.PI / 2;
+		R.land.add(l1, l2, l3); R.landParts = [l1, l2, l3]; R.land.position.y = 0.13; sc.add(R.land);
+		// Al alcance de tu patada: anillo verde alrededor del balón.
+		R.kick = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 6, 36), new THREE.MeshBasicMaterial({ color: '#5fe08a', transparent: true, opacity: 0.95, depthWrite: false, depthTest: false })); R.kick.renderOrder = 997; sc.add(R.kick);
+		// Tu marcador: flecha sobre la cabeza que se ve a través de todo, y flecha en el suelo hacia donde miras.
+		const me = sim.human;
+		const col = me ? (C.Teams[me.team].light || C.Teams[me.team].color) : '#ffffff';
+		R.mark = new THREE.Group();
+		const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.6, 4), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true })); cone.rotation.x = Math.PI; cone.renderOrder = 999;
+		const rim = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.0, 4), new THREE.MeshBasicMaterial({ color: '#1a1030', depthTest: false, transparent: true })); rim.rotation.x = Math.PI; rim.renderOrder = 998; rim.position.y = 0.12;
+		R.mark.add(rim, cone); sc.add(R.mark);
+		const arrowShape = new THREE.Shape(); arrowShape.moveTo(0, 1.4); arrowShape.lineTo(0.9, 0); arrowShape.lineTo(0.3, 0.15); arrowShape.lineTo(0, -0.2); arrowShape.lineTo(-0.3, 0.15); arrowShape.lineTo(-0.9, 0); arrowShape.closePath();
+		R.face = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); R.face.rotation.x = -Math.PI / 2; sc.add(R.face);
+		R.meRing = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.9, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); R.meRing.rotation.x = -Math.PI / 2; sc.add(R.meRing);
+		R.mark.visible = false; // la etiqueta «★ Tú» ya te marca (una flecha alta parecía señalar al balón)
+		for (const o of [R.face, R.meRing]) o.visible = !!me;
+	},
+	// Trayectoria del balón (gravedad y frenado del aire) hasta tocar el suelo: punto y tiempo de caída.
+	predictLanding(b, sim) {
+		let x = b.x, y = b.y, z = b.z, vx = b.vx, vy = b.vy, vz = b.vz, t = 0;
+		const g = GRAV * sim.gMul * sim.bm.gravity, k = Math.exp(-BF.damping * sim.bm.damping / 30), dt = 1 / 30;
+		while (t < 3) {
+			if (!(b.noGravUntil > sim.t + t)) vy -= g * dt;
+			x += vx * dt; y += vy * dt; z += vz * dt; vx *= k; vz *= k; t += dt;
+			if (Math.abs(z) > HW - BR) { z = Math.sign(z) * (HW - BR); vz = -vz * BF.wallRestitution; }
+			if (Math.abs(x) > HL - BR && !inMouth(Math.sign(x), z)) { x = Math.sign(x) * (HL - BR); vx = -vx * BF.endWallRestitution; }
+			if (y <= BR && vy < 0) return { x, z, t };
+		}
+		return null;
+	},
+	updateReadability(dt) {
+		const R = this.rd, sim = this.sim, b = sim.ball, t = this.t;
+		if (!R) return;
+		const free = !b.holder, h = b.y - BR, cam = this.camera;
+		// Halo con tamaño mínimo en pantalla.
+		const dCam = cam.position.distanceTo(this.ballMesh.position);
+		const perPx = (2 * dCam * Math.tan((cam.fov * RAD) / 2)) / Math.max(1, this.h);
+		const size = Math.max(BR * 2.9, ARC.Camera.minBallPixels * perPx * 2.2);
+		R.halo.position.copy(this.ballMesh.position); R.halo.scale.set(size, size, 1);
+		R.halo.material.opacity = free ? 0.18 + 0.6 * clamp((dCam - 35) / 70, 0, 1) : 0.12; // casi invisible de cerca, muy visible de lejos
+		// Línea de altura y anillo bajo el balón.
+		const air = free && h > 1.5;
+		R.line.visible = air; R.under.visible = free;
+		if (air) { const a = R.line.geometry.attributes.position; a.setXYZ(0, b.x, b.y - BR, b.z); a.setXYZ(1, b.x, 0.15, b.z); a.needsUpdate = true; R.line.computeLineDistances(); }
+		if (free) { R.under.position.set(b.x, 0.12, b.z); const r = BR * (1.05 + Math.min(h, 30) * 0.05); R.under.scale.set(r, r, 1); R.under.material.opacity = 0.45 + 0.4 * clamp(1 - h / 30, 0, 1); }
+		// Dónde va a caer (solo si vuela de verdad).
+		let land = null;
+		if (ARC.Camera.landingMarker && free && sim.playing && (h > 3 || b.vy > 6)) land = this.predictLanding(b, sim);
+		R.land.visible = !!(land && land.t > 0.15);
+		if (R.land.visible) {
+			R.land.position.set(land.x, 0.13, land.z);
+			const r = BR * (1.2 + Math.min(1.4, land.t) * 1.1);
+			R.land.scale.set(r, r, r);
+			R.landParts[1].material.opacity = 0.12 + 0.12 * Math.abs(Math.sin(t * 6));
+		}
+		// Al alcance de tu patada.
+		const me = sim.human;
+		const kick = !!(me && free && sim.state !== 'Presentacion' && sim.kickableBall(me) === b);
+		R.kick.visible = kick;
+		if (kick) { R.kick.position.copy(this.ballMesh.position); R.kick.lookAt(cam.position); const s2 = BR * (1.45 + 0.08 * Math.sin(t * 14)); R.kick.scale.setScalar(s2); }
+		// Tu marcador y hacia dónde miras.
+		if (me && R.mark.visible !== undefined) {
+			const m = this.models.get(me), base = m ? m.root.position : me;
+			R.mark.position.set(base.x, base.y + 10.2 + Math.sin(t * 4) * 0.35, base.z); R.mark.rotation.y += dt * 2.2;
+			R.meRing.position.set(me.x, 0.1, me.z); R.meRing.material.opacity = 0.6 + 0.3 * Math.sin(t * 5);
+			R.face.visible = me.state === 'Erguido' || me.state === 'Aire';
+			R.face.position.set(me.x + me.fx * 3.6, 0.14, me.z + me.fz * 3.6); R.face.rotation.z = Math.atan2(-me.fx, -me.fz);
+		}
 	},
 	u9StunFx(p) {
 		const g = new THREE.Group();
