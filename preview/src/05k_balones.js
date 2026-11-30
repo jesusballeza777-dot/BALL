@@ -351,3 +351,15 @@ View.prototype.ballDesignGlow = function (on) {
 	glow.visible = !!on;
 	return glow.visible;
 };
+
+// [U-12] Balón por defecto: si el partido no trae un diseño (sim.opts.ballDesign) y el jugador lleva el balón de
+// serie del vestidor (o ninguno), el balón es BL-01 «Estrella Clásica» de tela, con su contorno de QA-50 y el brillo
+// de gol. Si eligió otro balón del catálogo, se respeta. Lo llama buildArcade (05c_fx.js) al construir la vista.
+const BL_DEFAULT = 'BL01';
+View.prototype.applyDefaultBall = function (sim) {
+	if (!sim || (sim.opts && sim.opts.ballDesign)) return false;
+	const prof = typeof Profile !== 'undefined' && Profile.data, eq = prof && prof.equip;
+	const serie = typeof DEFAULT_EQUIP !== 'undefined' ? DEFAULT_EQUIP.balon : 'bal_trapo';
+	if (eq && eq.balon && eq.balon !== serie) return false;
+	return this.applyBallDesign(BL_DEFAULT);
+};
