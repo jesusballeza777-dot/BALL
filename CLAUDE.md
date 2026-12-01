@@ -42,7 +42,7 @@ Estructura del DOC 10; textos, comentarios y documentación en **español**.
 ## Comandos
 ```bash
 ./scripts/build.sh                 # sintaxis, referencias, rutas de Config, selene, pruebas y 3 lugares
-lune run tests/run.luau            # 533 pruebas (tests/specs/*.spec.luau)
+lune run tests/run.luau            # 564 pruebas (tests/specs/*.spec.luau)
 lune run scripts/check_release.luau --dia=N   # lista de publicación del DOC 14 §14.2 (1 = lunes)
 lune run scripts/check_config.luau # toda ruta Config.X.Y existe
 python3 scripts/check_refs.py      # toda llamada ctx.Modulo.fn existe
@@ -81,11 +81,13 @@ Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
   (`Arcade.StadiumHazards`, `04f_peligros.js`, `05o_peligros_fx.js`) y un director que lleva toda la agenda del aleatorio
   (`Arcade.Director`, `04e_director.js`, medido con `ritmo.js`); plan e informes en `docs/estudio/`; P-125…P-133 (§18).
 - U-17 (estadios Playa, Nieve y Tejado): `Config.StadiumSkins`, `Logic/StadiumSkin` (plano de montaje, presupuesto y línea de
-  tiempo, puro), `Arena/SkinMount` y `Arena/StadiumPresenter` (cliente: una piel por arena en `Deco > Piel`, solo
-  presentación, y ambiente sincronizado con `hazardWarn`/`hazard` por la hora del servidor). Interruptor `pieles_estadio`
-  (apagado por defecto). Plantillas en `ReplicatedStorage/TB_Assets/Estadios` (Rojo no las gestiona; **ningún ID
+  tiempo, puro), `Arena/SkinMount` (montaje), `Arena/SkinController` (estado, sin servicios, probado en Lune) y
+  `Arena/StadiumPresenter` (solo conexiones): una piel por arena en `Deco > Piel`, solo presentación, y ambiente
+  sincronizado con `hazardWarn`/`hazard` por la hora del servidor. El reloj de los peligros del servidor es puro
+  (`StadiumDefinition.periodicStep/gate/pendingWarn`). Interruptor `pieles_estadio` (apagado por defecto; en Studio se
+  fuerza con el atributo `TB_Switch_pieles_estadio` en `Workspace`). Plantillas en `ReplicatedStorage/TB_Assets/Estadios` (Rojo no las gestiona; **ningún ID
   inventado**). Paso manual: `docs/estadios/IMPORTAR_ESTADIOS.md`; manifiesto: `docs/estadios/manifiesto.json`; láminas del
-  documento en `docs/arte/estadios/`; pruebas en `u17_estadios.spec`; P-135…P-150 (§19).
+  documento en `docs/arte/estadios/`; pruebas en `u17_estadios.spec`; P-135…P-156 (§19).
 - U-10 (cámara al balón, ayudas para leer el balón, controles más finos): `Config.Arcade.Feel` y `Config.Arcade.Camera`;
   `View.autoYaw` (05_render), `buildReadability`/`updateReadability` (05i), joystick flotante (06_ui); P-85…P-88 (§12).
 

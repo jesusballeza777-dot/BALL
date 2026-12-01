@@ -8,6 +8,7 @@
   "jerarquia": "Estadio > Deco > Piel > Campo, Metas, Gradas, Telon, Animados",
   "nunca_se_ocultan": [
     "Linea",
+    "LineaHielo",
     "Circulo",
     "Colchoneta",
     "Limite",
@@ -16,7 +17,7 @@
     "BandaArena",
     "PistaHielo",
     "AroHielo",
-    "Aterrizaje",
+    "SueloPorteria",
     "Banquillo"
   ],
   "plantilla_base": {
@@ -63,8 +64,7 @@
   "presupuesto_triangulos": 45000,
   "se_ocultan_solo_en_el_cliente": {
     "Campo": [
-      "CampoBase",
-      "SueloPorteria"
+      "CampoBase"
     ],
     "Gradas": [
       "Grada",
@@ -113,7 +113,7 @@
           "op": "anclar"
         }
       ],
-      "documento": "TRAPOBALL_Estadios_Modelado_y_Produccion.pdf, pp. 8–11",
+      "documento": "«TRAPOBALL · Estadios: modelado y producción», pp. 8–11 (el PDF no está en el repositorio; su texto, en docs/arte/estadios/documento_estadios.txt)",
       "elementos": [
         {
           "aro": {
@@ -217,8 +217,8 @@
           "linea_de_gol_x": 56,
           "motivo": "",
           "presupuesto": 45000,
-          "repeticiones_tela_ancho": 16,
-          "repeticiones_tela_largo": 28,
+          "repeticiones_tela_ancho_proto": 16,
+          "repeticiones_tela_largo_proto": 28,
           "sectores_banda": 1,
           "sectores_casan": true,
           "sectores_fondo": 1,
@@ -233,8 +233,8 @@
           "linea_de_gol_x": 168,
           "motivo": "cota_superior_excede",
           "presupuesto": 45000,
-          "repeticiones_tela_ancho": 48,
-          "repeticiones_tela_largo": 84,
+          "repeticiones_tela_ancho_proto": 48,
+          "repeticiones_tela_largo_proto": 84,
           "sectores_banda": 3,
           "sectores_casan": true,
           "sectores_fondo": 3,
@@ -249,8 +249,8 @@
           "linea_de_gol_x": 224,
           "motivo": "cota_superior_excede",
           "presupuesto": 45000,
-          "repeticiones_tela_ancho": 64,
-          "repeticiones_tela_largo": 112,
+          "repeticiones_tela_ancho_proto": 64,
+          "repeticiones_tela_largo_proto": 112,
           "sectores_banda": 4,
           "sectores_casan": true,
           "sectores_fondo": 4,
@@ -283,7 +283,7 @@
           "op": "anclar"
         }
       ],
-      "documento": "TRAPOBALL_Estadios_Modelado_y_Produccion.pdf, pp. 4–7",
+      "documento": "«TRAPOBALL · Estadios: modelado y producción», pp. 4–7 (el PDF no está en el repositorio; su texto, en docs/arte/estadios/documento_estadios.txt)",
       "elementos": [
         {
           "asiento_s": 1.5,
@@ -387,8 +387,8 @@
           "linea_de_gol_x": 56,
           "motivo": "",
           "presupuesto": 45000,
-          "repeticiones_tela_ancho": 16,
-          "repeticiones_tela_largo": 28,
+          "repeticiones_tela_ancho_proto": 16,
+          "repeticiones_tela_largo_proto": 28,
           "sectores_banda": 1,
           "sectores_casan": true,
           "sectores_fondo": 1,
@@ -403,8 +403,8 @@
           "linea_de_gol_x": 168,
           "motivo": "cota_superior_excede",
           "presupuesto": 45000,
-          "repeticiones_tela_ancho": 48,
-          "repeticiones_tela_largo": 84,
+          "repeticiones_tela_ancho_proto": 48,
+          "repeticiones_tela_largo_proto": 84,
           "sectores_banda": 3,
           "sectores_casan": true,
           "sectores_fondo": 3,
@@ -419,8 +419,8 @@
           "linea_de_gol_x": 224,
           "motivo": "cota_superior_excede",
           "presupuesto": 45000,
-          "repeticiones_tela_ancho": 64,
-          "repeticiones_tela_largo": 112,
+          "repeticiones_tela_ancho_proto": 64,
+          "repeticiones_tela_largo_proto": 112,
           "sectores_banda": 4,
           "sectores_casan": true,
           "sectores_fondo": 4,
@@ -453,7 +453,7 @@
           "op": "anclar"
         }
       ],
-      "documento": "TRAPOBALL_Estadios_Modelado_y_Produccion.pdf, pp. 12–15",
+      "documento": "«TRAPOBALL · Estadios: modelado y producción», pp. 12–15 (el PDF no está en el repositorio; su texto, en docs/arte/estadios/documento_estadios.txt)",
       "elementos": [
         {
           "aviso_s": 2,
@@ -582,8 +582,8 @@
           "linea_de_gol_x": 56,
           "motivo": "",
           "presupuesto": 45000,
-          "repeticiones_tela_ancho": 16,
-          "repeticiones_tela_largo": 28,
+          "repeticiones_tela_ancho_proto": 16,
+          "repeticiones_tela_largo_proto": 28,
           "sectores_banda": 1,
           "sectores_casan": true,
           "sectores_fondo": 1,
@@ -598,8 +598,8 @@
           "linea_de_gol_x": 168,
           "motivo": "cota_superior_excede",
           "presupuesto": 45000,
-          "repeticiones_tela_ancho": 48,
-          "repeticiones_tela_largo": 84,
+          "repeticiones_tela_ancho_proto": 48,
+          "repeticiones_tela_largo_proto": 84,
           "sectores_banda": 3,
           "sectores_casan": true,
           "sectores_fondo": 3,
@@ -614,8 +614,8 @@
           "linea_de_gol_x": 224,
           "motivo": "cota_superior_excede",
           "presupuesto": 45000,
-          "repeticiones_tela_ancho": 64,
-          "repeticiones_tela_largo": 112,
+          "repeticiones_tela_ancho_proto": 64,
+          "repeticiones_tela_largo_proto": 112,
           "sectores_banda": 4,
           "sectores_casan": true,
           "sectores_fondo": 4,

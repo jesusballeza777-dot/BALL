@@ -132,6 +132,70 @@ function StadiumDefinition.fireTimes(el, halfDuration: number): { number }
 	return out
 end
 
+--[[
+	Reloj de un elemento periódico con el reloj del partido [D-40]: el mismo instante para todos.
+	`state` = { idx = {}, warn = {}, muted = {} } (una tabla por partido); `key` identifica el elemento.
+	Devuelve qué toca en este paso y cuánto falta para el disparo:
+	  "fire", 0          → dispara (una vez por ciclo, en los primeros 0,25 s)
+	  "warn", restante   → avisa (una vez por ciclo, cuando falta `warning` o menos; nunca menos de `minWarning` de margen)
+	  nil, restante      → nada
+]]
+function StadiumDefinition.periodicStep(state, key: string, el, elapsed: number, minWarning: number): (string?, number)
+	if (el.period or 0) <= 0 then
+		return nil, 0
+	end
+	local period = el.period
+	local idx = math.floor((elapsed - (el.phase or 0)) / period)
+	local phase = elapsed - (el.phase or 0) - idx * period
+	if idx >= 1 and phase < 0.25 and state.idx[key] ~= idx then
+		state.idx[key] = idx
+		return "fire", 0
+	end
+	local warning = math.max(el.warning or 0, minWarning)
+	if period - phase <= warning and state.warn[key] ~= idx then
+		state.warn[key] = idx
+		return "warn", period - phase
+	end
+	return nil, period - phase
+end
+
+-- ¿Hay un aviso ya dado cuyo disparo aún no ha llegado? Devuelve lo que falta (reloj del partido) o nil.
+-- Sirve para repetir el aviso cuando el juego se reanuda tras un gol o una falta: el reloj estuvo parado y los
+-- clientes ya dieron el aviso por caducado.
+function StadiumDefinition.pendingWarn(state, key: string, el, elapsed: number, minWarning: number): number?
+	if (el.period or 0) <= 0 then
+		return nil
+	end
+	local period = el.period
+	local idx = math.floor((elapsed - (el.phase or 0)) / period)
+	local phase = elapsed - (el.phase or 0) - idx * period
+	local warning = math.max(el.warning or 0, minWarning)
+	if state.warn[key] == idx and period - phase <= warning and not state.muted[key] then
+		return period - phase
+	end
+	return nil
+end
+
+--[[
+	Compuerta de un interruptor de LiveOps sobre un aviso o un disparo [D-40: todo disparo va anunciado].
+	`on` = el interruptor está encendido AHORA. Si el aviso se suprime (interruptor apagado), el disparo de ese
+	ciclo también se salta aunque el interruptor se encienda entre medias: nunca hay disparo sin su aviso.
+	Devuelve si el aviso o el disparo deben salir.
+]]
+function StadiumDefinition.gate(state, key: string, what: string, on: boolean): boolean
+	if what == "warn" then
+		state.muted[key] = if on then nil else true
+		return on
+	end
+	local muted = state.muted[key] == true
+	state.muted[key] = nil
+	return on and not muted
+end
+
+function StadiumDefinition.newClock()
+	return { idx = {}, warn = {}, muted = {} }
+end
+
 -- Cañones del Tejado en espacio local: origen, diana y dirección del chorro.
 function StadiumDefinition.cannons(name: string)
 	local st = (Config.Stadiums :: any)[name]

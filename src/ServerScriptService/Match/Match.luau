@@ -1399,26 +1399,18 @@ end
 ---------------------------------------------------------------------------
 -- Elementos del estadio como datos (DOC 03 §3.9–3.12) [D-40]
 ---------------------------------------------------------------------------
--- Disparo y aviso de un elemento periódico con el reloj del partido (el mismo instante para todos).
-local function periodic(self, key: string, el, elapsed: number): string?
-	if (el.period or 0) <= 0 then
-		return nil
-	end
-	local period = el.period
-	local idx = math.floor((elapsed - (el.phase or 0)) / period)
-	local phase = elapsed - (el.phase or 0) - idx * period
-	self.hazardIdx = self.hazardIdx or {}
-	self.hazardWarn = self.hazardWarn or {}
-	if idx >= 1 and phase < 0.25 and self.hazardIdx[key] ~= idx then
-		self.hazardIdx[key] = idx
-		return "fire"
-	end
-	local warning = math.max(el.warning or 0, Config.Stadiums.MinWarning)
-	if period - phase <= warning and self.hazardWarn[key] ~= idx then
-		self.hazardWarn[key] = idx
-		return "warn"
-	end
-	return nil
+-- El reloj de cada elemento periódico y la compuerta de LiveOps son reglas puras (Logic/StadiumDefinition:
+-- periodicStep, pendingWarn y gate), probadas en Lune.
+
+-- [U-17] Aviso de un peligro: lleva su hora del servidor y lo que falta DE VERDAD para el disparo, y queda en los
+-- atributos de la arena (el ambiente del cliente se sincroniza con ellos y quien entra tarde cae en la misma pose).
+local function warnHazard(self, kind: string, remaining: number)
+	local at = Workspace:GetServerTimeNow()
+	local model = self.arena.model
+	model:SetAttribute("HzKind", kind)
+	model:SetAttribute("HzWarnFor", remaining)
+	model:SetAttribute("HzWarnAt", at)
+	self:broadcast("hazardWarn", { kind = kind, inSeconds = remaining, at = at })
 end
 
 local function stepHazards(self, _t: number)
@@ -1431,23 +1423,31 @@ local function stepHazards(self, _t: number)
 		return
 	end
 	local elapsed = self.clock.elapsed
+	local minWarning = Config.Stadiums.MinWarning
+	self.hazardClock = self.hazardClock or StadiumDefinition.newClock()
+	local clock = self.hazardClock
+	-- [U-17] El juego se reanuda tras un gol o una falta: el reloj del partido estuvo parado y los clientes dieron
+	-- por caducado el aviso que hubiera en curso. Se repite con lo que falta de verdad.
+	local nowS = Workspace:GetServerTimeNow()
+	local resumed = self.hazardStepAt ~= nil and nowS - self.hazardStepAt > Config.StadiumSkins.Presentation.ResumeGap
+	self.hazardStepAt = nowS
 	for i, el in hz.elements or {} do
 		local key = el.kind .. i
-		local what = periodic(self, key, el, elapsed)
-		if what == "warn" and el.kind == "Ola" and not ctx.LiveOps.switchOn("OlaPlaya") then
-			continue -- [U-17] con la ola apagada tampoco se avisa (antes sonaba un aviso que no llegaba a nada)
-		elseif what == "warn" then
-			-- [U-17] El aviso lleva su hora del servidor y queda en los atributos de la arena: el ambiente del
-			-- cliente (Arena/StadiumPresenter) se sincroniza con ella y quien entra tarde cae en la misma pose.
-			local at = Workspace:GetServerTimeNow()
-			local inSeconds = math.max(el.warning or 0, Config.Stadiums.MinWarning)
-			local model = self.arena.model
-			model:SetAttribute("HzKind", el.kind)
-			model:SetAttribute("HzWarnFor", inSeconds)
-			model:SetAttribute("HzWarnAt", at)
-			self:broadcast("hazardWarn", { kind = el.kind, inSeconds = inSeconds, at = at })
-		elseif what == "fire" and el.kind == "Ola" and not ctx.LiveOps.switchOn("OlaPlaya") then
-			continue -- [§14.3] interruptor «Ola de Playa»: la ola deja de dispararse (el aviso en curso caduca solo)
+		-- [§14.3] Interruptor «Ola de Playa». Apagado: ni aviso ni disparo; y un disparo nunca sale sin su aviso,
+		-- aunque el interruptor se encienda entre medias (StadiumDefinition.gate, D-40).
+		local on = el.kind ~= "Ola" or ctx.LiveOps.switchOn("OlaPlaya")
+		if resumed then
+			local left = StadiumDefinition.pendingWarn(clock, key, el, elapsed, minWarning)
+			if left and on then
+				warnHazard(self, el.kind, left)
+			end
+		end
+		local what, remaining = StadiumDefinition.periodicStep(clock, key, el, elapsed, minWarning)
+		if what and not StadiumDefinition.gate(clock, key, what, on) then
+			continue
+		end
+		if what == "warn" then
+			warnHazard(self, el.kind, remaining)
 		elseif what == "fire" and el.kind == "Ola" then
 			-- Playa (§3.10 #11): ola en las dos bandas a la vez; empuja hacia el centro y provoca Tambaleo,
 			-- nunca Caída.

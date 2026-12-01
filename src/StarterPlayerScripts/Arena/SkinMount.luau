@@ -12,13 +12,18 @@
 
 	Contrato con el juego (encargo §2):
 	· Todo lo que se monta queda anclado, sin colisión, sin contacto y sin consulta, sin etiquetas ni atributos de
-	  juego (TB_Grabbable, TB_Floor) y sin scripts. La física, los agarres, las redes, el plano de gol, las consultas
-	  del balón y las cuatro colchonetas siguen siendo los del constructor.
-	· Las piezas nativas que la piel tapa solo se ocultan EN ESTE CLIENTE (LocalTransparencyModifier) y se
-	  restauran al desmontar. Líneas, círculo, colchonetas, límites y marcadores de peligro no se ocultan nunca.
+	  juego (TB_Grabbable, TB_Floor), sin scripts, sonidos, restricciones ni avisos de proximidad, y se sanea ANTES
+	  de entrar en el árbol. La física, los agarres, las redes, el plano de gol, las consultas del balón y las cuatro
+	  colchonetas siguen siendo los del constructor.
+	· Una pieza nativa solo se oculta si una pieza de la piel la CUBRE de verdad (si no, se queda a la vista y se
+	  anota `sin_cobertura`), solo EN ESTE CLIENTE (LocalTransparencyModifier) y marcada con un atributo local para
+	  poder restaurarla siempre. Líneas, círculo, colchonetas, límites, suelos y marcadores de peligro no se ocultan.
+	· La plantilla se mide (ya escalada) antes de montarla; si no cumple, queda el estadio nativo y el motivo escrito.
 	· Sin servicios de Roblox: se prueba en Lune con Instances reales (tests/specs/u17_estadios.spec.luau).
 
-	SIN VERIFICAR EN STUDIO: no había Studio ni el paquete ESTADIOS_TRAPOBALL al escribirlo.
+	SIN VERIFICAR EN STUDIO: no había Studio ni el paquete ESTADIOS_TRAPOBALL al escribirlo. `GetPivot`, `ScaleTo` y
+	`PivotOffset` no existen en Lune: esas ramas llevan caída a lo que sí se puede probar y están en la lista de
+	comprobaciones del procedimiento.
 ]]
 
 local SkinMount = {}
@@ -40,7 +45,10 @@ local function parts(inst: Instance): { BasePart }
 	return out
 end
 
--- Pivote de una pieza: la pieza marcada como pivote, el pivote del modelo o, si no hay, su primera parte.
+--[[
+	Pivote de una pieza: la pieza marcada como pivote; si no, el pivote que le puso el artista (`GetPivot`, que en
+	una BasePart incluye su PivotOffset); y si el motor no lo da (Lune), la parte principal o la primera.
+]]
 local function pivotOf(inst: Instance, marker: string?): CFrame
 	if marker then
 		local m = inst:FindFirstChild(marker, true)
@@ -50,14 +58,14 @@ local function pivotOf(inst: Instance, marker: string?): CFrame
 			return m.WorldCFrame
 		end
 	end
-	if inst:IsA("BasePart") then
-		return inst.CFrame
-	end
 	local ok, cf = pcall(function()
 		return (inst :: any):GetPivot()
 	end)
 	if ok and typeof(cf) == "CFrame" then
 		return cf
+	end
+	if inst:IsA("BasePart") then
+		return inst.CFrame
 	end
 	local primary = inst:IsA("Model") and (inst :: Model).PrimaryPart
 	if primary then
@@ -87,26 +95,40 @@ local function axisScale(rot: CFrame, sx: number, sz: number): Vector3
 	return Vector3.new(f(rot.RightVector), f(rot.UpVector), f(rot.LookVector))
 end
 
--- Extremos de una pieza a lo largo de X y de Z en el espacio de `pivot` (caja alineada con el campo).
-local function extents(inst: Instance, pivot: CFrame): (number, number, number, number)
-	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+-- Caja de una pieza en el espacio de `pivot`, alineada con el campo: { minX, maxX, minZ, maxZ, maxY } o nil.
+local function box(inst: Instance, pivot: CFrame)
+	local b = nil
 	for _, p in parts(inst) do
 		local rel = pivot:ToObjectSpace(p.CFrame)
 		local s = p.Size
 		local r, u, l = rel.RightVector, rel.UpVector, rel.LookVector
 		local ex = (math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z) / 2
+		local ey = (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(l.Y) * s.Z) / 2
 		local ez = (math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z) / 2
-		minX, maxX = math.min(minX, rel.Position.X - ex), math.max(maxX, rel.Position.X + ex)
-		minZ, maxZ = math.min(minZ, rel.Position.Z - ez), math.max(maxZ, rel.Position.Z + ez)
+		local c = rel.Position
+		if not b then
+			b = { minX = c.X - ex, maxX = c.X + ex, minZ = c.Z - ez, maxZ = c.Z + ez, maxY = c.Y + ey }
+		else
+			b.minX, b.maxX = math.min(b.minX, c.X - ex), math.max(b.maxX, c.X + ex)
+			b.minZ, b.maxZ = math.min(b.minZ, c.Z - ez), math.max(b.maxZ, c.Z + ez)
+			b.maxY = math.max(b.maxY, c.Y + ey)
+		end
 	end
-	return minX, maxX, minZ, maxZ
+	return b
 end
 
+-- Clases que una pieza de decoración no puede traer (se destruyen en el clon).
+local FORBIDDEN = { "LuaSourceContainer", "Sound", "Constraint", "ProximityPrompt", "ClickDetector", "ForceField" }
+
 -- Deja una pieza como decoración pura: anclada, sin colisión, sin contacto, sin consulta y sin datos de juego.
-function SkinMount.sanitize(inst: Instance)
+function SkinMount.sanitize(inst: Instance, lowQuality: boolean?)
 	for _, d in inst:GetDescendants() do
-		if d:IsA("LuaSourceContainer") then
-			d:Destroy()
+		for _, class in FORBIDDEN do
+			local ok, is = pcall(d.IsA, d, class)
+			if ok and is then
+				d:Destroy()
+				break
+			end
 		end
 	end
 	local function clean(p: Instance)
@@ -119,6 +141,9 @@ function SkinMount.sanitize(inst: Instance)
 			if string.sub(name, 1, 3) == "TB_" then
 				p:SetAttribute(name, nil)
 			end
+		end
+		if lowQuality and p:IsA("ParticleEmitter") then
+			(p :: ParticleEmitter).Enabled = false -- calidad baja: sin partículas (las señales no dependen de ellas)
 		end
 	end
 	clean(inst)
@@ -139,31 +164,46 @@ end
 ---------------------------------------------------------------------------
 
 --[[
-	Mide el tapiz de la plantilla (capa Campo) en el espacio de su pivote. Devuelve
-	{ ok, length, width, centerX, centerZ, reason } — `ok` es false si no mide 112 × 64 centrado (± FitTolerance).
-	Una plantilla sin capa Campo no se mide (ok = true): solo viste alrededor.
+	Mide la plantilla (ya escalada) en el espacio de su pivote. Devuelve
+	{ ok, length, width, centerX, centerZ, top, meshes, reason }. `reason`:
+	  tapiz_fuera_de_medida → la capa Campo no mide 112 × 64 (± FitTolerance)
+	  pivote_descentrado    → el tapiz no está centrado en el pivote
+	  tapiz_fuera_de_cota   → su cara superior no está a cota cero (taparía las líneas nativas o dejaría ver el suelo)
+	  sin_pivote            → la plantilla no trae Campo ni una pieza `Pivote`: no hay con qué alinearla
+	  demasiadas_mallas     → trae muchas más mallas que el GLB móvil de la sede: parece el GLB de referencia
 ]]
-function SkinMount.check(template: Instance, cfg, yaw: number?)
+function SkinMount.check(template: Instance, cfg, yaw: number?, sede: string?, deps: any?)
 	local S = cfg.StadiumSkins
+	local out = { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, top = 0, meshes = 0, reason = "" }
+	for _, d in template:GetDescendants() do
+		if d:IsA("MeshPart") then
+			out.meshes += 1
+		end
+	end
+	local limit = if sede and deps then deps.StadiumSkin.meshLimit(sede, cfg) else 0
 	local campo = template:FindFirstChild("Campo")
-	if not campo then
-		return { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, reason = "" }
+	local b = campo and box(campo, pivotOf(template, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw or 0), 0))
+	if limit > 0 and out.meshes > limit then
+		out.reason = "demasiadas_mallas"
+	elseif not b then
+		if not template:FindFirstChild(S.PivotMarker, true) then
+			out.reason = "sin_pivote"
+		end
+	else
+		out.length, out.width = b.maxX - b.minX, b.maxZ - b.minZ
+		out.centerX, out.centerZ = (b.maxX + b.minX) / 2, (b.maxZ + b.minZ) / 2
+		out.top = b.maxY
+		local tol = S.FitTolerance
+		if math.abs(out.length - S.Template.length) > tol or math.abs(out.width - S.Template.width) > tol then
+			out.reason = "tapiz_fuera_de_medida"
+		elseif math.abs(out.centerX) > tol or math.abs(out.centerZ) > tol then
+			out.reason = "pivote_descentrado"
+		elseif out.top < S.TopRange[1] or out.top > S.TopRange[2] then
+			out.reason = "tapiz_fuera_de_cota"
+		end
 	end
-	local pivot = pivotOf(template, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw or 0), 0)
-	local minX, maxX, minZ, maxZ = extents(campo, pivot)
-	if minX == math.huge then
-		return { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, reason = "" }
-	end
-	local length, width = maxX - minX, maxZ - minZ
-	local cx, cz = (maxX + minX) / 2, (maxZ + minZ) / 2
-	local tol = S.FitTolerance
-	local reason = ""
-	if math.abs(length - S.Template.length) > tol or math.abs(width - S.Template.width) > tol then
-		reason = "tapiz_fuera_de_medida"
-	elseif math.abs(cx) > tol or math.abs(cz) > tol then
-		reason = "pivote_descentrado"
-	end
-	return { ok = reason == "", length = length, width = width, centerX = cx, centerZ = cz, reason = reason }
+	out.ok = out.reason == ""
+	return out
 end
 
 ---------------------------------------------------------------------------
@@ -175,11 +215,12 @@ local function startsWith(s: string, prefix: string): boolean
 end
 
 -- Registra un nodo animado con su pose de reposo (cada fotograma se parte del reposo: no hay deriva).
-local function registerNode(nodes, inst: Instance, kind: string, rest: CFrame, cfg, standIn: boolean)
+-- `id` = a qué pertenece: la banda ("Norte"/"Sur") para la ola y el cañón ("A"/"B") para el fuelle.
+local function registerNode(nodes, inst: Instance, kind: string, id: string, rest: CFrame, cfg, standIn: boolean)
 	local NP = cfg.StadiumSkins.NodeParts
-	local entry = { inst = inst, kind = kind, rest = rest, parts = {}, standIn = standIn, live = true }
+	local entry = { inst = inst, kind = kind, id = id, rest = rest, parts = {}, standIn = standIn, signal = false }
 	for _, p in parts(inst) do
-		table.insert(entry.parts, {
+		local e = {
 			part = p,
 			rel = rest:ToObjectSpace(p.CFrame),
 			size = p.Size,
@@ -188,7 +229,9 @@ local function registerNode(nodes, inst: Instance, kind: string, rest: CFrame, c
 			fixed = startsWith(p.Name, NP.fixed),
 			foam = startsWith(p.Name, NP.foam),
 			glow = startsWith(p.Name, NP.glow),
-		})
+		}
+		entry.signal = entry.signal or e.foam or e.glow
+		table.insert(entry.parts, e)
 	end
 	nodes[kind] = nodes[kind] or {}
 	table.insert(nodes[kind], entry)
@@ -196,7 +239,8 @@ local function registerNode(nodes, inst: Instance, kind: string, rest: CFrame, c
 end
 
 -- Ola: todo el nodo sube `crest` studs (el borde del campo no se mueve) y la espuma cambia de opacidad.
-function SkinMount.applyOla(node, crest: number, foam: number)
+-- `tint` (movimiento reducido) pinta la espuma de un color que contrasta con la arena; nil = su color.
+function SkinMount.applyOla(node, crest: number, foam: number, tint: Color3?)
 	local lifted = CFrame.new(0, crest, 0) * node.rest
 	for _, e in node.parts do
 		if not e.fixed then
@@ -204,6 +248,7 @@ function SkinMount.applyOla(node, crest: number, foam: number)
 		end
 		if e.foam then
 			e.part.Transparency = 1 - foam * (1 - e.transparency)
+			e.part.Color = tint or e.color
 		end
 	end
 end
@@ -241,7 +286,7 @@ function SkinMount.applyBanderin(node, degrees: number)
 end
 
 ---------------------------------------------------------------------------
--- Montaje
+-- Piezas nativas: ocultar solo a la vista y restaurar siempre
 ---------------------------------------------------------------------------
 
 local function folder(parent: Instance, name: string): Instance
@@ -254,9 +299,93 @@ local function folder(parent: Instance, name: string): Instance
 	return f
 end
 
--- Coloca un clon de `piece` en la cancha. `rel` = su CFrame en el espacio de la plantilla; `place` = dónde va.
-local function placeClone(piece: Instance, piecePivot: CFrame, rel: CFrame, place, origin: CFrame, parent: Instance)
+local function warn1(mounted, text: string)
+	if not table.find(mounted.stats.warnings, text) then
+		table.insert(mounted.stats.warnings, text)
+	end
+end
+
+-- Oculta una pieza nativa SOLO en este cliente, la marca y la apunta para restaurarla al desmontar.
+function SkinMount.hide(mounted, part: BasePart, cfg)
+	if not table.find(mounted.hidden, part) then
+		part.LocalTransparencyModifier = 1
+		part:SetAttribute(cfg.StadiumSkins.HiddenAttribute, true)
+		table.insert(mounted.hidden, part)
+	end
+end
+
+-- Devuelve a la vista cualquier pieza de la arena que una piel anterior dejara oculta (montaje interrumpido,
+-- error a medias, piel desmontada sin su registro). Se llama siempre antes de montar.
+function SkinMount.restore(arena: Instance, cfg)
+	local attr = cfg.StadiumSkins.HiddenAttribute
+	for _, d in arena:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute(attr) == true then
+			d.LocalTransparencyModifier = 0
+			d:SetAttribute(attr, nil)
+		end
+	end
+end
+
+-- ¿Cubre de verdad la piel a esta pieza nativa? Su centro debe caer dentro de una pieza de la capa (± FitTolerance).
+local function covered(mounted, layer: string, part: BasePart, cfg): boolean
+	local tol = cfg.StadiumSkins.FitTolerance
+	local c = mounted.origin:ToObjectSpace(part.CFrame).Position
+	for _, b in mounted.boxes[layer] or {} do
+		if c.X >= b.minX - tol and c.X <= b.maxX + tol and c.Z >= b.minZ - tol and c.Z <= b.maxZ + tol then
+			return true
+		end
+	end
+	return false
+end
+
+-- Decide si una pieza nativa se oculta con la piel montada (y lo hace). También sirve para las que llegan tarde.
+function SkinMount.considerNative(mounted, part: Instance, deps)
+	local SS, cfg = deps.StadiumSkin, deps.Config
+	local S = cfg.StadiumSkins
+	if mounted.gone or not part:IsA("BasePart") or part:IsDescendantOf(mounted.folder) then
+		return
+	end
+	-- Cañón nativo cuyo fuelle existe (de la piel o de maqueta).
+	for kind, prefix in S.NodeNative do
+		if startsWith(part.Name, prefix) then
+			local id = string.sub(part.Name, #prefix + 1)
+			for _, n in mounted.nodes[kind] or {} do
+				if n.id == id then
+					SkinMount.hide(mounted, part, cfg)
+				end
+			end
+			return
+		end
+	end
+	if not SS.hidesNative(part.Name, mounted.layers, mounted.signatures, cfg) then
+		return
+	end
+	if table.find(S.Signature, part.Name) then
+		SkinMount.hide(mounted, part, cfg) -- piezas firma: la plantilla lo declara (OcultaFirmas)
+		return
+	end
+	for layer, names in S.HideNative do
+		if table.find(names, part.Name) and mounted.layers[layer] then
+			if covered(mounted, layer, part, cfg) then
+				SkinMount.hide(mounted, part, cfg)
+			else
+				warn1(mounted, "sin_cobertura:" .. part.Name)
+			end
+			return
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Montaje
+---------------------------------------------------------------------------
+
+-- Clon de `piece` colocado en la cancha (sin emparentar). `rel` = su CFrame en la plantilla; `place` = dónde va.
+local function placeClone(piece: Instance, piecePivot: CFrame, rel: CFrame, place, origin: CFrame)
 	local clone = piece:Clone()
+	if not clone then
+		error("la pieza " .. piece.Name .. " no se puede clonar (Archivable apagado)")
+	end
 	local target = origin * (rotationOf(rel) + Vector3.new(place.x, rel.Position.Y, place.z))
 	local scaled = place.scaleX ~= 1 or place.scaleZ ~= 1
 	local stretchedUv = false
@@ -269,14 +398,16 @@ local function placeClone(piece: Instance, piecePivot: CFrame, rel: CFrame, plac
 			local stretched = rotationOf(fieldRel) + Vector3.new(pos.X * place.scaleX, pos.Y, pos.Z * place.scaleZ)
 			p.Size = p.Size * axisScale(rotationOf(fieldRel), place.scaleX, place.scaleZ)
 			p.CFrame = origin * (CFrame.new(place.x, rel.Position.Y, place.z) * stretched)
-			if p:FindFirstChildWhichIsA("SurfaceAppearance") then
-				stretchedUv = true -- malla con UV fija: la puntada se estiraría (hay que usar Texture o MaterialVariant)
+			-- Malla con la UV fija (SurfaceAppearance o TextureID): la puntada se estiraría. Hay que usar una Part
+			-- con Texture o un MaterialVariant, que repiten la tela en studs.
+			local textured = p:IsA("MeshPart") and (p :: MeshPart).TextureID ~= ""
+			if textured or p:FindFirstChildWhichIsA("SurfaceAppearance") then
+				stretchedUv = true
 			end
 		else
 			p.CFrame = target * local0
 		end
 	end
-	clone.Parent = parent
 	return clone, target, stretchedUv
 end
 
@@ -284,9 +415,9 @@ end
 	Monta la piel de `template` en `arena`.
 	  origin  — CFrame del centro del tapiz de la arena (y = 0, Tomate en −X)
 	  plan    — StadiumSkin.layout(L, W, cfg)
-	  opts    — { lowQuality: boolean?, yaw: number?, scale: number? }
+	  opts    — { lowQuality: boolean?, yaw: number?, scale: number?, sede: string? }
 	  deps    — { StadiumSkin, Config }
-	Devuelve el montaje o nil y el motivo si la plantilla no cumple el contrato (entonces se usa el camino nativo).
+	Devuelve el montaje. Si la plantilla no cumple el contrato, `stats.reason` dice por qué y queda el camino nativo.
 ]]
 function SkinMount.mount(arena: Instance, template: Instance?, origin: CFrame, plan, opts, deps)
 	local SS, cfg = deps.StadiumSkin, deps.Config
@@ -297,6 +428,7 @@ function SkinMount.mount(arena: Instance, template: Instance?, origin: CFrame, p
 	if old then
 		old:Destroy() -- una sola piel por arena
 	end
+	SkinMount.restore(arena, cfg) -- nada de una piel anterior se queda oculto
 	local piel = folder(deco, S.Folder)
 	local mounted = {
 		arena = arena,
@@ -304,109 +436,112 @@ function SkinMount.mount(arena: Instance, template: Instance?, origin: CFrame, p
 		origin = origin,
 		plan = plan,
 		layers = {} :: { [string]: boolean },
+		boxes = {} :: { [string]: { any } },
 		nodes = {},
 		hidden = {} :: { BasePart },
+		signatures = false,
 		stats = { source = "maqueta", pieces = 0, copies = 0, warnings = {} :: { string }, reason = "" },
 	}
 	if not template then
 		return mounted
 	end
 
-	local yaw = opts.yaw or 0
-	local fit = SkinMount.check(template, cfg, yaw)
-	mounted.stats.fit = fit
-	if not fit.ok then
-		mounted.stats.reason = fit.reason
-		return mounted
-	end
-
+	-- Primero la unidad (si el archivo no venía en studs), después la medida: se mide lo que se va a montar.
 	local source = template
 	if opts.scale and opts.scale ~= 1 then
 		source = template:Clone()
-		pcall(function()
+		local ok = pcall(function()
 			(source :: any):ScaleTo(opts.scale)
 		end)
+		if not ok then
+			source:Destroy()
+			mounted.stats.reason = "no_se_puede_escalar"
+			return mounted
+		end
 	end
-	local pivot = pivotOf(source, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw), 0)
+	local yaw = opts.yaw or 0
+	local fit = SkinMount.check(source, cfg, yaw, opts.sede, deps)
+	mounted.stats.fit = fit
+	if not fit.ok then
+		mounted.stats.reason = fit.reason
+		if source ~= template then
+			source:Destroy()
+		end
+		return mounted
+	end
+	if not plan.exact then
+		warn1(mounted, "sectores_ajustados") -- la cancha no es múltiplo de la plantilla: los sectores se estiran para casar
+	end
 
+	local pivot = pivotOf(source, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw), 0)
+	local reach = SS.reach(cfg)
 	for _, ly in S.Layers do
 		local layer = source:FindFirstChild(ly.name)
 		if layer and SS.layerVisible(ly.name, opts.lowQuality == true, cfg) then
-			local out = folder(piel, ly.name)
+			local out = Instance.new("Folder")
+			out.Name = ly.name
 			local count = 0
 			for _, piece in layer:GetChildren() do
 				if not (piece:IsA("BasePart") or piece:IsA("Model") or piece:IsA("Folder")) then
 					continue
 				end
-				-- Una pieza tan extensa que llegaría al estadio vecino no se monta (se anota para partirla o cambiarla
-				-- por un telón).
-				local x0, x1 = extents(piece, pivot)
-				if x0 ~= math.huge and math.max(math.abs(x0), math.abs(x1)) > SS.reach(cfg) then
-					table.insert(mounted.stats.warnings, "invade_vecina:" .. piece.Name)
-					continue
-				end
 				local piecePivot = pivotOf(piece)
 				local rel = pivot:ToObjectSpace(piecePivot)
 				local fixed = piece:GetAttribute(S.NoRepeatAttribute) == true
-				local places = SS.place(ly.op, rel.Position.X, rel.Position.Z, plan, cfg, fixed)
+				local kind = if ly.name == "Animados" then SS.animatedKind(piece.Name, cfg) else nil
+				local places = if kind
+					then SS.placeNode(kind, rel.Position.X, rel.Position.Z, plan, cfg)
+					else SS.place(ly.op, rel.Position.X, rel.Position.Z, plan, cfg, fixed)
 				for i, place in places do
-					local clone, target, stretchedUv = placeClone(piece, piecePivot, rel, place, origin, out)
-					SkinMount.sanitize(clone)
+					local clone, target, stretchedUv = placeClone(piece, piecePivot, rel, place, origin)
+					-- Una pieza que, ya colocada, llegaría al estadio vecino no se monta (se anota para partirla o
+					-- cambiarla por un telón).
+					local b = box(clone, origin)
+					if b and math.max(math.abs(b.minX), math.abs(b.maxX)) > reach then
+						warn1(mounted, "invade_vecina:" .. piece.Name)
+						clone:Destroy()
+						continue
+					end
+					SkinMount.sanitize(clone, opts.lowQuality == true)
+					clone.Parent = out
 					count += 1
 					mounted.stats.copies += if i > 1 then 1 else 0
-					if stretchedUv then
-						table.insert(mounted.stats.warnings, "tela_estirada:" .. piece.Name)
+					if b then
+						mounted.boxes[ly.name] = mounted.boxes[ly.name] or {}
+						table.insert(mounted.boxes[ly.name], b)
 					end
-					if ly.name == "Animados" then
-						local kind = SS.animatedKind(piece.Name, cfg)
-						if kind then
-							registerNode(mounted.nodes, clone, kind, target, cfg, false)
-						end
+					if stretchedUv then
+						warn1(mounted, "tela_estirada:" .. piece.Name)
+					end
+					if kind then
+						local id = if kind == "Ola"
+							then SS.sideOf(place.z, cfg)
+							else string.sub(piece.Name, #S.AnimatedPrefixes[kind] + 1)
+						registerNode(mounted.nodes, clone, kind, id, target, cfg, false)
 					end
 				end
 			end
 			if count > 0 then
+				out.Parent = piel
 				mounted.layers[ly.name] = true
 				mounted.stats.pieces += count
+			else
+				out:Destroy()
 			end
 		end
 	end
+	mounted.signatures = template:GetAttribute(S.SignatureAttribute) == true
 	if source ~= template then
 		source:Destroy()
 	end
 	mounted.stats.source = "malla"
 
-	-- Duplicados visibles: solo se cambia la presentación de la pieza nativa, y solo en este cliente.
-	local signatures = template:GetAttribute(S.SignatureAttribute) == true
+	-- Duplicados visibles: solo se cambia la presentación de la pieza nativa, solo en este cliente y solo si la
+	-- piel la cubre.
 	for _, d in arena:GetDescendants() do
-		if d:IsA("BasePart") and not d:IsDescendantOf(piel) then
-			if SS.hidesNative(d.Name, mounted.layers, signatures, cfg) then
-				SkinMount.hide(mounted, d)
-			end
-		end
+		SkinMount.considerNative(mounted, d, deps)
 	end
 	return mounted
-end
-
--- Oculta una pieza nativa SOLO en este cliente y la apunta para restaurarla al desmontar.
-function SkinMount.hide(mounted, part: BasePart)
-	if not table.find(mounted.hidden, part) then
-		part.LocalTransparencyModifier = 1
-		table.insert(mounted.hidden, part)
-	end
-end
-
--- Oculta las piezas nativas que ocupan el sitio de un nodo animado presente (p. ej. el cañón bajo el fuelle).
-function SkinMount.hideForNodes(mounted, cfg)
-	for kind, names in cfg.StadiumSkins.HideForNode do
-		if mounted.nodes[kind] and #mounted.nodes[kind] > 0 then
-			for _, d in mounted.arena:GetDescendants() do
-				if d:IsA("BasePart") and table.find(names, d.Name) and not d:IsDescendantOf(mounted.folder) then
-					SkinMount.hide(mounted, d)
-				end
-			end
-		end
-	end
 end
 
 ---------------------------------------------------------------------------
@@ -428,65 +563,139 @@ local function ph(parent: Instance, name: string, size: Vector3, cf: CFrame, col
 	return p
 end
 
---[[
-	Crea las maquetas que falten para la sede:
-	· Playa  → `Ola_Norte` y `Ola_Sur`: franja de espuma y cordón de cresta sobre cada banda de ocho studs.
-	· Tejado → `Fuelle_A` y `Fuelle_B`: zócalo fijo, pliegues y boquilla, apuntando a su diana.
-	`data` = { bandWidth: number?, cannons: { { id, origin = {x, z}, dir = {x, z} } }? } en el espacio local de la arena.
-]]
-function SkinMount.standIns(mounted, sede: string, data, cfg)
-	local S = cfg.StadiumSkins
-	local P = S.Presentation
-	local plan, origin = mounted.plan, mounted.origin
-	local out = folder(mounted.folder, "Animados")
-	if sede == "Playa" and not mounted.nodes.Ola then
-		local bw = data.bandWidth or 8
-		for _, side in { { "Norte", -1 }, { "Sur", 1 } } do
-			local m = Instance.new("Model")
-			m.Name = S.AnimatedPrefixes.Ola .. side[1]
-			local z = side[2] * (plan.width / 2 - bw / 2)
-			local rest = origin * CFrame.new(0, S.Lift.marker, z)
-			-- Franja de espuma: marca toda la banda; en reposo no se ve.
-			ph(m, S.NodeParts.foam, Vector3.new(plan.length, 0.12, bw), rest, P.Ola.foam, 0.1)
-			-- Cordón de la cresta, en el borde interior de la banda (por donde empuja la ola).
-			local inner = CFrame.new(0, 0.35, -side[2] * (bw / 2 - 0.6))
-			ph(m, S.NodeParts.foam .. "Cordon", Vector3.new(plan.length, 0.7, 1.2), rest * inner, P.Ola.water, 0)
-			m.Parent = out
-			SkinMount.sanitize(m)
-			registerNode(mounted.nodes, m, "Ola", rest, cfg, true)
-		end
-	elseif sede == "Tejado" and not mounted.nodes.Fuelle then
-		local size = P.Fuelle.size
-		for _, cn in data.cannons or {} do
-			local m = Instance.new("Model")
-			m.Name = S.AnimatedPrefixes.Fuelle .. cn.id
-			local base = origin * Vector3.new(cn.origin.x, 0, cn.origin.z)
-			local rest = CFrame.lookAt(base, base + Vector3.new(cn.dir.x, 0, cn.dir.z))
-			-- Zócalo fijo, pliegues (se acortan sobre el eje del nodo) y boquilla hacia la diana.
-			ph(m, S.NodeParts.fixed, Vector3.new(size, 1, size), rest * CFrame.new(0, 0.5, 0), P.Fuelle.rim)
-			local fold = size * 0.9
-			for i = 0, 2 do
-				ph(
-					m,
-					"Pliegue" .. i,
-					Vector3.new(fold, fold, size / 3 - 0.1),
-					rest * CFrame.new(0, 1 + fold / 2, -(i + 0.5) * size / 3),
-					if i % 2 == 0 then P.Fuelle.body else P.Fuelle.rim
-				)
-			end
-			ph(
-				m,
-				S.NodeParts.glow,
-				Vector3.new(fold * 0.7, fold * 0.7, 0.8),
-				rest * CFrame.new(0, 1 + fold / 2, -size - 0.4),
-				P.Fuelle.body
-			)
-			m.Parent = out
-			SkinMount.sanitize(m)
-			registerNode(mounted.nodes, m, "Fuelle", rest, cfg, true)
+local function nodeWith(list, id: string, standIn: boolean?)
+	for _, n in list or {} do
+		if n.id == id and (standIn == nil or n.standIn == standIn) then
+			return n
 		end
 	end
-	SkinMount.hideForNodes(mounted, cfg)
+	return nil
+end
+
+--[[
+	Maqueta de la ola de una banda (documento p. 7: «ola de cordón»; el borde del campo no se mueve):
+	· `Espuma`: franja a ras de suelo que marca toda la banda de ocho studs; en reposo no se ve.
+	· `EspumaCordon`: el cordón de la cresta, sobre la pared del perímetro; sube con la cresta.
+	`signalOnly` = la piel ya trae la cresta pero no la franja de aviso: solo se añade la franja.
+]]
+local function olaStandIn(mounted, out: Instance, side: string, sgn: number, data, cfg, signalOnly: boolean)
+	local S = cfg.StadiumSkins
+	local P = S.Presentation
+	local plan, bw = mounted.plan, data.bandWidth or 8
+	local m = Instance.new("Model")
+	m.Name = S.AnimatedPrefixes.Ola .. side .. (if signalOnly then "_Aviso" else "")
+	local rest = mounted.origin * CFrame.new(0, S.Lift.marker, sgn * (plan.width / 2 - bw / 2))
+	ph(m, S.NodeParts.foam, Vector3.new(plan.length, 0.12, bw), rest, P.Ola.foam, 0.1)
+	if not signalOnly then
+		local wall = data.wallHeight or cfg.Field.WallHeight
+		local onWall = CFrame.new(0, wall + 0.35 - S.Lift.marker, sgn * (bw / 2 + 0.75))
+		ph(m, S.NodeParts.foam .. "Cordon", Vector3.new(plan.length, 0.7, 1.7), rest * onWall, P.Ola.water, 0)
+	end
+	SkinMount.sanitize(m)
+	m.Parent = out
+	return registerNode(mounted.nodes, m, "Ola", side, rest, cfg, true)
+end
+
+-- Maqueta de un fuelle: zócalo fijo centrado en su cañón, pliegues que se acortan sobre su eje y boquilla hacia la diana.
+local function fuelleStandIn(mounted, out: Instance, cn, cfg)
+	local S = cfg.StadiumSkins
+	local F = S.Presentation.Fuelle
+	local size = F.size
+	local m = Instance.new("Model")
+	m.Name = S.AnimatedPrefixes.Fuelle .. cn.id
+	local centre = mounted.origin * Vector3.new(cn.origin.x, 0, cn.origin.z)
+	local dir = Vector3.new(cn.dir.x, 0, cn.dir.z)
+	-- El pivote va en la base trasera: el fuelle ocupa lo mismo que el cañón nativo (no entra más en el campo).
+	local rest = CFrame.lookAt(centre - dir * (size / 2), centre + dir)
+	ph(m, S.NodeParts.fixed, Vector3.new(size, 1, size), rest * CFrame.new(0, 0.5, -size / 2), F.rim)
+	local fold = size * 0.8
+	local len = (size - 0.8) / 3
+	for i = 0, 2 do
+		ph(
+			m,
+			"Pliegue" .. i,
+			Vector3.new(fold, fold, len - 0.1),
+			rest * CFrame.new(0, 1 + fold / 2, -(i + 0.5) * len),
+			if i % 2 == 0 then F.body else F.rim
+		)
+	end
+	ph(
+		m,
+		S.NodeParts.glow,
+		Vector3.new(fold * 0.7, fold * 0.7, 0.8),
+		rest * CFrame.new(0, 1 + fold / 2, -3 * len - 0.4),
+		F.body
+	)
+	SkinMount.sanitize(m)
+	m.Parent = out
+	return registerNode(mounted.nodes, m, "Fuelle", cn.id, rest, cfg, true)
+end
+
+--[[
+	Empareja cada nodo con su sitio y dibuja la maqueta de lo que falte:
+	· Playa  → una ola por banda (`Ola_Norte`, `Ola_Sur`). Si la piel trae la cresta pero no la franja de aviso
+	  (ninguna pieza `Espuma…`), se le añade la franja: sin ella la señal no se leería con movimiento reducido.
+	· Tejado → un fuelle por cañón (`Fuelle_A`, `Fuelle_B`), y solo se oculta el cañón nativo que tiene su fuelle.
+	`data` = { bandWidth: number?, wallHeight: number?, cannons: { { id, origin = {x, z}, dir = {x, z} } }? } en el
+	espacio local de la arena.
+]]
+function SkinMount.standIns(mounted, sede: string, data, deps)
+	local cfg = deps.Config
+	local S = cfg.StadiumSkins
+	local P = S.Presentation
+	local out = folder(mounted.folder, "Animados")
+	local skinned = mounted.stats.source == "malla"
+	if sede == "Playa" then
+		for i, side in S.NodeSides do
+			local sgn = if i == 1 then -1 else 1
+			local node = nodeWith(mounted.nodes.Ola, side)
+			if not node then
+				if skinned then
+					warn1(mounted, "falta_nodo:" .. S.AnimatedPrefixes.Ola .. side)
+				end
+				olaStandIn(mounted, out, side, sgn, data, cfg, false)
+			elseif not node.signal then
+				warn1(mounted, "nodo_sin_senal:" .. node.inst.Name)
+				olaStandIn(mounted, out, side, sgn, data, cfg, true)
+			end
+		end
+	elseif sede == "Tejado" then
+		for _, cn in data.cannons or {} do
+			local node = nodeWith(mounted.nodes.Fuelle, cn.id)
+			if not node then
+				if skinned then
+					warn1(mounted, "falta_nodo:" .. S.AnimatedPrefixes.Fuelle .. cn.id)
+				end
+				fuelleStandIn(mounted, out, cn, cfg)
+			else
+				if not node.signal then
+					warn1(mounted, "nodo_sin_senal:" .. node.inst.Name)
+				end
+				-- El eje del fuelle debe seguir la diagonal de su jugada (si no, se comprimiría hacia otro lado).
+				local look = node.rest.LookVector
+				local dot = look.X * cn.dir.x + look.Z * cn.dir.z
+				if dot < math.cos(math.rad(S.AxisTolerance)) then
+					warn1(mounted, "eje_fuelle:" .. node.inst.Name)
+				end
+			end
+		end
+		-- Un nodo de la piel que no corresponde a ningún cañón (p. ej. «Fuelle.001»).
+		for _, n in mounted.nodes.Fuelle or {} do
+			local known = false
+			for _, cn in data.cannons or {} do
+				known = known or cn.id == n.id
+			end
+			if not known then
+				warn1(mounted, "nodo_sin_sitio:" .. n.inst.Name)
+			end
+		end
+	end
+	if #out:GetChildren() == 0 and not mounted.layers.Animados then
+		out:Destroy()
+	end
+	for _, d in mounted.arena:GetDescendants() do
+		SkinMount.considerNative(mounted, d, deps) -- ahora que se sabe qué fuelles hay
+	end
 	-- Reposo: la espuma empieza invisible y el fuelle a su longitud.
 	for _, n in mounted.nodes.Ola or {} do
 		SkinMount.applyOla(n, 0, 0)
@@ -498,7 +707,7 @@ function SkinMount.standIns(mounted, sede: string, data, cfg)
 end
 
 -- Desmonta la piel: restaura las piezas nativas ocultas y destruye todo lo creado. Seguro de llamar dos veces.
-function SkinMount.unmount(mounted)
+function SkinMount.unmount(mounted, cfg)
 	if not mounted or mounted.gone then
 		return
 	end
@@ -506,6 +715,9 @@ function SkinMount.unmount(mounted)
 	for _, p in mounted.hidden do
 		pcall(function()
 			p.LocalTransparencyModifier = 0
+			if cfg then
+				p:SetAttribute(cfg.StadiumSkins.HiddenAttribute, nil)
+			end
 		end)
 	end
 	table.clear(mounted.hidden)

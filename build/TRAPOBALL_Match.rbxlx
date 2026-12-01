@@ -2869,6 +2869,10 @@ Config.LiveOps = {
 	-- interruptor cambia (se queda el último valor bueno; al arrancar, estos valores por defecto).
 	SwitchPollSeconds = 60,
 	SwitchStore = "TRAPOBALL_LiveConfig_v1", -- [PROTO] DataStore con la clave «switches»
+	-- [U-17] Solo en Studio: un atributo booleano en Workspace con este prefijo y el nombre del interruptor
+	-- (p. ej. TB_Switch_pieles_estadio) manda sobre el almacén. Sirve para probar una función apagada en una copia de
+	-- trabajo sin tocar el almacén de producción. Fuera de Studio no se lee.
+	StudioOverridePrefix = "TB_Switch_",
 	Switches = {
 		Tienda = { default = true, off = "No se puede comprar; lo comprado sigue equipado", notice = "N-21" },
 		Ranked = {
@@ -4859,12 +4863,13 @@ Config.StadiumSkins = {
 	Tier = "Movil", -- [PDF p. 17] el GLB «Móvil · partido» es el único que se monta en un partido; «Alta» es de referencia
 	Template = { length = 112, width = 64 }, -- [PDF p. 3] tapiz de la plantilla: 112 × 64 con el pivote en su centro, y = 0
 	TriangleBudget = 45000, -- [encargo §6] por sede, contado DESPUÉS de repetir módulos
-	MaxMounted = 1, -- [PDF p. 18] un GLB activo por sede: cada cliente monta solo la piel de SU arena
-	-- [PROTO] Margen con el estadio vecino: una pieza de la plantilla que llegue a menos de 10 studs de la mitad de
+	-- [PDF p. 18] Un GLB activo por sede: cada cliente monta solo la piel de SU arena (Arena/SkinController).
+	-- [PROTO] Margen con el estadio vecino: una pieza que, YA COLOCADA, llegue a menos de 10 studs de la mitad de
 	-- Field.ArenaSpacing (un mar o una ciudad muy extensos, PDF p. 18) no se monta y se anota en los avisos.
 	NeighbourMargin = 10,
-	-- Ejes del archivo (Blender: +Z arriba, +Y = −Z del campo) → Roblox (Y arriba). Tomate queda en −X.
-	Axis = { x = { "x", 1 }, y = { "z", 1 }, z = { "y", -1 } },
+	-- [PROTO] Huella del modelo: si la plantilla trae más de 1,5 veces las mallas del GLB móvil (p. 17) es que se
+	-- ha importado el GLB «Alta» (283 000–375 000 triángulos) y no se monta.
+	MeshSlack = 1.5,
 	-- Capas de la piel (PDF p. 18) y qué se hace con cada una al cambiar el tamaño de la cancha:
 	--   estirar   → solo la superficie; la tela se repite (la puntada mide lo mismo)
 	--   recolocar → se mueve con su línea de gol; no cambia de tamaño (portería 40 × 21, marco 6, red 9)
@@ -4884,17 +4889,26 @@ Config.StadiumSkins = {
 	StitchTile = 4, -- [PROTO] studs por repetición de la tela del tapiz (se confirma con Mapas/Valores_PBR)
 	EndGap = 1e-3, -- tolerancia al comprobar que los sectores repetidos casan sin hueco
 	FitTolerance = 0.5, -- [PROTO] studs: si el tapiz importado no mide 112 × 64 centrado en el pivote, la piel no se monta
+	-- [PROTO] Cota de la cara superior del tapiz respecto al pivote: «centro del tapiz a cota cero» (PDF p. 3). Más
+	-- alto taparía las líneas nativas (que suben 0,06); más bajo dejaría ver el suelo nativo.
+	TopRange = { -0.05, 0.02 },
+	AxisTolerance = 10, -- [PROTO] grados que puede desviarse el eje de un fuelle de la diagonal de su cañón
 	PivotMarker = "Pivote", -- pieza o Attachment opcional que marca el centro del tapiz en la plantilla
 	NoRepeatAttribute = "NoRepetir", -- sector de grada que no se repite (solo se aleja con su lado)
 	-- Nombres de las piezas dentro de un nodo animado: la base no se mueve, la espuma cambia de opacidad y la
 	-- boquilla se enciende. El resto del nodo sigue la pose.
 	NodeParts = { fixed = "Zocalo", foam = "Espuma", glow = "Boquilla" },
-	-- Si la piel (o su maqueta) trae el nodo animado, la pieza nativa que ocupa su sitio se oculta en el cliente.
-	HideForNode = { Fuelle = { "CanonAireA", "CanonAireB" } },
+	-- Cada nodo animado se empareja con su sitio: la ola por banda y el fuelle por cañón. La pieza nativa que
+	-- ocupa el sitio de un fuelle (prefijo + id del cañón) se oculta en el cliente solo si ese fuelle existe.
+	NodeSides = { "Norte", "Sur" }, -- Norte = banda de z negativa
+	NodeNative = { Fuelle = "CanonAire" },
+	HiddenAttribute = "TB_PielOculta", -- marca local de una pieza nativa oculta por la piel (para restaurarla siempre)
 	-- Piezas nativas que la piel puede tapar (solo se ocultan EN EL CLIENTE con LocalTransparencyModifier: la
-	-- colisión, las consultas, TB_Grabbable y TB_Floor no cambian). Solo se ocultan si la piel trae esa capa.
+	-- colisión, las consultas, TB_Grabbable y TB_Floor no cambian). Una pieza solo se oculta si la piel trae esa capa
+	-- Y una pieza de esa capa la cubre de verdad (su centro cae dentro, ± FitTolerance): si no, se queda a la vista y
+	-- se anota `sin_cobertura`. El suelo de la portería no está: el tapiz mide 112 × 64 y no llega a él.
 	HideNative = {
-		Campo = { "CampoBase", "SueloPorteria" },
+		Campo = { "CampoBase" },
 		Metas = { "Poste", "Larguero", "RedLateral", "RedTecho", "RedFondoElastica", "MarcoFondo" },
 		Gradas = { "Grada", "Peluche", "BanquilloRespaldo", "ParedHinchable", "ParedFondo" },
 		Telon = { "Edificio", "Ventanas", "Exterior", "ExteriorFondo" },
@@ -4904,9 +4918,10 @@ Config.StadiumSkins = {
 	-- que la pieza de la piel coincide con el agarre).
 	SignatureAttribute = "OcultaFirmas",
 	Signature = { "TorreHinchable", "FlotadorTorre", "MunecoNieve", "MunecoNieveCabeza", "Antena", "Chimenea" },
-	-- Nunca se ocultan: líneas, círculo, colchonetas, límites y marcadores de peligro (encargo §3).
+	-- Nunca se ocultan: líneas, círculo, colchonetas, límites, suelos de juego y marcadores de peligro (encargo §3).
 	KeepNative = {
 		"Linea",
+		"LineaHielo",
 		"Circulo",
 		"Colchoneta",
 		"Limite",
@@ -4915,9 +4930,10 @@ Config.StadiumSkins = {
 		"BandaArena",
 		"PistaHielo",
 		"AroHielo",
-		"Aterrizaje",
+		"SueloPorteria",
 		"Banquillo",
 	},
+	KeepNativePrefix = { "Aterrizaje" }, -- las dianas de los cañones llevan el id detrás (AterrizajeA, AterrizajeB)
 	-- Alturas de las marcas sobre el tapiz para que nada parpadee (z-fighting): cada capa, 0,01 por encima de la anterior.
 	Lift = { band = 0.02, line = 0.03, marker = 0.04, overIce = 0.22, rim = 0.23 }, -- [PROTO]
 	-- Nieve (encargo §3): círculo de saque dibujado SOBRE el disco de hielo y aro fino contrastado en su borde.
@@ -4925,13 +4941,14 @@ Config.StadiumSkins = {
 	-- Ambiente sincronizado con los avisos y disparos del servidor (encargo §5). Tiempos del clip de 2 s a 24 fps.
 	Presentation = {
 		ExpireGrace = 0.6, -- [PROTO] un aviso sin disparo (LiveOps apagó la ola) caduca a los 0,6 s de la hora prevista
+		ResumeGap = 1, -- [PROTO] s sin juego (gol, falta) tras los que el servidor repite el aviso pendiente con lo que falta de verdad
 		FadeOut = 0.5, -- [PROTO] salida suave de un aviso caducado
 		Ola = {
 			crest = 0.56, -- [PDF p. 7] la cresta sube 0,56 studs…
 			rise = 0.5, -- … con el máximo a 0,5 s del disparo…
 			settle = 1.5, -- … y se asienta a 1,5 s
 			warnSwell = 0.15, -- [PROTO] durante el aviso la espuma asoma el 15 % de la cresta
-			foam = Color3.fromRGB(254, 240, 222), -- espuma: Borrega #FEF0DE [PDF p. 8]
+			foam = Color3.fromRGB(203, 234, 229), -- [PROTO] espuma: Menta #53B9AA aclarada al 70 % (paleta de Playa)
 			water = Color3.fromRGB(83, 185, 170), -- Menta #53B9AA [PDF p. 4]
 			deep = Color3.fromRGB(49, 138, 151), -- Mar #318A97 [PDF p. 4]
 		},
@@ -4946,8 +4963,15 @@ Config.StadiumSkins = {
 			size = 5, -- [PROTO] maqueta del fuelle: como el cañón nativo (5 studs)
 		},
 		Banderin = { period = 2, forward = 6.3, back = 5.2 }, -- [PDF p. 11] +6,3° a 0,5 s y −5,2° a 1,5 s
-		-- Movimiento reducido y calidad Baja: la señal se conserva con silueta y contraste, sin movimiento.
-		Static = { warnOpacity = 0.35, fireOpacity = 0.9, hold = 0.6 }, -- [PROTO]
+		-- Movimiento reducido: la señal se conserva con silueta y contraste, sin movimiento. La franja usa un color
+		-- oscuro para leerse sobre la arena (contraste ≥ 3:1 ya mezclada; lo comprueba u17_estadios.spec).
+		Static = {
+			color = Color3.fromRGB(31, 78, 90), -- [PROTO] #1F4E5A: «Mar» #318A97 oscurecido
+			warnOpacity = 0.85,
+			fireOpacity = 1,
+			hold = 0.6,
+			minContrast = 3,
+		}, -- [PROTO]
 	},
 	-- Medidas de los GLB entregadas en el documento (p. 17). No se han podido volver a medir: el directorio
 	-- ESTADIOS_TRAPOBALL no estaba en la sesión. `layers` (triángulos por capa) queda pendiente de mediciones.json.
@@ -14928,6 +14952,70 @@ function StadiumDefinition.fireTimes(el, halfDuration: number): { number }
 	return out
 end
 
+--[[
+	Reloj de un elemento periódico con el reloj del partido [D-40]: el mismo instante para todos.
+	`state` = { idx = {}, warn = {}, muted = {} } (una tabla por partido); `key` identifica el elemento.
+	Devuelve qué toca en este paso y cuánto falta para el disparo:
+	  "fire", 0          → dispara (una vez por ciclo, en los primeros 0,25 s)
+	  "warn", restante   → avisa (una vez por ciclo, cuando falta `warning` o menos; nunca menos de `minWarning` de margen)
+	  nil, restante      → nada
+]]
+function StadiumDefinition.periodicStep(state, key: string, el, elapsed: number, minWarning: number): (string?, number)
+	if (el.period or 0) <= 0 then
+		return nil, 0
+	end
+	local period = el.period
+	local idx = math.floor((elapsed - (el.phase or 0)) / period)
+	local phase = elapsed - (el.phase or 0) - idx * period
+	if idx >= 1 and phase < 0.25 and state.idx[key] ~= idx then
+		state.idx[key] = idx
+		return "fire", 0
+	end
+	local warning = math.max(el.warning or 0, minWarning)
+	if period - phase <= warning and state.warn[key] ~= idx then
+		state.warn[key] = idx
+		return "warn", period - phase
+	end
+	return nil, period - phase
+end
+
+-- ¿Hay un aviso ya dado cuyo disparo aún no ha llegado? Devuelve lo que falta (reloj del partido) o nil.
+-- Sirve para repetir el aviso cuando el juego se reanuda tras un gol o una falta: el reloj estuvo parado y los
+-- clientes ya dieron el aviso por caducado.
+function StadiumDefinition.pendingWarn(state, key: string, el, elapsed: number, minWarning: number): number?
+	if (el.period or 0) <= 0 then
+		return nil
+	end
+	local period = el.period
+	local idx = math.floor((elapsed - (el.phase or 0)) / period)
+	local phase = elapsed - (el.phase or 0) - idx * period
+	local warning = math.max(el.warning or 0, minWarning)
+	if state.warn[key] == idx and period - phase <= warning and not state.muted[key] then
+		return period - phase
+	end
+	return nil
+end
+
+--[[
+	Compuerta de un interruptor de LiveOps sobre un aviso o un disparo [D-40: todo disparo va anunciado].
+	`on` = el interruptor está encendido AHORA. Si el aviso se suprime (interruptor apagado), el disparo de ese
+	ciclo también se salta aunque el interruptor se encienda entre medias: nunca hay disparo sin su aviso.
+	Devuelve si el aviso o el disparo deben salir.
+]]
+function StadiumDefinition.gate(state, key: string, what: string, on: boolean): boolean
+	if what == "warn" then
+		state.muted[key] = if on then nil else true
+		return on
+	end
+	local muted = state.muted[key] == true
+	state.muted[key] = nil
+	return on and not muted
+end
+
+function StadiumDefinition.newClock()
+	return { idx = {}, warn = {}, muted = {} }
+end
+
 -- Cañones del Tejado en espacio local: origen, diana y dirección del chorro.
 function StadiumDefinition.cannons(name: string)
 	local st = (Config.Stadiums :: any)[name]
@@ -15060,7 +15148,9 @@ export type Layout = {
 	exact: boolean,
 }
 
-export type Timeline = { warnAt: number, warnFor: number, fireAt: number }
+-- fromA / fromB: la pose que había en el instante del disparo (cresta y espuma, o longitud y brillo): el disparo
+-- arranca desde ella, así que un disparo que llega tarde o un aviso recortado no dan saltos.
+export type Timeline = { warnAt: number, warnFor: number, fireAt: number, fromA: number?, fromB: number? }
 
 local function clamp01(x: number): number
 	return math.clamp(x, 0, 1)
@@ -15141,7 +15231,8 @@ end
 -- Sector de una pieza según su posición en la plantilla: "campo", "banda", "fondo" o "esquina".
 function StadiumSkin.sector(x: number, z: number, cfg): string
 	local T = cfg.StadiumSkins.Template
-	local outX, outZ = math.abs(x) > T.length / 2, math.abs(z) > T.width / 2
+	-- Una pieza con el pivote justo en el borde ya es de fuera (va con su banda o con su fondo).
+	local outX, outZ = math.abs(x) >= T.length / 2 - 1e-6, math.abs(z) >= T.width / 2 - 1e-6
 	if outX and outZ then
 		return "esquina"
 	elseif outX then
@@ -15210,6 +15301,29 @@ function StadiumSkin.place(op: string, x: number, z: number, plan: Layout, cfg, 
 end
 
 --[[
+	Dónde va un nodo animado. La ola pertenece a su banda: conserva su distancia a la línea de banda (no se escala
+	hacia el centro) y se repite por sectores a lo largo, como la grada. El resto sigue a su punto ("anclar").
+]]
+function StadiumSkin.placeNode(kind: string, x: number, z: number, plan: Layout, cfg)
+	if kind ~= "Ola" then
+		return StadiumSkin.place("anclar", x, z, plan, cfg)
+	end
+	local T = cfg.StadiumSkins.Template
+	local edge = sign(z) * (plan.width / 2 - (T.width / 2 - math.abs(z)))
+	local out = {}
+	for _, off in plan.bands.offsets do
+		table.insert(out, { x = x * plan.bands.stretch + off, z = edge, scaleX = plan.bands.stretch, scaleZ = 1 })
+	end
+	return out
+end
+
+-- Banda a la que pertenece un punto: "Norte" (z negativa) o "Sur" (Config.StadiumSkins.NodeSides).
+function StadiumSkin.sideOf(z: number, cfg): string
+	local sides = cfg.StadiumSkins.NodeSides
+	return if z < 0 then sides[1] else sides[2]
+end
+
+--[[
 	Triángulos de la piel de una sede después de repetir módulos, contra el presupuesto.
 	`model` = fila de Config.StadiumSkins.Models[sede][tier]: { triangles, layers? }.
 	Con `layers` ({ Campo, Metas, Telon, Animados, GradasBanda, GradasFondo, GradasFijas }) el recuento es exacto.
@@ -15247,9 +15361,38 @@ function StadiumSkin.budget(sede: string, L: number, W: number, cfg)
 	}
 end
 
--- Hasta dónde puede llegar una pieza de la plantilla a lo largo de X sin invadir el estadio vecino.
+-- Hasta dónde puede llegar una pieza YA COLOCADA a lo largo de X sin invadir el estadio vecino.
 function StadiumSkin.reach(cfg): number
 	return cfg.Field.ArenaSpacing / 2 - cfg.StadiumSkins.NeighbourMargin
+end
+
+-- Cuántas mallas puede traer la plantilla de una sede antes de sospechar que se importó el GLB de referencia.
+function StadiumSkin.meshLimit(sede: string, cfg): number
+	local S = cfg.StadiumSkins
+	local models = S.Models[sede]
+	local model = models and models[S.Tier]
+	return if model then math.floor(model.meshes * S.MeshSlack) else 0
+end
+
+-- Contraste (WCAG) entre dos colores y mezcla de una señal semitransparente sobre su fondo.
+local function linear(c: number): number
+	return if c <= 0.03928 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+end
+
+function StadiumSkin.luminance(c: Color3): number
+	return 0.2126 * linear(c.R) + 0.7152 * linear(c.G) + 0.0722 * linear(c.B)
+end
+
+function StadiumSkin.contrast(a: Color3, b: Color3): number
+	local la, lb = StadiumSkin.luminance(a), StadiumSkin.luminance(b)
+	if la < lb then
+		la, lb = lb, la
+	end
+	return (la + 0.05) / (lb + 0.05)
+end
+
+function StadiumSkin.blend(signal: Color3, background: Color3, opacity: number): Color3
+	return background:Lerp(signal, math.clamp(opacity, 0, 1))
 end
 
 -- Operación de una capa por su nombre (nil si la capa no existe en el contrato).
@@ -15276,8 +15419,11 @@ end
 ]]
 function StadiumSkin.hidesNative(partName: string, layers: { [string]: boolean }, signatures: boolean, cfg): boolean
 	local S = cfg.StadiumSkins
-	for _, keep in S.KeepNative do
-		if string.sub(partName, 1, #keep) == keep then
+	if table.find(S.KeepNative, partName) then
+		return false
+	end
+	for _, prefix in S.KeepNativePrefix do
+		if string.sub(partName, 1, #prefix) == prefix then
 			return false
 		end
 	end
@@ -15322,21 +15468,43 @@ function StadiumSkin.onWarn(tl: Timeline, at: number, inSeconds: number)
 	end
 end
 
--- Disparo autorizado por el servidor.
-function StadiumSkin.onFire(tl: Timeline, at: number)
-	if at > tl.fireAt then
-		tl.fireAt = at
+--[[
+	Disparo autorizado por el servidor. Con `cfg` y `node` ("Ola" o "Fuelle") se apunta la pose que había en ese
+	instante (la del aviso, a medias o ya caducado): el disparo arranca desde ella y no hay saltos aunque llegue
+	tarde o el aviso fuera corto. Sin ellos, el disparo parte de la pose del aviso completo.
+]]
+function StadiumSkin.onFire(tl: Timeline, at: number, cfg: any?, node: string?)
+	if at <= tl.fireAt then
+		return
 	end
+	tl.fromA, tl.fromB = nil, nil
+	if cfg and node then
+		local state, u, t = StadiumSkin.phase(tl, at, StadiumSkin.settleOf(node, cfg), cfg)
+		if state == "disparo" then
+			state, u, t = "reposo", 0, 0 -- el disparo anterior aún se asentaba: se parte del reposo
+		end
+		if node == "Fuelle" then
+			tl.fromA, tl.fromB = StadiumSkin.fuellePose(state, u, t, cfg, false)
+		else
+			tl.fromA, tl.fromB = StadiumSkin.olaPose(state, u, t, cfg, false)
+		end
+	end
+	tl.fireAt = at
 end
 
 -- Línea de tiempo a partir de los atributos de la arena (jugador que entra tarde o se reconecta).
-function StadiumSkin.fromAttributes(warnAt: any, warnFor: any, fireAt: any): Timeline
+function StadiumSkin.fromAttributes(warnAt: any, warnFor: any, fireAt: any, cfg: any?, node: string?): Timeline
 	local tl = StadiumSkin.newTimeline()
 	if type(warnAt) == "number" and warnAt > 0 then
 		StadiumSkin.onWarn(tl, warnAt, if type(warnFor) == "number" then warnFor else 0)
 	end
 	if type(fireAt) == "number" and fireAt > 0 then
-		StadiumSkin.onFire(tl, fireAt)
+		if type(warnAt) == "number" and warnAt > fireAt then
+			-- El aviso es del ciclo siguiente: el disparo guardado es viejo y no tiene pose de partida que calcular.
+			tl.fireAt = fireAt
+		else
+			StadiumSkin.onFire(tl, fireAt, cfg, node)
+		end
 	end
 	return tl
 end
@@ -15380,7 +15548,16 @@ end
 ---------------------------------------------------------------------------
 
 -- Ola de Playa: altura de la cresta (studs) y opacidad de la espuma (0…1), iguales en las dos bandas.
-function StadiumSkin.olaPose(state: string, u: number, t: number, cfg, static: boolean?): (number, number)
+-- fromA / fromB = cresta y espuma en el instante del disparo (Timeline); sin ellas, las del aviso completo.
+function StadiumSkin.olaPose(
+	state: string,
+	u: number,
+	t: number,
+	cfg,
+	static: boolean?,
+	fromA: number?,
+	fromB: number?
+): (number, number)
 	local P = cfg.StadiumSkins.Presentation
 	local O = P.Ola
 	if state == "reposo" then
@@ -15401,14 +15578,24 @@ function StadiumSkin.olaPose(state: string, u: number, t: number, cfg, static: b
 	end
 	-- Disparo: sube hasta el máximo a `rise` y se asienta, suave, a `settle`.
 	if t <= O.rise then
-		return swell + (O.crest - swell) * easeOut(t / O.rise), 0.75 + 0.25 * easeOut(t / O.rise)
+		local c0, f0 = fromA or swell, fromB or 0.75
+		return c0 + (O.crest - c0) * easeOut(t / O.rise), f0 + (1 - f0) * easeOut(t / O.rise)
 	end
 	local k = 1 - smooth((t - O.rise) / (O.settle - O.rise))
 	return O.crest * k, k
 end
 
 -- Fuelle del Tejado: longitud (1 = reposo) y brillo de la boquilla (0…1). Los dos fuelles comparten pose.
-function StadiumSkin.fuellePose(state: string, u: number, t: number, cfg, static: boolean?): (number, number)
+-- fromA = longitud en el instante del disparo (Timeline); sin ella, la del aviso completo (78 %).
+function StadiumSkin.fuellePose(
+	state: string,
+	u: number,
+	t: number,
+	cfg,
+	static: boolean?,
+	fromA: number?,
+	_fromB: number?
+): (number, number)
 	local P = cfg.StadiumSkins.Presentation
 	local F = P.Fuelle
 	if state == "reposo" then
@@ -15426,7 +15613,8 @@ function StadiumSkin.fuellePose(state: string, u: number, t: number, cfg, static
 		return 1 - (1 - F.compress) * u, u
 	end
 	if t <= F.expandTime then
-		return F.compress + (F.expand - F.compress) * (t / F.expandTime), 1
+		local s0 = fromA or F.compress
+		return s0 + (F.expand - s0) * (t / F.expandTime), 1
 	end
 	local k = smooth((t - F.expandTime) / (F.settle - F.expandTime))
 	return F.expand + (1 - F.expand) * k, 1 - k
@@ -17108,7 +17296,7 @@ local function line(parent, origin: Vector3, center: Vector3, size: Vector3, col
 	return part(parent, {
 		name = "Linea",
 		size = size,
-		cframe = CFrame.new(origin + center + Vector3.new(0, 0.03, 0)),
+		cframe = CFrame.new(origin + center + Vector3.new(0, Config.StadiumSkins.Lift.line, 0)),
 		color = color,
 		material = Enum.Material.SmoothPlastic,
 		collide = false,
@@ -17555,7 +17743,7 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 			part(deco, {
 				name = "BandaArena",
 				size = Vector3.new(L, 0.05, b.z1 - b.z0),
-				cframe = CFrame.new(origin + Vector3.new(0, 0.02, (b.z0 + b.z1) / 2 - hz)),
+				cframe = CFrame.new(origin + Vector3.new(0, Lift.band, (b.z0 + b.z1) / 2 - hz)),
 				color = skin.band,
 				material = floorMat,
 				collide = false,
@@ -17630,7 +17818,7 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 				class = "Part",
 				shape = Enum.PartType.Cylinder,
 				size = Vector3.new(0.06, cn.landingRadius * 2, cn.landingRadius * 2),
-				cframe = CFrame.new(origin + Vector3.new(cn.target.x, 0.04, cn.target.z)) * vertical,
+				cframe = CFrame.new(origin + Vector3.new(cn.target.x, Lift.marker, cn.target.z)) * vertical,
 				color = Config.Stadiums.Tejado.colors.amber,
 				material = Enum.Material.Neon,
 				transparency = 0.6,
@@ -19775,26 +19963,18 @@ end
 ---------------------------------------------------------------------------
 -- Elementos del estadio como datos (DOC 03 §3.9–3.12) [D-40]
 ---------------------------------------------------------------------------
--- Disparo y aviso de un elemento periódico con el reloj del partido (el mismo instante para todos).
-local function periodic(self, key: string, el, elapsed: number): string?
-	if (el.period or 0) <= 0 then
-		return nil
-	end
-	local period = el.period
-	local idx = math.floor((elapsed - (el.phase or 0)) / period)
-	local phase = elapsed - (el.phase or 0) - idx * period
-	self.hazardIdx = self.hazardIdx or {}
-	self.hazardWarn = self.hazardWarn or {}
-	if idx >= 1 and phase < 0.25 and self.hazardIdx[key] ~= idx then
-		self.hazardIdx[key] = idx
-		return "fire"
-	end
-	local warning = math.max(el.warning or 0, Config.Stadiums.MinWarning)
-	if period - phase <= warning and self.hazardWarn[key] ~= idx then
-		self.hazardWarn[key] = idx
-		return "warn"
-	end
-	return nil
+-- El reloj de cada elemento periódico y la compuerta de LiveOps son reglas puras (Logic/StadiumDefinition:
+-- periodicStep, pendingWarn y gate), probadas en Lune.
+
+-- [U-17] Aviso de un peligro: lleva su hora del servidor y lo que falta DE VERDAD para el disparo, y queda en los
+-- atributos de la arena (el ambiente del cliente se sincroniza con ellos y quien entra tarde cae en la misma pose).
+local function warnHazard(self, kind: string, remaining: number)
+	local at = Workspace:GetServerTimeNow()
+	local model = self.arena.model
+	model:SetAttribute("HzKind", kind)
+	model:SetAttribute("HzWarnFor", remaining)
+	model:SetAttribute("HzWarnAt", at)
+	self:broadcast("hazardWarn", { kind = kind, inSeconds = remaining, at = at })
 end
 
 local function stepHazards(self, _t: number)
@@ -19807,23 +19987,31 @@ local function stepHazards(self, _t: number)
 		return
 	end
 	local elapsed = self.clock.elapsed
+	local minWarning = Config.Stadiums.MinWarning
+	self.hazardClock = self.hazardClock or StadiumDefinition.newClock()
+	local clock = self.hazardClock
+	-- [U-17] El juego se reanuda tras un gol o una falta: el reloj del partido estuvo parado y los clientes dieron
+	-- por caducado el aviso que hubiera en curso. Se repite con lo que falta de verdad.
+	local nowS = Workspace:GetServerTimeNow()
+	local resumed = self.hazardStepAt ~= nil and nowS - self.hazardStepAt > Config.StadiumSkins.Presentation.ResumeGap
+	self.hazardStepAt = nowS
 	for i, el in hz.elements or {} do
 		local key = el.kind .. i
-		local what = periodic(self, key, el, elapsed)
-		if what == "warn" and el.kind == "Ola" and not ctx.LiveOps.switchOn("OlaPlaya") then
-			continue -- [U-17] con la ola apagada tampoco se avisa (antes sonaba un aviso que no llegaba a nada)
-		elseif what == "warn" then
-			-- [U-17] El aviso lleva su hora del servidor y queda en los atributos de la arena: el ambiente del
-			-- cliente (Arena/StadiumPresenter) se sincroniza con ella y quien entra tarde cae en la misma pose.
-			local at = Workspace:GetServerTimeNow()
-			local inSeconds = math.max(el.warning or 0, Config.Stadiums.MinWarning)
-			local model = self.arena.model
-			model:SetAttribute("HzKind", el.kind)
-			model:SetAttribute("HzWarnFor", inSeconds)
-			model:SetAttribute("HzWarnAt", at)
-			self:broadcast("hazardWarn", { kind = el.kind, inSeconds = inSeconds, at = at })
-		elseif what == "fire" and el.kind == "Ola" and not ctx.LiveOps.switchOn("OlaPlaya") then
-			continue -- [§14.3] interruptor «Ola de Playa»: la ola deja de dispararse (el aviso en curso caduca solo)
+		-- [§14.3] Interruptor «Ola de Playa». Apagado: ni aviso ni disparo; y un disparo nunca sale sin su aviso,
+		-- aunque el interruptor se encienda entre medias (StadiumDefinition.gate, D-40).
+		local on = el.kind ~= "Ola" or ctx.LiveOps.switchOn("OlaPlaya")
+		if resumed then
+			local left = StadiumDefinition.pendingWarn(clock, key, el, elapsed, minWarning)
+			if left and on then
+				warnHazard(self, el.kind, left)
+			end
+		end
+		local what, remaining = StadiumDefinition.periodicStep(clock, key, el, elapsed, minWarning)
+		if what and not StadiumDefinition.gate(clock, key, what, on) then
+			continue
+		end
+		if what == "warn" then
+			warnHazard(self, el.kind, remaining)
 		elseif what == "fire" and el.kind == "Ola" then
 			-- Playa (§3.10 #11): ola en las dos bandas a la vez; empuja hacia el centro y provoca Tambaleo,
 			-- nunca Caída.
@@ -23447,12 +23635,23 @@ return League
 
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local LiveOps = {}
 
 local ctx, Config, LiveSwitches
 local switches
 local published: Folder? = nil
+
+-- [U-17] Solo en Studio: Workspace.TB_Switch_<nombre> (booleano) manda sobre el almacén. Fuera de Studio, nil.
+local function studioOverride(name: string): boolean?
+	if not RunService:IsStudio() then
+		return nil
+	end
+	local v = Workspace:GetAttribute(Config.LiveOps.StudioOverridePrefix .. name)
+	return if type(v) == "boolean" then v else nil
+end
 
 local function publish()
 	if not published then
@@ -23464,8 +23663,10 @@ local function publish()
 		end
 		published = f
 	end
+	local folder = published :: Folder
 	for name, value in switches.values do
-		(published :: Folder):SetAttribute(name, value)
+		local forced = studioOverride(name)
+		folder:SetAttribute(name, if forced ~= nil then forced else value)
 	end
 end
 
@@ -23473,6 +23674,10 @@ end
 function LiveOps.switchOn(name: string): boolean
 	if not switches then
 		return true
+	end
+	local forced = studioOverride(name)
+	if forced ~= nil then
+		return forced
 	end
 	return LiveSwitches.isOn(switches, name)
 end
@@ -23534,6 +23739,22 @@ function LiveOps.init(c)
 end
 
 function LiveOps.start()
+	-- [U-17] En Studio, cambiar un atributo TB_Switch_… en Workspace se publica al momento (no espera a la lectura).
+	if RunService:IsStudio() then
+		Workspace.AttributeChanged:Connect(function(attr)
+			local prefix = Config.LiveOps.StudioOverridePrefix
+			if string.sub(attr, 1, #prefix) == prefix then
+				publish()
+				if
+					string.sub(attr, #prefix + 1) == Config.Molds.Switch
+					and ctx.Cosmetics
+					and ctx.Cosmetics.refreshMolds
+				then
+					ctx.Cosmetics.refreshMolds()
+				end
+			end
+		end)
+	end
 	task.spawn(function()
 		while true do
 			pcall(LiveOps.pollSwitches)
@@ -31512,6 +31733,278 @@ return Throw
         </Properties>
         <Item class="ModuleScript" referent="101">
           <Properties>
+            <string name="Name">SkinController</string>
+            <string name="Source"><![CDATA[--[[
+	SkinController — qué piel está montada y en qué pose está el ambiente [U-17].
+
+	Es el estado del presentador de estadios SIN servicios de Roblox: todo lo que necesita del motor (la hora del
+	servidor, dónde está la plantilla) le llega por `deps`, así que se prueba entero en Lune
+	(tests/specs/u17_estadios.spec.luau). `Arena/StadiumPresenter` solo lo conecta a los eventos y al bucle.
+
+	Reglas:
+	· Una sola piel a la vez: la de la arena del partido de este jugador, y solo con el interruptor encendido.
+	· `refresh` es idempotente: se puede llamar cada medio segundo. Si montar falla (plantilla rota), se deshace lo
+	  hecho, se recuerda el fallo para no reintentarlo en bucle y el estadio queda nativo.
+	· Los avisos y disparos solo cuentan si son del partido de la arena montada. La pose es función de las marcas de
+	  tiempo y de la hora del servidor: no hay nada que cancelar.
+	· Al cambiar de arena, de calidad o al desaparecer la arena, se desmonta todo y se restauran las piezas nativas.
+]]
+
+local SkinController = {}
+SkinController.__index = SkinController
+
+--[[
+	deps = {
+	  Config, StadiumSkin, SkinMount, StadiumDefinition, Registry,
+	  findTemplate = function(sede): Instance?   -- la plantilla importada, si existe en el lugar
+	  now = function(): number                   -- hora del servidor
+	}
+]]
+function SkinController.new(deps)
+	local self = setmetatable({}, SkinController)
+	self.deps = deps
+	self.current = nil
+	self.failed = {} -- nombre de la arena (único por partido) → motivo del fallo al montar
+	self.lastError = nil
+	return self
+end
+
+function SkinController:unmount()
+	local c = self.current
+	self.current = nil
+	if c then
+		self.deps.SkinMount.unmount(c.mounted, self.deps.Config)
+	end
+end
+
+function SkinController:_mount(arena: Instance, matchId: string, opts)
+	local d = self.deps
+	local Config, SS, SkinMount = d.Config, d.StadiumSkin, d.SkinMount
+	local sede = arena:GetAttribute("Stadium")
+	if type(sede) ~= "string" or not SS.hasSkin(sede, Config) then
+		return
+	end
+	local S = Config.StadiumSkins
+	local L, W = SS.fieldSize(arena:GetAttribute("FieldLength"), arena:GetAttribute("FieldWidth"), Config)
+	local plan = SS.layout(L, W, Config)
+	local originV = arena:GetAttribute("Origin") or opts.origin or Vector3.new(0, 0, 0)
+	local origin = CFrame.new(originV)
+
+	local entry = d.Registry.Stadiums[sede]
+	local template = d.findTemplate(sede)
+	local budget = SS.budget(sede, L, W, Config)
+	local reason = ""
+	if template and not budget.ok then
+		template, reason = nil, budget.reason -- no cabe en el presupuesto tras repetir módulos: se queda lo nativo
+	end
+	local mdeps = { StadiumSkin = SS, Config = Config }
+	local mounted = SkinMount.mount(
+		arena,
+		template,
+		origin,
+		plan,
+		{ lowQuality = opts.low == true, yaw = entry.yaw, scale = entry.scale, sede = sede },
+		mdeps
+	)
+	-- Desde aquí hay algo montado: si lo que sigue falla, `refresh` lo deshace con este registro.
+	self.current = {
+		arena = arena,
+		matchId = matchId,
+		sede = sede,
+		mounted = mounted,
+		timelines = {},
+		last = {},
+		low = opts.low == true,
+	}
+
+	-- Datos del estadio para las maquetas, llevados al tamaño activo.
+	local data = { cannons = {}, wallHeight = Config.Field.WallHeight }
+	local def = Config.Stadiums[sede]
+	for _, el in (def and def.elements) or {} do
+		if el.kind == "Ola" then
+			data.bandWidth = el.bandWidth
+		end
+	end
+	for _, cn in d.StadiumDefinition.cannons(sede) do
+		local at = SS.place("anclar", cn.origin.x, cn.origin.z, plan, Config)[1]
+		table.insert(data.cannons, { id = cn.id, origin = { x = at.x, z = at.z }, dir = cn.dir })
+	end
+	SkinMount.standIns(mounted, sede, data, mdeps)
+
+	-- Rastro para auditar en Studio qué se ha montado de verdad.
+	local piel = mounted.folder
+	local skinned = mounted.stats.source == "malla"
+	piel:SetAttribute("Sede", sede)
+	piel:SetAttribute("Fuente", mounted.stats.source) -- "malla" (plantilla importada) o "maqueta"
+	piel:SetAttribute("Piezas", mounted.stats.pieces)
+	piel:SetAttribute("Copias", mounted.stats.copies)
+	piel:SetAttribute("Mallas", if mounted.stats.fit then mounted.stats.fit.meshes else 0) -- contadas en la plantilla
+	-- Los triángulos NO se pueden contar en el motor: es la cifra del documento multiplicada por lo que se repite.
+	piel:SetAttribute("TriangulosDeclarados", if skinned then budget.triangles else 0)
+	piel:SetAttribute("Presupuesto", S.TriangleBudget)
+	piel:SetAttribute("Motivo", if reason ~= "" then reason else mounted.stats.reason)
+	piel:SetAttribute("Avisos", table.concat(mounted.stats.warnings, ","))
+	piel:SetAttribute("Cancha", string.format("%g x %g", L, W))
+
+	-- Líneas de tiempo. Quien entra tarde parte de los atributos de la arena.
+	local timelines = { Ola = SS.newTimeline(), Fuelle = SS.newTimeline() }
+	local node = SS.HazardNode[arena:GetAttribute("HzKind") or ""]
+	if node then
+		timelines[node] = SS.fromAttributes(
+			arena:GetAttribute("HzWarnAt"),
+			arena:GetAttribute("HzWarnFor"),
+			arena:GetAttribute("HzFireAt"),
+			Config,
+			node
+		)
+	end
+	self.current.timelines = timelines
+end
+
+--[[
+	Deja montada exactamente la piel que toca (o ninguna).
+	  arena   — la arena del partido de este jugador (nil fuera de un partido o si aún no ha replicado)
+	  matchId — id de ese partido
+	  opts    — { on: boolean (interruptor), low: boolean (calidad baja), origin: Vector3? }
+	Devuelve true si el montaje ha cambiado (para que el presentador rehaga sus conexiones).
+]]
+function SkinController:refresh(arena: Instance?, matchId: string, opts): boolean
+	local desired = if opts.on then arena else nil
+	local before = self.current
+	local c = self.current
+	if c and (c.arena ~= desired or c.low ~= (opts.low == true) or not c.mounted.folder.Parent) then
+		self:unmount()
+	end
+	if desired and not self.current and not self.failed[desired.Name] then
+		local ok, err = pcall(self._mount, self, desired, matchId, opts)
+		if not ok then
+			-- Montaje a medias: se deshace, se restauran las piezas nativas y no se reintenta con esta arena.
+			self.failed[desired.Name] = tostring(err)
+			self.lastError = tostring(err)
+			self:unmount()
+			pcall(function()
+				local SkinMount, Config = self.deps.SkinMount, self.deps.Config
+				SkinMount.restore(desired, Config)
+				local deco = desired:FindFirstChild("Deco")
+				local piel = deco and deco:FindFirstChild(Config.StadiumSkins.Folder)
+				if piel then
+					piel:Destroy()
+				end
+				-- Rastro local para verlo en Studio (panel de Propiedades de la arena, en ese cliente).
+				desired:SetAttribute("PielError", string.sub(tostring(err), 1, 200))
+			end)
+		end
+	end
+	return self.current ~= before
+end
+
+-- Aviso o disparo del servidor. Solo cuenta si es del partido de la arena montada.
+function SkinController:event(kind: string, payload: any, matchId: string?)
+	local c = self.current
+	if not c or type(payload) ~= "table" or (matchId ~= nil and matchId ~= c.matchId) then
+		return false
+	end
+	local d = self.deps
+	local node = d.StadiumSkin.HazardNode[payload.kind] or ""
+	local tl = c.timelines[node]
+	if not tl then
+		return false
+	end
+	local at = if type(payload.at) == "number" then payload.at else d.now()
+	if kind == "hazardWarn" then
+		local left = if type(payload.inSeconds) == "number" then payload.inSeconds else d.Config.Stadiums.MinWarning
+		d.StadiumSkin.onWarn(tl, at, left)
+	elseif kind == "hazard" then
+		d.StadiumSkin.onFire(tl, at, d.Config, node)
+	else
+		return false
+	end
+	return true
+end
+
+-- Una pieza nativa que llega después de montar (réplica tardía): se le aplica la misma regla.
+function SkinController:nativeAdded(inst: Instance)
+	local c = self.current
+	if c then
+		local d = self.deps
+		d.SkinMount.considerNative(c.mounted, inst, { StadiumSkin = d.StadiumSkin, Config = d.Config })
+	end
+end
+
+-- Un fotograma del ambiente. `static` = movimiento reducido. Devuelve false si ya no hay nada montado.
+function SkinController:step(static: boolean): boolean
+	local c = self.current
+	if not c then
+		return false
+	end
+	if not c.arena.Parent or not c.mounted.folder.Parent then
+		self:unmount() -- el servidor destruyó la arena (o cambió el partido): no queda nada vivo
+		return false
+	end
+	local d = self.deps
+	local Config, SS, SkinMount = d.Config, d.StadiumSkin, d.SkinMount
+	local P = Config.StadiumSkins.Presentation
+	local now = d.now()
+	local nodes = c.mounted.nodes
+	for node, tl in c.timelines do
+		local list = nodes[node]
+		if list then
+			local state, u, t = SS.phase(tl, now, SS.settleOf(node, Config), Config)
+			local mode = state .. (if static then "/quieto" else "")
+			-- En reposo solo se aplica una vez (al volver): nada se mueve fotograma a fotograma.
+			if state ~= "reposo" or c.last[node] ~= mode then
+				if node == "Ola" then
+					local crest, foam = SS.olaPose(state, u, t, Config, static, tl.fromA, tl.fromB)
+					local tint = if static and state ~= "reposo" then P.Static.color else nil
+					for _, n in list do
+						SkinMount.applyOla(n, crest, foam, tint)
+					end
+				else
+					local scale, glow = SS.fuellePose(state, u, t, Config, static, tl.fromA, tl.fromB)
+					for _, n in list do
+						SkinMount.applyFuelle(n, scale, glow, P.Fuelle.warn)
+					end
+				end
+				c.last[node] = mode
+			end
+		end
+	end
+	local flags = nodes.Banderin
+	if flags then
+		local still = static or c.low
+		if not still or c.last.Banderin ~= "quieto" then
+			local angle = SS.banderinAngle(now, Config, still)
+			for _, n in flags do
+				SkinMount.applyBanderin(n, angle)
+			end
+			c.last.Banderin = if still then "quieto" else "vivo"
+		end
+	end
+	return true
+end
+
+-- Qué hay montado ahora (pruebas y consola de Studio).
+function SkinController:describe()
+	local c = self.current
+	if not c then
+		return nil
+	end
+	return {
+		sede = c.sede,
+		matchId = c.matchId,
+		arena = c.arena,
+		stats = c.mounted.stats,
+		layers = c.mounted.layers,
+		low = c.low,
+	}
+end
+
+return SkinController
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="102">
+          <Properties>
             <string name="Name">SkinMount</string>
             <string name="Source"><![CDATA[--[[
 	SkinMount — monta la piel de un estadio sobre una arena real [U-17].
@@ -31527,13 +32020,18 @@ return Throw
 
 	Contrato con el juego (encargo §2):
 	· Todo lo que se monta queda anclado, sin colisión, sin contacto y sin consulta, sin etiquetas ni atributos de
-	  juego (TB_Grabbable, TB_Floor) y sin scripts. La física, los agarres, las redes, el plano de gol, las consultas
-	  del balón y las cuatro colchonetas siguen siendo los del constructor.
-	· Las piezas nativas que la piel tapa solo se ocultan EN ESTE CLIENTE (LocalTransparencyModifier) y se
-	  restauran al desmontar. Líneas, círculo, colchonetas, límites y marcadores de peligro no se ocultan nunca.
+	  juego (TB_Grabbable, TB_Floor), sin scripts, sonidos, restricciones ni avisos de proximidad, y se sanea ANTES
+	  de entrar en el árbol. La física, los agarres, las redes, el plano de gol, las consultas del balón y las cuatro
+	  colchonetas siguen siendo los del constructor.
+	· Una pieza nativa solo se oculta si una pieza de la piel la CUBRE de verdad (si no, se queda a la vista y se
+	  anota `sin_cobertura`), solo EN ESTE CLIENTE (LocalTransparencyModifier) y marcada con un atributo local para
+	  poder restaurarla siempre. Líneas, círculo, colchonetas, límites, suelos y marcadores de peligro no se ocultan.
+	· La plantilla se mide (ya escalada) antes de montarla; si no cumple, queda el estadio nativo y el motivo escrito.
 	· Sin servicios de Roblox: se prueba en Lune con Instances reales (tests/specs/u17_estadios.spec.luau).
 
-	SIN VERIFICAR EN STUDIO: no había Studio ni el paquete ESTADIOS_TRAPOBALL al escribirlo.
+	SIN VERIFICAR EN STUDIO: no había Studio ni el paquete ESTADIOS_TRAPOBALL al escribirlo. `GetPivot`, `ScaleTo` y
+	`PivotOffset` no existen en Lune: esas ramas llevan caída a lo que sí se puede probar y están en la lista de
+	comprobaciones del procedimiento.
 ]]
 
 local SkinMount = {}
@@ -31555,7 +32053,10 @@ local function parts(inst: Instance): { BasePart }
 	return out
 end
 
--- Pivote de una pieza: la pieza marcada como pivote, el pivote del modelo o, si no hay, su primera parte.
+--[[
+	Pivote de una pieza: la pieza marcada como pivote; si no, el pivote que le puso el artista (`GetPivot`, que en
+	una BasePart incluye su PivotOffset); y si el motor no lo da (Lune), la parte principal o la primera.
+]]
 local function pivotOf(inst: Instance, marker: string?): CFrame
 	if marker then
 		local m = inst:FindFirstChild(marker, true)
@@ -31565,14 +32066,14 @@ local function pivotOf(inst: Instance, marker: string?): CFrame
 			return m.WorldCFrame
 		end
 	end
-	if inst:IsA("BasePart") then
-		return inst.CFrame
-	end
 	local ok, cf = pcall(function()
 		return (inst :: any):GetPivot()
 	end)
 	if ok and typeof(cf) == "CFrame" then
 		return cf
+	end
+	if inst:IsA("BasePart") then
+		return inst.CFrame
 	end
 	local primary = inst:IsA("Model") and (inst :: Model).PrimaryPart
 	if primary then
@@ -31602,26 +32103,40 @@ local function axisScale(rot: CFrame, sx: number, sz: number): Vector3
 	return Vector3.new(f(rot.RightVector), f(rot.UpVector), f(rot.LookVector))
 end
 
--- Extremos de una pieza a lo largo de X y de Z en el espacio de `pivot` (caja alineada con el campo).
-local function extents(inst: Instance, pivot: CFrame): (number, number, number, number)
-	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+-- Caja de una pieza en el espacio de `pivot`, alineada con el campo: { minX, maxX, minZ, maxZ, maxY } o nil.
+local function box(inst: Instance, pivot: CFrame)
+	local b = nil
 	for _, p in parts(inst) do
 		local rel = pivot:ToObjectSpace(p.CFrame)
 		local s = p.Size
 		local r, u, l = rel.RightVector, rel.UpVector, rel.LookVector
 		local ex = (math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z) / 2
+		local ey = (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(l.Y) * s.Z) / 2
 		local ez = (math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z) / 2
-		minX, maxX = math.min(minX, rel.Position.X - ex), math.max(maxX, rel.Position.X + ex)
-		minZ, maxZ = math.min(minZ, rel.Position.Z - ez), math.max(maxZ, rel.Position.Z + ez)
+		local c = rel.Position
+		if not b then
+			b = { minX = c.X - ex, maxX = c.X + ex, minZ = c.Z - ez, maxZ = c.Z + ez, maxY = c.Y + ey }
+		else
+			b.minX, b.maxX = math.min(b.minX, c.X - ex), math.max(b.maxX, c.X + ex)
+			b.minZ, b.maxZ = math.min(b.minZ, c.Z - ez), math.max(b.maxZ, c.Z + ez)
+			b.maxY = math.max(b.maxY, c.Y + ey)
+		end
 	end
-	return minX, maxX, minZ, maxZ
+	return b
 end
 
+-- Clases que una pieza de decoración no puede traer (se destruyen en el clon).
+local FORBIDDEN = { "LuaSourceContainer", "Sound", "Constraint", "ProximityPrompt", "ClickDetector", "ForceField" }
+
 -- Deja una pieza como decoración pura: anclada, sin colisión, sin contacto, sin consulta y sin datos de juego.
-function SkinMount.sanitize(inst: Instance)
+function SkinMount.sanitize(inst: Instance, lowQuality: boolean?)
 	for _, d in inst:GetDescendants() do
-		if d:IsA("LuaSourceContainer") then
-			d:Destroy()
+		for _, class in FORBIDDEN do
+			local ok, is = pcall(d.IsA, d, class)
+			if ok and is then
+				d:Destroy()
+				break
+			end
 		end
 	end
 	local function clean(p: Instance)
@@ -31634,6 +32149,9 @@ function SkinMount.sanitize(inst: Instance)
 			if string.sub(name, 1, 3) == "TB_" then
 				p:SetAttribute(name, nil)
 			end
+		end
+		if lowQuality and p:IsA("ParticleEmitter") then
+			(p :: ParticleEmitter).Enabled = false -- calidad baja: sin partículas (las señales no dependen de ellas)
 		end
 	end
 	clean(inst)
@@ -31654,31 +32172,46 @@ end
 ---------------------------------------------------------------------------
 
 --[[
-	Mide el tapiz de la plantilla (capa Campo) en el espacio de su pivote. Devuelve
-	{ ok, length, width, centerX, centerZ, reason } — `ok` es false si no mide 112 × 64 centrado (± FitTolerance).
-	Una plantilla sin capa Campo no se mide (ok = true): solo viste alrededor.
+	Mide la plantilla (ya escalada) en el espacio de su pivote. Devuelve
+	{ ok, length, width, centerX, centerZ, top, meshes, reason }. `reason`:
+	  tapiz_fuera_de_medida → la capa Campo no mide 112 × 64 (± FitTolerance)
+	  pivote_descentrado    → el tapiz no está centrado en el pivote
+	  tapiz_fuera_de_cota   → su cara superior no está a cota cero (taparía las líneas nativas o dejaría ver el suelo)
+	  sin_pivote            → la plantilla no trae Campo ni una pieza `Pivote`: no hay con qué alinearla
+	  demasiadas_mallas     → trae muchas más mallas que el GLB móvil de la sede: parece el GLB de referencia
 ]]
-function SkinMount.check(template: Instance, cfg, yaw: number?)
+function SkinMount.check(template: Instance, cfg, yaw: number?, sede: string?, deps: any?)
 	local S = cfg.StadiumSkins
+	local out = { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, top = 0, meshes = 0, reason = "" }
+	for _, d in template:GetDescendants() do
+		if d:IsA("MeshPart") then
+			out.meshes += 1
+		end
+	end
+	local limit = if sede and deps then deps.StadiumSkin.meshLimit(sede, cfg) else 0
 	local campo = template:FindFirstChild("Campo")
-	if not campo then
-		return { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, reason = "" }
+	local b = campo and box(campo, pivotOf(template, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw or 0), 0))
+	if limit > 0 and out.meshes > limit then
+		out.reason = "demasiadas_mallas"
+	elseif not b then
+		if not template:FindFirstChild(S.PivotMarker, true) then
+			out.reason = "sin_pivote"
+		end
+	else
+		out.length, out.width = b.maxX - b.minX, b.maxZ - b.minZ
+		out.centerX, out.centerZ = (b.maxX + b.minX) / 2, (b.maxZ + b.minZ) / 2
+		out.top = b.maxY
+		local tol = S.FitTolerance
+		if math.abs(out.length - S.Template.length) > tol or math.abs(out.width - S.Template.width) > tol then
+			out.reason = "tapiz_fuera_de_medida"
+		elseif math.abs(out.centerX) > tol or math.abs(out.centerZ) > tol then
+			out.reason = "pivote_descentrado"
+		elseif out.top < S.TopRange[1] or out.top > S.TopRange[2] then
+			out.reason = "tapiz_fuera_de_cota"
+		end
 	end
-	local pivot = pivotOf(template, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw or 0), 0)
-	local minX, maxX, minZ, maxZ = extents(campo, pivot)
-	if minX == math.huge then
-		return { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, reason = "" }
-	end
-	local length, width = maxX - minX, maxZ - minZ
-	local cx, cz = (maxX + minX) / 2, (maxZ + minZ) / 2
-	local tol = S.FitTolerance
-	local reason = ""
-	if math.abs(length - S.Template.length) > tol or math.abs(width - S.Template.width) > tol then
-		reason = "tapiz_fuera_de_medida"
-	elseif math.abs(cx) > tol or math.abs(cz) > tol then
-		reason = "pivote_descentrado"
-	end
-	return { ok = reason == "", length = length, width = width, centerX = cx, centerZ = cz, reason = reason }
+	out.ok = out.reason == ""
+	return out
 end
 
 ---------------------------------------------------------------------------
@@ -31690,11 +32223,12 @@ local function startsWith(s: string, prefix: string): boolean
 end
 
 -- Registra un nodo animado con su pose de reposo (cada fotograma se parte del reposo: no hay deriva).
-local function registerNode(nodes, inst: Instance, kind: string, rest: CFrame, cfg, standIn: boolean)
+-- `id` = a qué pertenece: la banda ("Norte"/"Sur") para la ola y el cañón ("A"/"B") para el fuelle.
+local function registerNode(nodes, inst: Instance, kind: string, id: string, rest: CFrame, cfg, standIn: boolean)
 	local NP = cfg.StadiumSkins.NodeParts
-	local entry = { inst = inst, kind = kind, rest = rest, parts = {}, standIn = standIn, live = true }
+	local entry = { inst = inst, kind = kind, id = id, rest = rest, parts = {}, standIn = standIn, signal = false }
 	for _, p in parts(inst) do
-		table.insert(entry.parts, {
+		local e = {
 			part = p,
 			rel = rest:ToObjectSpace(p.CFrame),
 			size = p.Size,
@@ -31703,7 +32237,9 @@ local function registerNode(nodes, inst: Instance, kind: string, rest: CFrame, c
 			fixed = startsWith(p.Name, NP.fixed),
 			foam = startsWith(p.Name, NP.foam),
 			glow = startsWith(p.Name, NP.glow),
-		})
+		}
+		entry.signal = entry.signal or e.foam or e.glow
+		table.insert(entry.parts, e)
 	end
 	nodes[kind] = nodes[kind] or {}
 	table.insert(nodes[kind], entry)
@@ -31711,7 +32247,8 @@ local function registerNode(nodes, inst: Instance, kind: string, rest: CFrame, c
 end
 
 -- Ola: todo el nodo sube `crest` studs (el borde del campo no se mueve) y la espuma cambia de opacidad.
-function SkinMount.applyOla(node, crest: number, foam: number)
+-- `tint` (movimiento reducido) pinta la espuma de un color que contrasta con la arena; nil = su color.
+function SkinMount.applyOla(node, crest: number, foam: number, tint: Color3?)
 	local lifted = CFrame.new(0, crest, 0) * node.rest
 	for _, e in node.parts do
 		if not e.fixed then
@@ -31719,6 +32256,7 @@ function SkinMount.applyOla(node, crest: number, foam: number)
 		end
 		if e.foam then
 			e.part.Transparency = 1 - foam * (1 - e.transparency)
+			e.part.Color = tint or e.color
 		end
 	end
 end
@@ -31756,7 +32294,7 @@ function SkinMount.applyBanderin(node, degrees: number)
 end
 
 ---------------------------------------------------------------------------
--- Montaje
+-- Piezas nativas: ocultar solo a la vista y restaurar siempre
 ---------------------------------------------------------------------------
 
 local function folder(parent: Instance, name: string): Instance
@@ -31769,9 +32307,93 @@ local function folder(parent: Instance, name: string): Instance
 	return f
 end
 
--- Coloca un clon de `piece` en la cancha. `rel` = su CFrame en el espacio de la plantilla; `place` = dónde va.
-local function placeClone(piece: Instance, piecePivot: CFrame, rel: CFrame, place, origin: CFrame, parent: Instance)
+local function warn1(mounted, text: string)
+	if not table.find(mounted.stats.warnings, text) then
+		table.insert(mounted.stats.warnings, text)
+	end
+end
+
+-- Oculta una pieza nativa SOLO en este cliente, la marca y la apunta para restaurarla al desmontar.
+function SkinMount.hide(mounted, part: BasePart, cfg)
+	if not table.find(mounted.hidden, part) then
+		part.LocalTransparencyModifier = 1
+		part:SetAttribute(cfg.StadiumSkins.HiddenAttribute, true)
+		table.insert(mounted.hidden, part)
+	end
+end
+
+-- Devuelve a la vista cualquier pieza de la arena que una piel anterior dejara oculta (montaje interrumpido,
+-- error a medias, piel desmontada sin su registro). Se llama siempre antes de montar.
+function SkinMount.restore(arena: Instance, cfg)
+	local attr = cfg.StadiumSkins.HiddenAttribute
+	for _, d in arena:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute(attr) == true then
+			d.LocalTransparencyModifier = 0
+			d:SetAttribute(attr, nil)
+		end
+	end
+end
+
+-- ¿Cubre de verdad la piel a esta pieza nativa? Su centro debe caer dentro de una pieza de la capa (± FitTolerance).
+local function covered(mounted, layer: string, part: BasePart, cfg): boolean
+	local tol = cfg.StadiumSkins.FitTolerance
+	local c = mounted.origin:ToObjectSpace(part.CFrame).Position
+	for _, b in mounted.boxes[layer] or {} do
+		if c.X >= b.minX - tol and c.X <= b.maxX + tol and c.Z >= b.minZ - tol and c.Z <= b.maxZ + tol then
+			return true
+		end
+	end
+	return false
+end
+
+-- Decide si una pieza nativa se oculta con la piel montada (y lo hace). También sirve para las que llegan tarde.
+function SkinMount.considerNative(mounted, part: Instance, deps)
+	local SS, cfg = deps.StadiumSkin, deps.Config
+	local S = cfg.StadiumSkins
+	if mounted.gone or not part:IsA("BasePart") or part:IsDescendantOf(mounted.folder) then
+		return
+	end
+	-- Cañón nativo cuyo fuelle existe (de la piel o de maqueta).
+	for kind, prefix in S.NodeNative do
+		if startsWith(part.Name, prefix) then
+			local id = string.sub(part.Name, #prefix + 1)
+			for _, n in mounted.nodes[kind] or {} do
+				if n.id == id then
+					SkinMount.hide(mounted, part, cfg)
+				end
+			end
+			return
+		end
+	end
+	if not SS.hidesNative(part.Name, mounted.layers, mounted.signatures, cfg) then
+		return
+	end
+	if table.find(S.Signature, part.Name) then
+		SkinMount.hide(mounted, part, cfg) -- piezas firma: la plantilla lo declara (OcultaFirmas)
+		return
+	end
+	for layer, names in S.HideNative do
+		if table.find(names, part.Name) and mounted.layers[layer] then
+			if covered(mounted, layer, part, cfg) then
+				SkinMount.hide(mounted, part, cfg)
+			else
+				warn1(mounted, "sin_cobertura:" .. part.Name)
+			end
+			return
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Montaje
+---------------------------------------------------------------------------
+
+-- Clon de `piece` colocado en la cancha (sin emparentar). `rel` = su CFrame en la plantilla; `place` = dónde va.
+local function placeClone(piece: Instance, piecePivot: CFrame, rel: CFrame, place, origin: CFrame)
 	local clone = piece:Clone()
+	if not clone then
+		error("la pieza " .. piece.Name .. " no se puede clonar (Archivable apagado)")
+	end
 	local target = origin * (rotationOf(rel) + Vector3.new(place.x, rel.Position.Y, place.z))
 	local scaled = place.scaleX ~= 1 or place.scaleZ ~= 1
 	local stretchedUv = false
@@ -31784,14 +32406,16 @@ local function placeClone(piece: Instance, piecePivot: CFrame, rel: CFrame, plac
 			local stretched = rotationOf(fieldRel) + Vector3.new(pos.X * place.scaleX, pos.Y, pos.Z * place.scaleZ)
 			p.Size = p.Size * axisScale(rotationOf(fieldRel), place.scaleX, place.scaleZ)
 			p.CFrame = origin * (CFrame.new(place.x, rel.Position.Y, place.z) * stretched)
-			if p:FindFirstChildWhichIsA("SurfaceAppearance") then
-				stretchedUv = true -- malla con UV fija: la puntada se estiraría (hay que usar Texture o MaterialVariant)
+			-- Malla con la UV fija (SurfaceAppearance o TextureID): la puntada se estiraría. Hay que usar una Part
+			-- con Texture o un MaterialVariant, que repiten la tela en studs.
+			local textured = p:IsA("MeshPart") and (p :: MeshPart).TextureID ~= ""
+			if textured or p:FindFirstChildWhichIsA("SurfaceAppearance") then
+				stretchedUv = true
 			end
 		else
 			p.CFrame = target * local0
 		end
 	end
-	clone.Parent = parent
 	return clone, target, stretchedUv
 end
 
@@ -31799,9 +32423,9 @@ end
 	Monta la piel de `template` en `arena`.
 	  origin  — CFrame del centro del tapiz de la arena (y = 0, Tomate en −X)
 	  plan    — StadiumSkin.layout(L, W, cfg)
-	  opts    — { lowQuality: boolean?, yaw: number?, scale: number? }
+	  opts    — { lowQuality: boolean?, yaw: number?, scale: number?, sede: string? }
 	  deps    — { StadiumSkin, Config }
-	Devuelve el montaje o nil y el motivo si la plantilla no cumple el contrato (entonces se usa el camino nativo).
+	Devuelve el montaje. Si la plantilla no cumple el contrato, `stats.reason` dice por qué y queda el camino nativo.
 ]]
 function SkinMount.mount(arena: Instance, template: Instance?, origin: CFrame, plan, opts, deps)
 	local SS, cfg = deps.StadiumSkin, deps.Config
@@ -31812,6 +32436,7 @@ function SkinMount.mount(arena: Instance, template: Instance?, origin: CFrame, p
 	if old then
 		old:Destroy() -- una sola piel por arena
 	end
+	SkinMount.restore(arena, cfg) -- nada de una piel anterior se queda oculto
 	local piel = folder(deco, S.Folder)
 	local mounted = {
 		arena = arena,
@@ -31819,109 +32444,112 @@ function SkinMount.mount(arena: Instance, template: Instance?, origin: CFrame, p
 		origin = origin,
 		plan = plan,
 		layers = {} :: { [string]: boolean },
+		boxes = {} :: { [string]: { any } },
 		nodes = {},
 		hidden = {} :: { BasePart },
+		signatures = false,
 		stats = { source = "maqueta", pieces = 0, copies = 0, warnings = {} :: { string }, reason = "" },
 	}
 	if not template then
 		return mounted
 	end
 
-	local yaw = opts.yaw or 0
-	local fit = SkinMount.check(template, cfg, yaw)
-	mounted.stats.fit = fit
-	if not fit.ok then
-		mounted.stats.reason = fit.reason
-		return mounted
-	end
-
+	-- Primero la unidad (si el archivo no venía en studs), después la medida: se mide lo que se va a montar.
 	local source = template
 	if opts.scale and opts.scale ~= 1 then
 		source = template:Clone()
-		pcall(function()
+		local ok = pcall(function()
 			(source :: any):ScaleTo(opts.scale)
 		end)
+		if not ok then
+			source:Destroy()
+			mounted.stats.reason = "no_se_puede_escalar"
+			return mounted
+		end
 	end
-	local pivot = pivotOf(source, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw), 0)
+	local yaw = opts.yaw or 0
+	local fit = SkinMount.check(source, cfg, yaw, opts.sede, deps)
+	mounted.stats.fit = fit
+	if not fit.ok then
+		mounted.stats.reason = fit.reason
+		if source ~= template then
+			source:Destroy()
+		end
+		return mounted
+	end
+	if not plan.exact then
+		warn1(mounted, "sectores_ajustados") -- la cancha no es múltiplo de la plantilla: los sectores se estiran para casar
+	end
 
+	local pivot = pivotOf(source, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw), 0)
+	local reach = SS.reach(cfg)
 	for _, ly in S.Layers do
 		local layer = source:FindFirstChild(ly.name)
 		if layer and SS.layerVisible(ly.name, opts.lowQuality == true, cfg) then
-			local out = folder(piel, ly.name)
+			local out = Instance.new("Folder")
+			out.Name = ly.name
 			local count = 0
 			for _, piece in layer:GetChildren() do
 				if not (piece:IsA("BasePart") or piece:IsA("Model") or piece:IsA("Folder")) then
 					continue
 				end
-				-- Una pieza tan extensa que llegaría al estadio vecino no se monta (se anota para partirla o cambiarla
-				-- por un telón).
-				local x0, x1 = extents(piece, pivot)
-				if x0 ~= math.huge and math.max(math.abs(x0), math.abs(x1)) > SS.reach(cfg) then
-					table.insert(mounted.stats.warnings, "invade_vecina:" .. piece.Name)
-					continue
-				end
 				local piecePivot = pivotOf(piece)
 				local rel = pivot:ToObjectSpace(piecePivot)
 				local fixed = piece:GetAttribute(S.NoRepeatAttribute) == true
-				local places = SS.place(ly.op, rel.Position.X, rel.Position.Z, plan, cfg, fixed)
+				local kind = if ly.name == "Animados" then SS.animatedKind(piece.Name, cfg) else nil
+				local places = if kind
+					then SS.placeNode(kind, rel.Position.X, rel.Position.Z, plan, cfg)
+					else SS.place(ly.op, rel.Position.X, rel.Position.Z, plan, cfg, fixed)
 				for i, place in places do
-					local clone, target, stretchedUv = placeClone(piece, piecePivot, rel, place, origin, out)
-					SkinMount.sanitize(clone)
+					local clone, target, stretchedUv = placeClone(piece, piecePivot, rel, place, origin)
+					-- Una pieza que, ya colocada, llegaría al estadio vecino no se monta (se anota para partirla o
+					-- cambiarla por un telón).
+					local b = box(clone, origin)
+					if b and math.max(math.abs(b.minX), math.abs(b.maxX)) > reach then
+						warn1(mounted, "invade_vecina:" .. piece.Name)
+						clone:Destroy()
+						continue
+					end
+					SkinMount.sanitize(clone, opts.lowQuality == true)
+					clone.Parent = out
 					count += 1
 					mounted.stats.copies += if i > 1 then 1 else 0
-					if stretchedUv then
-						table.insert(mounted.stats.warnings, "tela_estirada:" .. piece.Name)
+					if b then
+						mounted.boxes[ly.name] = mounted.boxes[ly.name] or {}
+						table.insert(mounted.boxes[ly.name], b)
 					end
-					if ly.name == "Animados" then
-						local kind = SS.animatedKind(piece.Name, cfg)
-						if kind then
-							registerNode(mounted.nodes, clone, kind, target, cfg, false)
-						end
+					if stretchedUv then
+						warn1(mounted, "tela_estirada:" .. piece.Name)
+					end
+					if kind then
+						local id = if kind == "Ola"
+							then SS.sideOf(place.z, cfg)
+							else string.sub(piece.Name, #S.AnimatedPrefixes[kind] + 1)
+						registerNode(mounted.nodes, clone, kind, id, target, cfg, false)
 					end
 				end
 			end
 			if count > 0 then
+				out.Parent = piel
 				mounted.layers[ly.name] = true
 				mounted.stats.pieces += count
+			else
+				out:Destroy()
 			end
 		end
 	end
+	mounted.signatures = template:GetAttribute(S.SignatureAttribute) == true
 	if source ~= template then
 		source:Destroy()
 	end
 	mounted.stats.source = "malla"
 
-	-- Duplicados visibles: solo se cambia la presentación de la pieza nativa, y solo en este cliente.
-	local signatures = template:GetAttribute(S.SignatureAttribute) == true
+	-- Duplicados visibles: solo se cambia la presentación de la pieza nativa, solo en este cliente y solo si la
+	-- piel la cubre.
 	for _, d in arena:GetDescendants() do
-		if d:IsA("BasePart") and not d:IsDescendantOf(piel) then
-			if SS.hidesNative(d.Name, mounted.layers, signatures, cfg) then
-				SkinMount.hide(mounted, d)
-			end
-		end
+		SkinMount.considerNative(mounted, d, deps)
 	end
 	return mounted
-end
-
--- Oculta una pieza nativa SOLO en este cliente y la apunta para restaurarla al desmontar.
-function SkinMount.hide(mounted, part: BasePart)
-	if not table.find(mounted.hidden, part) then
-		part.LocalTransparencyModifier = 1
-		table.insert(mounted.hidden, part)
-	end
-end
-
--- Oculta las piezas nativas que ocupan el sitio de un nodo animado presente (p. ej. el cañón bajo el fuelle).
-function SkinMount.hideForNodes(mounted, cfg)
-	for kind, names in cfg.StadiumSkins.HideForNode do
-		if mounted.nodes[kind] and #mounted.nodes[kind] > 0 then
-			for _, d in mounted.arena:GetDescendants() do
-				if d:IsA("BasePart") and table.find(names, d.Name) and not d:IsDescendantOf(mounted.folder) then
-					SkinMount.hide(mounted, d)
-				end
-			end
-		end
-	end
 end
 
 ---------------------------------------------------------------------------
@@ -31943,65 +32571,139 @@ local function ph(parent: Instance, name: string, size: Vector3, cf: CFrame, col
 	return p
 end
 
---[[
-	Crea las maquetas que falten para la sede:
-	· Playa  → `Ola_Norte` y `Ola_Sur`: franja de espuma y cordón de cresta sobre cada banda de ocho studs.
-	· Tejado → `Fuelle_A` y `Fuelle_B`: zócalo fijo, pliegues y boquilla, apuntando a su diana.
-	`data` = { bandWidth: number?, cannons: { { id, origin = {x, z}, dir = {x, z} } }? } en el espacio local de la arena.
-]]
-function SkinMount.standIns(mounted, sede: string, data, cfg)
-	local S = cfg.StadiumSkins
-	local P = S.Presentation
-	local plan, origin = mounted.plan, mounted.origin
-	local out = folder(mounted.folder, "Animados")
-	if sede == "Playa" and not mounted.nodes.Ola then
-		local bw = data.bandWidth or 8
-		for _, side in { { "Norte", -1 }, { "Sur", 1 } } do
-			local m = Instance.new("Model")
-			m.Name = S.AnimatedPrefixes.Ola .. side[1]
-			local z = side[2] * (plan.width / 2 - bw / 2)
-			local rest = origin * CFrame.new(0, S.Lift.marker, z)
-			-- Franja de espuma: marca toda la banda; en reposo no se ve.
-			ph(m, S.NodeParts.foam, Vector3.new(plan.length, 0.12, bw), rest, P.Ola.foam, 0.1)
-			-- Cordón de la cresta, en el borde interior de la banda (por donde empuja la ola).
-			local inner = CFrame.new(0, 0.35, -side[2] * (bw / 2 - 0.6))
-			ph(m, S.NodeParts.foam .. "Cordon", Vector3.new(plan.length, 0.7, 1.2), rest * inner, P.Ola.water, 0)
-			m.Parent = out
-			SkinMount.sanitize(m)
-			registerNode(mounted.nodes, m, "Ola", rest, cfg, true)
-		end
-	elseif sede == "Tejado" and not mounted.nodes.Fuelle then
-		local size = P.Fuelle.size
-		for _, cn in data.cannons or {} do
-			local m = Instance.new("Model")
-			m.Name = S.AnimatedPrefixes.Fuelle .. cn.id
-			local base = origin * Vector3.new(cn.origin.x, 0, cn.origin.z)
-			local rest = CFrame.lookAt(base, base + Vector3.new(cn.dir.x, 0, cn.dir.z))
-			-- Zócalo fijo, pliegues (se acortan sobre el eje del nodo) y boquilla hacia la diana.
-			ph(m, S.NodeParts.fixed, Vector3.new(size, 1, size), rest * CFrame.new(0, 0.5, 0), P.Fuelle.rim)
-			local fold = size * 0.9
-			for i = 0, 2 do
-				ph(
-					m,
-					"Pliegue" .. i,
-					Vector3.new(fold, fold, size / 3 - 0.1),
-					rest * CFrame.new(0, 1 + fold / 2, -(i + 0.5) * size / 3),
-					if i % 2 == 0 then P.Fuelle.body else P.Fuelle.rim
-				)
-			end
-			ph(
-				m,
-				S.NodeParts.glow,
-				Vector3.new(fold * 0.7, fold * 0.7, 0.8),
-				rest * CFrame.new(0, 1 + fold / 2, -size - 0.4),
-				P.Fuelle.body
-			)
-			m.Parent = out
-			SkinMount.sanitize(m)
-			registerNode(mounted.nodes, m, "Fuelle", rest, cfg, true)
+local function nodeWith(list, id: string, standIn: boolean?)
+	for _, n in list or {} do
+		if n.id == id and (standIn == nil or n.standIn == standIn) then
+			return n
 		end
 	end
-	SkinMount.hideForNodes(mounted, cfg)
+	return nil
+end
+
+--[[
+	Maqueta de la ola de una banda (documento p. 7: «ola de cordón»; el borde del campo no se mueve):
+	· `Espuma`: franja a ras de suelo que marca toda la banda de ocho studs; en reposo no se ve.
+	· `EspumaCordon`: el cordón de la cresta, sobre la pared del perímetro; sube con la cresta.
+	`signalOnly` = la piel ya trae la cresta pero no la franja de aviso: solo se añade la franja.
+]]
+local function olaStandIn(mounted, out: Instance, side: string, sgn: number, data, cfg, signalOnly: boolean)
+	local S = cfg.StadiumSkins
+	local P = S.Presentation
+	local plan, bw = mounted.plan, data.bandWidth or 8
+	local m = Instance.new("Model")
+	m.Name = S.AnimatedPrefixes.Ola .. side .. (if signalOnly then "_Aviso" else "")
+	local rest = mounted.origin * CFrame.new(0, S.Lift.marker, sgn * (plan.width / 2 - bw / 2))
+	ph(m, S.NodeParts.foam, Vector3.new(plan.length, 0.12, bw), rest, P.Ola.foam, 0.1)
+	if not signalOnly then
+		local wall = data.wallHeight or cfg.Field.WallHeight
+		local onWall = CFrame.new(0, wall + 0.35 - S.Lift.marker, sgn * (bw / 2 + 0.75))
+		ph(m, S.NodeParts.foam .. "Cordon", Vector3.new(plan.length, 0.7, 1.7), rest * onWall, P.Ola.water, 0)
+	end
+	SkinMount.sanitize(m)
+	m.Parent = out
+	return registerNode(mounted.nodes, m, "Ola", side, rest, cfg, true)
+end
+
+-- Maqueta de un fuelle: zócalo fijo centrado en su cañón, pliegues que se acortan sobre su eje y boquilla hacia la diana.
+local function fuelleStandIn(mounted, out: Instance, cn, cfg)
+	local S = cfg.StadiumSkins
+	local F = S.Presentation.Fuelle
+	local size = F.size
+	local m = Instance.new("Model")
+	m.Name = S.AnimatedPrefixes.Fuelle .. cn.id
+	local centre = mounted.origin * Vector3.new(cn.origin.x, 0, cn.origin.z)
+	local dir = Vector3.new(cn.dir.x, 0, cn.dir.z)
+	-- El pivote va en la base trasera: el fuelle ocupa lo mismo que el cañón nativo (no entra más en el campo).
+	local rest = CFrame.lookAt(centre - dir * (size / 2), centre + dir)
+	ph(m, S.NodeParts.fixed, Vector3.new(size, 1, size), rest * CFrame.new(0, 0.5, -size / 2), F.rim)
+	local fold = size * 0.8
+	local len = (size - 0.8) / 3
+	for i = 0, 2 do
+		ph(
+			m,
+			"Pliegue" .. i,
+			Vector3.new(fold, fold, len - 0.1),
+			rest * CFrame.new(0, 1 + fold / 2, -(i + 0.5) * len),
+			if i % 2 == 0 then F.body else F.rim
+		)
+	end
+	ph(
+		m,
+		S.NodeParts.glow,
+		Vector3.new(fold * 0.7, fold * 0.7, 0.8),
+		rest * CFrame.new(0, 1 + fold / 2, -3 * len - 0.4),
+		F.body
+	)
+	SkinMount.sanitize(m)
+	m.Parent = out
+	return registerNode(mounted.nodes, m, "Fuelle", cn.id, rest, cfg, true)
+end
+
+--[[
+	Empareja cada nodo con su sitio y dibuja la maqueta de lo que falte:
+	· Playa  → una ola por banda (`Ola_Norte`, `Ola_Sur`). Si la piel trae la cresta pero no la franja de aviso
+	  (ninguna pieza `Espuma…`), se le añade la franja: sin ella la señal no se leería con movimiento reducido.
+	· Tejado → un fuelle por cañón (`Fuelle_A`, `Fuelle_B`), y solo se oculta el cañón nativo que tiene su fuelle.
+	`data` = { bandWidth: number?, wallHeight: number?, cannons: { { id, origin = {x, z}, dir = {x, z} } }? } en el
+	espacio local de la arena.
+]]
+function SkinMount.standIns(mounted, sede: string, data, deps)
+	local cfg = deps.Config
+	local S = cfg.StadiumSkins
+	local P = S.Presentation
+	local out = folder(mounted.folder, "Animados")
+	local skinned = mounted.stats.source == "malla"
+	if sede == "Playa" then
+		for i, side in S.NodeSides do
+			local sgn = if i == 1 then -1 else 1
+			local node = nodeWith(mounted.nodes.Ola, side)
+			if not node then
+				if skinned then
+					warn1(mounted, "falta_nodo:" .. S.AnimatedPrefixes.Ola .. side)
+				end
+				olaStandIn(mounted, out, side, sgn, data, cfg, false)
+			elseif not node.signal then
+				warn1(mounted, "nodo_sin_senal:" .. node.inst.Name)
+				olaStandIn(mounted, out, side, sgn, data, cfg, true)
+			end
+		end
+	elseif sede == "Tejado" then
+		for _, cn in data.cannons or {} do
+			local node = nodeWith(mounted.nodes.Fuelle, cn.id)
+			if not node then
+				if skinned then
+					warn1(mounted, "falta_nodo:" .. S.AnimatedPrefixes.Fuelle .. cn.id)
+				end
+				fuelleStandIn(mounted, out, cn, cfg)
+			else
+				if not node.signal then
+					warn1(mounted, "nodo_sin_senal:" .. node.inst.Name)
+				end
+				-- El eje del fuelle debe seguir la diagonal de su jugada (si no, se comprimiría hacia otro lado).
+				local look = node.rest.LookVector
+				local dot = look.X * cn.dir.x + look.Z * cn.dir.z
+				if dot < math.cos(math.rad(S.AxisTolerance)) then
+					warn1(mounted, "eje_fuelle:" .. node.inst.Name)
+				end
+			end
+		end
+		-- Un nodo de la piel que no corresponde a ningún cañón (p. ej. «Fuelle.001»).
+		for _, n in mounted.nodes.Fuelle or {} do
+			local known = false
+			for _, cn in data.cannons or {} do
+				known = known or cn.id == n.id
+			end
+			if not known then
+				warn1(mounted, "nodo_sin_sitio:" .. n.inst.Name)
+			end
+		end
+	end
+	if #out:GetChildren() == 0 and not mounted.layers.Animados then
+		out:Destroy()
+	end
+	for _, d in mounted.arena:GetDescendants() do
+		SkinMount.considerNative(mounted, d, deps) -- ahora que se sabe qué fuelles hay
+	end
 	-- Reposo: la espuma empieza invisible y el fuelle a su longitud.
 	for _, n in mounted.nodes.Ola or {} do
 		SkinMount.applyOla(n, 0, 0)
@@ -32013,7 +32715,7 @@ function SkinMount.standIns(mounted, sede: string, data, cfg)
 end
 
 -- Desmonta la piel: restaura las piezas nativas ocultas y destruye todo lo creado. Seguro de llamar dos veces.
-function SkinMount.unmount(mounted)
+function SkinMount.unmount(mounted, cfg)
 	if not mounted or mounted.gone then
 		return
 	end
@@ -32021,6 +32723,9 @@ function SkinMount.unmount(mounted)
 	for _, p in mounted.hidden do
 		pcall(function()
 			p.LocalTransparencyModifier = 0
+			if cfg then
+				p:SetAttribute(cfg.StadiumSkins.HiddenAttribute, nil)
+			end
 		end)
 	end
 	table.clear(mounted.hidden)
@@ -32034,7 +32739,7 @@ return SkinMount
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">StadiumPresenter</string>
             <string name="Source"><![CDATA[--[[
@@ -32042,37 +32747,39 @@ return SkinMount
 
 	Qué hace, y solo con el interruptor `pieles_estadio` encendido (apagado = el estadio clásico, sin cambios):
 	· Monta UNA piel para la arena del partido de este jugador (`Estadio > Deco > Piel`). Si la plantilla importada
-	  existe en `ReplicatedStorage/TB_Assets/Estadios` y cumple el presupuesto, se clona; si no, quedan las piezas
+	  existe en `ReplicatedStorage/TB_Assets/Estadios` y cumple el contrato, se clona; si no, quedan las piezas
 	  nativas y solo se añaden las maquetas de los nodos animados (ola y fuelles).
 	· Presenta los avisos y disparos que el servidor YA envía (`hazardWarn`, `hazard`) solo en la arena del partido al
-	  que pertenecen, con la hora del servidor. La pose de cada nodo es una función de (marcas de tiempo, ahora): no
-	  hay tweens ni partículas que cancelar, y un aviso sin disparo (LiveOps apagó la ola) caduca solo.
+	  que pertenecen, con la hora del servidor. Un aviso sin disparo (LiveOps apagó la ola) caduca solo.
 	· Un jugador que entra tarde o se reconecta lee las marcas de tiempo de los atributos de la arena
 	  (`HzKind`, `HzWarnAt`, `HzWarnFor`, `HzFireAt`) y cae en la misma pose que los demás.
 	· Al cambiar de partido, de sede, de calidad o al destruirse la arena, desmonta todo y restaura las piezas nativas.
 
-	Movimiento reducido: las señales se quedan quietas y se leen por contraste (franja fija y boquilla encendida).
-	Calidad baja: no se monta el telón lejano ni se mueven los banderines; las señales se conservan.
+	Este módulo solo conecta servicios de Roblox: el estado y las reglas están en `Arena/SkinController`,
+	`Arena/SkinMount` y `Logic/StadiumSkin`, que se prueban en Lune.
 
-	El cliente no decide nada: la ola empuja y el cañón lanza en el servidor (Match.stepHazards).
+	Movimiento reducido: las señales se quedan quietas y se leen por contraste (franja oscura fija y boquilla
+	encendida). Calidad «Baja» (elegida a mano): no se monta el telón lejano ni se mueven los banderines; las señales
+	se conservan. El cliente no decide nada: la ola empuja y el cañón lanza en el servidor (Match.stepHazards).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local SkinController = require(script.Parent.SkinController)
 local SkinMount = require(script.Parent.SkinMount)
 
 local StadiumPresenter = {}
 
-local State, Config, SS, Registry, StadiumDefinition
-local current = nil -- montaje activo: { arena, matchId, sede, mounted, timelines, last, low }
+local State, Config, Registry
+local controller
+local addedConn: RBXScriptConnection? = nil
 local polling = false
 
+-- Solo la calidad «Baja» elegida por el jugador recorta la piel: el GLB móvil ya cabe entero en el presupuesto.
 local function lowQuality(): boolean
-	local q = (State.settings or {}).calidad
-	return q == "Baja" or (q == "Automatica" and UserInputService.TouchEnabled)
+	return (State.settings or {}).calidad == "Baja"
 end
 
 local function reducedMotion(): boolean
@@ -32103,180 +32810,52 @@ local function templateFor(sede: string): Instance?
 	return if dir and name ~= "" then dir:FindFirstChild(name) else nil
 end
 
-local function unmount()
-	local c = current
-	current = nil
-	if c then
-		SkinMount.unmount(c.mounted)
-	end
-end
-
-local function mount(arena: Model)
-	local sede = arena:GetAttribute("Stadium")
-	if type(sede) ~= "string" or not SS.hasSkin(sede, Config) then
-		return
-	end
-	local S = Config.StadiumSkins
-	local L, W = SS.fieldSize(arena:GetAttribute("FieldLength"), arena:GetAttribute("FieldWidth"), Config)
-	local plan = SS.layout(L, W, Config)
-	local folder = State.matchFolder()
-	local originV = arena:GetAttribute("Origin") or (folder and folder:GetAttribute("Origin")) or Vector3.zero
-	local origin = CFrame.new(originV)
-	local low = lowQuality()
-
-	local entry = Registry.Stadiums[sede]
-	local template = templateFor(sede)
-	local budget = SS.budget(sede, L, W, Config)
-	local reason = ""
-	if template and not budget.ok then
-		template, reason = nil, budget.reason -- no cabe en el presupuesto tras repetir módulos: se queda lo nativo
-	end
-	local mounted = SkinMount.mount(
-		arena,
-		template,
-		origin,
-		plan,
-		{ lowQuality = low, yaw = entry.yaw, scale = entry.scale },
-		{ StadiumSkin = SS, Config = Config }
-	)
-	-- Datos del estadio para las maquetas, llevados al tamaño activo.
-	local data = { cannons = {} }
-	local def = Config.Stadiums[sede]
-	for _, el in (def and def.elements) or {} do
-		if el.kind == "Ola" then
-			data.bandWidth = el.bandWidth
-		end
-	end
-	for _, cn in StadiumDefinition.cannons(sede) do
-		local at = SS.place("anclar", cn.origin.x, cn.origin.z, plan, Config)[1]
-		table.insert(data.cannons, { id = cn.id, origin = { x = at.x, z = at.z }, dir = cn.dir })
-	end
-	SkinMount.standIns(mounted, sede, data, Config)
-
-	-- Rastro para auditar en Studio qué se ha montado de verdad.
-	local piel = mounted.folder
-	piel:SetAttribute("Sede", sede)
-	piel:SetAttribute("Fuente", mounted.stats.source) -- "malla" (plantilla importada) o "maqueta"
-	piel:SetAttribute("Piezas", mounted.stats.pieces)
-	piel:SetAttribute("Copias", mounted.stats.copies)
-	piel:SetAttribute("Triangulos", if mounted.stats.source == "malla" then budget.triangles else 0)
-	piel:SetAttribute("Presupuesto", S.TriangleBudget)
-	piel:SetAttribute("Motivo", if reason ~= "" then reason else mounted.stats.reason)
-	piel:SetAttribute("Avisos", table.concat(mounted.stats.warnings, ","))
-	piel:SetAttribute("Cancha", string.format("%g x %g", L, W))
-
-	-- Líneas de tiempo. Quien entra tarde parte de los atributos de la arena.
-	local timelines = { Ola = SS.newTimeline(), Fuelle = SS.newTimeline() }
-	local node = SS.HazardNode[arena:GetAttribute("HzKind") or ""]
-	if node then
-		timelines[node] = SS.fromAttributes(
-			arena:GetAttribute("HzWarnAt"),
-			arena:GetAttribute("HzWarnFor"),
-			arena:GetAttribute("HzFireAt")
-		)
-	end
-	current = {
-		arena = arena,
-		matchId = State.matchId(),
-		sede = sede,
-		mounted = mounted,
-		timelines = timelines,
-		last = {},
-		low = low,
-	}
-end
-
--- Deja montada exactamente la piel que toca (o ninguna). Idempotente.
+-- Deja montada exactamente la piel que toca (o ninguna). Idempotente y a prueba de errores.
 local function refresh()
-	local arena = if switchOn() then myArena() else nil
-	local c = current
-	if c and (c.arena ~= arena or c.low ~= lowQuality() or not c.mounted.folder.Parent) then
-		unmount()
-	end
-	if arena and not current then
-		mount(arena)
+	local folder = State.matchFolder()
+	local changed = controller:refresh(myArena(), State.matchId(), {
+		on = switchOn(),
+		low = lowQuality(),
+		origin = folder and folder:GetAttribute("Origin"),
+	})
+	if changed then
+		if addedConn then
+			addedConn:Disconnect()
+			addedConn = nil
+		end
+		local now = controller:describe()
+		if now then
+			-- Una pieza nativa que replique después de montar recibe la misma regla (no queda duplicada).
+			addedConn = now.arena.DescendantAdded:Connect(function(inst)
+				controller:nativeAdded(inst)
+			end)
+		end
 	end
 end
 StadiumPresenter.refresh = refresh
 
-local function step()
-	local c = current
-	if not c then
-		return
-	end
-	if not c.arena.Parent or not c.mounted.folder.Parent then
-		unmount() -- el servidor destruyó la arena (o cambió el partido): no queda nada vivo
-		return
-	end
-	local now = Workspace:GetServerTimeNow()
-	local static = reducedMotion()
-	local nodes = c.mounted.nodes
-	for node, tl in c.timelines do
-		local list = nodes[node]
-		if list then
-			local state, u, t = SS.phase(tl, now, SS.settleOf(node, Config), Config)
-			-- En reposo solo se aplica una vez (al volver): nada se mueve fotograma a fotograma.
-			if state ~= "reposo" or c.last[node] ~= "reposo" then
-				if node == "Ola" then
-					local crest, foam = SS.olaPose(state, u, t, Config, static)
-					for _, n in list do
-						SkinMount.applyOla(n, crest, foam)
-					end
-				else
-					local scale, glow = SS.fuellePose(state, u, t, Config, static)
-					local color = Config.StadiumSkins.Presentation.Fuelle.warn
-					for _, n in list do
-						SkinMount.applyFuelle(n, scale, glow, color)
-					end
-				end
-				c.last[node] = state
-			end
-		end
-	end
-	local flags = nodes.Banderin
-	if flags then
-		local still = static or c.low
-		if not still or c.last.Banderin ~= "quieto" then
-			local angle = SS.banderinAngle(now, Config, still)
-			for _, n in flags do
-				SkinMount.applyBanderin(n, angle)
-			end
-			c.last.Banderin = if still then "quieto" else "vivo"
-		end
-	end
-end
-
 function StadiumPresenter.init(state)
 	State = state
 	Config = state.Config
-	SS = require(state.Shared.Logic.StadiumSkin)
-	StadiumDefinition = require(state.Shared.Logic.StadiumDefinition)
 	Registry = require(state.Shared.AssetRegistry)
+	controller = SkinController.new({
+		Config = Config,
+		StadiumSkin = require(state.Shared.Logic.StadiumSkin),
+		StadiumDefinition = require(state.Shared.Logic.StadiumDefinition),
+		SkinMount = SkinMount,
+		Registry = Registry,
+		findTemplate = templateFor,
+		now = function()
+			return Workspace:GetServerTimeNow()
+		end,
+	})
 end
 
 function StadiumPresenter.start()
-	-- Avisos y disparos: solo los del partido de la arena montada.
+	-- Avisos y disparos: el controlador descarta los que no son del partido de la arena montada.
 	State.MatchEvent:Connect(function(kind, payload, matchId)
-		if kind ~= "hazardWarn" and kind ~= "hazard" then
-			return
-		end
-		local c = current
-		if not c or type(payload) ~= "table" or (matchId ~= nil and matchId ~= c.matchId) then
-			return
-		end
-		local tl = c.timelines[SS.HazardNode[payload.kind] or ""]
-		if not tl then
-			return
-		end
-		local at = if type(payload.at) == "number" then payload.at else Workspace:GetServerTimeNow()
-		if kind == "hazardWarn" then
-			SS.onWarn(
-				tl,
-				at,
-				if type(payload.inSeconds) == "number" then payload.inSeconds else Config.Stadiums.MinWarning
-			)
-		else
-			SS.onFire(tl, at)
+		if kind == "hazardWarn" or kind == "hazard" then
+			controller:event(kind, payload, matchId)
 		end
 	end)
 
@@ -32295,8 +32874,13 @@ function StadiumPresenter.start()
 		watchLive(live)
 	end
 
-	-- Un único bucle para todo el ambiente (no hay conexiones por aviso ni por arena).
-	RunService.RenderStepped:Connect(step)
+	-- Un único bucle para todo el ambiente (no hay conexiones por aviso).
+	RunService.RenderStepped:Connect(function()
+		if not controller:step(reducedMotion()) and addedConn then
+			addedConn:Disconnect() -- la arena ya no está: tampoco su conexión
+			addedConn = nil
+		end
+	end)
 
 	-- La arena puede replicar después de `MatchId`: se revisa cada medio segundo, sin acumular nada.
 	if not polling then
@@ -32311,13 +32895,9 @@ function StadiumPresenter.start()
 	refresh()
 end
 
--- Para pruebas y para la consola de Studio: qué hay montado ahora.
+-- Para la consola de Studio: qué hay montado ahora y, si montar falló, por qué.
 function StadiumPresenter.describe()
-	local c = current
-	if not c then
-		return nil
-	end
-	return { sede = c.sede, matchId = c.matchId, stats = c.mounted.stats, layers = c.mounted.layers }
+	return controller and controller:describe(), controller and controller.lastError
 end
 
 return StadiumPresenter
@@ -32325,11 +32905,11 @@ return StadiumPresenter
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="103">
+      <Item class="Folder" referent="104">
         <Properties>
           <string name="Name">Audio</string>
         </Properties>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">AudioController</string>
             <string name="Source"><![CDATA[--[[
@@ -32814,11 +33394,11 @@ return AudioController
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="105">
+      <Item class="Folder" referent="106">
         <Properties>
           <string name="Name">Camera</string>
         </Properties>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">CameraController</string>
             <string name="Source"><![CDATA[--[[
@@ -33207,7 +33787,7 @@ return CameraController
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="107">
+      <Item class="ModuleScript" referent="108">
         <Properties>
           <string name="Name">ClientState</string>
           <string name="Source"><![CDATA[--[[
@@ -33489,11 +34069,11 @@ return State
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="108">
+      <Item class="Folder" referent="109">
         <Properties>
           <string name="Name">CosmeticRenderer</string>
         </Properties>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">ArtKit</string>
             <string name="Source"><![CDATA[--[[
@@ -34687,7 +35267,7 @@ return ArtKit
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">CosmeticRenderer</string>
             <string name="Source"><![CDATA[--[[
@@ -35723,7 +36303,7 @@ return CosmeticRenderer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">MeshBinder</string>
             <string name="Source"><![CDATA[--[[
@@ -35932,7 +36512,7 @@ return MeshBinder
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">MoldKit</string>
             <string name="Source"><![CDATA[--[[
@@ -36352,11 +36932,11 @@ return MoldKit
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="113">
+      <Item class="Folder" referent="114">
         <Properties>
           <string name="Name">Feedback</string>
         </Properties>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">FeedbackDirector</string>
             <string name="Source"><![CDATA[--[[
@@ -36561,11 +37141,11 @@ return FeedbackDirector
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="115">
+      <Item class="Folder" referent="116">
         <Properties>
           <string name="Name">Input</string>
         </Properties>
-        <Item class="ModuleScript" referent="116">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">InputController</string>
             <string name="Source"><![CDATA[--[[
@@ -37198,7 +37778,7 @@ return InputController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="117">
+        <Item class="ModuleScript" referent="118">
           <Properties>
             <string name="Name">MobileControls</string>
             <string name="Source"><![CDATA[--[[
@@ -37431,7 +38011,7 @@ return MobileControls
           </Properties>
         </Item>
       </Item>
-      <Item class="LocalScript" referent="118">
+      <Item class="LocalScript" referent="119">
         <Properties>
           <string name="Name">Main</string>
           <string name="Source"><![CDATA[--[[
@@ -37561,11 +38141,11 @@ print("[TRAPOBALL] Cliente listo")
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="119">
+      <Item class="Folder" referent="120">
         <Properties>
           <string name="Name">RagdollVisual</string>
         </Properties>
-        <Item class="ModuleScript" referent="120">
+        <Item class="ModuleScript" referent="121">
           <Properties>
             <string name="Name">Animations</string>
             <string name="Source"><![CDATA[--[[
@@ -37964,7 +38544,7 @@ return Animations
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="121">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">GameplayAnimations</string>
             <string name="Source"><![CDATA[--[[
@@ -38699,7 +39279,7 @@ return GameplayAnimations
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">RagdollVisual</string>
             <string name="Source"><![CDATA[--[[
@@ -39615,7 +40195,7 @@ return RagdollVisual
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Replay</string>
             <string name="Source"><![CDATA[--[[
@@ -40035,11 +40615,11 @@ return Replay
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="124">
+      <Item class="Folder" referent="125">
         <Properties>
           <string name="Name">UI</string>
         </Properties>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">Emblem</string>
             <string name="Source"><![CDATA[--[[
@@ -40200,11 +40780,11 @@ return Emblem
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="126">
+        <Item class="Folder" referent="127">
           <Properties>
             <string name="Name">Screens</string>
           </Properties>
-          <Item class="ModuleScript" referent="127">
+          <Item class="ModuleScript" referent="128">
             <Properties>
               <string name="Name">HUD</string>
               <string name="Source"><![CDATA[--[[
@@ -41446,7 +42026,7 @@ return HUD
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="128">
+          <Item class="ModuleScript" referent="129">
             <Properties>
               <string name="Name">MatchScreens</string>
               <string name="Source"><![CDATA[--[[
@@ -42151,7 +42731,7 @@ return MatchScreens
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="129">
+          <Item class="ModuleScript" referent="130">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--[[
@@ -42629,7 +43209,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="130">
+          <Item class="ModuleScript" referent="131">
             <Properties>
               <string name="Name">MetaScreens</string>
               <string name="Source"><![CDATA[--[[
@@ -44196,7 +44776,7 @@ return MetaScreens
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="131">
+          <Item class="ModuleScript" referent="132">
             <Properties>
               <string name="Name">Vestidor</string>
               <string name="Source"><![CDATA[--[[
@@ -44650,7 +45230,7 @@ return Vestidor
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="132">
+        <Item class="ModuleScript" referent="133">
           <Properties>
             <string name="Name">Theme</string>
             <string name="Source"><![CDATA[--[[
@@ -44958,7 +45538,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="133">
+        <Item class="ModuleScript" referent="134">
           <Properties>
             <string name="Name">UIRoot</string>
             <string name="Source"><![CDATA[--[[
@@ -45242,7 +45822,7 @@ return UIRoot
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="134">
+        <Item class="ModuleScript" referent="135">
           <Properties>
             <string name="Name">Viewport</string>
             <string name="Source"><![CDATA[--[[
@@ -45418,14 +45998,14 @@ return Viewport
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="135">
+  <Item class="TextChatService" referent="136">
     <Properties>
       <string name="Name">TextChatService</string>
       <bool name="CreateDefaultCommands">false</bool>
       <bool name="CreateDefaultTextChannels">false</bool>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="136">
+  <Item class="Workspace" referent="137">
     <Properties>
       <string name="Name">Workspace</string>
       <BinaryString name="AttributesSerialize">AQAAAAwAAABUQl9QbGFjZVJvbGUCBQAAAE1hdGNo</BinaryString>

@@ -3,37 +3,39 @@
 
 	Qué hace, y solo con el interruptor `pieles_estadio` encendido (apagado = el estadio clásico, sin cambios):
 	· Monta UNA piel para la arena del partido de este jugador (`Estadio > Deco > Piel`). Si la plantilla importada
-	  existe en `ReplicatedStorage/TB_Assets/Estadios` y cumple el presupuesto, se clona; si no, quedan las piezas
+	  existe en `ReplicatedStorage/TB_Assets/Estadios` y cumple el contrato, se clona; si no, quedan las piezas
 	  nativas y solo se añaden las maquetas de los nodos animados (ola y fuelles).
 	· Presenta los avisos y disparos que el servidor YA envía (`hazardWarn`, `hazard`) solo en la arena del partido al
-	  que pertenecen, con la hora del servidor. La pose de cada nodo es una función de (marcas de tiempo, ahora): no
-	  hay tweens ni partículas que cancelar, y un aviso sin disparo (LiveOps apagó la ola) caduca solo.
+	  que pertenecen, con la hora del servidor. Un aviso sin disparo (LiveOps apagó la ola) caduca solo.
 	· Un jugador que entra tarde o se reconecta lee las marcas de tiempo de los atributos de la arena
 	  (`HzKind`, `HzWarnAt`, `HzWarnFor`, `HzFireAt`) y cae en la misma pose que los demás.
 	· Al cambiar de partido, de sede, de calidad o al destruirse la arena, desmonta todo y restaura las piezas nativas.
 
-	Movimiento reducido: las señales se quedan quietas y se leen por contraste (franja fija y boquilla encendida).
-	Calidad baja: no se monta el telón lejano ni se mueven los banderines; las señales se conservan.
+	Este módulo solo conecta servicios de Roblox: el estado y las reglas están en `Arena/SkinController`,
+	`Arena/SkinMount` y `Logic/StadiumSkin`, que se prueban en Lune.
 
-	El cliente no decide nada: la ola empuja y el cañón lanza en el servidor (Match.stepHazards).
+	Movimiento reducido: las señales se quedan quietas y se leen por contraste (franja oscura fija y boquilla
+	encendida). Calidad «Baja» (elegida a mano): no se monta el telón lejano ni se mueven los banderines; las señales
+	se conservan. El cliente no decide nada: la ola empuja y el cañón lanza en el servidor (Match.stepHazards).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local SkinController = require(script.Parent.SkinController)
 local SkinMount = require(script.Parent.SkinMount)
 
 local StadiumPresenter = {}
 
-local State, Config, SS, Registry, StadiumDefinition
-local current = nil -- montaje activo: { arena, matchId, sede, mounted, timelines, last, low }
+local State, Config, Registry
+local controller
+local addedConn: RBXScriptConnection? = nil
 local polling = false
 
+-- Solo la calidad «Baja» elegida por el jugador recorta la piel: el GLB móvil ya cabe entero en el presupuesto.
 local function lowQuality(): boolean
-	local q = (State.settings or {}).calidad
-	return q == "Baja" or (q == "Automatica" and UserInputService.TouchEnabled)
+	return (State.settings or {}).calidad == "Baja"
 end
 
 local function reducedMotion(): boolean
@@ -64,180 +66,52 @@ local function templateFor(sede: string): Instance?
 	return if dir and name ~= "" then dir:FindFirstChild(name) else nil
 end
 
-local function unmount()
-	local c = current
-	current = nil
-	if c then
-		SkinMount.unmount(c.mounted)
-	end
-end
-
-local function mount(arena: Model)
-	local sede = arena:GetAttribute("Stadium")
-	if type(sede) ~= "string" or not SS.hasSkin(sede, Config) then
-		return
-	end
-	local S = Config.StadiumSkins
-	local L, W = SS.fieldSize(arena:GetAttribute("FieldLength"), arena:GetAttribute("FieldWidth"), Config)
-	local plan = SS.layout(L, W, Config)
-	local folder = State.matchFolder()
-	local originV = arena:GetAttribute("Origin") or (folder and folder:GetAttribute("Origin")) or Vector3.zero
-	local origin = CFrame.new(originV)
-	local low = lowQuality()
-
-	local entry = Registry.Stadiums[sede]
-	local template = templateFor(sede)
-	local budget = SS.budget(sede, L, W, Config)
-	local reason = ""
-	if template and not budget.ok then
-		template, reason = nil, budget.reason -- no cabe en el presupuesto tras repetir módulos: se queda lo nativo
-	end
-	local mounted = SkinMount.mount(
-		arena,
-		template,
-		origin,
-		plan,
-		{ lowQuality = low, yaw = entry.yaw, scale = entry.scale },
-		{ StadiumSkin = SS, Config = Config }
-	)
-	-- Datos del estadio para las maquetas, llevados al tamaño activo.
-	local data = { cannons = {} }
-	local def = Config.Stadiums[sede]
-	for _, el in (def and def.elements) or {} do
-		if el.kind == "Ola" then
-			data.bandWidth = el.bandWidth
-		end
-	end
-	for _, cn in StadiumDefinition.cannons(sede) do
-		local at = SS.place("anclar", cn.origin.x, cn.origin.z, plan, Config)[1]
-		table.insert(data.cannons, { id = cn.id, origin = { x = at.x, z = at.z }, dir = cn.dir })
-	end
-	SkinMount.standIns(mounted, sede, data, Config)
-
-	-- Rastro para auditar en Studio qué se ha montado de verdad.
-	local piel = mounted.folder
-	piel:SetAttribute("Sede", sede)
-	piel:SetAttribute("Fuente", mounted.stats.source) -- "malla" (plantilla importada) o "maqueta"
-	piel:SetAttribute("Piezas", mounted.stats.pieces)
-	piel:SetAttribute("Copias", mounted.stats.copies)
-	piel:SetAttribute("Triangulos", if mounted.stats.source == "malla" then budget.triangles else 0)
-	piel:SetAttribute("Presupuesto", S.TriangleBudget)
-	piel:SetAttribute("Motivo", if reason ~= "" then reason else mounted.stats.reason)
-	piel:SetAttribute("Avisos", table.concat(mounted.stats.warnings, ","))
-	piel:SetAttribute("Cancha", string.format("%g x %g", L, W))
-
-	-- Líneas de tiempo. Quien entra tarde parte de los atributos de la arena.
-	local timelines = { Ola = SS.newTimeline(), Fuelle = SS.newTimeline() }
-	local node = SS.HazardNode[arena:GetAttribute("HzKind") or ""]
-	if node then
-		timelines[node] = SS.fromAttributes(
-			arena:GetAttribute("HzWarnAt"),
-			arena:GetAttribute("HzWarnFor"),
-			arena:GetAttribute("HzFireAt")
-		)
-	end
-	current = {
-		arena = arena,
-		matchId = State.matchId(),
-		sede = sede,
-		mounted = mounted,
-		timelines = timelines,
-		last = {},
-		low = low,
-	}
-end
-
--- Deja montada exactamente la piel que toca (o ninguna). Idempotente.
+-- Deja montada exactamente la piel que toca (o ninguna). Idempotente y a prueba de errores.
 local function refresh()
-	local arena = if switchOn() then myArena() else nil
-	local c = current
-	if c and (c.arena ~= arena or c.low ~= lowQuality() or not c.mounted.folder.Parent) then
-		unmount()
-	end
-	if arena and not current then
-		mount(arena)
+	local folder = State.matchFolder()
+	local changed = controller:refresh(myArena(), State.matchId(), {
+		on = switchOn(),
+		low = lowQuality(),
+		origin = folder and folder:GetAttribute("Origin"),
+	})
+	if changed then
+		if addedConn then
+			addedConn:Disconnect()
+			addedConn = nil
+		end
+		local now = controller:describe()
+		if now then
+			-- Una pieza nativa que replique después de montar recibe la misma regla (no queda duplicada).
+			addedConn = now.arena.DescendantAdded:Connect(function(inst)
+				controller:nativeAdded(inst)
+			end)
+		end
 	end
 end
 StadiumPresenter.refresh = refresh
 
-local function step()
-	local c = current
-	if not c then
-		return
-	end
-	if not c.arena.Parent or not c.mounted.folder.Parent then
-		unmount() -- el servidor destruyó la arena (o cambió el partido): no queda nada vivo
-		return
-	end
-	local now = Workspace:GetServerTimeNow()
-	local static = reducedMotion()
-	local nodes = c.mounted.nodes
-	for node, tl in c.timelines do
-		local list = nodes[node]
-		if list then
-			local state, u, t = SS.phase(tl, now, SS.settleOf(node, Config), Config)
-			-- En reposo solo se aplica una vez (al volver): nada se mueve fotograma a fotograma.
-			if state ~= "reposo" or c.last[node] ~= "reposo" then
-				if node == "Ola" then
-					local crest, foam = SS.olaPose(state, u, t, Config, static)
-					for _, n in list do
-						SkinMount.applyOla(n, crest, foam)
-					end
-				else
-					local scale, glow = SS.fuellePose(state, u, t, Config, static)
-					local color = Config.StadiumSkins.Presentation.Fuelle.warn
-					for _, n in list do
-						SkinMount.applyFuelle(n, scale, glow, color)
-					end
-				end
-				c.last[node] = state
-			end
-		end
-	end
-	local flags = nodes.Banderin
-	if flags then
-		local still = static or c.low
-		if not still or c.last.Banderin ~= "quieto" then
-			local angle = SS.banderinAngle(now, Config, still)
-			for _, n in flags do
-				SkinMount.applyBanderin(n, angle)
-			end
-			c.last.Banderin = if still then "quieto" else "vivo"
-		end
-	end
-end
-
 function StadiumPresenter.init(state)
 	State = state
 	Config = state.Config
-	SS = require(state.Shared.Logic.StadiumSkin)
-	StadiumDefinition = require(state.Shared.Logic.StadiumDefinition)
 	Registry = require(state.Shared.AssetRegistry)
+	controller = SkinController.new({
+		Config = Config,
+		StadiumSkin = require(state.Shared.Logic.StadiumSkin),
+		StadiumDefinition = require(state.Shared.Logic.StadiumDefinition),
+		SkinMount = SkinMount,
+		Registry = Registry,
+		findTemplate = templateFor,
+		now = function()
+			return Workspace:GetServerTimeNow()
+		end,
+	})
 end
 
 function StadiumPresenter.start()
-	-- Avisos y disparos: solo los del partido de la arena montada.
+	-- Avisos y disparos: el controlador descarta los que no son del partido de la arena montada.
 	State.MatchEvent:Connect(function(kind, payload, matchId)
-		if kind ~= "hazardWarn" and kind ~= "hazard" then
-			return
-		end
-		local c = current
-		if not c or type(payload) ~= "table" or (matchId ~= nil and matchId ~= c.matchId) then
-			return
-		end
-		local tl = c.timelines[SS.HazardNode[payload.kind] or ""]
-		if not tl then
-			return
-		end
-		local at = if type(payload.at) == "number" then payload.at else Workspace:GetServerTimeNow()
-		if kind == "hazardWarn" then
-			SS.onWarn(
-				tl,
-				at,
-				if type(payload.inSeconds) == "number" then payload.inSeconds else Config.Stadiums.MinWarning
-			)
-		else
-			SS.onFire(tl, at)
+		if kind == "hazardWarn" or kind == "hazard" then
+			controller:event(kind, payload, matchId)
 		end
 	end)
 
@@ -256,8 +130,13 @@ function StadiumPresenter.start()
 		watchLive(live)
 	end
 
-	-- Un único bucle para todo el ambiente (no hay conexiones por aviso ni por arena).
-	RunService.RenderStepped:Connect(step)
+	-- Un único bucle para todo el ambiente (no hay conexiones por aviso).
+	RunService.RenderStepped:Connect(function()
+		if not controller:step(reducedMotion()) and addedConn then
+			addedConn:Disconnect() -- la arena ya no está: tampoco su conexión
+			addedConn = nil
+		end
+	end)
 
 	-- La arena puede replicar después de `MatchId`: se revisa cada medio segundo, sin acumular nada.
 	if not polling then
@@ -272,13 +151,9 @@ function StadiumPresenter.start()
 	refresh()
 end
 
--- Para pruebas y para la consola de Studio: qué hay montado ahora.
+-- Para la consola de Studio: qué hay montado ahora y, si montar falló, por qué.
 function StadiumPresenter.describe()
-	local c = current
-	if not c then
-		return nil
-	end
-	return { sede = c.sede, matchId = c.matchId, stats = c.mounted.stats, layers = c.mounted.layers }
+	return controller and controller:describe(), controller and controller.lastError
 end
 
 return StadiumPresenter
