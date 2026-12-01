@@ -9,6 +9,10 @@
 //   --partido   además empieza un partido real desde el menú (#play → #ready) y comprueba la consola.
 //   --eventos   muestra a la vez lava, cintas, trampolín, muro del portero, artefacto y cañones del evento para la captura.
 //   --salto     fuerza el salto U-12 de una pareja de setas y captura el aviso, el deshilachado y el cosido.
+//   [U-17] En Playa, Nieve y Tejado mide además la cancha al tamaño activo (medir_u17.js): puntada en studs, porterías,
+//   módulos de pared y grada, planos por las dos caras, marcadores de peligro desde las cuatro orillas, superficies
+//   coplanares (z-fighting) y, en Nieve, el aro del hielo. Falla si algo no se cumple.
+//   --solo-u17  solo esas medidas; --sin-u17 las omite. U17_JSON=/ruta/archivo.json guarda las filas.
 // Requiere Playwright con Chromium. Antes: python3 scripts/build_preview.py
 // Triángulos: suma de geometrías visibles (cada copia de una InstancedMesh cuenta). «cancha» = todo lo que cuelga de un
 // grupo PH_Cancha_* (05_render.js), de las porterías, de los elementos U-09 (05i_u09fx.js) y de los obstáculos U-12
@@ -16,6 +20,7 @@
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const U17 = require('./medir_u17.js');
 const ROOT = path.resolve(__dirname, '..', '..');
 const OUT = process.env.SALIDA || path.join(ROOT, 'docs/personajes/informes/img');
 const args = process.argv.slice(2), flags = new Set(args.filter((a) => a.startsWith('--')));
@@ -130,7 +135,7 @@ function measure(arg) {
 	await page.waitForTimeout(3000);
 	fs.mkdirSync(OUT, { recursive: true });
 	const rows = [], tag = (flags.has('--movil') ? 'movil_' : '') + (flags.has('--eventos') ? 'eventos_' : '');
-	for (const size of SIZES) for (const st of LIST) {
+	for (const size of flags.has('--solo-u17') ? [] : SIZES) for (const st of LIST) {
 		await page.evaluate(([st, size]) => { const G = window.__tb; G.startSim(Object.assign({}, G.prefs, { stadium: st, fieldSize: size }), true); }, [st, size]);
 		await page.waitForTimeout(flags.has('--eventos') ? 1500 : 3500);
 		const res = await page.evaluate(`(${measure})({ shots: ${flags.has('--capturas')}, events: ${flags.has('--eventos')}, lowEnd: ${flags.has('--movil')} })`);
@@ -175,7 +180,38 @@ function measure(arg) {
 		console.log('partido real:', JSON.stringify(st));
 		if (flags.has('--capturas')) await page.screenshot({ path: path.join(OUT, `U12_cancha_${tag}partido.png`) });
 	}
+	// [U-17] La cancha de las tres sedes al tamaño activo (encargo §3).
+	const u17 = [], fallos = [];
+	if (!flags.has('--sin-u17')) {
+		const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'preview/data.json'), 'utf8')).config;
+		const start = (st, size) => page.evaluate(([st, size]) => { const G = window.__tb; G.startSim(Object.assign({}, G.prefs, { watch: true, stadium: st, fieldSize: size }), false); G.sim.setReady(); return { HL: G.dbg.HL, HW: G.dbg.HW }; }, [st, size]);
+		for (const size of SIZES) for (const st of LIST.filter((s) => U17.SEDES.includes(s))) {
+			const d = await start(st, size);
+			await page.waitForTimeout(1500);
+			await page.evaluate(() => { window.__tb.paused = true; });
+			const row = await page.evaluate(`(${U17.enPagina})(${JSON.stringify({ vistas: U17.vistas(d.HL, d.HW) })})`);
+			row.movil = flags.has('--movil');
+			const el = (cfg.Stadiums[st].elements || []).find((e) => e.period && (e.kind === 'Ola' || e.kind === 'Canon'));
+			if (el) {
+				row.peligro = {};
+				row.peligro.aviso = await page.evaluate(`(${U17.enPaginaPeligro})(${JSON.stringify({ evento: 'hazardWarn', tras: el.warning * 0.6 })})`);
+				row.peligro.disparo = await page.evaluate(`(${U17.enPaginaPeligro})(${JSON.stringify({ evento: 'hazard', tras: 0.3 })})`);
+				// Movimiento reducido: otro partido, mismas comprobaciones con la señal quieta.
+				await start(st, size); await page.waitForTimeout(400);
+				row.peligro.avisoQuieto = await page.evaluate(`(${U17.enPaginaPeligro})(${JSON.stringify({ evento: 'hazardWarn', tras: el.warning * 0.6, quieto: true })})`);
+				row.peligro.disparoQuieto = await page.evaluate(`(${U17.enPaginaPeligro})(${JSON.stringify({ evento: 'hazard', tras: 0.3, quieto: true })})`);
+				await page.evaluate(() => { window.__tb.view.reduceMotion = !!window.__tb.dbg.Profile.data.settings.reduceMotion; });
+			}
+			row.fallos = U17.fallosDeFila(row, cfg);
+			u17.push(row);
+			console.log('U-17 ' + JSON.stringify(row));
+			for (const f of row.fallos) fallos.push(`${st} ${size}: ${f}`);
+		}
+		for (const f of U17.fallosEntreCanchas(u17)) fallos.push(f);
+		if (process.env.U17_JSON) fs.writeFileSync(process.env.U17_JSON, JSON.stringify({ filas: u17, fallos }, null, 1));
+		console.log('U-17 · cancha al tamaño activo:', fallos.length ? `${fallos.length} fallos\n  ` + fallos.join('\n  ') : 'todo en su sitio');
+	}
 	console.log('errores de consola:', errors.length ? '\n' + errors.join('\n') : 'ninguno');
 	await browser.close();
-	if (errors.length || rows.some((r) => r.fija.ratio <= 1)) process.exitCode = 1;
+	if (errors.length || rows.some((r) => r.fija.ratio <= 1) || fallos.length) process.exitCode = 1;
 })();

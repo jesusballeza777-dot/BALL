@@ -14,8 +14,8 @@ manual que falta»), se entrega:
 - el **manifiesto** de activos y pivotes con lo pendiente escrito como `PENDIENTE` (`manifiesto.json`);
 - el **paso manual que falta**, exacto: `IMPORTAR_ESTADIOS.md`;
 - la parte del único motor que se puede ejecutar aquí (la vista previa de three.js: relato de cada sede, campo al
-  tamaño activo y capturas pareadas) va en su propio documento, `VISTA_PREVIA_U17.md`, **todavía en curso** al
-  escribir esta revisión del informe.
+  tamaño activo, ambiente sincronizado, capturas pareadas, láminas a tres columnas y métricas en móvil emulado) va en su
+  propio documento, `VISTA_PREVIA_U17.md`.
 
 Nada se ha publicado. No hay ningún ID de Roblox inventado ni ninguna ruta local presentada como recurso publicado.
 
@@ -81,7 +81,13 @@ Comparación a tres columnas (concepto | render del modelo entregado | captura r
 | Tejado | ![](../arte/estadios/Tejado_concepto.jpg) | ![](../arte/estadios/Tejado_render_modelo.jpg) | ![](img/Tejado_general_antes.jpg) |
 
 La tercera columna es la vista previa (three.js r128). **No hay captura de Roblox**: sin Studio no se puede ejecutar el
-lugar. Las capturas «después» y las láminas compuestas irán en `VISTA_PREVIA_U17.md` (en curso).
+lugar. Las capturas «después» (mismas cámaras, Amplio y Gigante) y las láminas compuestas están en `VISTA_PREVIA_U17.md`.
+
+| Sede | Concepto | Render del modelo (documento) | Motor real — vista previa, después |
+|---|---|---|---|
+| Playa | ![](../arte/estadios/Playa_concepto.jpg) | ![](../arte/estadios/Playa_render_modelo.jpg) | ![](img/Playa_general_despues_alta.jpg) |
+| Nieve | ![](../arte/estadios/Nieve_concepto.jpg) | ![](../arte/estadios/Nieve_render_modelo.jpg) | ![](img/Nieve_general_despues_alta.jpg) |
+| Tejado | ![](../arte/estadios/Tejado_concepto.jpg) | ![](../arte/estadios/Tejado_render_modelo.jpg) | ![](img/Tejado_general_despues_alta.jpg) |
 
 ## 2. Integración sobre el flujo normal de partidas
 
@@ -174,7 +180,8 @@ Lo que NO está en Roblox y depende de la piel importada: toda la pieza de cada 
 gradas de edredón, montañas, banco de sastre, arcada, marquesinas, marcador), sus telas (trama, normales, rugosidad) y
 su iluminación. Sin la piel, Roblox sigue viéndose como antes y solo añade las maquetas de la ola y de los fuelles.
 
-En la vista previa el relato se dibuja de forma procedural con las paletas del documento (en curso; `VISTA_PREVIA_U17.md`).
+En la vista previa el relato se dibuja de forma procedural con las paletas del documento (`VISTA_PREVIA_U17.md`, §1 y §7:
+qué piezas hay y qué diferencias quedan frente al modelo entregado).
 
 ## 5. Ambiente sincronizado con la acción
 
@@ -238,7 +245,9 @@ conexión y todo lo que solo existe en el motor.
   triángulos a un script, así que el atributo se llama `TriangulosDeclarados` y lo que sí se cuenta es el número de
   mallas de la plantilla (huella contra el GLB «Alta»). La medida real es del paso manual.
 - **4 contra 4 en móvil, p50/p95**: no se puede medir sin un dispositivo ni Studio. Queda en el procedimiento. Las medidas
-  de la vista previa en móvil emulado irán en `VISTA_PREVIA_U17.md` (en curso), rotuladas como emuladas.
+  de la vista previa en móvil emulado (SwiftShader, no un dispositivo) están en `VISTA_PREVIA_U17.md` §5: el p50 del
+  fotograma mejora o se mantiene en las seis combinaciones de sede y cancha, y la memoria de vídeo deja de crecer de un
+  partido a otro (antes perdía unas mil geometrías por partido).
 
 ### Archivos
 
