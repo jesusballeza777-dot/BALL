@@ -731,19 +731,29 @@ Object.assign(Sim.prototype, {
 		const st = C.Stadiums[this.opts.stadium];
 		if (!st || !this.playing) return;
 		this.hzClock = this.hzClock || {}; // [U-16] reloj de los peligros con hora fija del §3.23 (this.hz es el estado de 04f_peligros)
+		// [U-17 · D-40] Nunca un disparo sin su aviso. Este reloj usa this.t, que sigue corriendo durante un gol o una falta: si
+		// la parada se come la ventana del aviso, al reanudar no se avisa con menos de MinWarning ni se dispara sin aviso (ese
+		// ciclo se salta, como en el servidor de Roblox con StadiumDefinition.periodicStep). Un aviso dado antes de la parada
+		// sí dispara al reanudar: la vista lo mantiene a la vista toda la parada (05p_sedes.js).
+		const minW = C.Stadiums.MinWarning || 0;
 		st.elements.forEach((e, i) => {
 			if (!e.period) return;
-			const k = Math.floor(this.t / e.period);
-			const hs = this.hzClock[i] || (this.hzClock[i] = { warned: -1, fired: -1, until: 0 });
-			const at = (k + 1) * e.period, warnAt = at - e.warning;
-			if (this.t >= warnAt && hs.warned < k) { hs.warned = k; this.emit('hazardWarn', { kind: e.kind, e, jets: e.kind === 'Canon' ? Stadium.cannons(this.opts.stadium) : null }); }
-			const k2 = Math.floor((this.t - e.phase) / e.period);
-			if (k2 >= 1 && hs.fired < k2 && this.t - e.phase >= k2 * e.period) {
-				hs.fired = k2;
-				hs.until = this.t + (e.duration || 0.2);
-				const jets = e.kind === 'Canon' ? Stadium.cannons(this.opts.stadium) : null;
-				this.emit('hazard', { kind: e.kind, e, jets });
-				if (e.kind === 'Canon') this.fireCannons();
+			const ph = e.phase || 0, k = Math.floor((this.t - ph) / e.period); // k = último ciclo cuyo disparo ya llegó
+			const hs = this.hzClock[i] || (this.hzClock[i] = { warned: -1, announced: -1, fired: -1, skipped: 0, until: 0 });
+			const next = (k + 1) * e.period + ph;
+			if (this.t >= next - e.warning && hs.warned < k + 1) {
+				hs.warned = k + 1;
+				if (next - this.t >= Math.min(minW, e.warning) - 0.05) { hs.announced = k + 1; this.emit('hazardWarn', { kind: e.kind, e, jets: e.kind === 'Canon' ? Stadium.cannons(this.opts.stadium) : null }); }
+			}
+			if (k >= 1 && hs.fired < k) {
+				hs.fired = k;
+				if (hs.announced !== k) hs.skipped++; // sin aviso (o con uno demasiado corto) no hay disparo
+				else {
+					hs.until = this.t + (e.duration || 0.2);
+					const jets = e.kind === 'Canon' ? Stadium.cannons(this.opts.stadium) : null;
+					this.emit('hazard', { kind: e.kind, e, jets });
+					if (e.kind === 'Canon') this.fireCannons();
+				}
 			}
 			if (e.kind === 'Ola') { if (this.t < hs.until) this.waveEffect(e); else for (const q of this.players) q.waveHit = false; }
 		});

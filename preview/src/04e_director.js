@@ -142,9 +142,13 @@ Object.assign(Sim.prototype, {
 		// [U-16] Salto de obstáculos en la calma (si no toca ya la dinámica, lejos de peligros y fuera de la recta final).
 		const H = DIR.Hops;
 		if (H && hc && d.play >= d.hopAt) {
-			const late = mt >= regEnd - H.finalQuiet;
+			// [U-17 · jugador automático] Los márgenes del salto (primer salto, final tranquilo y arranque de la 2.ª parte)
+			// están medidos para mitades de Match.HalfDuration; en un partido «Corto» se escalan con la mitad. Sin esto, con
+			// mitades de 60 s casi nunca cabía un salto (0 en 4 partidos del jugador automático).
+			const hk = Math.min(1, this.halfDur / C.Match.HalfDuration);
+			const late = mt >= regEnd - H.finalQuiet * hk, hopQuiet = d.h2 !== null && d.play - d.h2 < (DIR.SecondHalfQuiet || 0) * hk;
 			if (late || this.golden || due - d.play < (DIR.MinGap || 0)) d.hopAt = Infinity; // ya no cabe en esta calma
-			else if (d.play >= H.first && !quiet && !hzBusy && d.play - d.lastWarn >= (DIR.MinGap || 0) && this.dirClear(t, t + HOP_LEN())) {
+			else if (d.play >= H.first * hk && !hopQuiet && !hzBusy && d.play - d.lastWarn >= (DIR.MinGap || 0) && this.dirClear(t, t + HOP_LEN())) {
 				hc.obs = t; if (G) G.next = t; d.hopAt = Infinity; d.lastHop = d.play;
 			}
 		}

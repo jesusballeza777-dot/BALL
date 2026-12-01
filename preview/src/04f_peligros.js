@@ -122,8 +122,7 @@ Object.assign(Sim.prototype, {
 	// Estado de los peligros (se crea en el primer paso: los cañones fijos ya existen).
 	hzEnsure() {
 		if (this.hz && this.hz.active) return this.hz;
-		// [ojo] updateHazards (03_sim_actions, peligros con hora fija del §3.23) guarda su reloj en this.hz[índice]: se
-		// comparte el objeto (claves numéricas suyas, con nombre las nuestras).
+		// (Los peligros con hora fija del §3.23 llevan su propio reloj, this.hzClock, en updateHazards de 03_sim_actions.)
 		this.hz = Object.assign(this.hz || {}, { active: [], next: Infinity, bag: [], last: null, seq: 0 });
 		if (this.opts.hazardsAuto) this.hz.next = this.t + SH.AutoFirst;
 		this.hzStats = { started: {}, hits: {}, ballHits: {}, stumbles: 0, stuns: 0, downTime: 0, maxPerPlayer: 0, dodges: 0 };
@@ -139,11 +138,19 @@ Object.assign(Sim.prototype, {
 	hazardStart(kind) {
 		const hz = this.hzEnsure();
 		if (!this.playing || this.hazardBusy()) return null;
+		const fromBag = !kind;
 		if (!kind) { const list = this.hazardKinds(); if (!list.length) return null; kind = bagNext(hz.bag, list, hz.last, this.rng); }
 		if (!SH.Kinds[kind]) return null;
 		const t = this.t, P = HZR.params(this.opts.stadium, kind);
 		const h = { id: ++hz.seq, kind, stadium: this.opts.stadium, skin: P.skin, label: P.label, phase: 'aviso', t0: t, warnUntil: t + SH.Warning, until: t + SH.Warning, x: 0, z: 0, r: 0, dir: null, items: [], P, hits: {}, marks: {}, dodge: {}, dodged: {}, ballAt: -9 };
 		this['hzSetup' + kind](h, P);
+		// [U-17 · auditoría] De uno en uno: un peligro de U-16 dura 6–15 s y el director solo miraba los primeros segundos.
+		// Si en todo su tramo (más el aviso del peligro con hora fija y el margen HazardGap) cae un disparo del §3.23, no
+		// empieza; lo que había salido de la bolsa vuelve a ella. Las pruebas de 04f (hazardsAuto) no pasan por aquí.
+		if (!this.opts.hazardsAuto) {
+			const g = ARC.Director.HazardGap || 0, warnMax = periodicElems(this.opts.stadium).reduce((a, e) => Math.max(a, e.warning || 0), 0);
+			if (periodicFireTimes(this.opts.stadium, t - g, h.until + warnMax + g).length) { if (fromBag) hz.bag.push(kind); return null; }
+		}
 		hz.active.push(h); hz.last = kind; hz.next = Infinity;
 		this.hzStats.started[kind] = (this.hzStats.started[kind] || 0) + 1;
 		this.emit('hazardWarn2', { h });

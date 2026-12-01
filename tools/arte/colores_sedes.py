@@ -97,6 +97,20 @@ for sede in C['StadiumSkins']['Sedes']:
     if sede == 'Nieve':
         piezas['aro del hielo (denim)'] = rgb(C['StadiumSkins']['IceRim']['color'])
         piezas['hielo'] = rgb(pal['hielo'])
+    # [U-17 · auditoría] También las piezas firma que están DENTRO del campo (estructuras agarrables del mapa) y los
+    # ribetes de los estandartes de la pared (mismos colores que pinta 05p_sedes.js).
+    for n in tabla('Ribete')[sede]:
+        piezas[f'ribete de estandarte · {n}'] = rgb(pal[n])
+    if sede == 'Playa':
+        piezas['torre · bandas (mar)'] = rgb(pal['mar'])
+        piezas['torre · flotador (sol)'] = rgb(pal['sol'])
+    if sede == 'Nieve':
+        piezas['muñeco · gorro y bufanda (denim)'] = rgb(pal['denim'])
+        piezas['muñeco · cuerpo (borrega)'] = rgb(pal['borrega'])
+    if sede == 'Tejado':
+        piezas['antena (pizarra)'] = rgb(pal['pizarra'])
+        piezas['chimenea (ciruela y madera)'] = mezcla(rgb(pal['ciruela']), rgb(pal['madera']), 0.5)
+        piezas['bobinas (cobre)'] = rgb(pal['cobre'])
     for nombre, col in piezas.items():
         ds = {e: de(col, c) for e, c in equipos.items()}
         dc = {e: de(col, c) for e, c in claros.items()}
@@ -104,6 +118,17 @@ for sede in C['StadiumSkins']['Sedes']:
         filas.append((sede, nombre, hexa(col), cerca, ds[cerca], claro, dc[claro]))
         if ds[cerca] < UMBRAL:
             mal.append(f'{sede} · {nombre} {hexa(col)} queda a ΔE {ds[cerca]:.1f} de {cerca}')
+
+# Piezas del juego comunes a todos los estadios que están en el campo (05i_u09fx.js): cañón de banda y bandas de goma.
+B = C['UI']['Brand']
+for nombre, col in (('cañón de banda (verde fieltro)', B['VerdeFieltro']), ('banda de goma (amarillo botón)', B['AmarilloBoton']), ('banda de goma (tinta)', B['Tinta'])):
+    col = rgb(col)
+    ds = {e: de(col, c) for e, c in equipos.items()}
+    dc = {e: de(col, c) for e, c in claros.items()}
+    cerca, claro = min(ds, key=ds.get), min(dc, key=dc.get)
+    filas.append(('Todos', nombre, hexa(col), cerca, ds[cerca], claro, dc[claro]))
+    if ds[cerca] < UMBRAL:
+        mal.append(f'Todos · {nombre} {hexa(col)} queda a ΔE {ds[cerca]:.1f} de {cerca}')
 
 print('| Sede | Pieza junto al juego | Color | Equipación más cercana | ΔE*ab | Tono claro más cercano | ΔE*ab |')
 print('|---|---|---|---|---|---|---|')

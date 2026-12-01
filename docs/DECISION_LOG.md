@@ -393,3 +393,16 @@ entrega el adaptador completo, las pruebas disponibles, el manifiesto con lo pen
 
 Auditoría independiente del lado de Roblox (2 bloqueantes, 13 importantes y 8 menores, todos corregidos o anotados como
 pendientes del paso manual): resumen en `docs/estadios/INFORME_U17.md` §7.
+
+Auditoría independiente de la vista previa (U-16 B y U-17) y partidos del jugador automático: decisiones que salen de ella
+(detalle y medidas en `docs/estadios/VISTA_PREVIA_U17.md` §8).
+
+| Nº | Decisión | Detalle | Config |
+|---|---|---|---|
+| P-157 | Sin aviso no hay disparo, también en la vista previa | El reloj de la ola y de los cañones de la vista previa usa el tiempo de la simulación, que sigue corriendo en un gol o una falta. Si la parada se come la ventana del aviso, al reanudar no se avisa con menos de `MinWarning` y ese ciclo no dispara (como el servidor, que se salta los disparos perdidos). Un aviso dado antes de la parada sí dispara al reanudar: la vista lo mantiene a la vista toda la parada. Antes: 6–9 % de los disparos sin aviso o con uno de hasta 0,02 s; ahora 0 | `Stadiums.MinWarning` |
+| P-158 | De uno en uno también con los peligros de U-16 | Un peligro de U-16 (6–15 s) no empieza si en todo su tramo, más el aviso del peligro con hora fija y `HazardGap`, cae un disparo del §3.23. Antes coincidían 16 veces en 24 partidos; ahora 0 | `Arcade.Director.HazardGap` |
+| P-159 | Saltos de obstáculos también en partidos cortos | `Hops.first`, `Hops.finalQuiet` y `SecondHalfQuiet` (para los saltos) están medidos para mitades de `Match.HalfDuration`; con mitades más cortas se escalan con la mitad. Con mitades de 60 s el jugador automático vio 0 saltos en 4 partidos; ahora salen 0,8–2,1 por partido | `Arcade.Director.Hops` |
+| P-160 | La franja de la ola, oscura en modo ligero | En la vista previa el modo ligero se enciende en toda pantalla táctil y allí la espuma no se mueve: la menta aclarada daba 1,1–1,5 : 1 sobre la arena. En modo ligero la franja usa el color de `Presentation.Static` (≥ 3 : 1) y la cresta sí sube. El texto del aviso sale aunque la pantalla limpia esté puesta y suena la bocina (ola) o el silbido (cañones) que pide el §3.23 | `StadiumSkins.Presentation.Static` |
+| P-161 | La franja sin movimiento dura lo que empuja la ola | `Static.hold` pasa de 0,6 a 1,2 s (la `duration` de la ola): antes la franja se apagaba con la ola aún empujando | `StadiumSkins.Presentation.Static.hold` |
+| P-162 | Telón lejano siempre en la vista previa | `LowQualitySkip` solo recorta con la calidad «Baja» elegida a mano (P-143); la vista previa no tiene ese ajuste, así que el telón (192–668 triángulos, con el segundo plano de montañas de Nieve) se dibuja siempre | `StadiumSkins.LowQualitySkip` |
+| P-163 | Nada rojo y crema en el campo que no sea de Tomate | Torres y flotador de Playa en mar y sol (el coral #B95346 quedaba a ΔE 16 de Tomate oscuro); ribete de los estandartes de Playa en sol; cañones de banda en verde fieltro y crudo; bandas de goma en amarillo botón y tinta. `colores_sedes.py` mide ahora también las piezas firma y las comunes del campo (umbral ΔE 20) | `UI.Brand` |

@@ -155,7 +155,10 @@ function sedeLuz(sede, hex) { const k = estLightComp(sede), c = new THREE.Color(
 function sedeCapas(G) {
 	const K = {};
 	for (const n of ['Entorno', 'Gradas', 'Firmas', 'Telon', 'Animados']) { const g = new THREE.Group(); g.name = 'PH_Capa_' + n; if (n === 'Firmas' || n === 'Animados') g.userData.dentro = true; G.add(g); K[n] = g; }
-	K.lejos = !(LOW_END && SKS.LowQualitySkip.includes('Telon')); // calidad baja: sin telón lejano (Config.StadiumSkins.LowQualitySkip)
+	// Telón lejano: Config.StadiumSkins.LowQualitySkip lo quita solo con la calidad «Baja» elegida a mano (P-143); la vista
+	// previa no tiene ese ajuste y su modo ligero se enciende solo en cualquier pantalla táctil, así que el telón se dibuja
+	// siempre (cuesta 192–668 triángulos y lleva el segundo plano de montañas de Nieve que pide el documento, §4).
+	K.lejos = true;
 	return K;
 }
 const sedeSombra = (list) => { for (const o of list) o.userData.sombra = true; return list; };
@@ -424,15 +427,17 @@ const SEDE_T = {
 		g.clearRect(0, 0, w, h); g.fillStyle = P.crudo; g.fillRect(0, 0, w, 4);
 		cols.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo((i * w) / n + 3, 3); g.lineTo(((i + 1) * w) / n - 3, 3); g.lineTo(((i + 0.5) * w) / n, h - 2); g.closePath(); g.fill(); });
 	}, [1, 1]),
-	// Playa: cuerpo de la torre (punto crudo con dos bandas cosidas de coral) y flotador (gajos coral y crudo en relieve).
+	// Playa: cuerpo de la torre (punto crudo con dos bandas cosidas de mar) y flotador (gajos sol y crudo en relieve). Las
+	// torres están dentro del campo: el coral del documento (#B95346) queda a ΔE 16 de Tomate oscuro y, en bandas
+	// horizontales sobre crudo, recuerda a sus «Rayas» (auditoría U-17); se usa el mar y el sol de la misma paleta.
 	torre: () => estTex('torreU17', 128, 128, (g, w, h) => {
 		const P = sedePal('Playa');
 		estKnit(P.crudo, 'rgba(150,120,80,.3)', 'rgba(255,255,255,.35)', 8, 8)(g, w, h);
-		for (const y of [h * 0.18, h * 0.66]) { g.fillStyle = P.coral; g.fillRect(0, y, w, h * 0.13); estDash(g, P.crudo, 2, [6, 5], (q) => { q.moveTo(0, y + 3); q.lineTo(w, y + 3); q.moveTo(0, y + h * 0.13 - 3); q.lineTo(w, y + h * 0.13 - 3); }); }
+		for (const y of [h * 0.18, h * 0.66]) { g.fillStyle = P.mar; g.fillRect(0, y, w, h * 0.13); estDash(g, P.crudo, 2, [6, 5], (q) => { q.moveTo(0, y + 3); q.lineTo(w, y + 3); q.moveTo(0, y + h * 0.13 - 3); q.lineTo(w, y + h * 0.13 - 3); }); }
 	}, [3, 1]),
 	flotador: () => estTex('flotadorU17', 256, 64, (g, w, h) => {
 		const P = sedePal('Playa');
-		for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? P.crudo : P.coral; g.fillRect((i * w) / 8, 0, w / 8 + 1, h); g.fillStyle = 'rgba(60,30,20,.3)'; g.fillRect((i * w) / 8, 0, 2, h); }
+		for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? P.crudo : P.sol; g.fillRect((i * w) / 8, 0, w / 8 + 1, h); g.fillStyle = 'rgba(60,30,20,.3)'; g.fillRect((i * w) / 8, 0, 2, h); }
 		for (const y of [8, h - 8]) estDash(g, 'rgba(255,255,255,.8)', 2, [6, 5], (q) => { q.moveTo(0, y); q.lineTo(w, y); });
 	}),
 	// Playa: palmera textil (tronco de anillas cosidas; hoja con nervio pespunteado, se tiñe por copia).
@@ -812,7 +817,7 @@ Object.assign(EST_DRESS, {
 const sedeBase = { scenery: View.prototype.buildScenery, structures: View.prototype.buildStructures, crowd: View.prototype.buildCrowd };
 Object.assign(View.prototype, {
 	buildScenery(name, st) { this.snow = null; if (!SEDE.hasSkin(name)) sedeBase.scenery.call(this, name, st); },
-	buildStructures(name) { if (SEDE.hasSkin(name)) this.cannonFx = []; else sedeBase.structures.call(this, name); },
+	buildStructures(name) { if (!SEDE.hasSkin(name)) sedeBase.structures.call(this, name); },
 	// Las gradas lisas son lo primero que añade buildCrowd: se guardan para que la piel pueda ocultarlas.
 	buildCrowd(skin) { const n0 = this.scene.children.length; sedeBase.crowd.call(this, skin); const g = this.scene.children[n0]; this.gradaNativa = g && g.isGroup ? g : null; },
 });
@@ -848,8 +853,10 @@ function sedeReten(L, sim, now) {
 const SEDE_POSE = {
 	// Ola: cresta sobre la pared y franja en la banda. Con movimiento, la espuma (menta aclarada) avanza hacia el centro al
 	// disparar; sin él, franja lisa del color oscuro de Presentation.Static (contraste ≥ 3:1 con la arena).
-	Ola(L, pose, state, t, quieto) {
-		const M = L.mats, on = pose[1] > 0.004, mat = quieto ? M.quieto : M.espuma;
+	// [U-17 · auditoría] En modo ligero (todo dispositivo táctil) la espuma no se mueve y la menta aclarada apenas se lee
+	// sobre la arena (1,1–1,5 : 1): la franja usa también el color oscuro de Static (≥ 3 : 1); la cresta sí se mueve.
+	Ola(L, pose, state, t, quieto, oscura) {
+		const M = L.mats, on = pose[1] > 0.004, mat = quieto || oscura ? M.quieto : M.espuma;
 		M.espuma.opacity = M.quieto.opacity = pose[1];
 		for (const n of L.nodos) { n.cresta.position.y = n.y0 + pose[0]; n.espuma.visible = on; n.espuma.material = mat; }
 		M.espuma.map.offset.y = quieto || LOW_END || !on ? 0 : state === 'disparo' ? -t / SKS.Presentation.Ola.settle : 0.05 * Math.sin(t * 4);
@@ -897,8 +904,10 @@ Object.assign(View.prototype, {
 			sedeReten(L, sim, now);
 			const ph = SEDE.phase(L.tl, now, SEDE.settleOf(tipo));
 			if (ph[0] === 'reposo' && st.estado[tipo] === 'reposo' && st.quieto === quieto) continue;
-			const pose = tipo === 'Ola' ? SEDE.olaPose(ph[0], ph[1], ph[2], quieto, L.tl.fromA, L.tl.fromB) : SEDE.fuellePose(ph[0], ph[1], ph[2], quieto, L.tl.fromA, L.tl.fromB);
-			SEDE_POSE[tipo](L, pose, ph[0], ph[2], quieto);
+			let pose = tipo === 'Ola' ? SEDE.olaPose(ph[0], ph[1], ph[2], quieto, L.tl.fromA, L.tl.fromB) : SEDE.fuellePose(ph[0], ph[1], ph[2], quieto, L.tl.fromA, L.tl.fromB);
+			const oscura = tipo === 'Ola' && LOW_END && !quieto;
+			if (oscura) pose = [pose[0], SEDE.olaPose(ph[0], ph[1], ph[2], true, L.tl.fromA, L.tl.fromB)[1]]; // cresta con movimiento, franja de Static
+			SEDE_POSE[tipo](L, pose, ph[0], ph[2], quieto, oscura);
 			st.estado[tipo] = ph[0]; st.pose[tipo] = pose;
 		}
 		st.quieto = quieto;

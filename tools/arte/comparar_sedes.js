@@ -12,15 +12,16 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const DOC = path.join(ROOT, 'docs/arte/estadios'), IMG = path.join(ROOT, 'docs/estadios/img');
 const SEDES = (process.argv[3] || 'Playa,Nieve,Tejado').split(',');
 const TITULO = { Playa: 'S-01 PLAYA · El club de las mareas', Nieve: 'S-02 NIEVE · El valle de los edredones', Tejado: 'S-03 TEJADO · La azotea del sastre' };
-// Filas: [qué se compara, lámina del concepto (o null), lámina del modelo, vista del motor]. La pieza firma del Tejado es
-// el fuelle, que no entra en la cámara fija «jugador»: se usa la captura de cerca de capturar_ambiente.js (en reposo).
+// Filas: [qué se compara, lámina del concepto (o null), lámina del modelo, vista del motor]. La pieza firma y la grada se
+// comparan con las capturas de detalle de capturar_ambiente.js (en reposo, de cerca): en las cámaras fijas la pieza firma
+// quedaba detrás de un cañón del juego y la «grada» enseñaba sobre todo el campo (auditoría U-17).
 const FILAS = [
 	['Conjunto', 'concepto', 'render_modelo', 'general'],
 	['Pieza firma, a altura de jugador', null, 'firma', 'jugador'],
 	['Boca de gol', null, 'porteria', 'porteria'],
 	['Gradas', null, 'tribuna', 'grada'],
 ];
-const FIRMA_PROPIA = { Tejado: 'Tejado_reposo_fuelle.jpg' };
+const PROPIA = { jugador: (sede) => `${sede}_detalle_firma.jpg`, grada: (sede) => `${sede}_detalle_grada.jpg` };
 const data = (file) => 'data:image/jpeg;base64,' + fs.readFileSync(file).toString('base64');
 
 (async () => {
@@ -35,7 +36,7 @@ const data = (file) => 'data:image/jpeg;base64,' + fs.readFileSync(file).toStrin
 		const rows = FILAS.map(([que, concepto, modelo, vista]) => `<h2>${que}</h2><div class="fila">
 			${cell(concepto && path.join(DOC, `${sede}_${concepto}.jpg`), 'Concepto original (documento de estadios)')}
 			${cell(path.join(DOC, `${sede}_${modelo}.jpg`), `Render del modelo entregado · lámina «${modelo}» (escena Blender; no es el motor)`)}
-			${vista === 'jugador' && FIRMA_PROPIA[sede] && fs.existsSync(path.join(IMG, FIRMA_PROPIA[sede])) ? cell(path.join(IMG, FIRMA_PROPIA[sede]), `Captura real del motor · vista previa · fuelle en reposo, de cerca (capturar_ambiente.js) · ${motor.replace(/ · (modo ligero|calidad completa)$/, '')}`) : cell(path.join(IMG, `${sede}_${vista}_${tag}.jpg`), `Captura real del motor · vista previa · cámara fija «${vista}» · ${motor}`)}
+			${PROPIA[vista] && fs.existsSync(path.join(IMG, PROPIA[vista](sede))) ? cell(path.join(IMG, PROPIA[vista](sede)), `Captura real del motor · vista previa · detalle en reposo, de cerca (capturar_ambiente.js) · ${motor.replace(/ · (modo ligero|calidad completa)$/, '')}`) : cell(path.join(IMG, `${sede}_${vista}_${tag}.jpg`), `Captura real del motor · vista previa · cámara fija «${vista}» · ${motor}`)}
 		</div>`).join('');
 		await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
 			body { margin: 0; background: #1c2027; color: #f3ead8; font: 15px/1.35 system-ui, sans-serif; padding: 18px 22px 22px; width: 1876px; }

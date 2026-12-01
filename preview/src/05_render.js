@@ -268,7 +268,8 @@ class View {
 			for (let i = 0; i < 9000 * KX * KX; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.035)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
 			if (this.floorPainter) this.floorPainter(name, g, w, h, PPS); // [P24] suelo propio de cada estadio (05m_estadios.js)
 			const S = (v) => v * PPS, cx = w / 2, cy = h / 2;
-			if (name === 'Nieve') {
+			// [U-17] Con la piel de sede (05p_sedes.js) el hielo lo pinta sedeHielo; las rayas al azar de aquí asomaban fuera del aro.
+			if (name === 'Nieve' && !(typeof SEDE !== 'undefined' && SEDE.hasSkin(name))) {
 				const el = st.elements[0];
 				const gr = g.createRadialGradient(cx, cy, 0, cx, cy, S(el.radius));
 				gr.addColorStop(0, 'rgba(155,211,242,.95)'); gr.addColorStop(0.85, 'rgba(155,211,242,.85)'); gr.addColorStop(1, 'rgba(155,211,242,.0)');
@@ -556,7 +557,6 @@ class View {
 			}
 		}
 		// Cañones A y B: cuerpo, chorro de 6 studs hasta la zona de aterrizaje y la diana de radio 4.
-		this.cannonFx = [];
 		for (const c of Stadium.cannons(name)) {
 			const yaw = Math.atan2(c.dir.x, c.dir.z);
 			const body = mk(new THREE.CylinderGeometry(2, 2.6, 4.5, 16), '#ff4fa3', c.origin.x, 2.2, c.origin.z, { emissive: '#3a0a22' });
@@ -568,8 +568,7 @@ class View {
 			sc.add(jet);
 			const ring = new THREE.Mesh(new THREE.RingGeometry(c.landingRadius - 0.4, c.landingRadius, 32), new THREE.MeshBasicMaterial({ color: '#ffc56b', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
 			ring.rotation.x = -Math.PI / 2; ring.position.set(c.target.x, 0.12, c.target.z); sc.add(ring);
-			const light = mk(new THREE.SphereGeometry(0.7, 10, 8), '#550000', c.origin.x, 5.2, c.origin.z, { emissive: '#000000' });
-			this.cannonFx.push({ c, body, jet, ring, light });
+			mk(new THREE.SphereGeometry(0.7, 10, 8), '#550000', c.origin.x, 5.2, c.origin.z, { emissive: '#000000' });
 		}
 	}
 	buildBall() {

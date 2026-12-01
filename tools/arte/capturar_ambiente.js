@@ -4,7 +4,8 @@
 // Uso:  node tools/arte/capturar_ambiente.js [Amplio|Gigante] [carpeta]
 //   REV=abc1234   revisión que se rotula (por defecto, git rev-parse --short HEAD)
 //   THREE_JS=…    three.js r128 sin red;  NUCLEOS=8  calidad completa (con 4 núcleos o menos, modo ligero)
-// Guarda <Sede>_<fase>[_quieto]_<vista>[_gigante].jpg y escribe por la salida la pose de cada captura.
+// Guarda <Sede>_<fase>[_quieto]_<vista>[_gigante].jpg y escribe por la salida la pose de cada captura; además, en reposo,
+// <Sede>_detalle_{firma,grada,porteria_oeste,porteria_este}[_gigante].jpg (pieza firma, grada y las dos porterías).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -95,6 +96,22 @@ const fases = (el, P, nodo) => [
 	}
 	const d = await start('Nieve', false); await avanza(null, 0);
 	for (const [vista, fn] of Object.entries(VISTAS.Nieve)) { const [pos, look] = fn(d.HL, d.HW); await disparo(`Nieve_${vista}${suf}.jpg`, pos, look, `Nieve · ${vista} · hielo fijo de radio 18, aro denim y círculo de saque (radio 14) encima · three.js r128 (vista previa) · rev ${REV} · ${SIZE} ${2 * d.HL} × ${2 * d.HW}`); }
+	// [U-17 · auditoría] Detalle de cada sede en reposo para las láminas: la pieza firma de cerca (las cámaras fijas de
+	// capturar_sedes.js la dejan detrás de un cañón del juego), la grada vista desde el campo y las DOS porterías.
+	const FIRMA = { Playa: 'FlotadorTorre', Nieve: 'MunecoNieve', Tejado: 'Antena' };
+	for (const sede of ['Playa', 'Nieve', 'Tejado']) {
+		const dd = await start(sede, false); await avanza(null, 0);
+		const F = C.Field, sx = (2 * dd.HL) / F.Length, sz = (2 * dd.HW) / F.Width;
+		const st = C.Stadiums[sede].structures.find((q) => q.kind === FIRMA[sede]), o = { x: (st.at[0] - F.Length / 2) * sx, z: (st.at[1] - F.Width / 2) * sz };
+		const lx = -Math.sign(o.x), lz = -Math.sign(o.z), fy = sede === 'Tejado' ? 9 : 4;
+		const vistas = {
+			firma: [[o.x + lx * 14, 6, o.z + lz * 9], [o.x, fy, o.z]],
+			grada: [[dd.HL * 0.18, 6, -(dd.HW - 16)], [dd.HL * 0.18 + 6, 15, -(dd.HW + 22)]],
+			porteria_oeste: [[-dd.HL + 70, 12, 10], [-dd.HL, 9, 0]],
+			porteria_este: [[dd.HL - 70, 12, -10], [dd.HL, 9, 0]],
+		};
+		for (const [vista, [pos, look]] of Object.entries(vistas)) await disparo(`${sede}_detalle_${vista}${suf}.jpg`, pos, look, `${sede} · ${vista.replace('_', ' ')} · reposo · three.js r128 (vista previa) · rev ${REV} · ${SIZE} ${2 * dd.HL} × ${2 * dd.HW}`);
+	}
 	await browser.close();
 	if (errors.length) { console.log('ERRORES DE CONSOLA:\n' + errors.slice(0, 8).join('\n')); process.exit(1); }
 })();

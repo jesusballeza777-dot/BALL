@@ -277,7 +277,7 @@ const Game = {
 			case 'bounceUp': Sound.boing(); break;
 			case 'whiff': if (d.p === me) this.notice('💨 ¡Al aire! El balón estaba lejos', 0.9); break;
 			case 'xballs': break;
-			case 'kickoff': this.lastCountdown = -1; this.cancelHeld(true); Sound.whistle(); if (this.view.ballDesignGlow) this.view.ballDesignGlow(false); break; // [QA controles] cancelHeld: una carga de antes del gol o la falta no sobrevive al saque
+			case 'kickoff': this.lastCountdown = -1; this.cancelHeld(true); { const me = this.sim.human; if (me) me.unstuckDue = 0; } /* [U-17 · auditoría] un «Desatascar» pedido antes del gol no te lleva a tu línea en mitad de la cuenta atrás */ Sound.whistle(); if (this.view.ballDesignGlow) this.view.ballDesignGlow(false); break; // [QA controles] cancelHeld: una carga de antes del gol o la falta no sobrevive al saque
 			case 'go': if (!this.clean()) this.banner(T('ya'), '', BRAND.VerdeFieltro, 0.7); Sound.whistle(); break;
 			case 'goal': {
 				if (this.view.ballDesignGlow) this.view.ballDesignGlow(true); // [P24] brillo del balón de diseño solo en el gol y la celebración
@@ -342,10 +342,16 @@ const Game = {
 			case 'steal': if (d.p === me) this.moment({ title: '🫳 ¡ROBO!', sub: 'Balón recuperado', tier: 0 }); else if (d.q === me || d.from === me) this.notice('Te han quitado el balón', 1.4); Sound.swoosh(); break;
 			case 'hazardWarn': {
 				const lbl = d.kind === 'Ola' ? '🌊 ' + T('aviso_ola') : d.kind === 'Canon' ? '💨 ' + T('aviso_canon') : '';
-				if (lbl) this.notice(lbl, 2.2); // [U-17] el aviso en el campo lo dibuja la vista con el reloj de la simulación (05p_sedes.js)
+				// [U-17] El aviso en el campo lo dibuja la vista con el reloj de la simulación (05p_sedes.js). El texto sale aunque
+				// la «Pantalla limpia» esté puesta (es la señal de un peligro, D-40) y suena como pide el §3.23: bocina con la
+				// ola y silbido con los cañones.
+				if (lbl) this.notice(lbl, 2.2, true);
+				if (d.kind === 'Ola') Sound.horn(); else if (d.kind === 'Canon') Sound.whistle();
 				break;
 			}
-			case 'hazard': this.view.shake = Math.max(this.view.shake, 0.3); Sound.boing(); break;
+			case 'hazard':
+				if ((ARC.Director.HazardIgnore || []).includes(d.kind)) break; // [U-16] la pista de Disco solo cambia de color: ni temblor ni «boing»
+				this.view.shake = Math.max(this.view.shake, 0.3); Sound.boing(); break;
 			case 'comment': this.showSubtitle(d); break;
 			case 'gesture': this.showGestureBubble(d.p, d.name); break;
 			case 'results': this.finishMatch(d); break;

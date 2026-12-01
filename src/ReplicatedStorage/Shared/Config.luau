@@ -2689,7 +2689,7 @@ Config.Arcade = {
 		-- [U-16] Un cambio de obstáculos por calma, en su parte central (fracción de la calma): una pareja de setas (o
 		-- postes) y una de cañones de banda a la vez, con la misma marca; nunca antes de los 45 s de juego ni en los últimos
 		-- finalQuiet s: el campo cambia entre dinámica y dinámica, no encima (antes, setas 2,4/min con su propio reloj).
-		Hops = { first = 45, at = { 0.4, 0.6 }, finalQuiet = 30 },
+		Hops = { first = 45, at = { 0.4, 0.6 }, finalQuiet = 30 }, -- [U-17 · P-159] para mitades de Match.HalfDuration; con mitades más cortas, first, finalQuiet y SecondHalfQuiet (para los saltos) se escalan con la mitad
 		-- [U-16] Recta final más intensa: en los últimos 85 s del tiempo reglamentario (desde el 3:35 de 5:00) la calma se
 		-- acorta a ×0,55 (más dinámicas grandes al final; en los últimos 30 s, sin saltos de obstáculos: Hops.finalQuiet);
 		-- en el gol de oro vuelve a la calma normal (que no decida el azar).
@@ -3561,7 +3561,7 @@ Config.StadiumSkins = {
 			color = Color3.fromRGB(31, 78, 90), -- [PROTO] #1F4E5A: «Mar» #318A97 oscurecido
 			warnOpacity = 0.85,
 			fireOpacity = 1,
-			hold = 0.6,
+			hold = 1.2, -- [U-17 · auditoría] igual que Stadiums.Playa (Ola).duration: la franja dura lo que empuja la ola
 			minContrast = 3,
 		}, -- [PROTO]
 	},

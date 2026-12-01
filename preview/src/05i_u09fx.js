@@ -207,8 +207,9 @@ const vfxTex = {
 	})),
 	// Relleno de la marca: más opaco junto al borde (se lee aunque sea pequeño).
 	warnFill: () => vfxOnce('warnFill', () => canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,.35)'); r.addColorStop(0.8, 'rgba(255,255,255,.7)'); r.addColorStop(0.95, 'rgba(255,255,255,.95)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); })),
-	// Cordón elástico trenzado (rojo y crudo).
-	cord: () => vfxOnce('cord', () => { const t = canvasTex(64, 8, (g, w, h) => { g.fillStyle = BRAND.CremaHilo; g.fillRect(0, 0, w, h); g.fillStyle = BRAND.RojoTrapo; for (let x = -8; x < w; x += 16) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 8, 0); g.lineTo(x + 14, 0); g.lineTo(x + 6, h); g.closePath(); g.fill(); } g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, h - 2, w, 2); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }),
+	// Cordón elástico trenzado (amarillo botón y tinta). [U-17 · auditoría] Antes rojo y crudo: junto a las porterías se
+	// confundía con la equipación de Tomate; el amarillo y la tinta de la marca son neutros para los dos equipos.
+	cord: () => vfxOnce('cord', () => { const t = canvasTex(64, 8, (g, w, h) => { g.fillStyle = BRAND.AmarilloBoton; g.fillRect(0, 0, w, h); g.fillStyle = BRAND.Tinta; for (let x = -8; x < w; x += 16) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 8, 0); g.lineTo(x + 14, 0); g.lineTo(x + 6, h); g.closePath(); g.fill(); } g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, h - 2, w, 2); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }),
 	// Fieltro del sombrero de la seta: color con fibras, brillo arriba (lathe: v = 0 abajo del canvas = punta).
 	cap: (base) => vfxOnce('cap' + base, () => canvasTex(128, 128, (g, w, h) => {
 		g.fillStyle = base; g.fillRect(0, 0, w, h);
@@ -564,7 +565,8 @@ Object.assign(View.prototype, {
 		this.iceSheet = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 2 * HW), new THREE.MeshBasicMaterial({ color: '#cfefff', transparent: true, opacity: 0, depthWrite: false })); this.iceSheet.rotation.x = -Math.PI / 2; this.iceSheet.position.y = 0.06; sc.add(this.iceSheet);
 	},
 	// [U-12 · P24] Cañón de fuelle de tela (lámina REF-19): tambor de madera del radio que dispara (c.r) con aro de latón y
-	// botón, fuelle de fieltro en acordeón (rojo; morado en el modo Cañones) y boca de latón con rejilla. Mismo contrato:
+	// botón, fuelle de fieltro en acordeón (verde fieltro; morado en el modo Cañones) y boca de latón con rejilla. [U-17 ·
+	// auditoría] Antes a rayas rojas y crema: el patrón «Rayas» de Tomate en mitad del campo. Mismo contrato:
 	// { g, pivot, barrel, glow, c, kick } (updateU09 hunde el pivote al disparar y hace latir el anillo de puntadas).
 	// [U-16] Más 3D y vistoso: dos ruedas de madera con radios, fuelle a rayas de fieltro con aros de latón, mecha con
 	// chispa cuando está listo, boca que brilla por dentro y el fuelle que se aplasta al disparar. Mira siempre hacia donde
@@ -587,7 +589,7 @@ Object.assign(View.prototype, {
 			const d = new THREE.Mesh(new THREE.CircleGeometry(wr * 0.95, lite ? 12 : 16), disc); w.add(d);
 		}
 		const pivot = new THREE.Group(); pivot.position.y = 0.35; yaw.add(pivot);
-		const barrel = new THREE.Mesh(U9.bellowsGeo(R * 0.62, R * 1.8, lite ? 4 : 6, lite ? 10 : 14), cloth('#ffffff', 'fieltro', { map: vfxTex.stripes(ev ? '#8a3cff' : '#c8323a', ev ? '#f2c040' : '#ecd9b8'), side: THREE.DoubleSide }));
+		const barrel = new THREE.Mesh(U9.bellowsGeo(R * 0.62, R * 1.8, lite ? 4 : 6, lite ? 10 : 14), cloth('#ffffff', 'fieltro', { map: vfxTex.stripes(ev ? '#8a3cff' : BRAND.VerdeFieltro, ev ? '#f2c040' : '#ecd9b8'), side: THREE.DoubleSide }));
 		barrel.geometry.translate(0, R * 0.9, 0); barrel.castShadow = true; pivot.add(barrel);
 		for (const [y, s] of [[0.15, 1.12], [1.0, 0.96]]) { const b = new THREE.Mesh(new THREE.TorusGeometry(R * 0.62 * s, 0.2, 4, lite ? 12 : 16), brass); b.rotation.x = Math.PI / 2; b.position.y = R * y; barrel.add(b); }
 		const mouth = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.6, R * 0.66, R * 0.45, lite ? 12 : 16, 1, true), lamb('#e0b04a', { side: THREE.DoubleSide })); mouth.position.y = R * 2.05; pivot.add(mouth);

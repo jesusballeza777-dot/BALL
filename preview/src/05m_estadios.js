@@ -32,7 +32,7 @@ const EST = {
 			Tejado: { noche: '#34445a', ciruela: '#803d49', cobre: '#b67c48', ambar: '#eac479', pizarra: '#665d69', aux: { lona: '#efcb9c', madera: '#6a4530', maderaOscura: '#4a3024', laton: '#c9a04a' } },
 		},
 		Pared: { Playa: ['menta', 'mar'], Nieve: ['humo', 'denim'], Tejado: ['ciruela', 'pizarra'] }, // retales de la pared acolchada (colores de la paleta)
-		Ribete: { Playa: ['coral', 'crudo'], Nieve: ['denim', 'borrega'], Tejado: ['cobre', 'ambar'] }, // SKINS.trim: punta de los estandartes y vivos
+		Ribete: { Playa: ['sol', 'crudo'], Nieve: ['denim', 'borrega'], Tejado: ['cobre', 'ambar'] }, // SKINS.trim: punta de los estandartes y vivos (en Playa, sol: el coral se confunde con Tomate)
 		// Tesela de la puntada del tapiz: lado (px), hilos por tesela (una tesela = Config.StadiumSkins.StitchTile studs),
 		// contraste de la trama (0–1) y cuánto queda dentro del disco de hielo (raso: trama fina).
 		Tela: { px: 256, hilos: 16, fuerza: 0.4, enHielo: 0.3 },

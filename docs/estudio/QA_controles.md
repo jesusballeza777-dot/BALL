@@ -65,7 +65,7 @@ gol con la carga puesta — más el joystick que seguía empujado tras perder el
 | Teclado | V salto | ok | 3,7 studs; una segunda V en el aire no vuelve a saltar; 1 fotograma |
 | Teclado | R catapulta | ok | empieza, carga y lanza al soltar |
 | Teclado | Q / Z / X / C y 1–4 | ok | Q → Turbo, Q otra vez y 1 → nada (espera «7»), Z → Dash, X y C (🔒 3P y 6P) → nada |
-| Teclado | Habilidad bloqueada | dudoso | pulsarla no dice nada (solo el candado; el motivo está en el `title`, que en táctil no se ve) |
+| Teclado | Habilidad bloqueada | ok (**arreglado** después, ver abajo) | antes: pulsarla no decía nada (solo el candado; el motivo estaba en el `title`, que en táctil no se ve); ahora el botón pulsado hace un gesto de «no» (sin texto) |
 | Teclado | T emote · H ayuda · Tab marcador · G gestos | ok | emote en pantalla; ayuda abre/cierra; marcador mientras se mantiene; rueda y 1–8 sin disparar habilidades |
 | Teclado | B y 🎥 | ok | Balón → Detrás → Lateral → Balón |
 | Teclado | [ ] | ok | ±1,26 rad en 0,5 s |
@@ -105,7 +105,7 @@ gol con la carga puesta — más el joystick que seguía empujado tras perder el
 | Límite | F / Q / V en pausa | ok (**arreglado**) | antes: placaje, Turbo y salto con el partido congelado |
 | Límite | Gol mientras cargas | ok (**arreglado**) | antes: con Espacio mantenido hasta después del saque, la barra salía «¡Demasiado!» y al soltar: tiro 100 % «sobrecarga» |
 | Límite | Desatascar + W mantenida | ok | reaparece y sigue andando con la W |
-| Límite | Desatascar con `setTimeout` | dudoso | los 3 s son de reloj, no de partido (a ×4 o con pocos FPS no cuadra; corre aunque el juego se pause) |
+| Límite | Desatascar con `setTimeout` | ok (**arreglado** después, ver abajo) | antes: los 3 s eran de reloj, no de partido; ahora cuentan en tiempo de partido y, desde la auditoría de U-17, un saque los anula |
 | Límite | Caído + Espacio | ok | 1,18 s en el suelo sin pulsar, 0,40 s pulsando (`GetUpMinDown`) |
 | Límite | Aturdido | ok | velocidad 0 y sin habilidades; al pasar, corre con la W aún pulsada |
 

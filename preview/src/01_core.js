@@ -285,6 +285,7 @@ const Sound = {
 	levelUp() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.1, 0, i * 0.08)); this.tone(1568, 0.6, 'sine', 0.06, 0, 0.45); },
 	unlock() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.18, 'square', 0.05, 0, i * 0.06)); },
 	coin() { this.tone(988, 0.08, 'square', 0.05); this.tone(1319, 0.18, 'square', 0.05, 0, 0.07); },
+	horn() { this.tone(196, 0.32, 'square', 0.05); this.tone(247, 0.42, 'square', 0.05, 0, 0.3); }, // [U-17] bocina de la ola (§3.23)
 	danger() { this.tone(220, 0.22, 'sawtooth', 0.05, -40); this.tone(208, 0.22, 'sawtooth', 0.05, -40, 0.25); },
 	victory() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.35, 'triangle', 0.11, 0, i * 0.15)); [1046, 1318, 1568].forEach((f) => this.tone(f, 0.9, 'sine', 0.05, 0, 0.62)); },
 	defeat() { [392, 370, 349, 262].forEach((f, i) => this.tone(f, 0.4, 'triangle', 0.09, 0, i * 0.22)); },
