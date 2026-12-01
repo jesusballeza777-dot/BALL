@@ -60,18 +60,66 @@ function Vestidor.open()
 	local vMain = Viewport.new(stage, UDim2.fromScale(1, 1))
 	local vCompare = nil
 	local matchView = false
+	-- [U-14] Molde en la vista: el mismo resolvedor de apariencia que la cancha (molde, equipo y dorsal).
+	local previewMold = State.myMold()
 	local function refreshPreview()
 		local variants = State.profile.cosmetics.colorVariants
 		-- Vista en partido: con un equipo asignado (colores y patrón del equipo) y la cámara a distancia de juego.
 		local team = if matchView then (if State.myTeam() ~= "" then State.myTeam() else "A") else State.myTeam()
-		vMain:setLook(CosmeticRules.encode(preview, variants), team)
+		vMain:setLook(CosmeticRules.encode(preview, variants), team, previewMold, matchView, State.myNumber())
 		vMain.zoom = if matchView then 2.6 else 1
 		if vCompare then
-			vCompare:setLook(CosmeticRules.encode(profile.cosmetics.equipped, variants), team)
+			vCompare:setLook(
+				CosmeticRules.encode(profile.cosmetics.equipped, variants),
+				team,
+				State.myMold(),
+				matchView,
+				State.myNumber()
+			)
 			vCompare.zoom = vMain.zoom
 		end
 	end
 	refreshPreview()
+	-- [U-14] Selector de personaje (solo con `moldes_activos` encendido): tocar enseña; el servidor valida y guarda.
+	if State.moldsOn() then
+		local strip = T.scroll(stage, {
+			Size = UDim2.new(1, -16, 0, 44),
+			Position = UDim2.new(0, 8, 1, -52),
+			ScrollingDirection = Enum.ScrollingDirection.X,
+			AutomaticCanvasSize = Enum.AutomaticSize.X,
+			ScrollBarThickness = 4,
+			ZIndex = 5,
+		})
+		T.list(strip, true, 6)
+		local moldButtons = {}
+		for i, id in State.Config.Molds.Order do
+			moldButtons[id] = T.button(
+				strip,
+				State.Config.Molds.List[id].name,
+				{
+					Size = UDim2.fromOffset(120, 40),
+					TextSize = 15,
+					LayoutOrder = i,
+					ZIndex = 5,
+					BackgroundColor3 = if id == previewMold then T.C.red else T.C.ink,
+				},
+				function()
+					previewMold = id
+					refreshPreview()
+					task.spawn(function()
+						local ok = State.request("equipMold", id)
+						if not ok then
+							previewMold = State.myMold() -- el servidor no lo aceptó: se vuelve al guardado
+							refreshPreview()
+						end
+						for k, btn in moldButtons do
+							btn.BackgroundColor3 = if k == previewMold then T.C.red else T.C.ink
+						end
+					end)
+				end
+			)
+		end
+	end
 
 	local controls = T.new("Frame", {
 		BackgroundTransparency = 1,

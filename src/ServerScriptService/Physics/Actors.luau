@@ -43,7 +43,7 @@ local function newHand(side: string, actor)
 end
 
 --[[
-	Crea un actor. spec = { name, player?, isBot?, team?, position?, cosmetics?, color? }
+	Crea un actor. spec = { name, player?, isBot?, team?, position?, cosmetics?, color?, mold?, number? }
 ]]
 function Actors.create(spec)
 	nextId += 1
@@ -90,6 +90,7 @@ function Actors.create(spec)
 		removed = false,
 		lastImpact = {},
 		cosmetics = spec.cosmetics or "",
+		moldChosen = if type(spec.mold) == "string" and spec.mold ~= "" then spec.mold else nil, -- [U-14]
 	}
 	actor.hands.L = newHand("L", actor)
 	actor.hands.R = newHand("R", actor)
@@ -101,6 +102,9 @@ function Actors.create(spec)
 	model:SetAttribute("Position", spec.position or "")
 	model:SetAttribute("IsBot", actor.isBot)
 	model:SetAttribute("Cosmetics", actor.cosmetics)
+	-- [U-14] Molde ("" = Blandito clásico; lo decide Meta/Cosmetics con el interruptor `moldes_activos`) y dorsal.
+	model:SetAttribute("Mold", if type(spec.mold) == "string" then spec.mold else "")
+	model:SetAttribute("Number", if type(spec.number) == "number" then spec.number else (actor.id % 98) + 1)
 	model:SetAttribute("HandL", "Libre")
 	model:SetAttribute("HandR", "Libre")
 	model:SetAttribute("HandLKind", "Libre")

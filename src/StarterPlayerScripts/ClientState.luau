@@ -247,6 +247,27 @@ function State.actorModel(id: number): Model?
 	return nil
 end
 
+-- [U-14] ¿Están encendidos los moldes? El servidor publica los interruptores en ReplicatedStorage.LiveConfig.
+function State.moldsOn(): boolean
+	local f = game:GetService("ReplicatedStorage"):FindFirstChild("LiveConfig")
+	return f ~= nil and f:GetAttribute(Config.Molds.Switch) == true
+end
+
+-- [U-14] Molde y dorsal del jugador para las vistas previas: los mismos que verán los demás en la cancha.
+function State.myMold(): string
+	if not State.moldsOn() then
+		return ""
+	end
+	local pr = State.profile
+	return (pr and pr.cosmetics and pr.cosmetics.mold) or Config.Molds.Default
+end
+
+function State.myNumber(): number
+	local c = player.Character
+	local n = c and c:GetAttribute("Number")
+	return if type(n) == "number" then n else 0
+end
+
 function State.myTeam(): string
 	local c = player.Character
 	return (c and c:GetAttribute("Team")) or ""

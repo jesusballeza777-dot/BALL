@@ -304,3 +304,22 @@ vaya a aparecer algún evento, o cuando se anota gol, pero trata de mantener lim
 | P-106 | Pantalla limpia por defecto | En partido solo salen: aviso y cartel de los eventos del campo, del balón que cambia, de los retos y de los artefactos; el gol (y el trapogol); gol de oro, descanso y final; tus faltas y las expulsiones; el aviso de que un bot juega por ti | `UI.CleanHud` |
 | P-107 | Lo que se quita | Avisos de jugada («Tiro 80 %», pases, habilidades, aturdido…), carteles de momentos (paradón, robo…), guía de la primera partida (sigue en ❓), pistas de teclas, subtítulos de los comentaristas (se siguen oyendo), cuenta atrás del saque y «¡Ya!» (se oyen el pito y los tics), «Recta final» (cambia la música) | — |
 | P-108 | Se puede volver a todos los avisos | Ajustes → Accesibilidad → «Pantalla limpia» | preferencia `cleanHud` |
+
+## 16. Decisiones de U-14: Biblia «Master Visual & 4D Production», lote 1 (pendientes de validar)
+
+Encargo del propietario (1-12-2026): integrar el arte de la Biblia 4D en el juego existente, empezando por M-00 y M-01,
+Tomate y Cielo, balón clásico y Playa. Sin Roblox Studio, sin Blender y sin el paquete de arte en la sesión: se entregan
+los cambios locales, las pruebas disponibles y el procedimiento de la operación pendiente (`docs/arte/IMPORTAR_EN_STUDIO.md`).
+
+| ID | Decisión | Valor | Dónde |
+|---|---|---|---|
+| P-109 | Un único resolvedor de apariencia | El mismo para partido, Vestidor y menú: molde, versión de partido o de serie, accesorios, dorsal y fuente del cuerpo | `Logic/AppearanceRules` |
+| P-110 | Un único cuerpo por actor | Malla importada si su plantilla existe en `ReplicatedStorage/TB_Assets/Moldes`; si no, maqueta procedural. Nunca las dos | `CosmeticRenderer.buildMold` |
+| P-111 | Interruptor apagado = juego idéntico | Con `moldes_activos` apagado el servidor replica `Mold = ""` y el cliente sigue el camino clásico sin cambios | `Cosmetics.moldsOn`, `AppearanceRules.isLegacy` |
+| P-112 | Sin IDs inventados | El registro de activos guarda equivalencias y nombres de plantilla; `Imported` se rellena solo tras importar en Studio | `Shared/AssetRegistry` |
+| P-113 | Primer lote con segmentos rígidos | Cada pieza se suelda a su parte del rig (nombre, alias o cercanía en reposo); pliegues pendientes anotados | `MeshBinder`, `AppearanceRules.PendingFolds` |
+| P-114 | La palma visible va al agarre físico | Las piezas de cada mano se trasladan al centro de la mano del rig; `ATT_Muneca` (muñeca del paquete) se mide aparte | `AppearanceRules.palmCorrection`, `gripGap` |
+| P-115 | Molde fuera del catálogo | Campo `cosmetics.mold` y petición `equipMold` (contrato R-07); no toca inventarios ni precios (C-37) | `PlayerSchema`, `Meta/Cosmetics` |
+| P-116 | Dorsal | Atributo `Number` del actor (por ahora derivado de su id); etiqueta dorsal en la maqueta y sobre la malla | `Physics/Actors`, `MoldKit` |
+| P-117 | Equivalencias y candidatos | P-xx ↔ M-xx, EL-xx ↔ VR-xx, B-xx ↔ BL-xx; Dragón Élite y Galáctico como candidatos (C-35, C-36) | `Shared/AssetRegistry` |
+| P-118 | Ojo de estrella de Remiendo | Parche de fieltro de la Biblia 4D (C-34) | `MoldKit.paintFace`, `05j_moldes.js` |

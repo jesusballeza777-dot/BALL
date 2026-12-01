@@ -317,7 +317,14 @@ function Menu.refreshProfile()
 	refs.xpFill.Size = UDim2.fromScale(math.clamp(pr.xp / Progression.xpForLevel(pr.level, State.Config), 0, 1), 1)
 	local CosmeticRules = require(State.Shared.Logic.CosmeticRules)
 	if viewport then
-		viewport:setLook(CosmeticRules.encode(pr.cosmetics.equipped, pr.cosmetics.colorVariants), "")
+		-- [U-14] mismo molde y dorsal que en la cancha
+		viewport:setLook(
+			CosmeticRules.encode(pr.cosmetics.equipped, pr.cosmetics.colorVariants),
+			"",
+			State.myMold(),
+			false,
+			State.myNumber()
+		)
 	end
 	Menu.refreshModes()
 	Menu.refreshClub()

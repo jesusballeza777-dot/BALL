@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local Bots = {}
 
 local ctx, Config, Geometry, Catalog, CosmeticRules, BotBrain, MatchmakingLogic
+local AppearanceRules -- [U-14]
 local rayParams: RaycastParams
 local nameIndex = 0
 
@@ -45,6 +46,7 @@ function Bots.init(c)
 	Geometry = require(c.Shared.Util.Geometry)
 	Catalog = require(c.Shared.CatalogDefinitions)
 	CosmeticRules = require(c.Shared.Logic.CosmeticRules)
+	AppearanceRules = require(c.Shared.Logic.AppearanceRules)
 	BotBrain = require(c.Shared.Logic.BotBrain)
 	MatchmakingLogic = require(c.Shared.Logic.MatchmakingLogic)
 	rayParams = RaycastParams.new()
@@ -102,6 +104,8 @@ function Bots.create(match, team: string, position: string)
 		team = team,
 		position = position,
 		cosmetics = randomLook(rng),
+		-- [U-14] Con `moldes_activos` encendido cada bot lleva un molde al azar; apagado, el Blandito clásico.
+		mold = AppearanceRules.botMold(rng:NextNumber(), ctx.Cosmetics ~= nil and ctx.Cosmetics.moldsOn(), Config),
 	})
 	actor.match = match
 	local level = levelFor(match)

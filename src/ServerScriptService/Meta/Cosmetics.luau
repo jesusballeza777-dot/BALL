@@ -12,16 +12,22 @@
 local Cosmetics = {}
 
 local ctx, Config, Catalog, CosmeticRules
+local AppearanceRules, MoldRules -- [U-14]
 
 function Cosmetics.init(c)
 	ctx = c
 	Config = c.Config
 	Catalog = require(c.Shared.CatalogDefinitions)
 	CosmeticRules = require(c.Shared.Logic.CosmeticRules)
+	AppearanceRules = require(c.Shared.Logic.AppearanceRules)
+	MoldRules = require(c.Shared.Logic.MoldRules)
 
 	local R = c.Requests
 	R.register("equip", function(player, slot, itemId) -- R-07
 		return Cosmetics.equip(player, slot, itemId)
+	end, "EquipItem")
+	R.register("equipMold", function(player, moldId) -- [U-14] mismo contrato que equipar (R-07)
+		return Cosmetics.equipMold(player, moldId)
 	end, "EquipItem")
 	R.register("saveOutfit", function(player, index, name)
 		if type(index) ~= "number" or index < 1 or index > Config.Cosmetics.Outfits or index ~= math.floor(index) then
@@ -138,6 +144,57 @@ function Cosmetics.equip(player: Player, slot: any, itemId: any)
 	return R.ok()
 end
 
+-- [U-14] ¿Están encendidos los moldes? Interruptor del DOC 14 §14.3 (`moldes_activos`, apagado por defecto).
+-- Antes de que la operación en vivo haya cargado sus interruptores vale el valor por defecto de Config.
+function Cosmetics.moldsOn(): boolean
+	local name = Config.Molds.Switch
+	local sw = Config.LiveOps.Switches[name]
+	if not ctx.LiveOps or not ctx.LiveOps.ready() then
+		return sw ~= nil and sw.default == true
+	end
+	return ctx.LiveOps.switchOn(name)
+end
+
+-- [U-14] Molde que ven los demás: "" (Blandito clásico) con el interruptor apagado.
+function Cosmetics.moldFor(player: Player): string
+	local d = ctx.PlayerData.get(player)
+	return AppearanceRules.replicatedMold(d and d.cosmetics.mold, Cosmetics.moldsOn(), Config)
+end
+
+-- [U-14] Vuelve a replicar el molde de TODOS los actores (jugadores y bots) según el interruptor.
+function Cosmetics.refreshMolds()
+	local on = Cosmetics.moldsOn()
+	for _, actor in ctx.Actors.all() do
+		if not actor.removed then
+			local chosen = actor.moldChosen
+			if actor.player then
+				local d = ctx.PlayerData.get(actor.player)
+				chosen = d and d.cosmetics.mold
+			end
+			ctx.Actors.setAttr(actor, "Mold", AppearanceRules.replicatedMold(chosen, on, Config))
+		end
+	end
+end
+
+-- [U-14] Elegir molde. Lo valida el servidor: tiene que existir y el interruptor estar encendido (con él
+-- apagado solo vale el M-00). No toca el inventario: la posesión se decidirá con la economía.
+function Cosmetics.equipMold(player: Player, moldId: any)
+	local R = ctx.Requests
+	local d = ctx.PlayerData.get(player)
+	if not d then
+		return R.fail("sin_perfil")
+	end
+	local ok, why = MoldRules.canEquip(moldId, Cosmetics.moldsOn(), Config)
+	if not ok then
+		return R.fail(if why == "moldes apagados" then "moldes_apagados" else "inexistente")
+	end
+	ctx.PlayerData.update(player, function(dd)
+		dd.cosmetics.mold = moldId
+	end)
+	Cosmetics.refreshActor(player)
+	return R.ok()
+end
+
 -- Refleja el equipamiento en el modelo (los demás clientes lo dibujan en ≤ 1 s).
 function Cosmetics.refreshActor(player: Player)
 	local d = ctx.PlayerData.get(player)
@@ -145,6 +202,7 @@ function Cosmetics.refreshActor(player: Player)
 	if d and actor then
 		actor.cosmetics = CosmeticRules.encode(d.cosmetics.equipped, d.cosmetics.colorVariants)
 		ctx.Actors.setAttr(actor, "Cosmetics", actor.cosmetics)
+		ctx.Actors.setAttr(actor, "Mold", Cosmetics.moldFor(player)) -- [U-14]
 		ctx.Actors.setAttr(actor, "TitleId", d.titles.equipped or "")
 		ctx.Actors.setAttr(actor, "ClubId", if d.club then d.club.clubId else "")
 		ctx.Actors.setAttr(actor, "GoldenFrame", d.meta.goldenCrestFrame == true)

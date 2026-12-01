@@ -68,6 +68,12 @@ Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
   `05i_u09fx.js`; reglas puras en `Logic/ArcadeRules` (`u09.spec`); decisiones P-75…P-84 en `docs/DECISION_LOG.md` (§11).
 - U-12 (canchas Amplio y Gigante, obstáculos vivos que derivan y saltan en parejas espejo, carretes y todo de tela): reglas en
   `Logic/ArcadeRules` (`u12.spec`), motor en `preview/src/04d_u12.js`, dibujo en `05n_u12fx.js`; P-89…P-98 (§14).
+- U-14 (Biblia «Master Visual & 4D Production», lote 1): `Logic/AppearanceRules` es el resolvedor ÚNICO de apariencia (partido,
+  Vestidor y menú); `CosmeticRenderer.buildMold` dibuja un solo cuerpo por actor: malla importada (`MeshBinder`, plantillas en
+  `ReplicatedStorage/TB_Assets/Moldes`, que Rojo no gestiona) o maqueta procedural (`MoldKit`). El servidor replica el molde en
+  el atributo `Mold` solo con `moldes_activos` encendido ("" = camino clásico intacto). `Shared/AssetRegistry` guarda las
+  equivalencias Biblia ↔ proyecto y **ningún ID inventado**. Procedimiento de Studio: `docs/arte/IMPORTAR_EN_STUDIO.md`;
+  láminas en `docs/arte/biblia4d/`; pruebas en `appearance.spec`; P-109…P-118 (§16).
 - U-10 (cámara al balón, ayudas para leer el balón, controles más finos): `Config.Arcade.Feel` y `Config.Arcade.Camera`;
   `View.autoYaw` (05_render), `buildReadability`/`updateReadability` (05i), joystick flotante (06_ui); P-85…P-88 (§12).
 

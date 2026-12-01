@@ -160,6 +160,9 @@ function PlayerSchema.default(cfg, now: number?)
 			favorites = {},
 			colorVariants = {},
 			showcase = {},
+			-- [U-14] Molde elegido (clave de Config.Molds.List). Campo aparte del inventario: no añade ni quita
+			-- objetos; los perfiles antiguos lo reciben con fillMissing y la posesión se decidirá con la economía.
+			mold = cfg.Molds.Default,
 		},
 		titles = { owned = {}, equipped = nil },
 		badges = { owned = {}, shown = {} },
@@ -325,6 +328,10 @@ function PlayerSchema.migrate(data, cfg)
 		end
 	end
 	data.cosmetics.showcase = showcase
+	if type(data.cosmetics.mold) ~= "string" or not cfg.Molds.List[data.cosmetics.mold] then
+		data.cosmetics.mold = cfg.Molds.Default -- molde retirado o dato corrupto → el clásico
+		changed = true
+	end
 
 	-- Técnicas
 	for _, t in cfg.Mastery.Techniques do

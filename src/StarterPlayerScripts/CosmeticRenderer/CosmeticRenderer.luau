@@ -22,7 +22,9 @@ local CosmeticRenderer = {}
 
 local State, Config, ArtKit, BlanditoRig, CosmeticRules, Catalog
 local ExpressionRules, AnimationRules
+local AppearanceRules, MoldRules, AssetRegistry, MoldKit, MeshBinder -- [U-14]
 local built: { [Model]: any } = {}
+local previews: { [Model]: any } = {} -- [U-14] vistas previas con malla con piel (sus huesos también se actualizan)
 local activeParticles = 0
 local T_WHITE = Color3.fromRGB(255, 255, 255)
 
@@ -35,6 +37,11 @@ function CosmeticRenderer.init(state)
 	Catalog = require(state.Shared.CatalogDefinitions)
 	ExpressionRules = require(state.Shared.Logic.ExpressionRules)
 	AnimationRules = require(state.Shared.Logic.AnimationRules)
+	AppearanceRules = require(state.Shared.Logic.AppearanceRules)
+	MoldRules = require(state.Shared.Logic.MoldRules)
+	AssetRegistry = require(state.Shared.AssetRegistry)
+	MoldKit = require(script.Parent.MoldKit)
+	MeshBinder = require(script.Parent.MeshBinder)
 end
 
 local function mat(name: string?): Enum.Material
@@ -209,6 +216,11 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 		return
 	end
 	clearBuild(model)
+	-- [U-14] Con molde (interruptor `moldes_activos` encendido) el cuerpo lo decide el resolvedor de apariencia:
+	-- malla importada si existe su plantilla y, si no, la maqueta procedural. Sin molde, el camino clásico de abajo.
+	if not AppearanceRules.isLegacy(model:GetAttribute("Mold")) then
+		return CosmeticRenderer.buildMold(model, opts)
+	end
 	local eq, variants = CosmeticRules.decode(model:GetAttribute("Cosmetics"))
 	local team = teamInfo(model)
 	local isBot = model:GetAttribute("IsBot") == true
@@ -428,6 +440,223 @@ function CosmeticRenderer.build(model: Model, opts: { forceFull: boolean? }?)
 	}
 end
 
+---------------------------------------------------------------------------
+-- [U-14] Moldes: un único cuerpo por actor (malla importada o maqueta procedural)
+---------------------------------------------------------------------------
+-- Carpeta de plantillas importadas en Studio (ReplicatedStorage/TB_Assets/Moldes). Rojo no la gestiona.
+local function moldTemplates(): Instance?
+	local root = game:GetService("ReplicatedStorage"):FindFirstChild(AssetRegistry.Root)
+	return root and root:FindFirstChild(AssetRegistry.Folders.Molds)
+end
+
+-- Entrada del resolvedor a partir de los atributos replicados del modelo (los mismos en partido y en vistas).
+local function appearanceInput(model: Model, opts: { forceFull: boolean? }?)
+	local number = model:GetAttribute("Number")
+	return {
+		cosmetics = model:GetAttribute("Cosmetics"),
+		mold = model:GetAttribute("Mold"),
+		team = model:GetAttribute("Team"),
+		isBot = model:GetAttribute("IsBot") == true,
+		inMatch = (model:GetAttribute("MatchId") or "") ~= "",
+		forceFull = opts ~= nil and opts.forceFull == true,
+		matchView = model:GetAttribute("MatchView") == true,
+		highLegibility = State.settings.altaLegibilidad == true,
+		palette = State.settings.paleta,
+		clubId = model:GetAttribute("ClubId"),
+		number = if type(number) == "number" and number > 0 then number else nil,
+		lowDetail = State.platform() == "Movil",
+	}
+end
+CosmeticRenderer.appearanceInput = appearanceInput
+
+function CosmeticRenderer.buildMold(model: Model, opts: { forceFull: boolean? }?)
+	local ap = AppearanceRules.resolve(appearanceInput(model, opts), Config, Catalog.DefaultEquipped)
+	local team = teamInfo(model)
+	local eq = ap.equipped
+	local P = BlanditoRig.Parts
+	local ut = P.UpperTorso.size
+
+	local folder = Instance.new("Folder")
+	folder.Name = "TB_Visual"
+	local b = newBuilder(model, folder)
+
+	-- Fuente del cuerpo: una sola.
+	local template, templateName = MeshBinder.findTemplate(moldTemplates(), ap.templates)
+	local source = AppearanceRules.bodySource(template ~= nil)
+	local face, bones, meshStats = nil, nil, nil
+	local moldFace = nil
+	if template then
+		local entry = AssetRegistry.Molds[ap.moldId] or { bind = "segmentos", frontYaw = 0, scale = 1 }
+		local grip = (model:FindFirstChild("LeftHand") :: Instance?) and (model :: any).LeftHand:FindFirstChild("GripL")
+		local bound = MeshBinder.bind(model, template, entry, {
+			AppearanceRules = AppearanceRules,
+			CosmeticRules = CosmeticRules,
+			restParts = P,
+			gripLocal = if grip then (grip :: Attachment).Position else nil,
+		})
+		if bound then
+			bound.root.Parent = folder
+			bones = if #bound.bones > 0 then bound.bones else nil
+			meshStats = bound.stats
+			-- El número sigue siendo dinámico: etiqueta dorsal sobre la malla.
+			b:panel(
+				"UpperTorso",
+				Vector3.new(0.9, 0.66, 0.05),
+				CFrame.new(0, 0.12, ut.Z / 2 + 0.12),
+				Enum.NormalId.Back,
+				function(f)
+					f.BackgroundColor3 = Config.UI.Brand.CremaHilo
+					ArtKit.glyph(
+						f,
+						UDim2.fromScale(0.5, 0.5),
+						UDim2.fromScale(0.8, 0.9),
+						tostring(ap.number or 7),
+						Color3.fromRGB(30, 26, 30)
+					)
+				end
+			)
+			-- Una plantilla neutra (sin sufijo de equipo) no lleva el patrón: se pinta el frontal reservado.
+			if ap.reservedTeam and templateName == AssetRegistry.moldTemplate(ap.moldId, nil, ap.lowDetail) then
+				b:panel(
+					"UpperTorso",
+					Vector3.new(ut.X * 0.86, ut.Y * 0.98, 0.05),
+					CFrame.new(0, 0, -ut.Z / 2 - 0.12),
+					Enum.NormalId.Front,
+					function(f)
+						ArtKit.paint(f, teamPaint(team))
+					end
+				)
+			end
+		else
+			source = "procedural" -- plantilla vacía: se dibuja la maqueta
+		end
+	end
+	if source == "procedural" then
+		local out = MoldKit.build(b, ap, team, P, {
+			ArtKit = ArtKit,
+			MoldRules = MoldRules,
+			Config = Config,
+			teamPaint = teamPaint,
+			bodyDesign = ArtKit.Bodies[eq.cuerpo or ""],
+		})
+		face = out.face
+		-- Un rostro del catálogo equipado por el jugador sustituye a la cara de serie del molde.
+		local equippedFace = eq.rostro and eq.rostro ~= Catalog.DefaultEquipped.rostro and ArtKit.Faces[eq.rostro]
+		if face and equippedFace then
+			for _, ch in face:GetChildren() do
+				ch:Destroy()
+			end
+			equippedFace(face)
+		else
+			local style = if ap.spec.species == "Oso" then "oso" else "boton"
+			moldFace = function(f)
+				MoldKit.paintFace(ArtKit, f, style, ap.spec)
+			end
+		end
+	end
+
+	-- Accesorios del catálogo que lleva el jugador (máx. 3; en partido ajustados a ≤ 0,3 studs).
+	if not ap.highLegibility then
+		local count = 0
+		for _, slot in Catalog.AccessorySlots do
+			local id = eq[slot]
+			local fn = id and ArtKit.Accessories[id]
+			-- [§6.3] Orejas bajo sombrero: «Incompatible» no deja poner nada en la cabeza de ese molde.
+			local blocked = slot == "cabeza" and MoldRules.hatRule(ap.moldId, Config) == "Incompatible"
+			if fn and not blocked and count < ap.playerAccessories then
+				count += 1
+				local scale = Vector3.one
+				if ap.match then
+					local rec = {}
+					fn(newBuilder(model, nil, rec, nil, artScale()), team)
+					scale = protrusionScale(rec)
+				end
+				local ab = newBuilder(model, folder, nil, scale, artScale())
+				fn(ab, team)
+				for _, k in { "spinners", "bobbers", "pulses" } do
+					for _, v in ab[k] do
+						table.insert(b[k], v)
+					end
+				end
+			end
+		end
+	end
+
+	-- Botón cosido de los bots (DOC 04 §4.7), en el hombro para no tapar el frontal reservado.
+	if ap.isBot then
+		b:cyl(
+			"UpperTorso",
+			Vector3.new(0.1, 0.42, 0.42),
+			CFrame.new(-ut.X * 0.42, ut.Y * 0.36, -ut.Z / 2 - 0.1) * CFrame.Angles(0, math.rad(90), 0),
+			Color3.fromRGB(150, 110, 70),
+			"Wood"
+		)
+	end
+
+	-- Rastro para auditar en Studio sin depender de la caché de módulos: qué se dibujó y con qué medidas.
+	folder:SetAttribute("Mold", ap.moldId)
+	folder:SetAttribute("Source", source)
+	folder:SetAttribute("Template", if source == "malla" then templateName else "")
+	if meshStats then
+		folder:SetAttribute("Pieces", meshStats.pieces)
+		folder:SetAttribute("ByName", meshStats.byName)
+		folder:SetAttribute("ByNearest", meshStats.byNearest)
+		for hand, v in meshStats.palmResidual do
+			folder:SetAttribute("PalmResidual" .. hand, v)
+		end
+		for hand, v in meshStats.gripGap do
+			folder:SetAttribute("GripGap" .. hand, v)
+		end
+	end
+	folder.Parent = model
+	-- Ocultar las cajas físicas: solo se ve la tela.
+	for _, name in BlanditoRig.LimbNames do
+		local p = model:FindFirstChild(name)
+		if p and p:IsA("BasePart") then
+			p.LocalTransparencyModifier = 1
+		end
+	end
+
+	local hl
+	if ap.highLegibility then
+		hl = Instance.new("Highlight")
+		hl.FillTransparency = 1
+		hl.OutlineColor = team.color
+		hl.OutlineTransparency = 0
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Adornee = model
+		hl.Parent = folder
+	end
+
+	built[model] = {
+		folder = folder,
+		spinners = b.spinners,
+		bobbers = b.bobbers,
+		pulses = b.pulses,
+		glows = b.glows,
+		face = face,
+		moldFace = moldFace,
+		faceShown = eq.rostro or "cara_sonrisa_cosida",
+		faceEquipped = eq.rostro or "cara_sonrisa_cosida",
+		highlight = hl,
+		bones = bones,
+		mold = ap.moldId,
+		source = source, -- "malla" | "procedural"
+		template = if source == "malla" then templateName else nil,
+		meshStats = meshStats,
+		signature = CosmeticRenderer.signature(model),
+	}
+end
+
+-- Qué se dibujó para un modelo (auditoría y pruebas en Studio): molde, fuente del cuerpo y medidas del montaje.
+function CosmeticRenderer.describe(model: Model)
+	local info = built[model]
+	if not info then
+		return nil
+	end
+	return { mold = info.mold or "", source = info.source or "clasico", template = info.template, mesh = info.meshStats }
+end
+
 -- [Vol. III §3.18] Reacción automática de la cara: redibuja el rostro cuando cambia el que toca mostrar.
 local function updateFace(model: Model, info)
 	if not info.face or not info.face.Parent then
@@ -464,12 +693,20 @@ local function updateFace(model: Model, info)
 		for _, ch in info.face:GetChildren() do
 			ch:Destroy()
 		end
-		ArtKit.Faces[face](info.face)
+		-- [U-14] Al volver de una reacción, un molde sin rostro del catálogo recupera su propia cara.
+		if face == info.faceEquipped and info.moldFace then
+			info.moldFace(info.face)
+		else
+			ArtKit.Faces[face](info.face)
+		end
 	end
 end
 
 function CosmeticRenderer.signature(model: Model): string
 	return table.concat({
+		tostring(model:GetAttribute("Mold")), -- [U-14]
+		tostring(model:GetAttribute("Number")),
+		tostring(model:GetAttribute("MatchView")),
 		tostring(model:GetAttribute("Cosmetics")),
 		tostring(model:GetAttribute("Team")),
 		tostring(model:GetAttribute("IsBot")),
@@ -659,6 +896,11 @@ function CosmeticRenderer.start()
 				built[model] = nil
 			end
 		end
+		for model in previews do
+			if not model.Parent then
+				previews[model] = nil -- la vista se cerró: nada que actualizar
+			end
+		end
 		for _, p in CollectionService:GetTagged("TB_BallClient") do
 			decorateBall(p)
 		end
@@ -676,8 +918,14 @@ function CosmeticRenderer.start()
 
 	RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock()
+		for _, info in previews do
+			MeshBinder.stepBones(info.bones)
+		end
 		for model, info in built do
 			updateFace(model, info)
+			if info.bones then
+				MeshBinder.stepBones(info.bones) -- [U-14] malla con piel: los huesos siguen al rig
+			end
 			local root = model.PrimaryPart
 			local moving = root and root.AssemblyLinearVelocity.Magnitude > 3
 			for _, sp in info.spinners do
@@ -768,6 +1016,8 @@ end
 -- Construye un Blandito completo para vistas 3D (menú, vestidor) sin pasar por el partido.
 function CosmeticRenderer.buildPreview(model: Model)
 	CosmeticRenderer.build(model, { forceFull = true })
+	local info = built[model]
+	previews[model] = if info and info.bones then info else nil
 	-- En un ViewportFrame se ocultan las cajas físicas con Transparency (modelo solo local).
 	for _, name in BlanditoRig.LimbNames do
 		local p = model:FindFirstChild(name)

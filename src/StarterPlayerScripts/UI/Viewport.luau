@@ -135,9 +135,14 @@ function Viewport.new(parent: Instance, size: UDim2, position: UDim2?)
 	return self
 end
 
-function Viewport:setLook(encoded: string, team: string?)
+-- [U-14] `mold` = molde a mostrar ("" o nil: Blandito clásico); `matchView` = «Así te verán en el partido».
+-- Usa el mismo resolvedor de apariencia que el partido (CosmeticRenderer.buildPreview → build).
+function Viewport:setLook(encoded: string, team: string?, mold: string?, matchView: boolean?, number: number?)
 	self.model:SetAttribute("Cosmetics", encoded)
 	self.model:SetAttribute("Team", team or "")
+	self.model:SetAttribute("Mold", mold or "")
+	self.model:SetAttribute("MatchView", matchView == true)
+	self.model:SetAttribute("Number", number or 0)
 	CosmeticRenderer.buildPreview(self.model)
 end
 

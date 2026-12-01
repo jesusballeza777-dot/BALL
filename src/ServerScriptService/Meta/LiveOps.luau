@@ -54,10 +54,21 @@ function LiveOps.pollSwitches()
 		return -- nadie ha escrito todavía: se quedan los valores por defecto
 	end
 	local changes = LiveSwitches.apply(switches, ok, data, os.time(), Config)
+	local moldsChanged = false
 	for name, value in changes do
 		ctx.Telemetry.event(nil, "live_switch", { name = name, on = value })
+		moldsChanged = moldsChanged or name == Config.Molds.Switch
 	end
 	publish()
+	-- [U-14] Al encender o apagar `moldes_activos`, todos los actores cambian de aspecto en ≤ 1 s.
+	if moldsChanged and ctx.Cosmetics and ctx.Cosmetics.refreshMolds then
+		ctx.Cosmetics.refreshMolds()
+	end
+end
+
+-- [U-14] ¿Ya están cargados los interruptores? (antes de init, switchOn devuelve true para todo).
+function LiveOps.ready(): boolean
+	return switches ~= nil
 end
 
 -- Ventana (inicio, fin) de un evento en el año `year` (0 = primer año).
