@@ -14435,7 +14435,7 @@ Object.assign(EST_DRESS, {
 		if (K.lejos) { // telón lejano: sol y casetas de playa
 			const sun = new THREE.Mesh(new THREE.SphereGeometry(18 * big, 14, 10), new THREE.MeshBasicMaterial({ color: sedeMix(P.sol, '#ffffff', 0.5), fog: false })); sun.name = 'PH_Playa_Sol'; sun.position.set(-120 * big, 110 * big, -330 * big - dz); K.Telon.add(sun);
 			const huts = [], roofs = [P.coral, P.sol, P.mar, P.menta];
-			for (let x = -(HL - 10), i = 0; x <= HL - 10; x += 62, i++) huts.push({ x, z: -(zP + 26 + (i % 2) * 6), c: roofs[i % roofs.length], ry: (r() - 0.5) * 0.3 });
+			for (let x = -(HL - 10), i = 0; x <= HL - 10; x += 62, i++) huts.push({ x, z: -(zP + 34 + (i % 2) * 8), s: 2.2, c: roofs[i % roofs.length], ry: (r() - 0.5) * 0.3 }); // grandes: asoman por encima de la grada del fondo
 			estAssemble(K.Telon, 'Playa_Caseta', huts, [
 				{ name: 'Cuerpo', geo: new THREE.BoxGeometry(9, 6.5, 7), mat: estLam('#ffffff', { map: SEDE_T.caseta() }), at: [{ y: 3.25 }] },
 				{ name: 'Tejado', geo: new THREE.ConeGeometry(7.6, 3.4, 4), mat: estLam('#ffffff'), tint: true, at: [{ y: 8.2, ry: Math.PI / 4 }] },
