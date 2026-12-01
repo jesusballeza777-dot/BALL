@@ -556,13 +556,13 @@ function sedeSobreGradas(st, cada) {
 	return out;
 }
 // Cajas fundidas en una sola malla con las coordenadas de textura en studs (las ventanas no se estiran con el edificio).
-function sedeCajasGeo(list, tile) {
+function sedeCajasGeo(list, tile, sinTejado) {
 	const M = sedeMalla(), e = 0.08 / SD.Ciudad.celdas; // el tejado apunta a la celda sin ventana de la tesela
 	for (const b of list) {
 		const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, h = b.h, u = (Math.abs(b.x) * 0.37 + Math.abs(b.z) * 0.11) % 1, vt = h / tile;
 		M.quad([x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], [u, 0, u + b.w / tile, vt]).quad([x1, 0, z0], [x0, 0, z0], [x0, h, z0], [x1, h, z0], [u, 0, u + b.w / tile, vt]);
 		M.quad([x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], [u, 0, u + b.d / tile, vt]).quad([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], [u, 0, u + b.d / tile, vt]);
-		M.quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], [e, e, e + 0.001, e + 0.001]);
+		if (!sinTejado) M.quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], [e, e, e + 0.001, e + 0.001]);
 	}
 	return M.geo();
 }
@@ -650,7 +650,7 @@ Object.assign(EST_DRESS, {
 		const st = sedeGradas(K, v, 'Playa', SEDE_T.gradaPlaya(), { banda: { hamacas: true, espalda: 'B' }, fondo: { hamacas: true, espalda: 'B' }, tapa: P.madera });
 		// Sombrillas de gajos (una por módulo de banda, una cada dos en los fondos) y guirnaldas entre sus palos.
 		const Sb = SD.Sombrilla, um = sedeSobreGradas(st, 2);
-		estAssemble(K.Gradas, 'Playa_Sombrilla', um, [{ name: 'Palo', geo: new THREE.CylinderGeometry(0.2, 0.2, Sb.palo, 5, 1, true), mat: estLam(P.crudo), at: [{ y: Sb.palo / 2 }] }, { name: 'Remate', geo: new THREE.ConeGeometry(0.34, 0.8, 5), mat: estLam(P.cobre), at: [{ y: Sb.palo + Sb.alto + 0.05 }] }]);
+		estAssemble(K.Gradas, 'Playa_Sombrilla', um, [{ name: 'Palo', geo: new THREE.CylinderGeometry(0.2, 0.2, Sb.palo, 4, 1, true), mat: estLam(P.crudo), at: [{ y: Sb.palo / 2 }] }, { name: 'Remate', geo: new THREE.ConeGeometry(0.34, 0.8, 4, 1, true), mat: estLam(P.cobre), at: [{ y: Sb.palo + Sb.alto + 0.05 }] }]);
 		estAssemble(K.Gradas, 'Playa_Sombrilla', um.map((a, i) => Object.assign({}, a, { ry: (i * 2.4) % TWO_PI })), [{ name: 'Tela', geo: new THREE.ConeGeometry(Sb.radio, Sb.alto, Sb.gajos, 1, true), mat: estLam('#ffffff', { map: SEDE_T.gajos(), side: THREE.DoubleSide }), at: [{ y: Sb.palo + Sb.alto / 2 - 0.3 }] }]);
 		const bunt = new THREE.PlaneGeometry(SKS.ModuleLength, 1.9); bunt.translate(0, Sb.palo - 2.3, 0);
 		estAssemble(K.Gradas, 'Playa', um.filter((a) => a.banda), [{ name: 'Banderolas', geo: bunt, mat: estLam('#ffffff', { map: SEDE_T.banderolas(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }) }]);
@@ -789,7 +789,7 @@ Object.assign(EST_DRESS, {
 		const Ci = SD.Ciudad, lit = sedeMix(P.ambar, P.noche, 0.38), walls = [sedeMix(P.noche, '#000000', 0.12), sedeMix(P.noche, P.pizarra, 0.35), sedeMix(P.noche, P.pizarra, 0.6)];
 		const row = (cfg, i, zs, name) => {
 			const mat = new THREE.MeshBasicMaterial({ map: SEDE_T.ciudad('f' + i, walls[i], sedeMix(lit, walls[i], i * 0.22), sedeMix(walls[i], '#000000', 0.22), 311 + i) });
-			const put = (list, tag) => { const m = new THREE.Mesh(sedeCajasGeo(list, Ci.tesela), mat); m.name = `PH_Tejado_Ciudad_${name}${tag}`; (i < 2 ? K.Entorno : K.Telon).add(m); };
+			const put = (list, tag) => { const m = new THREE.Mesh(sedeCajasGeo(list, Ci.tesela, i === 2 /* la fila más lejana y alta nunca enseña el tejado */), mat); m.name = `PH_Tejado_Ciudad_${name}${tag}`; (i < 2 ? K.Entorno : K.Telon).add(m); };
 			const band = [];
 			for (let x = -(HL + 150 * big); x < HL + 150 * big;) { const w = 16 + r() * 22; band.push({ x: x + w / 2, z: zs * (HW + cfg[0] + r() * 16), w, d: 14 + r() * 8, h: cfg[1] + r() * (cfg[2] - cfg[1]) }); x += w + 2 + r() * 10; }
 			put(band, '');

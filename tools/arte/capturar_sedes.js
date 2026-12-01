@@ -5,6 +5,8 @@
 //   HTML=/ruta/trapoball_preview.html   página a capturar (por defecto, la del árbol de trabajo)
 //   REV=abc1234                          revisión que se rotula (por defecto, git rev-parse --short HEAD)
 //   THREE_JS=/ruta/three.min.js          three.js r128 sin red
+//   SEMILLA=7                            fija el azar de la página (mismos personajes y mismas jugadas en cada ejecución):
+//                                        para comparar triángulos por cámara entre dos versiones sin el ruido del sorteo
 //   NUCLEOS=8                            núcleos que ve la página (por defecto, los de la máquina). Con 4 o menos la vista
 //                                        previa entra en modo ligero (LOW_END): sin telón lejano y con menos público.
 // Requiere Playwright con Chromium (NODE_PATH=$(npm root -g)).
@@ -46,12 +48,13 @@ async function main() {
 		await page.goto('http://tb.local/', { waitUntil: 'load' });
 		await page.waitForTimeout(1200);
 		// Partido de fondo (bots) en la sede y la cancha pedidas; se congela en la formación del saque.
-		const dims = await page.evaluate(([s, z]) => {
+		const dims = await page.evaluate(([s, z, seed]) => {
 			const G = window.__tb;
+			if (seed) { let a = seed >>> 0; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 			Object.assign(G.prefs, { stadium: s, fieldSize: z });
 			G.startSim(Object.assign({}, G.prefs, { watch: true, stadium: s, fieldSize: z }), true);
 			return { HL: G.dbg.HL, HW: G.dbg.HW };
-		}, [sede, SIZE]);
+		}, [sede, SIZE, +(process.env.SEMILLA || 0)]);
 		await page.waitForTimeout(900);
 		const info = await page.evaluate(() => {
 			const G = window.__tb, v = G.view;
