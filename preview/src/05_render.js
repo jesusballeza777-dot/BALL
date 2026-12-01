@@ -210,6 +210,7 @@ class View {
 		this.sim = sim;
 		sim.on((k, d) => this.onSimEvent(k, d));
 		const sc = this.scene;
+		if (this.sedeDesmontar) this.sedeDesmontar(); // [U-17] la escena anterior suelta su memoria de vídeo (05p_sedes.js)
 		while (sc.children.length) sc.remove(sc.children[0]);
 		this.models.clear();
 		const skin = SKINS[sim.opts.stadium];
@@ -254,6 +255,7 @@ class View {
 	buildGround(skin) {
 		const g = new THREE.Mesh(new THREE.PlaneGeometry(900 * Math.max(1, KX), 700 * Math.max(1, KX)), new THREE.MeshLambertMaterial({ color: skin.ground }));
 		g.rotation.x = -Math.PI / 2; g.position.y = -0.05; g.receiveShadow = true;
+		this.groundMesh = g; // [U-17] las pieles de sede lo cubren entero y lo ocultan
 		this.scene.add(g);
 	}
 	buildField(name, st) {
@@ -309,8 +311,6 @@ class View {
 		m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
 		this.fieldMesh = m; // [U-06] el campo cambia de color y late
 		this.scene.add(m);
-		this.hazardFx = new THREE.Group();
-		this.scene.add(this.hazardFx);
 	}
 	// [U-12 · P24] Paredes como bandas acolchadas de edredón: almohadas de retal con la costura pellizcada, la cara interior
 	// en |z| = HW y |x| = HL (donde rebota el balón) y la altura de la pared (F.WallHeight). En cada esquina, un puf con su
@@ -356,9 +356,12 @@ class View {
 	}
 	// [U-12 · P24] Porterías de tubo de tela acolchado (crudo con costura en espiral y nudos en las esquinas) y red de punto
 	// que cuelga con algo de comba. Los postes miden F.PostThickness (lo mismo con lo que choca el balón).
+	// [U-17] Contrato del documento de estadios: boca de 40 × 21, MARCO a F.GoalDepth (6) y RED ELÁSTICA que cuelga, como una
+	// bolsa, hasta F.GoalNetDepth (9, donde la simulación para el balón). Los paños laterales van por dentro del poste: antes
+	// coincidían con la tapa de la pared del fondo (z = ±GW) y parpadeaban.
 	buildGoals() {
 		this.goalGroups = {};
-		const N = TELA.Red, D = F.GoalNetDepth, H = F.GoalHeight, r0 = F.PostThickness / 2, lite = LOW_END, W = F.GoalWidth;
+		const N = TELA.Red, D = F.GoalDepth, ND = F.GoalNetDepth, H = F.GoalHeight, r0 = F.PostThickness / 2, lite = LOW_END, W = F.GoalWidth;
 		const post = lamb('#ffffff', { map: telaSpiralTex(TELA.Crudo, TELA.Poste.espiral) });
 		const thin = lamb('#ffffff', { map: telaSpiralTex(TELA.Crudo, telaMix(TELA.Poste.espiral, TELA.Crudo, 0.5)) });
 		const knotGeo = new THREE.SphereGeometry(TELA.Poste.nudo, 8, 6), knotMat = lamb(TELA.Poste.espiral);
@@ -378,13 +381,13 @@ class View {
 			const bar = tube(r0, W, post); bar.rotation.x = Math.PI / 2; bar.position.set(sx * HL, H, 0); bar.castShadow = true; g.add(bar);
 			const bar2 = tube(0.25, W, thin); bar2.rotation.x = Math.PI / 2; bar2.position.set(sx * (HL + D), H, 0); g.add(bar2);
 			// Red de punto: el fondo cuelga hacia fuera (comba); los lados y el techo, tensos. Velo crudo muy suave detrás.
-			const bg = netPlane(W, H, lite ? 4 : 8, lite ? 3 : 5), bp = bg.attributes.position;
-			for (let i = 0; i < bp.count; i++) { const u = bp.getX(i) / W + 0.5, v = bp.getY(i) / H + 0.5; bp.setZ(i, sx * N.comba * Math.sin(Math.PI * u) * Math.sin(Math.PI * v)); }
+			const bg = netPlane(W, H, 20, lite ? 3 : 5), bp = bg.attributes.position;
+			for (let i = 0; i < bp.count; i++) { const u = bp.getX(i) / W + 0.5, v = bp.getY(i) / H + 0.5; bp.setZ(i, u < 0.01 || u > 0.99 || v > 0.99 ? 0 : sx * (ND - D)); } // cosida al marco por los lados y por arriba
 			bg.computeVertexNormals();
 			const back = new THREE.Mesh(bg, netMat); back.rotation.y = Math.PI / 2; back.position.set(sx * (HL + D), H / 2, 0); g.add(back);
 			const vb = new THREE.Mesh(new THREE.PlaneGeometry(W, H), veil); vb.rotation.y = Math.PI / 2; vb.position.copy(back.position); g.add(vb);
 			for (const sz of [-1, 1]) {
-				const side = new THREE.Mesh(netPlane(D, H, 1, 1), netMat); side.position.set(sx * (HL + D / 2), H / 2, sz * GW); g.add(side);
+				const side = new THREE.Mesh(netPlane(D, H, 1, 1), netMat); side.position.set(sx * (HL + D / 2), H / 2, sz * (GW - r0)); g.add(side);
 				const vs = new THREE.Mesh(new THREE.PlaneGeometry(D, H), veil); vs.position.copy(side.position); g.add(vs);
 			}
 			const top = new THREE.Mesh(netPlane(D, W, 1, 1), netMat); top.rotation.x = -Math.PI / 2; top.position.set(sx * (HL + D / 2), H, 0); g.add(top);
@@ -668,7 +671,6 @@ class View {
 		const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3), 3));
 		this.arc = new THREE.Line(ag, new THREE.LineDashedMaterial({ color: BRAND.AmarilloBoton, dashSize: 1.4, gapSize: 1 }));
 		this.arc.visible = false; this.arc.frustumCulled = false; this.scene.add(this.arc);
-		this.jets = [];
 	}
 	confettiAt(x, y, z, teamKey, k = 1) {
 		const c = this.cf, T = C.Teams[teamKey];
@@ -682,29 +684,6 @@ class View {
 		c.life = 2.6; c.pts.visible = true;
 		c.pts.geometry.attributes.color.needsUpdate = true;
 	}
-	hazardVisual(kind, e, phase, jets) {
-		const grp = this.hazardFx;
-		while (grp.children.length) grp.remove(grp.children[0]);
-		this.jets = [];
-		if (!phase) return;
-		const op = phase === 'warn' ? 0.28 : 0.7;
-		if (kind === 'Ola') {
-			for (const sz of [-1, 1]) {
-				const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, e.bandWidth), new THREE.MeshBasicMaterial({ color: phase === 'warn' ? '#ffc23c' : '#5fd3c9', transparent: true, opacity: op, depthWrite: false }));
-				m.rotation.x = -Math.PI / 2; m.position.set(0, 0.12, sz * (HW - e.bandWidth / 2)); grp.add(m);
-			}
-		} else if (kind === 'Canon') {
-			// Aviso de 2 s: luz roja en los cañones; disparo: el chorro se ilumina (los dos a la vez).
-			for (const f of this.cannonFx || []) {
-				if (phase === 'warn') { f.light.material.color.set('#ff2030'); f.light.material.emissive.set('#ff2030'); }
-				else {
-					f.light.material.color.set('#550000'); f.light.material.emissive.set('#000000');
-					const plume = f.jet.clone(); plume.material = new THREE.MeshBasicMaterial({ color: '#e6f3ff', transparent: true, opacity: 0.6, depthWrite: false }); plume.position.y = 0.3; grp.add(plume); this.jets.push(plume);
-				}
-			}
-		}
-	}
-
 	// ── Cuadro a cuadro ─────────────────────────────────────────────────
 	frame(dt, input) {
 		const sim = this.sim;
@@ -718,6 +697,7 @@ class View {
 		this.updateU09(dt);
 		if (this.updateU12) this.updateU12(dt, sim); // [U-12]
 		if (this.updatePeligros) this.updatePeligros(dt, sim); // [U-16] peligros de estadio
+		if (this.updateSedes) this.updateSedes(); // [U-17] ola, fuelles y banderines en el reloj de la simulación (05p_sedes.js)
 		if (this.updateMoldAnim) this.updateMoldAnim(dt); // [P24] movimiento secundario y animaciones firma (05l_anim_moldes.js)
 		this.updateCamera(dt, input);
 		this.renderer.render(this.scene, this.camera);
@@ -881,7 +861,6 @@ class View {
 			a.needsUpdate = true;
 		}
 		if (this.targetRing.visible) this.targetRing.rotation.z += dt * 2;
-		for (const j of this.jets) j.material.opacity = 0.25 + 0.2 * Math.sin(this.t * 30);
 		this.shake = Math.max(0, this.shake - dt * 2.5);
 	}
 	setArc(points) {

@@ -22,6 +22,34 @@ const EST = {
 	FieldLumaMin: 0.78, // luminancia mínima del color del campo cuando late de color (Discoteca y evento «Disco»): colores suaves
 	Apron: { y: 0.02, half: [450, 350], tile: 24 }, // suelo exterior: altura, medio tamaño (× KX, como buildGround) y repetición
 	Sun: { color: '#fff6e0', dir: [-50, 110, 70] }, // mismo sol que View.build (05_render.js), para compensar el tinte de la luz
+	// ── [U-17] Sedes del documento «Estadios: modelado y producción» (Playa, Nieve y Tejado; se visten en 05p_sedes.js).
+	// Medidas de arte propias de la vista previa: la piel de Roblox usa Config.StadiumSkins y el GLB del documento.
+	Sedes: {
+		// Paletas del documento (pp. 4, 8 y 12). `aux` = tonos de apoyo que el documento no nombra (madera, tela cruda…).
+		Paleta: {
+			Playa: { arena: '#ddb887', menta: '#53b9aa', mar: '#318a97', coral: '#b95346', sol: '#d5a54f', aux: { crudo: '#f3e6cc', madera: '#8f5a36', maderaClara: '#b98352', cobre: '#b67c48' } },
+			Nieve: { nieve: '#e8e0cf', hielo: '#9ecfdb', denim: '#557799', humo: '#a3b1c4', borrega: '#fef0de', aux: { ocre: '#c98a3c', gris: '#8a93a3', carbon: '#2a2a30' } },
+			Tejado: { noche: '#34445a', ciruela: '#803d49', cobre: '#b67c48', ambar: '#eac479', pizarra: '#665d69', aux: { lona: '#efcb9c', madera: '#6a4530', maderaOscura: '#4a3024', laton: '#c9a04a' } },
+		},
+		Pared: { Playa: ['menta', 'mar'], Nieve: ['humo', 'denim'], Tejado: ['ciruela', 'pizarra'] }, // retales de la pared acolchada (colores de la paleta)
+		Ribete: { Playa: ['coral', 'crudo'], Nieve: ['denim', 'borrega'], Tejado: ['cobre', 'ambar'] }, // SKINS.trim: punta de los estandartes y vivos
+		// Tesela de la puntada del tapiz: lado (px), hilos por tesela (una tesela = Config.StadiumSkins.StitchTile studs),
+		// contraste de la trama (0–1) y cuánto queda dentro del disco de hielo (raso: trama fina).
+		Tela: { px: 256, hilos: 16, fuerza: 0.4, enHielo: 0.3 },
+		Costura: 28, // studs entre las costuras de los paños del tapiz (la rejilla nace en el centro: no se estira)
+		// Gradas por módulos de Config.StadiumSkins.ModuleLength studs, sobre los mismos escalones que el público (buildCrowd,
+		// 05i_u09fx.js): niveles en banda y en fondo, fondo de cada nivel, alto del primero, subida por nivel, distancia de
+		// la pared al frente (banda, fondo), lo que sobresale la grada de banda por cada lado y el lado del atlas (px).
+		Grada: { niveles: [5, 3], fondo: 5, alto0: 3, sube: 2.4, frente: [11.5, 15.5], margen: 10, atlas: 512 },
+		Hamaca: { porModulo: 5, ancho: 2.6, alto: 2.6, cae: 1.3, pie: 2.6 }, // Playa: hamacas por nivel y módulo; lona (ancho, alto), lo que se tumba y distancia al frente del nivel
+		Sombrilla: { radio: 5.4, alto: 1.9, palo: 7.6, gajos: 8 }, // Playa: una por módulo de banda (y una cada dos en los fondos)
+		Marquesina: { vuelo: 6.5, alto: 7.2, cae: 2.2, faldon: 0.8 }, // Tejado: toldo plegado sobre la última fila (no tapa al público)
+		Cresta: { ancho: 3, base: 0.6, onda: 0.4, tramo: 2, hundida: 0.25 }, // Playa: cordón de la ola sobre la pared (ancho, alto medio, amplitud, tramo de malla, encaje en el lomo)
+		Marcador: { ancho: 30, alto: 9, grosor: 0.8, sube: 4 }, // Tejado: marcador de botón sobre la grada de banda
+		Chorro: { reposo: 0.22, vivo: 0.9, diana: 0.7 }, // Tejado: opacidad del chorro (ancho 6) en reposo y encendido, y de la diana (radio 4) en reposo
+		Ciudad: { tesela: 16, celdas: 4, encendidas: 0.3, filas: [[80, 22, 40], [128, 40, 70], [185, 62, 108]], sur: [100, 16, 30] }, // Tejado: tesela de ventanas (studs, celdas por lado y fracción encendida) y filas escalonadas [distancia a la banda, alto mín., alto máx.]
+		Montes: { cerca: [170, 46, 78], lejos: [330, 80, 130] }, // Nieve: dos planos de montañas [distancia a la banda, alto mín., alto máx.]
+	},
 };
 const estCache = { tex: {}, tile: {} };
 
@@ -771,8 +799,9 @@ function estInvaders(G) {
 	const bad = [], box = new THREE.Box3(), M = new THREE.Matrix4();
 	G.updateMatrixWorld(true);
 	const hit = (b) => b.max.x > -HL && b.min.x < HL && b.max.z > -HW && b.min.z < HW;
+	const inside = (o) => { for (let p = o; p && p !== G.parent; p = p.parent) if (p.userData && p.userData.dentro) return true; return false; };
 	G.traverse((o) => {
-		if (!o.isMesh) return;
+		if (!o.isMesh || inside(o)) return; // [U-17] las piezas firma y los nodos animados van en las coordenadas del mapa
 		if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
 		if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); if (hit(box.copy(o.geometry.boundingBox).applyMatrix4(M))) { bad.push(o.name + '#' + i); break; } } }
 		else if (hit(box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld))) bad.push(o.name);
@@ -800,11 +829,14 @@ Object.assign(View.prototype, {
 		this.scene.add(G);
 		this.estGroup = G;
 		const dress = EST_DRESS[name];
-		if (dress) dress(G, this, skin);
-		G.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+		const extra = (dress && dress(G, this, skin)) || null; // [U-17] las sedes devuelven sus módulos y sus nodos animados
+		let meshes = 0;
+		G.traverse((o) => { if (o.isMesh) { meshes++; o.castShadow = !!o.userData.sombra; o.receiveShadow = false; } });
 		estFieldFloor(this);
-		const tris = estTris(G), invaders = estInvaders(G);
-		this.estStats = { name, tris, meshes: G.children.length, invaders };
+		if (this.sedeMontar) this.sedeMontar(name, extra); // [U-17] tesela del tapiz y ambiente de la sede (05p_sedes.js)
+		const tris = estTris(G), invaders = estInvaders(G), capas = {};
+		for (const g of G.children) if (g.isGroup && g.name.startsWith('PH_Capa_')) capas[g.name.slice(8)] = estTris(g);
+		this.estStats = { name, tris, meshes, invaders, capas, modulos: extra ? extra.modulos : null, nativasOcultas: extra ? extra.nativasOcultas : 0 };
 		if (tris > EST.TriBudget || invaders.length) console.warn('[P24 · C2] piel fuera de las reglas', this.estStats);
 	},
 });

@@ -342,11 +342,10 @@ const Game = {
 			case 'steal': if (d.p === me) this.moment({ title: '🫳 ¡ROBO!', sub: 'Balón recuperado', tier: 0 }); else if (d.q === me || d.from === me) this.notice('Te han quitado el balón', 1.4); Sound.swoosh(); break;
 			case 'hazardWarn': {
 				const lbl = d.kind === 'Ola' ? '🌊 ' + T('aviso_ola') : d.kind === 'Canon' ? '💨 ' + T('aviso_canon') : '';
-				if (lbl) this.notice(lbl, 2.2);
-				this.view.hazardVisual(d.kind, d.e, 'warn', d.jets); this.hzUntil = performance.now() + (d.e.warning || 2) * 1000;
+				if (lbl) this.notice(lbl, 2.2); // [U-17] el aviso en el campo lo dibuja la vista con el reloj de la simulación (05p_sedes.js)
 				break;
 			}
-			case 'hazard': this.view.hazardVisual(d.kind, d.e, 'fire', d.jets); this.hzUntil = performance.now() + (d.e.duration || 0.8) * 1000 + 400; this.view.shake = Math.max(this.view.shake, 0.3); Sound.boing(); break;
+			case 'hazard': this.view.shake = Math.max(this.view.shake, 0.3); Sound.boing(); break;
 			case 'comment': this.showSubtitle(d); break;
 			case 'gesture': this.showGestureBubble(d.p, d.name); break;
 			case 'results': this.finishMatch(d); break;
@@ -701,7 +700,6 @@ const Game = {
 		if (now > this.noticeUntil) $('#notice').hidden = true;
 		if (now > this.bannerUntil) $('#banner').hidden = true;
 		if (now > this.cardUntil) $('#foulcard').hidden = true;
-		if (this.hzUntil && now > this.hzUntil) { this.hzUntil = 0; v.hazardVisual(null, null, null); }
 		const sb = $('#sinbin');
 		if (me && me.state === 'Expulsado') { sb.hidden = false; sb.textContent = '🟥 ' + T('expulsado_s', { s: Math.ceil(me.sinBinUntil - sim.t) }); } else sb.hidden = true;
 		this.updateLabels(now);
