@@ -634,8 +634,12 @@ const EST_DRESS = {
 		for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(420, 90), new THREE.MeshBasicMaterial({ map: EST_T.city('lado', '#5d539f', '#8a80c8', 194), transparent: true, alphaTest: 0.4, fog: false })); p.rotation.y = -sx * Math.PI / 2; p.position.set(sx * (HL + 120), 43, 0); p.name = 'PH_Tejado_Ciudad_lado'; G.add(p); }
 	},
 	// Luna: rocas de fieltro gris y banderas de fieltro en las esquinas.
+	// [U-16] Piedras facetadas con color por cara (más claras arriba) y, en una de cada tres, un racimo de cristales azules.
 	Luna(G, v) {
-		estAssemble(G, 'Luna_Roca', estScatter(lcg(211), 26, 'Espejo').map((a) => Object.assign(a, { s: a.s * 3.2 })), [{ name: 'Roca', geo: new THREE.DodecahedronGeometry(1, 0), mat: estPhong('#a9adb8', { flatShading: true, shininess: 5 }), at: [{ y: 0.5 }] }]);
+		const rocks = estScatter(lcg(211), 26, 'Espejo').map((a) => Object.assign(a, { s: a.s * 3.2 }));
+		estAssemble(G, 'Luna_Roca', rocks, [{ name: 'Roca', geo: vfxRockGeo(211, 1, VFX.Rocas.Luna), mat: estLam('#ffffff', { vertexColors: true }), at: [{ y: 0.18 }] }]);
+		const cr = VFX.Rocas.Luna.accent;
+		estAssemble(G, 'Luna_Cristal', rocks.filter((a, i) => i % 3 === 0), [{ name: 'Cristal', geo: new THREE.OctahedronGeometry(1, 0), mat: estPhong(cr, { emissive: cr, emissiveIntensity: 0.5, flatShading: true, shininess: 120, specular: '#ffffff' }), at: [{ y: 0.85, sx: 0.22, sy: 0.6, sz: 0.22, rz: 0.3 }, { x: 0.3, y: 0.7, sx: 0.18, sy: 0.45, sz: 0.18, rz: -0.5 }, { x: -0.25, y: 0.72, z: 0.2, sx: 0.16, sy: 0.4, sz: 0.16, rx: 0.5 }] }]);
 		estAssemble(G, 'Luna_Bandera', estCorners(), [
 			{ name: 'Mastil', geo: new THREE.CylinderGeometry(0.22, 0.22, 14, 6), mat: estLam('#e6e8f0'), at: [{ y: 7 }] },
 			{ name: 'Tela', geo: new THREE.PlaneGeometry(6, 3.2), mat: estLam('#ffffff', { map: EST_T.flag(), side: THREE.DoubleSide }), at: [{ x: 3.1, y: 12.2, ry: Math.PI / 2 }] },
@@ -643,11 +647,15 @@ const EST_DRESS = {
 	},
 	// Volcán: rocas oscuras alrededor, charcas de lava y chimeneas humeantes fuera del campo.
 	Volcan(G, v) {
-		estAssemble(G, 'Volcan_Roca', estScatter(lcg(221), 24, 'Espejo').map((a) => Object.assign(a, { s: a.s * 3 })), [{ name: 'Roca', geo: new THREE.DodecahedronGeometry(1, 0), mat: estPhong('#5a4048', { flatShading: true, shininess: 5 }), at: [{ y: 0.4 }] }]);
+		// [U-16] Basalto facetado (abajo, el reflejo de la lava) con esquirlas de obsidiana brillante en una de cada tres.
+		const rocks = estScatter(lcg(221), 24, 'Espejo').map((a) => Object.assign(a, { s: a.s * 3 }));
+		estAssemble(G, 'Volcan_Roca', rocks, [{ name: 'Roca', geo: vfxRockGeo(221, 1, Object.assign({}, VFX.Rocas.Volcan, { low: '#a8401a' })), mat: estLam('#ffffff', { vertexColors: true }), at: [{ y: 0.18 }] }]);
+		estAssemble(G, 'Volcan_Obsidiana', rocks.filter((a, i) => i % 3 === 1), [{ name: 'Esquirla', geo: new THREE.OctahedronGeometry(1, 0), mat: estPhong('#1c1418', { shininess: 140, specular: '#ff9a60', flatShading: true }), at: [{ x: 0.2, y: 0.8, sx: 0.2, sy: 0.65, sz: 0.2, rz: -0.4 }, { x: -0.3, y: 0.65, z: 0.1, sx: 0.16, sy: 0.5, sz: 0.16, rz: 0.5 }] }]);
 		const pools = estCorners().map((a) => Object.assign(a, { s: 1 }));
 		const glow = new THREE.MeshBasicMaterial({ color: '#ff8a3c' });
+		// [U-16] Charcas con la misma lava viva que el modo «El suelo es lava» (corteza agrietada que late).
+		pools.forEach((a, i) => { const m = new THREE.Mesh(vfxGeo.disc(), vfxLavaMat(5.3 + i * 2.1)); m.name = 'PH_Volcan_CharcaLava'; m.rotation.x = -Math.PI / 2; m.position.set(a.x, 0.06, a.z); m.scale.setScalar(4.5); G.add(m); v.deco.push((dt, t) => { m.material.uniforms.uTime.value = t + i * 7; }); });
 		estAssemble(G, 'Volcan_Charca', pools, [
-			{ name: 'Lava', geo: new THREE.CircleGeometry(4.5, 12), mat: glow, at: [{ y: 0.06, rx: -Math.PI / 2 }] },
 			{ name: 'Chimenea', geo: new THREE.ConeGeometry(2.4, 5, 7, 1, true), mat: estPhong('#4a3038', { flatShading: true }), at: [{ x: 6, y: 2.5, z: -3 }] },
 			{ name: 'Brasa', geo: new THREE.CircleGeometry(0.9, 8), mat: new THREE.MeshBasicMaterial({ color: '#ffbe50' }), at: [{ x: 6, y: 4.6, z: -3, rx: -Math.PI / 2 }] },
 		]);

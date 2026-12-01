@@ -157,6 +157,7 @@ const Game = {
 			const up = (e) => { e.preventDefault(); this.actionUp(a); b.classList.remove('on'); };
 			b.addEventListener('mousedown', down); b.addEventListener('touchstart', down, { passive: false });
 			b.addEventListener('mouseup', up); b.addEventListener('mouseleave', (e) => { if (b.classList.contains('on')) up(e); }); b.addEventListener('touchend', up, { passive: false });
+			b.addEventListener('touchcancel', () => this.cancelHeld(true)); // [QA controles] llamada o aviso del sistema: se cancela la carga
 		});
 		this.buildAbilityBar();
 		$('#bSpd').addEventListener('click', () => { this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; $('#bSpd').textContent = '×' + this.speed; });
@@ -217,6 +218,7 @@ const Game = {
 	},
 	togglePause() {
 		this.paused = !this.paused;
+		if (this.paused) this.cancelHeld(true); // [QA controles] soltar Espacio en la pausa ya no dispara el tiro
 		const o = this.overlay;
 		this.touchUI.hidden = this.paused || !this.isTouch();
 		if (this.paused) {
@@ -275,7 +277,7 @@ const Game = {
 			case 'bounceUp': Sound.boing(); break;
 			case 'whiff': if (d.p === me) this.notice('💨 ¡Al aire! El balón estaba lejos', 0.9); break;
 			case 'xballs': break;
-			case 'kickoff': this.lastCountdown = -1; Sound.whistle(); if (this.view.ballDesignGlow) this.view.ballDesignGlow(false); break;
+			case 'kickoff': this.lastCountdown = -1; this.cancelHeld(true); Sound.whistle(); if (this.view.ballDesignGlow) this.view.ballDesignGlow(false); break; // [QA controles] cancelHeld: una carga de antes del gol o la falta no sobrevive al saque
 			case 'go': if (!this.clean()) this.banner(T('ya'), '', BRAND.VerdeFieltro, 0.7); Sound.whistle(); break;
 			case 'goal': {
 				if (this.view.ballDesignGlow) this.view.ballDesignGlow(true); // [P24] brillo del balón de diseño solo en el gol y la celebración
@@ -479,13 +481,24 @@ const Game = {
 			this.drag.x = e.clientX; this.drag.y = e.clientY;
 		});
 		canvas.addEventListener('wheel', (e) => { this.camDist = clamp((this.camDist || 1) + e.deltaY * 0.001, 0.7, 1.6); e.preventDefault(); }, { passive: false });
-		window.addEventListener('blur', () => { this.keys = {}; });
+		window.addEventListener('blur', () => this.cancelHeld()); // [QA controles] sin el keyup/mouseup de lo que se soltó fuera, nada se queda cargando
 		this.buildTouch();
+	},
+	// [QA controles] Suelta lo que estaba pulsado SIN disparar nada (tiro, patada, pase y catapulta): al perder el foco de la
+	// ventana, al pausar, con un toque cancelado por el sistema y al volver a sacar. keepKeys = conserva las teclas de mover.
+	cancelHeld(keepKeys) {
+		if (!keepKeys) { this.keys = {}; this.stick = null; } // el joystick vuelve con el siguiente touchmove si el dedo sigue ahí
+		this.mouseAct = null; this.drag = null;
+		const sim = this.sim, me = sim && sim.human;
+		if (!me || this.bg) return;
+		me.shootStart = null; me.kickStart = null; me.passStart = null; me.throwStart = null;
+		if (sim.hurlCharging) { sim.hurlCharging = false; if (me.catapult && me.catapult.role === 'launcher') sim.cancelSession(me.catapult.session, 'cancelada'); }
+		this.hud.querySelectorAll('#actions .act.on, #abils .ab.on').forEach((b) => b.classList.remove('on'));
 	},
 	// [U-06] Acciones del modo arcade (teclado, botones en pantalla y táctil usan lo mismo).
 	actionDown(a, slot) {
 		const sim = this.sim, me = sim && sim.human;
-		if (!sim || this.bg || !me) return;
+		if (!sim || this.bg || !me || this.paused) return; // [QA controles] en pausa no se hace nada
 		sim.humanActivity();
 		if (a === 'shoot') { if (me.state === 'Caido') sim.humanJump(); else sim.humanShootDown(); } // [U-09] con balón = tiro; sin balón = patada
 		else if (a === 'pass') { if (me.catapult && me.catapult.role === 'launcher') sim.humanThrowDown(); else sim.humanPassDown(); }
@@ -509,7 +522,7 @@ const Game = {
 		box.querySelectorAll('.ab').forEach((b) => {
 			const i = +b.dataset.i, down = (e) => { e.preventDefault(); Sound.init(); this.actionDown('ability', i); b.classList.add('on'); }, up = (e) => { e.preventDefault(); b.classList.remove('on'); };
 			b.addEventListener('mousedown', down); b.addEventListener('touchstart', down, { passive: false });
-			b.addEventListener('mouseup', up); b.addEventListener('touchend', up, { passive: false });
+			b.addEventListener('mouseup', up); b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false });
 		});
 	},
 	handDown(s) { if (this.sim && !this.bg) { this.sim.humanActivity(); this.sim.humanPress(s); } this.handHeld = this.handHeld || {}; this.handHeld[s] = true; },
@@ -522,7 +535,8 @@ const Game = {
 		if (this.stick) { mx += this.stick.x; mz += this.stick.z; }
 		const sens = +this.prefs.camSens || 1;
 		if (k.BracketLeft || k.BracketRight) { v.yaw += (k.BracketRight ? 1 : -1) * 0.035 * sens; v.manualYawUntil = v.t + 1.5; } // [U-10] girar a mano pausa el giro automático
-		const f = { x: Math.cos(v.yaw), z: Math.sin(v.yaw) }, r = { x: -f.z, z: f.x };
+		const yaw = v.camMode === 'side' ? -Math.PI / 2 : v.yaw; // [QA controles] la cámara lateral mira hacia −z (05_render) y no usa view.yaw: W = arriba en pantalla
+		const f = { x: Math.cos(yaw), z: Math.sin(yaw) }, r = { x: -f.z, z: f.x };
 		let dx = f.x * mz + r.x * mx, dz = f.z * mz + r.z * mx;
 		const l = hyp(dx, dz); if (l > 1) { dx /= l; dz /= l; }
 		if (l > 0.05) { sim.humanActivity(); if (sim.playing) this.coachDone('mover'); }
