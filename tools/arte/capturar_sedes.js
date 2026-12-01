@@ -15,8 +15,6 @@ const TAG = process.argv[2] || 'actual';
 const SIZE = process.argv[3] || 'Amplio';
 const SEDES = (process.argv[4] || 'Playa,Nieve,Tejado').split(',');
 const OUT = process.argv[5] || path.join(ROOT, 'docs/estadios/img');
-const HTML = fs.readFileSync(process.env.HTML || path.join(ROOT, 'preview/trapoball_preview.html'), 'utf8');
-const REV = process.env.REV || execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim();
 
 // Cámaras fijas: [posición], [mira a], en función del medio largo (HL) y medio ancho (HW) de la cancha activa.
 const VISTAS = {
@@ -27,7 +25,9 @@ const VISTAS = {
 	grada: (HL, HW) => [[HL * 0.25, 30, -HW - 34], [-HL * 0.2, 2, HW * 0.4]], // desde la grada de la banda
 };
 
-(async () => {
+async function main() {
+	const HTML = fs.readFileSync(process.env.HTML || path.join(ROOT, 'preview/trapoball_preview.html'), 'utf8');
+	const REV = process.env.REV || execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim();
 	fs.mkdirSync(OUT, { recursive: true });
 	const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 	const errors = [];
@@ -59,9 +59,13 @@ const VISTAS = {
 			return { HL: G.dbg.HL, HW: G.dbg.HW, tris: v.renderer.info.render.triangles, calls: v.renderer.info.render.calls, est: v.estStats || null };
 		});
 		const HL = info.HL || dims.HL, HW = info.HW || dims.HW;
+		// Triángulos y llamadas de dibujo de cada cámara fija (con la pasada de sombras). El dato «triangulos_fotograma» de
+		// arriba es el del último fotograma del bucle, con la cámara de presentación todavía en vuelo: cambia de una
+		// ejecución a otra; estos no.
+		const porVista = {};
 		for (const [name, fn] of Object.entries(VISTAS)) {
 			const [pos, look] = fn(HL, HW);
-			await page.evaluate(([p, l, text]) => {
+			porVista[name] = await page.evaluate(([p, l, text]) => {
 				const v = window.__tb.view, c = v.camera;
 				c.fov = 50; c.updateProjectionMatrix();
 				c.position.set(p[0], p[1], p[2]); c.lookAt(l[0], l[1], l[2]);
@@ -69,13 +73,17 @@ const VISTAS = {
 				let tag = document.getElementById('__rotulo');
 				if (!tag) { tag = document.createElement('div'); tag.id = '__rotulo'; tag.style.cssText = 'position:fixed;left:10px;bottom:8px;z-index:99999;font:600 13px sans-serif;color:#fff;background:rgba(20,26,34,.72);padding:4px 9px;border-radius:6px;visibility:visible'; document.body.appendChild(tag); }
 				tag.textContent = text;
+				return { triangulos: v.renderer.info.render.triangles, llamadas: v.renderer.info.render.calls };
 			}, [pos, look, `${sede} · ${name} · motor three.js r128 (vista previa) · rev ${REV} · cancha ${SIZE} ${2 * HL} × ${2 * HW} · ${TAG}`]);
 			await page.waitForTimeout(250);
 			await page.screenshot({ path: path.join(OUT, `${sede}_${name}_${TAG}.jpg`), type: 'jpeg', quality: 84 });
 		}
-		console.log(JSON.stringify({ sede, cancha: SIZE, largo: 2 * HL, ancho: 2 * HW, triangulos_fotograma: info.tris, llamadas: info.calls, piel: info.est }));
+		console.log(JSON.stringify({ sede, cancha: SIZE, largo: 2 * HL, ancho: 2 * HW, triangulos_fotograma: info.tris, llamadas: info.calls, por_vista: porVista, piel: info.est }));
 		await ctx.close();
 	}
 	await browser.close();
 	if (errors.length) { console.log('ERRORES DE CONSOLA:\n' + errors.slice(0, 8).join('\n')); process.exit(1); }
-})();
+}
+// Las mismas cámaras sirven a medir_u17.js (visibilidad desde los dos lados y parpadeo) y a comparar_sedes.js.
+module.exports = { VISTAS };
+if (require.main === module) main();
