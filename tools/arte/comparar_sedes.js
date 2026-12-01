@@ -12,13 +12,15 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const DOC = path.join(ROOT, 'docs/arte/estadios'), IMG = path.join(ROOT, 'docs/estadios/img');
 const SEDES = (process.argv[3] || 'Playa,Nieve,Tejado').split(',');
 const TITULO = { Playa: 'S-01 PLAYA · El club de las mareas', Nieve: 'S-02 NIEVE · El valle de los edredones', Tejado: 'S-03 TEJADO · La azotea del sastre' };
-// Filas: [qué se compara, lámina del concepto (o null), lámina del modelo, vista del motor].
+// Filas: [qué se compara, lámina del concepto (o null), lámina del modelo, vista del motor]. La pieza firma del Tejado es
+// el fuelle, que no entra en la cámara fija «jugador»: se usa la captura de cerca de capturar_ambiente.js (en reposo).
 const FILAS = [
 	['Conjunto', 'concepto', 'render_modelo', 'general'],
 	['Pieza firma, a altura de jugador', null, 'firma', 'jugador'],
 	['Boca de gol', null, 'porteria', 'porteria'],
 	['Gradas', null, 'tribuna', 'grada'],
 ];
+const FIRMA_PROPIA = { Tejado: 'Tejado_reposo_fuelle.jpg' };
 const data = (file) => 'data:image/jpeg;base64,' + fs.readFileSync(file).toString('base64');
 
 (async () => {
@@ -27,11 +29,13 @@ const data = (file) => 'data:image/jpeg;base64,' + fs.readFileSync(file).toStrin
 	for (const sede of SEDES) {
 		let tag = process.argv[2] || 'despues_alta';
 		if (!fs.existsSync(path.join(IMG, `${sede}_general_${tag}.jpg`))) tag = 'despues';
+		const fichaPath = path.join(IMG, `capturas_${tag}.json`), ficha = fs.existsSync(fichaPath) ? JSON.parse(fs.readFileSync(fichaPath, 'utf8')) : null;
+		const motor = ficha ? `three.js r128 · rev ${ficha.revision} · cancha ${ficha.cancha} ${ficha.largo} × ${ficha.ancho} · ${ficha.modo}` : 'three.js r128 · ver el rótulo de la imagen';
 		const cell = (file, cap) => (file && fs.existsSync(file) ? `<figure><img src="${data(file)}"><figcaption>${cap}</figcaption></figure>` : `<figure class="vacio"><div>El concepto no tiene esta vista</div><figcaption>${cap}</figcaption></figure>`);
 		const rows = FILAS.map(([que, concepto, modelo, vista]) => `<h2>${que}</h2><div class="fila">
 			${cell(concepto && path.join(DOC, `${sede}_${concepto}.jpg`), 'Concepto original (documento de estadios)')}
 			${cell(path.join(DOC, `${sede}_${modelo}.jpg`), `Render del modelo entregado · lámina «${modelo}» (escena Blender; no es el motor)`)}
-			${cell(path.join(IMG, `${sede}_${vista}_${tag}.jpg`), `Captura real del motor · vista previa (three.js r128) · cámara fija «${vista}» · ver el rótulo de la imagen`)}
+			${vista === 'jugador' && FIRMA_PROPIA[sede] && fs.existsSync(path.join(IMG, FIRMA_PROPIA[sede])) ? cell(path.join(IMG, FIRMA_PROPIA[sede]), `Captura real del motor · vista previa · fuelle en reposo, de cerca (capturar_ambiente.js) · ${motor.replace(/ · (modo ligero|calidad completa)$/, '')}`) : cell(path.join(IMG, `${sede}_${vista}_${tag}.jpg`), `Captura real del motor · vista previa · cámara fija «${vista}» · ${motor}`)}
 		</div>`).join('');
 		await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
 			body { margin: 0; background: #1c2027; color: #f3ead8; font: 15px/1.35 system-ui, sans-serif; padding: 18px 22px 22px; width: 1876px; }

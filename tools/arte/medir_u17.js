@@ -4,8 +4,8 @@
 //                  autocorrelación, en studs). Debe medir lo mismo en Amplio y en Gigante.
 //   · porterías  → postes en la línea de gol, boca (ancho × alto), marco y fondo de la red, leídos de la geometría.
 //   · módulos    → almohadas de la pared y sectores de grada: cuántas copias, cada cuánto y cuánto se estira cada una.
-//   · dos lados  → cada marcador de peligro se cuenta en píxeles desde las cuatro orillas del campo; los planos finos de
-//                  la piel deben pintarse por las dos caras.
+//   · dos lados  → cada marcador de peligro se cuenta en píxeles desde las cuatro orillas del campo (sin jugadores ni
+//                  obstáculos móviles delante); los planos finos de la piel deben pintarse por las dos caras.
 //   · z-fighting → (a) parejas de superficies coplanares que se solapan a menos de la separación de
 //                  Config.StadiumSkins.Lift y (b) píxeles que cambian de color al mover solo el plano cercano de la
 //                  cámara (la imagen proyectada es la misma: lo único que cambia es la precisión de la profundidad).
@@ -318,6 +318,10 @@ function enPaginaPeligro(arg) {
 	const seen = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 	const matOf = (o) => (Array.isArray(o.material) ? o.material[0] : o.material);
 	const shown = (o) => { let any = false; o.traverse((q) => { if ((q.isMesh || q.isLine) && seen(q) && matOf(q).opacity >= 0.08) any = true; }); return any; };
+	// Lo que se mueve por el campo (jugadores, balón, setas, carretes y efectos de otros peligros) se aparta para contar:
+	// que un jugador pise una diana en el instante de la foto no dice nada de si la marca se ve desde esa orilla.
+	const moviles = [...v.models.values()].map((m) => m.root).concat([v.ballMesh, v.ballShadow, v.don, v.u9 && v.u9.G, v.u12 && v.u12.G, v.pg && v.pg.G]).filter(Boolean), movVis = moviles.map((o) => o.visible);
+	moviles.forEach((o) => { o.visible = false; });
 	const cams = { sur: [[0, HW * 0.75, HW * 2.1], [0, 0, 0]], norte: [[0, HW * 0.75, -HW * 2.1], [0, 0, 0]], oeste: [[-HL * 1.3, HW * 0.8, 0], [0, 0, 0]], este: [[HL * 1.3, HW * 0.8, 0], [0, 0, 0]] };
 	const keep = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov }, bg = sc.background, fog = sc.fog;
 	const blacks = {}, white = new THREE.MeshBasicMaterial({ color: '#fff', fog: false, side: THREE.DoubleSide });
@@ -351,6 +355,7 @@ function enPaginaPeligro(arg) {
 		for (const [o, m, vis] of saved) { o.material = m; o.visible = vis; }
 		sc.background = bg; sc.fog = fog; v.fieldMesh.onBeforeRender = hook;
 	}
+	moviles.forEach((o, i) => { o.visible = movVis[i]; });
 	cam.position.copy(keep.p); cam.quaternion.copy(keep.q); cam.fov = keep.fov; cam.updateProjectionMatrix();
 	const st = v.sedes ? { estado: Object.assign({}, v.sedes.estado), pose: Object.assign({}, v.sedes.pose) } : null;
 	return { visto: true, t: +sim.t.toFixed(3), pasos: steps, marcadores: res, ambiente: st };

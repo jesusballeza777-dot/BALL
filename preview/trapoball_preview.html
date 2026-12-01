@@ -14271,8 +14271,7 @@ function sedeModuloGeo(n, o) {
 		M.quad([hx, yf, dfr], [-hx, yf, dfr], [-hx, yb, D], [hx, yb, D], [1, sedeV('C', 0.25), 0, sedeV('C', 1)]);
 		M.quad([hx, yf - Q.faldon, dfr], [-hx, yf - Q.faldon, dfr], [-hx, yf, dfr], [hx, yf, dfr], [1, sedeV('C', 0), 0, sedeV('C', 0.2)]);
 		const uv = [0.02, sedeV('B', 0.1), 0.05, sedeV('B', 0.8)];
-		M.quad([p, y0, dp - p], [-p, y0, dp - p], [-p, yb - 0.2, dp - p], [p, yb - 0.2, dp - p], uv).quad([-p, y0, dp + p], [p, y0, dp + p], [p, yb - 0.2, dp + p], [-p, yb - 0.2, dp + p], uv);
-		M.quad([-p, y0, dp - p], [-p, y0, dp + p], [-p, yb - 0.2, dp + p], [-p, yb - 0.2, dp - p], uv).quad([p, y0, dp + p], [p, y0, dp - p], [p, yb - 0.2, dp - p], [p, yb - 0.2, dp + p], uv);
+		M.quad([p, y0, dp], [-p, y0, dp], [-p, yb - 0.2, dp], [p, yb - 0.2, dp], uv).quad([0, y0, dp - p], [0, y0, dp + p], [0, yb - 0.2, dp + p], [0, yb - 0.2, dp - p], uv); // dos tablas en cruz
 	}
 	return M.geo();
 }
@@ -14359,7 +14358,7 @@ function sedeOla(K) {
 // chorro (ancho jetWidth) y la diana (radio landingRadius) son mallas: se ven con las partículas apagadas.
 function sedeFuelles(K) {
 	const P = sedePal('Tejado'), FU = SKS.Presentation.Fuelle, size = FU.size, nodos = [], marcas = [], folds = 6, rad = size * 0.42;
-	const bellows = new THREE.CylinderGeometry(rad, rad, 1, 14, folds * 2, true), bp = bellows.attributes.position, col = [], cA = new THREE.Color(FU.body), cB = new THREE.Color(sedeMix(P.pizarra, '#000000', 0.35));
+	const bellows = new THREE.CylinderGeometry(rad, rad, 1, 10, folds * 2, true), bp = bellows.attributes.position, col = [], cA = new THREE.Color(FU.body), cB = new THREE.Color(sedeMix(P.pizarra, '#000000', 0.35));
 	for (let i = 0; i < bp.count; i++) { const k = Math.round((bp.getY(i) + 0.5) * folds * 2), inn = k % 2 === 1; if (inn) { bp.setX(i, bp.getX(i) * 0.74); bp.setZ(i, bp.getZ(i) * 0.74); } const c = inn ? cB : cA; col.push(c.r, c.g, c.b); }
 	bellows.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); bellows.rotateX(Math.PI / 2); bellows.translate(0, 0, 0.5); bellows.computeVertexNormals(); // eje +z, de 0 a 1
 	const wood = estLam(sedeMix(P.madera, FU.rim, 0.35)), rimMat = estPhong(FU.rim, { shininess: 50, specular: '#ffd9a8' }), y0 = 1 + rad;
@@ -14375,11 +14374,11 @@ function sedeFuelles(K) {
 		const plate = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.12, rad * 1.12, 0.5, 14), wood); plate.name = 'PH_Tejado_Culata'; plate.rotation.x = Math.PI / 2; plate.position.z = 0.1; eje.add(plate);
 		const body = new THREE.Mesh(bellows, estLam('#ffffff', { vertexColors: true, side: THREE.DoubleSide, emissive: FU.body, emissiveIntensity: 0.22 })); body.name = 'PH_Tejado_Pliegues'; body.scale.z = size; eje.add(body);
 		const boca = new THREE.Group(); boca.position.z = size;
-		const ring = new THREE.Mesh(new THREE.TorusGeometry(rad * 1.02, 0.42, 6, 16), rimMat); ring.name = 'PH_Tejado_Aro'; boca.add(ring);
+		const ring = new THREE.Mesh(new THREE.TorusGeometry(rad * 1.02, 0.42, 5, 12), rimMat); ring.name = 'PH_Tejado_Aro'; boca.add(ring);
 		const tube = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.62, rad * 0.78, 0.9, 14, 1, true), estPhong(FU.rim, { side: THREE.DoubleSide, shininess: 50 })); tube.name = 'PH_Tejado_Tobera'; tube.rotation.x = Math.PI / 2; tube.position.z = 0.55; boca.add(tube);
 		const glow = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.76, 16), glowMat); glow.name = 'PH_Tejado_' + SKS.NodeParts.glow; glow.position.z = 0.6; boca.add(glow);
 		eje.add(boca);
-		sedeSombra([base, body, ring]);
+		sedeSombra([base, body]);
 		K.Animados.add(g);
 		// Chorro y diana sobre el tapiz.
 		const len = c.length - c.landingRadius, yaw = Math.atan2(c.dir.x, c.dir.z), jg = new THREE.PlaneGeometry(c.width, len); estUV(jg, 1, len / 12);
@@ -14507,16 +14506,18 @@ Object.assign(EST_DRESS, {
 			{ name: 'MarcadorPie', geo: new THREE.CylinderGeometry(0.35, 0.35, Mk.sube, 5, 1, true), mat: estLam(P.maderaOscura), at: [{ x: -Mk.ancho * 0.3, y: -Mk.alto / 2 - Mk.sube / 2 + 0.3 }, { x: Mk.ancho * 0.3, y: -Mk.alto / 2 - Mk.sube / 2 + 0.3 }] },
 		]);
 		// Cuatro remates de bobina: dos antenas y dos chimeneas, en las estructuras agarrables del mapa.
-		const copper = estPhong(P.cobre, { shininess: 70, specular: '#ffd9a8', emissive: '#2a1206' }), coil = new THREE.TorusGeometry(1, 0.24, 4, 10);
+		const copper = estPhong(P.cobre, { shininess: 70, specular: '#ffd9a8', emissive: '#2a1206' }), coil = new THREE.TorusGeometry(1, 0.24, 3, 8);
 		const ants = Stadium.structures('Tejado').filter((s) => s.kind === 'Antena'), chs = Stadium.structures('Tejado').filter((s) => s.kind === 'Chimenea');
 		const ra = ants.length ? ants[0].radius : 0.5, rc = chs.length ? chs[0].radius : 1.5;
-		sedeSombra(estAssemble(K.Firmas, 'Tejado_Antena', ants.map((s) => ({ x: s.x, z: s.z, ry: estFace(s.x, s.z) })), [
+		// (Dan sombra el mástil y el fuste; las bobinas y las varillas, no: son finas y duplicarían triángulos en la pasada de sombras.)
+		const soloCuerpo = (list) => sedeSombra(list.filter((o) => /Mastil|Fuste/.test(o.name)));
+		soloCuerpo(estAssemble(K.Firmas, 'Tejado_Antena', ants.map((s) => ({ x: s.x, z: s.z, ry: estFace(s.x, s.z) })), [
 			{ name: 'Mastil', geo: new THREE.CylinderGeometry(ra * 0.7, ra, 12, 6), mat: estLam(P.pizarra), at: [{ y: 6 }] },
 			{ name: 'Bobina', geo: coil, mat: copper, at: [0, 1, 2, 3, 4].map((k) => ({ y: 8.2 + k * 0.85, rx: Math.PI / 2, s: 1.5 - k * 0.14 })) },
 			{ name: 'Varillas', geo: new THREE.BoxGeometry(4.6, 0.16, 0.16), mat: estLam(P.laton), at: [0, 1, 2].map((k) => ({ y: 12.6 + k * 0.9, sx: 1 - k * 0.25 })) },
 			{ name: 'Luz', geo: new THREE.SphereGeometry(0.5, 8, 6), mat: new THREE.MeshBasicMaterial({ color: P.ambar }), at: [{ y: 15 }] },
 		]));
-		sedeSombra(estAssemble(K.Firmas, 'Tejado_Chimenea', chs.map((s) => ({ x: s.x, z: s.z })), [
+		soloCuerpo(estAssemble(K.Firmas, 'Tejado_Chimenea', chs.map((s) => ({ x: s.x, z: s.z })), [
 			{ name: 'Fuste', geo: new THREE.BoxGeometry(rc * 2, 7, rc * 2), mat: estLam(sedeMix(P.ciruela, P.madera, 0.5)), at: [{ y: 3.5 }] },
 			{ name: 'Albardilla', geo: new THREE.BoxGeometry(rc * 2.4, 0.6, rc * 2.4), mat: estLam(P.pizarra), at: [{ y: 7.3 }] },
 			{ name: 'Bobina', geo: coil, mat: copper, at: [0, 1, 2, 3].map((k) => ({ y: 8.1 + k * 0.8, rx: Math.PI / 2, s: rc * 0.95 - k * 0.2 })) },
@@ -14544,7 +14545,7 @@ Object.assign(EST_DRESS, {
 			const mat = new THREE.MeshBasicMaterial({ map: SEDE_T.ciudad('f' + i, walls[i], sedeMix(lit, walls[i], i * 0.22), sedeMix(walls[i], '#000000', 0.22), 311 + i) });
 			const put = (list, tag) => { const m = new THREE.Mesh(sedeCajasGeo(list, Ci.tesela, i === 2 /* la fila más lejana y alta nunca enseña el tejado */), mat); m.name = `PH_Tejado_Ciudad_${name}${tag}`; (i < 2 ? K.Entorno : K.Telon).add(m); };
 			const band = [];
-			for (let x = -(HL + 150 * big); x < HL + 150 * big;) { const w = 16 + r() * 22; band.push({ x: x + w / 2, z: zs * (HW + cfg[0] + r() * 16), w, d: 14 + r() * 8, h: cfg[1] + r() * (cfg[2] - cfg[1]) }); x += w + 2 + r() * 10; }
+			for (let x = -(HL + 150 * big); x < HL + 150 * big;) { const w = 22 + r() * 26; band.push({ x: x + w / 2, z: zs * (HW + cfg[0] + r() * 16), w, d: 14 + r() * 8, h: cfg[1] + r() * (cfg[2] - cfg[1]) }); x += w + 2 + r() * 10; }
 			put(band, '');
 			if (zs < 0) for (const sx of [-1, 1]) { // los fondos, cada uno en su malla (ninguna cruza el campo)
 				const side = [];
@@ -14553,7 +14554,7 @@ Object.assign(EST_DRESS, {
 			}
 		};
 		Ci.filas.forEach((cfg, i) => { if (i < 2 || K.lejos) row(cfg, i, -1, 'Norte' + (i + 1)); });
-		row(Ci.sur, 0, 1, 'Sur');
+		if (K.lejos) row(Ci.sur, 0, 1, 'Sur'); // detrás de la cámara de retransmisión: solo con el telón completo
 		if (K.lejos) { const moon = new THREE.Mesh(new THREE.SphereGeometry(14 * big, 14, 10), new THREE.MeshBasicMaterial({ color: '#f3efd8', fog: false })); moon.name = 'PH_Tejado_Luna'; moon.position.set(140 * big, 160 * big, -320 * big - (HW - F.Width / 2)); K.Telon.add(moon); }
 		return { modulos: st.modulos, nativasOcultas: st.nativasOcultas, ambiente: sedeFuelles(K) };
 	},

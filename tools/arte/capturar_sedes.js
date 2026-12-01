@@ -33,6 +33,7 @@ async function main() {
 	const HTML = fs.readFileSync(process.env.HTML || path.join(ROOT, 'preview/trapoball_preview.html'), 'utf8');
 	const REV = process.env.REV || execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim();
 	fs.mkdirSync(OUT, { recursive: true });
+	const ficha = { herramienta: 'tools/arte/capturar_sedes.js', etiqueta: TAG, revision: REV, motor: 'three.js r128 (vista previa)', cancha: SIZE, semilla: +(process.env.SEMILLA || 0) || null, sedes: {} };
 	const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 	const errors = [];
 	for (const sede of SEDES) {
@@ -84,10 +85,14 @@ async function main() {
 			await page.waitForTimeout(250);
 			await page.screenshot({ path: path.join(OUT, `${sede}_${name}_${TAG}.jpg`), type: 'jpeg', quality: 84 });
 		}
+		Object.assign(ficha, { largo: 2 * HL, ancho: 2 * HW, modo: info.ligero ? 'modo ligero' : 'calidad completa' });
+		ficha.sedes[sede] = { por_vista: porVista, piel: info.est };
 		console.log(JSON.stringify({ sede, cancha: SIZE, largo: 2 * HL, ancho: 2 * HW, triangulos_fotograma: info.tris, llamadas: info.calls, modo_ligero: info.ligero, por_vista: porVista, piel: info.est }));
 		await ctx.close();
 	}
 	await browser.close();
+	// Ficha de la tanda (revisión, cancha, modo y triángulos por cámara): la usan comparar_sedes.js y el informe.
+	if (SEDES.length === 3) fs.writeFileSync(path.join(OUT, `capturas_${TAG}.json`), JSON.stringify(ficha, null, 1) + '\n');
 	if (errors.length) { console.log('ERRORES DE CONSOLA:\n' + errors.slice(0, 8).join('\n')); process.exit(1); }
 }
 // Las mismas cámaras sirven a medir_u17.js (visibilidad desde los dos lados y parpadeo) y a comparar_sedes.js.
