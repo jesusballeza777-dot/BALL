@@ -2465,7 +2465,9 @@ Config.Arcade = {
 		Supersalto = { duration = 0, cooldown = 8, jumpMult = 2.4 },
 		Iman = { duration = 1.5, cooldown = 14, radius = 24, pull = 46 },
 		Turbo = { duration = 3, cooldown = 10, speedMult = 1.6 },
-		Supertiro = { duration = 6, cooldown = 12, powerMult = 1.8 },
+		-- [U-16] pitchMult: el Supertiro sale más raso (un cohete, no un globo): con 1,8× de fuerza y el ángulo normal
+		-- subía al techo y, con las bandas de goma, nunca entraba.
+		Supertiro = { duration = 6, cooldown = 12, powerMult = 1.8, pitchMult = 0.45 },
 		-- [U-09] Habilidades nuevas (petición del propietario, 30-nov-2026). Radios y distancias en studs.
 		Atraer = { duration = 0.9, cooldown = 16, radius = 40, pull = 80, steal = 14 }, -- portero: el balón viene de golpe
 		Patadon = { duration = 0, cooldown = 9, reach = 10, speed = 104, pitchDeg = 36 }, -- despeje muy fuerte
@@ -2606,6 +2608,19 @@ Config.Arcade = {
 		carryMax = 4,
 		carryWarn = 1.2,
 		hotPop = { speed = 34, up = 24 },
+		-- [U-16] Bandas de goma (1-dic): «al disparar muy fuerte la pelota pega en una barrera invisible arriba y
+		-- termina siendo gol». Ahora el techo y toda la pared del fondo por ENCIMA del larguero son bandas de goma: el
+		-- balón rebota y vuelve al campo (tiro fallido), nunca baja a la portería. El larguero es un cilindro de
+		-- verdad (rebota hacia fuera) y un balón que viene del techo no puede ser gol hasta tocar el suelo o a alguien.
+		Rubber = {
+			bandRestitution = 0.72, -- pared de goma sobre el larguero: devuelve el balón al campo
+			bandLift = 4, -- y lo levanta un poco (studs/s) para que el rebote se lea como un bote
+			ceilingRestitution = 0.55, -- techo de goma: rebote vertical
+			ceilingFriction = 0.7, -- el roce con el techo frena el avance
+			endZone = 0.5, -- en la mitad de cada campo más cercana a la portería (fracción del medio largo)…
+			backRestitution = 0.55, -- …el techo además devuelve el balón hacia el campo (no hacia la portería)
+			crossbarRestitution = 0.6, -- el larguero rebota como un cilindro
+		},
 	},
 	-- [U-10] Sensibilidad de los controles (petición del propietario, 30-nov-2026: «mejora la sensibilidad de los
 	-- controles y del área visual»). Vale para todos los Blanditos del modo arcade (también los bots).

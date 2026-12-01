@@ -222,7 +222,7 @@ Object.assign(Sim.prototype, {
 			tx = clamp(tx, -lx, lx); tz = clamp(tz, -(HW - BR), HW - BR);
 			const k = 1 - Math.exp(-32 * dt);
 			b.x = lerp(b.x, tx, k); b.z = lerp(b.z, tz, k); b.y = lerp(b.y, Math.max(ty, BR), k);
-			b.vx = h.vx; b.vz = h.vz; b.vy = 0; b.lastTouch = h;
+			b.vx = h.vx; b.vz = h.vz; b.vy = 0; b.lastTouch = h; b.upperTouch = false;
 			b.rolled += hyp(h.vx, h.vz) * dt;
 			return;
 		}
@@ -236,7 +236,12 @@ Object.assign(Sim.prototype, {
 			if (b.vy < -BF.bounceMinVy) { b.vy = -b.vy * this.ballRest(); if (b.vy > 5) this.emit('bounce', { v: b.vy }); } else b.vy = 0;
 			onGround = true;
 		}
-		if (b.y + BR > F.CeilingHeight) { b.y = F.CeilingHeight - BR; if (b.vy > 0) b.vy = -b.vy * BF.wallRestitution; }
+		// [U-16] Techo de goma: rebota, frena y, cerca de una portería, devuelve el balón al campo (tiro fallido).
+		if (b.y + BR > F.CeilingHeight) {
+			b.y = F.CeilingHeight - BR;
+			if (b.vy > 0) { const v = ceilingBounce(b.x, b.vx, b.vy, b.vz, HL); b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.upperTouch = true; this.emit('rubberBounce', { kind: 'techo', x: b.x, y: b.y, z: b.z }); }
+		}
+		if (onGround) b.upperTouch = false; // tras botar en el suelo vuelve a poder ser gol
 		const st = C.Stadiums[this.opts.stadium];
 		let slip = 1;
 		if (st && onGround) for (const e of st.elements) if (e.kind === 'Hielo' && hyp(b.x, b.z) < e.radius) slip = 0.4;
@@ -276,10 +281,17 @@ Object.assign(Sim.prototype, {
 			if (!bMouth) {
 				if (!over) { b.x = sx * (HL - BR); if (b.vx * sx > 0) { if (Math.abs(b.vx) > 14) this.emit('wallBounce', { v: Math.abs(b.vx), x: b.x, y: b.y, z: b.z }); b.vx = -b.vx * Math.min(wallRest, BF.endWallRestitution * (this.bouncyUntil > this.t ? 1.6 : 1)); } }
 				else if (Math.abs(b.x) > HL + 1) { this.outOfBounds(); return; }
-			} else if (Math.abs(b.x) < HL + BR + 1 && b.y + BR > mouthOf(sx).h && b.y - BR < mouthOf(sx).h + 1) {
-				// Larguero.
-				b.y = mouthOf(sx).h - BR; if (b.vy > 0) b.vy = -b.vy * rest; this.emit('wallBounce', {});
-			} else if (b.y - BR > mouthOf(sx).h && Math.abs(b.x) > HL + 1) { this.outOfBounds(); return; }
+			} else if (b.y > mouthOf(sx).h && b.vx * sx > 0) {
+				// [U-16] Banda de goma sobre el larguero: el balón vuelve al campo (antes se colaba por debajo o salía).
+				b.x = sx * (HL - BR);
+				const v = bandBounce(b.vx, b.vy, b.vz, sx); b.vx = v.vx; b.vy = v.vy; b.vz = v.vz; b.upperTouch = true;
+				this.emit('rubberBounce', { kind: 'banda', x: b.x, y: b.y, z: b.z });
+			}
+		}
+		// [U-16] Larguero: cilindro a lo largo de la boca; el balón rebota hacia el lado por el que llegó.
+		if (Math.abs(Math.abs(b.x) - HL) < BR + 1 && inMouth(sx, b.z)) {
+			const mo = mouthOf(sx), r = crossbarBounce(b.x, b.y, b.vx, b.vy, sx * HL, mo.h, BR, F.PostThickness / 2);
+			if (r.hit) { b.x = r.x; b.y = r.y; b.vx = r.vx; b.vy = r.vy; this.emit('post', { bar: true }); }
 		}
 		// Postes.
 		for (const px of [-HL, HL]) for (const pz of [mouthOf(-1).z - mouthOf(-1).hw, mouthOf(-1).z + mouthOf(-1).hw, mouthOf(1).z - mouthOf(1).hw, mouthOf(1).z + mouthOf(1).hw].slice(px < 0 ? 0 : 2, px < 0 ? 2 : 4)) {
@@ -302,7 +314,8 @@ Object.assign(Sim.prototype, {
 			const rz = b.z - mo.z;
 			if (Math.abs(rz) + BR > mo.hw) { const s = Math.sign(rz); b.z = mo.z + s * (mo.hw - BR); if (b.vz * s > 0) b.vz = -b.vz * 0.15; }
 			if (Math.abs(b.x) + BR > HL + F.GoalNetDepth) { b.x = sx * (HL + F.GoalNetDepth - BR); if (b.vx * sx > 0) b.vx = -b.vx * 0.15; }
-			if (b.y + BR > mo.h) { b.y = mo.h - BR; if (b.vy > 0) b.vy = -b.vy * 0.15; }
+			// [U-16] El techo de la red solo afecta a un balón que ya está dentro (centro bajo el larguero).
+			if (b.y < mo.h && b.y + BR > mo.h) { b.y = mo.h - BR; if (b.vy > 0) b.vy = -b.vy * 0.15; }
 		}
 	},
 	outOfBounds() {

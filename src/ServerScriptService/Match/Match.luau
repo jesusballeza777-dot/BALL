@@ -1539,8 +1539,8 @@ end
 -- Comprueba si el balón ha cruzado entero alguna línea de gol (QA-02: solo el servidor decide).
 function Match:checkGoal(): string?
 	local ball = self.ball
-	if ball.dead then
-		return nil
+	if ball.dead or ball.upperTouch then
+		return nil -- [U-16] viene rebotado del techo o de la banda de goma: tiro fallido
 	end
 	local lp = self:localPos(ball.part.Position)
 	local F = Config.Field

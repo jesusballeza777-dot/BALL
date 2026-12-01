@@ -18,7 +18,7 @@ function arcadeShot(charge, role, supershot) {
 	const f = clamp(charge / S.chargeTime, 0, 1);
 	let speed = lerp(S.speedMin, S.speedMax, f) * (ARC.ShotPowerMult[role] || 1);
 	if (supershot) speed *= ARC.Abilities.Supertiro.powerMult;
-	return { f, speed, pitch: lerp(S.pitchMinDeg, S.pitchMaxDeg, f) };
+	return { f, speed, pitch: lerp(S.pitchMinDeg, S.pitchMaxDeg, f) * (supershot ? ARC.Abilities.Supertiro.pitchMult || 1 : 1) }; // [U-16] Supertiro raso
 }
 const abilityOf = (role) => (ARC.Positions[role] || {}).ability;
 // ── [U-07] Port de ArcadeRules: tiros con estilo, porterías que cambian, despeje, reparto y retos de cancha ──
@@ -142,7 +142,7 @@ Object.assign(Sim.prototype, {
 		b.holder = null;
 		b.x = p.x + d.x * (BR + 1.6); b.z = p.z + d.z * (BR + 1.6); b.y = Math.max(b.y, BR + 1.2);
 		b.vx = d.x * speed * Math.cos(pitch) + p.vx * 0.2; b.vz = d.z * speed * Math.cos(pitch) + p.vz * 0.2; b.vy = speed * Math.sin(pitch);
-		b.lastTouch = p; b.passer = null; b.noPickup[p.id] = this.t + 0.4; b.curve = null;
+		b.lastTouch = p; b.passer = null; b.noPickup[p.id] = this.t + 0.4; b.curve = null; b.upperTouch = false;
 		p.regrabUntil = this.t + 0.4;
 		p.fa = Math.atan2(d.z, d.x);
 	},

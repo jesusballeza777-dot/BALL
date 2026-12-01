@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Ball = {}
 
 local ctx, Config, Geometry
+local ArcadeRules -- [U-16]
 local rayParams: RaycastParams
 local density = 0.03
 
@@ -24,6 +25,7 @@ function Ball.init(c)
 	ctx = c
 	Config = c.Config
 	Geometry = require(c.Shared.Util.Geometry)
+	ArcadeRules = require(c.Shared.Logic.ArcadeRules)
 	rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -308,6 +310,30 @@ function Ball.step(ball, dt: number)
 		ball.neutralUntilGround = nil
 	end
 
+	-- [U-16] Techo de goma: al tocarlo, el balón rebota, frena y, cerca de una portería, vuelve al campo. Hasta que
+	-- toque el suelo o a un jugador no puede ser gol (Match:checkGoal mira `upperTouch`).
+	local match0 = ball.match
+	if match0 then
+		local lp = match0:localPos(part.Position)
+		local F = Config.Field
+		if lp.Y + ball.radius >= F.CeilingHeight - 0.4 and v.Y > 0 and not ball.ceilingHit then
+			ball.ceilingHit = true
+			ball.upperTouch = true
+			local vx, vy, vz = ArcadeRules.ceilingBounce(lp.X, v.X, v.Y, v.Z, F.Length / 2, Config)
+			v = Vector3.new(vx, vy, vz)
+			part.AssemblyLinearVelocity = v
+		elseif lp.Y + ball.radius < F.CeilingHeight - 3 then
+			ball.ceilingHit = nil
+		end
+		-- La banda sobre el larguero rebota sola (pieza elástica); se marca para la regla del gol.
+		if math.abs(lp.X) > F.Length / 2 - ball.radius - 1.5 and lp.Y - ball.radius > F.GoalHeight then
+			ball.upperTouch = true
+		end
+		if ball.upperTouch and onFieldFloor(ball) then
+			ball.upperTouch = nil
+		end
+	end
+
 	-- Encajado más de 3 s → bote neutral.
 	if v.Magnitude < B.StuckSpeed and not onFieldFloor(ball) then
 		ball.stuckSince = ball.stuckSince or t
@@ -329,6 +355,7 @@ function Ball.step(ball, dt: number)
 		if d.Magnitude <= ball.radius + 2.2 then
 			local rel = (v - (actor.vel or Vector3.zero)):Dot(d.Unit)
 			if rel > 2 then
+				ball.upperTouch = nil -- [U-16] un toque de jugador vuelve a permitir el gol
 				ball.lastTouch = actor
 				ball.lastTouchAt = t
 				ball.lastTouchPos = actor.root.Position

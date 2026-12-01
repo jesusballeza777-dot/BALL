@@ -352,6 +352,7 @@ class Sim {
 	checkGoal() {
 		const b = this.ball;
 		if (Math.abs(b.x) < HL + BR || !inMouth(Math.sign(b.x), b.z) || b.y + BR > mouthOf(Math.sign(b.x)).h + 0.01) return;
+		if (b.upperTouch) return; // [U-16] viene rebotado del techo o de la banda: hasta tocar suelo o jugador no es gol
 		const goalSide = Math.sign(b.x); // lado de la portería donde entró
 		const defending = teamOf(goalSide);
 		const scoring = oppTeam(defending);

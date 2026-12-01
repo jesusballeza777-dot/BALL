@@ -62,6 +62,9 @@ function ArcadeRules.shot(chargeSeconds: number, position: string?, supershot: b
 		speed *= cfg.Arcade.Abilities.Supertiro.powerMult
 	end
 	local pitch = S.pitchMinDeg + (S.pitchMaxDeg - S.pitchMinDeg) * f
+	if supershot then
+		pitch *= cfg.Arcade.Abilities.Supertiro.pitchMult or 1 -- [U-16] más raso
+	end
 	return f, speed, pitch
 end
 
@@ -134,6 +137,68 @@ function ArcadeRules.nextOf(section, last: string?, now: number, r: () -> number
 	end
 	local wait = section.Every[1] + (section.Every[2] - section.Every[1]) * r()
 	return name, now + wait
+end
+
+-- [U-16] Techo de goma. `x` = posición del balón, `vx, vy, vz` su velocidad al tocar el techo (vy > 0).
+-- Rebota hacia abajo, el roce frena el avance y, cerca de una portería y yendo hacia ella, el balón vuelve al
+-- campo: un tiro que pega en el techo es un tiro fallido. Devuelve la velocidad nueva.
+function ArcadeRules.ceilingBounce(
+	x: number,
+	vx: number,
+	vy: number,
+	vz: number,
+	halfLength: number,
+	cfg
+): (number, number, number)
+	local R = cfg.Arcade.BallFeel.Rubber
+	local nvx, nvz = vx * R.ceilingFriction, vz * R.ceilingFriction
+	local nvy = -math.abs(vy) * R.ceilingRestitution
+	local towardEnd = x * vx > 0
+	if towardEnd and math.abs(x) > halfLength * (1 - R.endZone) then
+		nvx = -vx * R.backRestitution
+	end
+	return nvx, nvy, nvz
+end
+
+-- [U-16] Pared de goma sobre el larguero (en `side` = ±1). El balón vuelve al campo.
+function ArcadeRules.bandBounce(vx: number, vy: number, vz: number, side: number, cfg): (number, number, number)
+	local R = cfg.Arcade.BallFeel.Rubber
+	local nvx = vx
+	if vx * side > 0 then
+		nvx = -vx * R.bandRestitution
+	end
+	return nvx, math.max(vy, -2) + R.bandLift, vz * 0.9
+end
+
+-- [U-16] Larguero como cilindro (eje a lo largo de z) en (barX, barY) del plano x–y. Devuelve la posición y la
+-- velocidad corregidas y si hubo choque. El balón sale hacia el lado por el que llegó: nunca se cuela «por
+-- debajo» empujado por el palo.
+function ArcadeRules.crossbarBounce(
+	bx: number,
+	by: number,
+	vx: number,
+	vy: number,
+	barX: number,
+	barY: number,
+	ballR: number,
+	barR: number,
+	cfg
+): (number, number, number, number, boolean)
+	local dx, dy = bx - barX, by - barY
+	local d = math.sqrt(dx * dx + dy * dy)
+	local min = ballR + barR
+	if d >= min or d < 1e-6 then
+		return bx, by, vx, vy, false
+	end
+	local nx, ny = dx / d, dy / d
+	local vn = vx * nx + vy * ny
+	local nbx, nby = barX + nx * min, barY + ny * min
+	if vn < 0 then
+		local e = cfg.Arcade.BallFeel.Rubber.crossbarRestitution
+		vx -= (1 + e) * vn * nx
+		vy -= (1 + e) * vn * ny
+	end
+	return nbx, nby, vx, vy, true
 end
 
 -- [U-15] Bolsa aleatoria «bien estructurada»: saca un elemento de `bag`; si está vacía, la rellena con `order`

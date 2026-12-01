@@ -19,6 +19,23 @@ const BF = ARC.BallFeel; // [U-09] balón vivo
 const LOW_END = typeof window !== 'undefined' && ('ontouchstart' in window || (typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 4));
 // [U-09] Solo existe el campo grande: el mapa base se juega siempre a escala Config.Field.PlayScale (224 × 128).
 function setFieldScale(k) { KX = KZ = k; HL = (F.Length / 2) * k; HW = (F.Width / 2) * k; }
+// [U-16] Bandas de goma (port de ArcadeRules.ceilingBounce / bandBounce / crossbarBounce).
+const RUB = C.Arcade.BallFeel.Rubber;
+function ceilingBounce(x, vx, vy, vz, halfLength) {
+	let nvx = vx * RUB.ceilingFriction; const nvz = vz * RUB.ceilingFriction, nvy = -Math.abs(vy) * RUB.ceilingRestitution;
+	if (x * vx > 0 && Math.abs(x) > halfLength * (1 - RUB.endZone)) nvx = -vx * RUB.backRestitution;
+	return { vx: nvx, vy: nvy, vz: nvz };
+}
+function bandBounce(vx, vy, vz, side) {
+	return { vx: vx * side > 0 ? -vx * RUB.bandRestitution : vx, vy: Math.max(vy, -2) + RUB.bandLift, vz: vz * 0.9 };
+}
+function crossbarBounce(bx, by, vx, vy, barX, barY, ballR, barR) {
+	const dx = bx - barX, dy = by - barY, d = Math.sqrt(dx * dx + dy * dy), min = ballR + barR;
+	if (d >= min || d < 1e-6) return { x: bx, y: by, vx, vy, hit: false };
+	const nx = dx / d, ny = dy / d, vn = vx * nx + vy * ny;
+	if (vn < 0) { vx -= (1 + RUB.crossbarRestitution) * vn * nx; vy -= (1 + RUB.crossbarRestitution) * vn * ny; }
+	return { x: barX + nx * min, y: barY + ny * min, vx, vy, hit: true };
+}
 const GW = F.GoalWidth / 2; // 20 (porterías 40 × 21: un tercio más pequeñas que 60 × 31,5, U-09)
 // [U-06] Boca de cada portería: centro z y medio ancho. Normalmente centrada y completa; el evento «Portería móvil»
 // la estrecha y la desliza. sx = signo de x de la portería (−1 = la de Tomate, +1 = la de Cielo).

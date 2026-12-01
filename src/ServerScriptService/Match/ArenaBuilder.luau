@@ -301,6 +301,19 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 			group = "TB_Floor",
 			floor = true,
 		})
+		-- [U-16] Banda de goma sobre el larguero: toda la pared del fondo desde el larguero hasta el techo. Un tiro alto
+		-- rebota y vuelve al campo (antes podía caer dentro de la portería). Elástica, sin consulta ni agarre.
+		local bandH = F.CeilingHeight - GH - PT
+		part(model, {
+			name = "BandaGoma",
+			size = Vector3.new(1, bandH, W),
+			cframe = CFrame.new(origin + Vector3.new(gx + sgn * 0.5, GH + PT + bandH / 2, 0)),
+			color = Color3.fromRGB(255, 194, 60),
+			transparency = 0.85,
+			material = padMat,
+			query = false,
+			physics = PhysicalProperties.new(0.5, 0.3, Config.Arcade.BallFeel.Rubber.bandRestitution, 1, 100),
+		})
 		goals[team] = { x = gx, dir = sgn }
 	end
 

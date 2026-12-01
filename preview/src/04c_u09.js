@@ -266,7 +266,7 @@ Object.assign(Sim.prototype, {
 		const pr = m.pitch * RAD;
 		b.vx = m.d.x * m.speed * Math.cos(pr) + p.vx * 0.2; b.vz = m.d.z * m.speed * Math.cos(pr) + p.vz * 0.2; b.vy = Math.max(m.speed * Math.sin(pr), b.vy * 0.3);
 		b.y = Math.max(b.y, (b.r || BR) + 0.3);
-		b.lastTouch = p; b.passer = null; b.noPickup[p.id] = t + 0.35; b.curve = m.curve; b.homing = null;
+		b.lastTouch = p; b.passer = null; b.noPickup[p.id] = t + 0.35; b.curve = m.curve; b.homing = null; b.upperTouch = false;
 		if (m.noGrav) b.noGravUntil = t + m.noGrav;
 		if (b === this.ball) this.shotBoostUntil = t + 0.9;
 		p.fa = Math.atan2(m.d.z, m.d.x);
@@ -357,7 +357,7 @@ Object.assign(Sim.prototype, {
 		b.x = p.x + u.x * (BR + 1.4); b.z = p.z + u.z * (BR + 1.4); b.y = Math.max(b.y, BR + 1);
 		const lv = lobVelocity(a.x - b.x, a.z - b.z, GRAV * this.gMul * this.bm.gravity, BF.damping * this.bm.damping);
 		b.vx = lv.vx * (mods.bomb ? 1.04 : 1); b.vz = lv.vz * (mods.bomb ? 1.04 : 1); b.vy = lv.vy;
-		b.lastTouch = p; b.passer = p; b.noPickup[p.id] = this.t + 0.45; p.regrabUntil = this.t + 0.45; b.curve = null;
+		b.lastTouch = p; b.passer = p; b.upperTouch = false; b.noPickup[p.id] = this.t + 0.45; p.regrabUntil = this.t + 0.45; b.curve = null;
 		p.stats.passes++; this.log.passes++;
 		p.fa = Math.atan2(u.z, u.x);
 		// Quien está más cerca del punto corre a por el balón.
