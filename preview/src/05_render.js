@@ -247,6 +247,7 @@ class View {
 		this.buildCosmetics(sim); // vestidor del jugador y alta legibilidad
 		this.buildU09(sim); // [U-09] cañones, setas, placas, artefactos, lava, rayos, segundo balón y público vivo
 		if (this.buildU12) this.buildU12(sim); // [U-12] obstáculos vivos y carretes (05n_u12fx.js)
+		if (this.buildPeligros) this.buildPeligros(sim); // [U-16] peligros de estadio (05o_peligros_fx.js)
 		if (this.dressStadium) this.dressStadium(sim.opts.stadium, skin); // [P24] piel del estadio (05m_estadios.js)
 		if (sim.opts.ballDesign && this.applyBallDesign) this.applyBallDesign(sim.opts.ballDesign); // [P24] balón de diseño (05k_balones.js)
 	}
@@ -716,6 +717,7 @@ class View {
 		this.updateCosmetics(dt);
 		this.updateU09(dt);
 		if (this.updateU12) this.updateU12(dt, sim); // [U-12]
+		if (this.updatePeligros) this.updatePeligros(dt, sim); // [U-16] peligros de estadio
 		if (this.updateMoldAnim) this.updateMoldAnim(dt); // [P24] movimiento secundario y animaciones firma (05l_anim_moldes.js)
 		this.updateCamera(dt, input);
 		this.renderer.render(this.scene, this.camera);

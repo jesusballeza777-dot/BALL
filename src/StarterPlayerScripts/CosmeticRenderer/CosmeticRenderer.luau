@@ -464,7 +464,7 @@ local function appearanceInput(model: Model, opts: { forceFull: boolean? }?)
 		palette = State.settings.paleta,
 		clubId = model:GetAttribute("ClubId"),
 		number = if type(number) == "number" and number > 0 then number else nil,
-		lowDetail = State.platform() == "Movil",
+		lowDetail = State.platform() == "movil", -- State.platform() devuelve "movil", "tablet", "consola" o "pc"
 	}
 end
 CosmeticRenderer.appearanceInput = appearanceInput

@@ -428,6 +428,9 @@ details.tbl { margin-top: 10px; } details.tbl summary { cursor: pointer; font: 6
 #abils .ab.live { background: radial-gradient(circle at 35% 30%, #fff1a8, #e39b1c 70%); color: #2a2420; border-color: #fff; }
 #abils .ab.locked { background: radial-gradient(circle at 35% 30%, #5a5470, #23202e 70%); border-color: rgba(255,255,255,.35); box-shadow: none; }
 #abils .ab.locked .cd { font-size: 11px; background: rgba(0,0,0,.5); }
+#abils .ab.nope { animation: abNope .28s ease-in-out; } /* [QA controles] habilidad bloqueada: el botón dice que no */
+@keyframes abNope { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { #abils .ab.nope { animation: none; outline: 3px solid rgba(255,255,255,.8); } }
 #abils .ab.on, #abils .ab:active { transform: translateY(3px); }
 #actions .act.sprint.on, #actions .act.sprint.lit { background: linear-gradient(160deg, #2fd3ff, #1a6ad8); border-color: #c9f3ff; }
 #actions .act.pass { background: linear-gradient(160deg, #3fbf6e, #1d7a44); }

@@ -42,7 +42,7 @@ Estructura del DOC 10; textos, comentarios y documentación en **español**.
 ## Comandos
 ```bash
 ./scripts/build.sh                 # sintaxis, referencias, rutas de Config, selene, pruebas y 3 lugares
-lune run tests/run.luau            # 369 pruebas (tests/specs/*.spec.luau)
+lune run tests/run.luau            # 533 pruebas (tests/specs/*.spec.luau)
 lune run scripts/check_release.luau --dia=N   # lista de publicación del DOC 14 §14.2 (1 = lunes)
 lune run scripts/check_config.luau # toda ruta Config.X.Y existe
 python3 scripts/check_refs.py      # toda llamada ctx.Modulo.fn existe
@@ -51,6 +51,8 @@ stylua src tests scripts           # formato (stylua.toml)
 lune run scripts/export_preview.luau && python3 scripts/build_preview.py   # vista previa en el navegador (preview/)
 node preview/tools/simtest.js      # prueba de humo del simulador de la vista previa
 node preview/tools/metatest.js     # perfil de la vista previa: XP, retos, tienda, medallas, Ranked
+node preview/tools/ritmo.js        # estadística del aleatorio: interrupciones por minuto y juego limpio (U-16)
+lune run scripts/export_estadios.luau   # manifiesto de las pieles de estadio y poses de referencia (U-17)
 ```
 Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
 
@@ -74,6 +76,16 @@ Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
   el atributo `Mold` solo con `moldes_activos` encendido ("" = camino clásico intacto). `Shared/AssetRegistry` guarda las
   equivalencias Biblia ↔ proyecto y **ningún ID inventado**. Procedimiento de Studio: `docs/arte/IMPORTAR_EN_STUDIO.md`;
   láminas en `docs/arte/biblia4d/`; pruebas en `appearance.spec`; P-109…P-118 (§16).
+- U-16 (disparos altos y estudio del juego): techo y pared sobre el larguero de goma (`Arcade.BallFeel.Rubber`,
+  `ArcadeRules.ceilingBounce/bandBounce`, `BandaGoma` en `ArenaBuilder`); en la vista previa, dos peligros propios por estadio
+  (`Arcade.StadiumHazards`, `04f_peligros.js`, `05o_peligros_fx.js`) y un director que lleva toda la agenda del aleatorio
+  (`Arcade.Director`, `04e_director.js`, medido con `ritmo.js`); plan e informes en `docs/estudio/`; P-125…P-133 (§18).
+- U-17 (estadios Playa, Nieve y Tejado): `Config.StadiumSkins`, `Logic/StadiumSkin` (plano de montaje, presupuesto y línea de
+  tiempo, puro), `Arena/SkinMount` y `Arena/StadiumPresenter` (cliente: una piel por arena en `Deco > Piel`, solo
+  presentación, y ambiente sincronizado con `hazardWarn`/`hazard` por la hora del servidor). Interruptor `pieles_estadio`
+  (apagado por defecto). Plantillas en `ReplicatedStorage/TB_Assets/Estadios` (Rojo no las gestiona; **ningún ID
+  inventado**). Paso manual: `docs/estadios/IMPORTAR_ESTADIOS.md`; manifiesto: `docs/estadios/manifiesto.json`; láminas del
+  documento en `docs/arte/estadios/`; pruebas en `u17_estadios.spec`; P-135…P-150 (§19).
 - U-10 (cámara al balón, ayudas para leer el balón, controles más finos): `Config.Arcade.Feel` y `Config.Arcade.Camera`;
   `View.autoYaw` (05_render), `buildReadability`/`updateReadability` (05i), joystick flotante (06_ui); P-85…P-88 (§12).
 

@@ -1,0 +1,1339 @@
+{
+ "fecha": "2026-12-01T16:10:24.707Z",
+ "umbrales": {
+  "angMean": 8,
+  "angMax": 15,
+  "velAng": 15,
+  "latFrames": 1,
+  "btnMin": 44,
+  "sprintTol": 0.6
+ },
+ "resultados": [
+  {
+   "grupo": "teclado",
+   "control": "W A S D relativo a la cámara (Balón)",
+   "estado": "ok",
+   "medida": "error medio 0° (máx 0°), velocidad 0°, en pantalla 3.1° (máx 14.8°), 420 pasos",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "W A S D relativo a la cámara (Detrás)",
+   "estado": "ok",
+   "medida": "error medio 0° (máx 0°), velocidad 0°, en pantalla 3.1° (máx 14.7°), 210 pasos",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "W A S D relativo a la cámara (Lateral)",
+   "estado": "ok",
+   "medida": "error medio 0° (máx 0.1°), velocidad 0°, en pantalla 30.9° (máx 64.3°), 210 pasos",
+   "nota": ""
+  },
+  {
+   "grupo": "latencia",
+   "control": "W A S D → entrada en la simulación",
+   "estado": "ok",
+   "medida": "1 fotograma(s) (máx.), media 1",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Shift sprint: más rápido que correr",
+   "estado": "ok",
+   "medida": "correr 17.9 studs/s, sprint 24.6 studs/s (×1.37; esperado ×1.38); energía tras 1,1 s de sprint 82.7",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Botón ×1 / ×2 / ×4",
+   "estado": "ok",
+   "medida": "partido por fotograma ×1 0.1 s, ×2 0.2 s (2×), ×4 0.4 s (4×); vuelve a ×1",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Shift mantenido con la energía vacía",
+   "estado": "dudoso",
+   "medida": "vuelve a esprintar 1.38 s después de vaciarse, a tirones de 1.23 s (MinToSprint = 8)",
+   "nota": "con Shift pegado el sprint va a tirones (se vacía, se corta, recupera 8 y vuelve); por diseño del Config, pero se nota como un fallo"
+  },
+  {
+   "grupo": "teclado",
+   "control": "Shift sprint continuo: vacía la energía en ≈ 7,5 s y deja de esprintar",
+   "estado": "ok",
+   "medida": "sprint continuo de 7.5 s hasta energía 0 (esperado 7.5 s; 35 pasos sin sprint por medio: Tambaleo, sin gasto); tras vaciarse, pasos con sprint en 0.8 s: 0",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Shift sin moverse no gasta energía",
+   "estado": "ok",
+   "medida": "energía mínima 100, sprint no",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Espacio: soltar en la franja dorada = tiro perfecto",
+   "estado": "ok",
+   "medida": "barra «¡PERFECTO!»; tiro perfecto 92 %",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Espacio con balón: mantener = barra de fuerza, soltar = tiro",
+   "estado": "ok",
+   "medida": "0.1s→42% normal (barra 33%), 0.5s→67% normal (barra 58%), 1s→100% normal (barra 100%), 2.2s→100% sobrecarga (barra 100%); barra vs tiro ≤ 8.3 puntos",
+   "nota": ""
+  },
+  {
+   "grupo": "latencia",
+   "control": "Espacio soltar → tiro",
+   "estado": "ok",
+   "medida": "1 fotograma(s)",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Espacio sin balón: patea el balón suelto cercano",
+   "estado": "ok",
+   "medida": "patadas 1 (fuerza 13 %); carga limpia sí",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Espacio sin balón: mantener cerca = patada al instante",
+   "estado": "ok",
+   "medida": "patada automática a los 0.23 s, eventos al soltar: bigKick",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Espacio sin balón: balón en el aire = volea",
+   "estado": "ok",
+   "medida": "patada en el aire (volea)",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Espacio sin balón lejos: no patea y avisa al soltar",
+   "estado": "ok",
+   "medida": "mientras se mantiene: carga sí («acércate al balón»); al soltar: whiff; carga limpia sí",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "E toque = pase directo",
+   "estado": "ok",
+   "medida": "pase directo en 1 fotograma(s)",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "E mantener = pase apuntado (parábola y metros)",
+   "estado": "ok",
+   "medida": "mientras: guía sí, etiqueta «26 mal espacio», arco sí; al soltar: pase apuntado de 110 studs; la guía se borra sí",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "E sin balón con un compañero con él = «¡Pásamela!»",
+   "estado": "ok",
+   "medida": "botón «¡Pásamela!»; petición sí; el compañero te la pasa a los 0.62 s",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "F placaje (y enfriamiento)",
+   "estado": "ok",
+   "medida": "placajes 1 con 2 pulsaciones seguidas (enfriamiento 1.5 s), latencia 1 fotograma(s)",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "V salto (sin doble salto)",
+   "estado": "ok",
+   "medida": "altura máx. 3.7 studs; segunda V pulsada a 2.1 studs de altura → saltos en el aire 0, despegues 1; latencia 1 fotograma(s)",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "R mantener junto a un compañero = catapulta; soltar = lanza",
+   "estado": "ok",
+   "medida": "empieza sí, cargando launcher, lanzamiento sí",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Habilidad bloqueada: aviso al pulsarla",
+   "estado": "dudoso",
+   "medida": "aviso tras pulsar X/C: «ninguno»",
+   "nota": "pulsar una habilidad bloqueada no dice nada (solo el candado y el título del botón al pasar el ratón)"
+  },
+  {
+   "grupo": "teclado",
+   "control": "Q/Z/X/C: desbloqueadas, bloqueadas y enfriamiento",
+   "estado": "ok",
+   "medida": "barra: ⚡ 💨 🔒(🔒3P) 🔒(🔒6P); Q,Q,1,Z,X,C → Turbo, Dash; espera mostrada «7»",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "T emote",
+   "estado": "ok",
+   "medida": "emotes en pantalla 0 → 1",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "H ayuda (abre y cierra)",
+   "estado": "ok",
+   "medida": "abre sí, cierra sí",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "B y botón 🎥: cámara Balón → Detrás → Lateral → Balón",
+   "estado": "ok",
+   "medida": "ball → follow → side → ball",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "[ y ] giran la cámara",
+   "estado": "ok",
+   "medida": "yaw 0 → ] 1.26 → [ 0 rad",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Tab marcador (mientras se mantiene)",
+   "estado": "ok",
+   "medida": "visible al mantener sí, se oculta al soltar sí",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "G rueda de gestos y 1–8",
+   "estado": "ok",
+   "medida": "rueda abre, gesto Cadena, se cierra sí, habilidad disparada por el 2: no",
+   "nota": ""
+  },
+  {
+   "grupo": "ratón",
+   "control": "Clic izquierdo = tiro (mantener = carga)",
+   "estado": "ok",
+   "medida": "carga sí, tiro 58 %",
+   "nota": ""
+  },
+  {
+   "grupo": "ratón",
+   "control": "Clic derecho = pase (mantener = apuntado)",
+   "estado": "ok",
+   "medida": "guía sí, pase apuntado",
+   "nota": ""
+  },
+  {
+   "grupo": "ratón",
+   "control": "Mayús + arrastrar y botón central giran la cámara; la rueda acerca",
+   "estado": "ok",
+   "medida": "Mayús+arrastrar 100 px: 0.6 rad; central −100 px: -0.6 rad; rueda: distancia 1 → 1.3; acciones disparadas: 0",
+   "nota": ""
+  },
+  {
+   "grupo": "ratón",
+   "control": "Botones de la barra con el ratón (Tiro mantener, salir del botón suelta)",
+   "estado": "ok",
+   "medida": "carga sí; al salir del botón: tiro sí; tiros totales 1",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Esc pausa y reanuda (y botón ⏸)",
+   "estado": "ok",
+   "medida": "Esc: congelado sí, panel sí, reanuda sí; ⏸/Seguir sí",
+   "nota": ""
+  },
+  {
+   "grupo": "teclado",
+   "control": "Espacio con el foco en un botón de la barra (tras pulsar ❓ o ×1)",
+   "estado": "ok",
+   "medida": "foco en #bHelp; Espacio: ayuda igual; velocidad ×2 → ×2",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Controles táctiles visibles tras la presentación (390×844)",
+   "estado": "ok",
+   "medida": "en la presentación no; en juego sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Botones de acción ≥ 44 px (390×844)",
+   "estado": "ok",
+   "medida": "10 botones; el menor 46 px",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Botones de la barra superior ≥ 44 px (390×844)",
+   "estado": "ok",
+   "medida": "todos ≥ 44 px",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Botones sin solapes con el joystick, el minimapa ni entre sí (390×844)",
+   "estado": "dudoso",
+   "medida": "habilidad Q ↔ joyzone 18 px² (0.8 % del recuadro del botón)",
+   "nota": "roce en la esquina del recuadro (el botón es redondo y recibe el toque en sus 5 puntos: el HUD queda por encima de la zona del joystick)"
+  },
+  {
+   "grupo": "táctil",
+   "control": "El dedo llega al botón (elementFromPoint en el centro y 4 esquinas) (390×844)",
+   "estado": "ok",
+   "medida": "todos los botones reciben el toque en sus 5 puntos",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick flotante: aparece donde pones el dedo (390×844)",
+   "estado": "ok",
+   "medida": "centro a 0.4 px del dedo; al soltar vuelve a su sitio sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick: zona muerta (390×844)",
+   "estado": "ok",
+   "medida": "4.5 px (dentro de la zona muerta 12 % = 7.6 px): entrada 0; 18.9 px: 0.12",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick: curva de respuesta y velocidad (390×844)",
+   "estado": "ok",
+   "medida": "35 % del radio → entrada 0.16 (curva 0.16), 2.9 studs/s; 60 % del radio → entrada 0.45 (curva 0.44), 8 studs/s",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick: dirección relativa a la cámara (390×844)",
+   "estado": "ok",
+   "medida": "error medio 0° (máx 0.1°), velocidad 0°; latencia 1 fotograma(s)",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick al fondo = sprint (> 85 %) (390×844)",
+   "estado": "ok",
+   "medida": "al fondo esprinta sí (24.6 studs/s); al 70 % no; al soltar se para sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Tiro: mantener para cargar, soltar para tirar (390×844)",
+   "estado": "ok",
+   "medida": "0.1 s → 58 %, 0.8 s → 100 %",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Multitáctil: correr con el joystick y cargar el tiro a la vez (390×844)",
+   "estado": "ok",
+   "medida": "cargando corre a 11.6 studs/s con la carga puesta; tiro 83 %; tras soltar el tiro el joystick sigue sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Soltar el dedo fuera del botón de tiro (390×844)",
+   "estado": "ok",
+   "medida": "tiro sí; carga limpia sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Toque cancelado por el sistema (touchcancel) en el botón de tiro (390×844)",
+   "estado": "ok",
+   "medida": "carga colgada no; barra oculta; botón hundido no",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Pase: toque y mantener (390×844)",
+   "estado": "ok",
+   "medida": "toque de 0 s de partido (toque < 0.18 s): directo; mantener: guía sí, apuntado",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Habilidad Q con el dedo (390×844)",
+   "estado": "ok",
+   "medida": "habilidad Turbo",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Botón Sprint: alterna y esprinta con el joystick a medias (390×844)",
+   "estado": "ok",
+   "medida": "encendido: esprinta sí (botón iluminado sí); apagado: no",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Perder el foco con el dedo en el joystick (390×844)",
+   "estado": "ok",
+   "medida": "tras blur: entrada 0; tras touchcancel: 0",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Controles táctiles visibles tras la presentación (844×390)",
+   "estado": "ok",
+   "medida": "en la presentación no; en juego sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Botones de acción ≥ 44 px (844×390)",
+   "estado": "ok",
+   "medida": "10 botones; el menor 48 px",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Botones de la barra superior ≥ 44 px (844×390)",
+   "estado": "ok",
+   "medida": "todos ≥ 44 px",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Botones sin solapes con el joystick, el minimapa ni entre sí (844×390)",
+   "estado": "ok",
+   "medida": "sin solapes",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "El dedo llega al botón (elementFromPoint en el centro y 4 esquinas) (844×390)",
+   "estado": "ok",
+   "medida": "todos los botones reciben el toque en sus 5 puntos",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick flotante: aparece donde pones el dedo (844×390)",
+   "estado": "ok",
+   "medida": "centro a 0.4 px del dedo; al soltar vuelve a su sitio sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick: zona muerta (844×390)",
+   "estado": "ok",
+   "medida": "4.4 px (dentro de la zona muerta 12 % = 7.3 px): entrada 0; 18.3 px: 0.11",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick: curva de respuesta y velocidad (844×390)",
+   "estado": "ok",
+   "medida": "35 % del radio → entrada 0.16 (curva 0.16), 2.8 studs/s; 60 % del radio → entrada 0.43 (curva 0.44), 7.7 studs/s",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick: dirección relativa a la cámara (844×390)",
+   "estado": "ok",
+   "medida": "error medio 0° (máx 0.1°), velocidad 0°; latencia 1 fotograma(s)",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Joystick al fondo = sprint (> 85 %) (844×390)",
+   "estado": "ok",
+   "medida": "al fondo esprinta sí (24.6 studs/s); al 70 % no; al soltar se para sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Tiro: mantener para cargar, soltar para tirar (844×390)",
+   "estado": "ok",
+   "medida": "0.1 s → 58 %, 0.8 s → 100 %",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Multitáctil: correr con el joystick y cargar el tiro a la vez (844×390)",
+   "estado": "ok",
+   "medida": "cargando corre a 11.5 studs/s con la carga puesta; tiro 92 %; tras soltar el tiro el joystick sigue sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Soltar el dedo fuera del botón de tiro (844×390)",
+   "estado": "ok",
+   "medida": "tiro sí; carga limpia sí",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Toque cancelado por el sistema (touchcancel) en el botón de tiro (844×390)",
+   "estado": "ok",
+   "medida": "carga colgada no; barra oculta; botón hundido no",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Pase: toque y mantener (844×390)",
+   "estado": "ok",
+   "medida": "toque de 0 s de partido (toque < 0.18 s): directo; mantener: guía sí, apuntado",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Habilidad Q con el dedo (844×390)",
+   "estado": "ok",
+   "medida": "habilidad Turbo",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Botón Sprint: alterna y esprinta con el joystick a medias (844×390)",
+   "estado": "ok",
+   "medida": "encendido: esprinta sí (botón iluminado sí); apagado: no",
+   "nota": ""
+  },
+  {
+   "grupo": "táctil",
+   "control": "Perder el foco con el dedo en el joystick (844×390)",
+   "estado": "ok",
+   "medida": "tras blur: entrada 0; tras touchcancel: 0",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Teclas durante la presentación",
+   "estado": "ok",
+   "medida": "estado Presentacion; cargas —/—/—; errores 0",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "W mantenida desde el saque: se mueve al «¡Ya!»",
+   "estado": "ok",
+   "medida": "se mueve 1 paso(s) tras el «¡Ya!»; quieto en el saque sí; Espacio mantenido desde el saque: carga no, acciones al soltar ninguna",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Espacio mantenido desde el saque",
+   "estado": "dudoso",
+   "medida": "no empieza a cargar al «¡Ya!»: hay que volver a pulsar",
+   "nota": "por diseño (humanShootDown solo carga en juego); sin estado colgado"
+  },
+  {
+   "grupo": "límite",
+   "control": "Espacio + E a la vez con balón",
+   "estado": "ok",
+   "medida": "acciones: pass(apuntado); estado limpio sí",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "W + D + Espacio + Shift a la vez (correr, girar y tirar)",
+   "estado": "ok",
+   "medida": "esprinta sí mientras carga sí; tiro sí",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Perder el foco (blur) con W + Espacio pulsados (con balón)",
+   "estado": "ok",
+   "medida": "se sigue moviendo no; carga del tiro colgada no; barra visible no",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Perder el foco con E mantenida (pase apuntado)",
+   "estado": "ok",
+   "medida": "guía del pase colgada no (passStart —)",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Perder el foco con el ratón pulsado (clic izquierdo) y volver",
+   "estado": "ok",
+   "medida": "acción del ratón colgada tras el blur: ninguna; tiros al pulsar ❓ al volver: 0",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Pausa con la barra de tiro cargada",
+   "estado": "ok",
+   "medida": "tiros durante la pausa: 0; al reanudar: 0; carga colgada no (en pausa sim.t 25.8)",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Teclas de acción durante la pausa (F, Q, V)",
+   "estado": "ok",
+   "medida": "en pausa: nada",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Gol mientras cargas el tiro (Espacio mantenido hasta después del saque)",
+   "estado": "ok",
+   "medida": "en el gol la carga sigue puesta; tras el saque, con Espacio aún pulsado y el balón: barra oculta; al soltar: nada",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Desatascar (pausa) y reaparición con W mantenida",
+   "estado": "ok",
+   "medida": "reaparece a los 0.9 s de partido (Desatascar = 3 s, medido con setTimeout en tiempo real); con W mantenida avanza 12.5 studs en 0,5 s",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Desatascar usa setTimeout (tiempo real)",
+   "estado": "dudoso",
+   "medida": "el retraso de 3 s se mide en tiempo real, no de partido: a ×4 o con pocos FPS reaparece más tarde o antes en el partido",
+   "nota": "06_ui.js unstuck(); también corre aunque el partido esté en pausa"
+  },
+  {
+   "grupo": "límite",
+   "control": "Caído: Espacio levanta antes",
+   "estado": "ok",
+   "medida": "en el suelo 1.18 s sin pulsar, 0.4 s pulsando Espacio",
+   "nota": ""
+  },
+  {
+   "grupo": "límite",
+   "control": "Aturdido: no se mueve ni usa habilidades; vuelve a responder",
+   "estado": "ok",
+   "medida": "velocidad máx. aturdido 0; habilidad no; al pasar el aturdimiento corre a 17.9 con la W aún pulsada",
+   "nota": ""
+  }
+ ],
+ "latencias": [
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "WASD",
+   "frames": 1
+  },
+  {
+   "control": "Espacio (soltar → tiro)",
+   "frames": 1
+  },
+  {
+   "control": "Espacio (soltar → tiro)",
+   "frames": 1
+  },
+  {
+   "control": "Espacio (soltar → tiro)",
+   "frames": 1
+  },
+  {
+   "control": "Espacio (soltar → tiro)",
+   "frames": 1
+  },
+  {
+   "control": "E toque → pase",
+   "frames": 1
+  },
+  {
+   "control": "F → placaje",
+   "frames": 1
+  },
+  {
+   "control": "V → salto",
+   "frames": 1
+  },
+  {
+   "control": "joystick (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "botón Tiro (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "botón Tiro (390×844)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (844×390)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (844×390)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (844×390)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (844×390)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (844×390)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (844×390)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (844×390)",
+   "frames": 1
+  },
+  {
+   "control": "joystick (844×390)",
+   "frames": 1
+  },
+  {
+   "control": "botón Tiro (844×390)",
+   "frames": 1
+  },
+  {
+   "control": "botón Tiro (844×390)",
+   "frames": 1
+  }
+ ],
+ "consola": [],
+ "teclado": {
+  "dirRes": {
+   "ball": {
+    "mE": 0.000034240968428229696,
+    "xE": 0.0010371849441138713,
+    "mV": 6.737502766531669e-7,
+    "mS": 3.12233569946636,
+    "xS": 14.762711132128981,
+    "n": 420,
+    "lat": 1
+   },
+   "follow": {
+    "mE": 0.00001343530324552466,
+    "xE": 0.0002796457348289299,
+    "mV": 2.4148365394514666e-7,
+    "mS": 3.0866784528027074,
+    "xS": 14.740607012755765,
+    "n": 210,
+    "lat": 1
+   },
+   "side": {
+    "mE": 0.011784482867864425,
+    "xE": 0.14535800759341294,
+    "mV": 0.0026111413553454766,
+    "mS": 30.894255525480737,
+    "xS": 64.31100799814641,
+    "n": 210,
+    "lat": 1
+   }
+  },
+  "fps": {
+   "ms": 371.0700000000031,
+   "fps": 2.6949093163014837
+  }
+ },
+ "tactil": [
+  {
+   "joyDirs": [
+    {
+     "tag": "390×844",
+     "mE": 0.0014222652781594085,
+     "xE": 0.10233827840008401,
+     "mV": 3.201651173443477e-7,
+     "lat": 1
+    }
+   ],
+   "lay": {
+    "out": [
+     {
+      "id": "acción shoot",
+      "kind": "accion",
+      "w": 62,
+      "h": 62,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 211,
+      "cy": 731
+     },
+     {
+      "id": "acción pass",
+      "kind": "accion",
+      "w": 62,
+      "h": 62,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 279,
+      "cy": 731
+     },
+     {
+      "id": "acción tackle",
+      "kind": "accion",
+      "w": 62,
+      "h": 62,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 347,
+      "cy": 731
+     },
+     {
+      "id": "acción sprint",
+      "kind": "accion",
+      "w": 62,
+      "h": 62,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 211,
+      "cy": 799
+     },
+     {
+      "id": "acción jump",
+      "kind": "accion",
+      "w": 62,
+      "h": 62,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 279,
+      "cy": 799
+     },
+     {
+      "id": "acción hurl",
+      "kind": "accion",
+      "w": 62,
+      "h": 62,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 347,
+      "cy": 799
+     },
+     {
+      "id": "habilidad Q",
+      "kind": "accion",
+      "w": 46,
+      "h": 46,
+      "hits": 5,
+      "cover": null,
+      "ov": [
+       "joyzone 18 px²"
+      ],
+      "ovMax": 0.008491847826086956,
+      "inView": true,
+      "cx": 202,
+      "cy": 665
+     },
+     {
+      "id": "habilidad Z",
+      "kind": "accion",
+      "w": 46,
+      "h": 46,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 253,
+      "cy": 665
+     },
+     {
+      "id": "habilidad X",
+      "kind": "accion",
+      "w": 46,
+      "h": 46,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 304,
+      "cy": 665
+     },
+     {
+      "id": "habilidad C",
+      "kind": "accion",
+      "w": 46,
+      "h": 46,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 355,
+      "cy": 665
+     },
+     {
+      "id": "barra bCam",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 264,
+      "cy": 122
+     },
+     {
+      "id": "barra bSnd",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 312,
+      "cy": 122
+     },
+     {
+      "id": "barra bEmote",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 360,
+      "cy": 122
+     },
+     {
+      "id": "barra bSpd",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 264,
+      "cy": 170
+     },
+     {
+      "id": "barra bHelp",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 312,
+      "cy": 170
+     },
+     {
+      "id": "barra bPause",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 360,
+      "cy": 170
+     }
+    ],
+    "zones": {
+     "joyzone": {
+      "x": 0,
+      "y": 354.484375,
+      "w": 179.390625,
+      "h": 489.515625
+     },
+     "joy": {
+      "x": 18,
+      "y": 696,
+      "w": 126,
+      "h": 126
+     },
+     "radar": {
+      "x": 8,
+      "y": 100,
+      "w": 110,
+      "h": 66
+     }
+    }
+   }
+  },
+  {
+   "joyDirs": [
+    {
+     "tag": "844×390",
+     "mE": 0.001177914997434481,
+     "xE": 0.08475778137710831,
+     "mV": 0,
+     "lat": 1
+    }
+   ],
+   "lay": {
+    "out": [
+     {
+      "id": "acción shoot",
+      "kind": "accion",
+      "w": 60,
+      "h": 60,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 670,
+      "cy": 280
+     },
+     {
+      "id": "acción pass",
+      "kind": "accion",
+      "w": 60,
+      "h": 60,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 736,
+      "cy": 280
+     },
+     {
+      "id": "acción tackle",
+      "kind": "accion",
+      "w": 60,
+      "h": 60,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 802,
+      "cy": 280
+     },
+     {
+      "id": "acción sprint",
+      "kind": "accion",
+      "w": 60,
+      "h": 60,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 670,
+      "cy": 346
+     },
+     {
+      "id": "acción jump",
+      "kind": "accion",
+      "w": 60,
+      "h": 60,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 736,
+      "cy": 346
+     },
+     {
+      "id": "acción hurl",
+      "kind": "accion",
+      "w": 60,
+      "h": 60,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 802,
+      "cy": 346
+     },
+     {
+      "id": "habilidad Q",
+      "kind": "accion",
+      "w": 48,
+      "h": 48,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 554,
+      "cy": 298
+     },
+     {
+      "id": "habilidad Z",
+      "kind": "accion",
+      "w": 48,
+      "h": 48,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 608,
+      "cy": 298
+     },
+     {
+      "id": "habilidad X",
+      "kind": "accion",
+      "w": 48,
+      "h": 48,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 554,
+      "cy": 352
+     },
+     {
+      "id": "habilidad C",
+      "kind": "accion",
+      "w": 48,
+      "h": 48,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 608,
+      "cy": 352
+     },
+     {
+      "id": "barra bCam",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 764,
+      "cy": 30
+     },
+     {
+      "id": "barra bSnd",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 812,
+      "cy": 30
+     },
+     {
+      "id": "barra bEmote",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 764,
+      "cy": 78
+     },
+     {
+      "id": "barra bSpd",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 812,
+      "cy": 78
+     },
+     {
+      "id": "barra bHelp",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 764,
+      "cy": 126
+     },
+     {
+      "id": "barra bPause",
+      "kind": "barra",
+      "w": 44,
+      "h": 44,
+      "hits": 5,
+      "cover": null,
+      "ov": [],
+      "ovMax": 0,
+      "inView": true,
+      "cx": 812,
+      "cy": 126
+     }
+    ],
+    "zones": {
+     "joyzone": {
+      "x": 0,
+      "y": 163.8125,
+      "w": 388.234375,
+      "h": 226.1875
+     },
+     "joy": {
+      "x": 18,
+      "y": 246,
+      "w": 122,
+      "h": 122
+     },
+     "radar": {
+      "x": 10,
+      "y": 8,
+      "w": 126,
+      "h": 75.21875
+     }
+    }
+   }
+  }
+ ],
+ "duracionS": 1197
+}
