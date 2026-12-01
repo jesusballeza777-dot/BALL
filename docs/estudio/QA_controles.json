@@ -1,5 +1,5 @@
 {
- "fecha": "2026-12-01T15:47:08.356Z",
+ "fecha": "2026-12-01T16:10:24.707Z",
  "umbrales": {
   "angMean": 8,
   "angMax": 15,
@@ -13,21 +13,21 @@
    "grupo": "teclado",
    "control": "W A S D relativo a la cámara (Balón)",
    "estado": "ok",
-   "medida": "error medio 0° (máx 0°), velocidad 0°, en pantalla 3.2° (máx 14.8°), 420 pasos",
+   "medida": "error medio 0° (máx 0°), velocidad 0°, en pantalla 3.1° (máx 14.8°), 420 pasos",
    "nota": ""
   },
   {
    "grupo": "teclado",
    "control": "W A S D relativo a la cámara (Detrás)",
    "estado": "ok",
-   "medida": "error medio 0° (máx 0°), velocidad 0°, en pantalla 3° (máx 14.7°), 210 pasos",
+   "medida": "error medio 0° (máx 0°), velocidad 0°, en pantalla 3.1° (máx 14.7°), 210 pasos",
    "nota": ""
   },
   {
    "grupo": "teclado",
    "control": "W A S D relativo a la cámara (Lateral)",
    "estado": "ok",
-   "medida": "error medio 0° (máx 0.1°), velocidad 0°, en pantalla 30.5° (máx 63.8°), 210 pasos",
+   "medida": "error medio 0° (máx 0.1°), velocidad 0°, en pantalla 30.9° (máx 64.3°), 210 pasos",
    "nota": ""
   },
   {
@@ -55,14 +55,14 @@
    "grupo": "teclado",
    "control": "Shift mantenido con la energía vacía",
    "estado": "dudoso",
-   "medida": "vuelve a esprintar 1.1 s después de vaciarse, a tirones de 0.62 s (MinToSprint = 8)",
+   "medida": "vuelve a esprintar 1.38 s después de vaciarse, a tirones de 1.23 s (MinToSprint = 8)",
    "nota": "con Shift pegado el sprint va a tirones (se vacía, se corta, recupera 8 y vuelve); por diseño del Config, pero se nota como un fallo"
   },
   {
    "grupo": "teclado",
    "control": "Shift sprint continuo: vacía la energía en ≈ 7,5 s y deja de esprintar",
    "estado": "ok",
-   "medida": "sprint continuo de 7.5 s hasta energía 0 (esperado 7.5 s; 0 pasos sin sprint por medio, sin gasto); tras vaciarse, pasos con sprint en 0.8 s: 0",
+   "medida": "sprint continuo de 7.5 s hasta energía 0 (esperado 7.5 s; 35 pasos sin sprint por medio: Tambaleo, sin gasto); tras vaciarse, pasos con sprint en 0.8 s: 0",
    "nota": ""
   },
   {
@@ -83,7 +83,7 @@
    "grupo": "teclado",
    "control": "Espacio con balón: mantener = barra de fuerza, soltar = tiro",
    "estado": "ok",
-   "medida": "0.1s→33% normal (barra 33%), 0.5s→67% normal (barra 58%), 1s→100% normal (barra 100%), 2.2s→100% sobrecarga (barra 100%); barra vs tiro ≤ 8.3 puntos",
+   "medida": "0.1s→42% normal (barra 33%), 0.5s→67% normal (barra 58%), 1s→100% normal (barra 100%), 2.2s→100% sobrecarga (barra 100%); barra vs tiro ≤ 8.3 puntos",
    "nota": ""
   },
   {
@@ -132,15 +132,15 @@
    "grupo": "teclado",
    "control": "E mantener = pase apuntado (parábola y metros)",
    "estado": "ok",
-   "medida": "mientras: guía sí, etiqueta «28 mal espacio», arco sí; al soltar: pase apuntado de 110 studs; la guía se borra sí",
+   "medida": "mientras: guía sí, etiqueta «26 mal espacio», arco sí; al soltar: pase apuntado de 110 studs; la guía se borra sí",
    "nota": ""
   },
   {
    "grupo": "teclado",
    "control": "E sin balón con un compañero con él = «¡Pásamela!»",
-   "estado": "falla",
-   "medida": "botón «Pase»; petición no; el compañero te la pasa NO",
-   "nota": "el compañero no atiende la petición"
+   "estado": "ok",
+   "medida": "botón «¡Pásamela!»; petición sí; el compañero te la pasa a los 0.62 s",
+   "nota": ""
   },
   {
    "grupo": "teclado",
@@ -174,7 +174,7 @@
    "grupo": "teclado",
    "control": "Q/Z/X/C: desbloqueadas, bloqueadas y enfriamiento",
    "estado": "ok",
-   "medida": "barra: ⚡ 💨 🔒(🔒3P) 🔒(🔒6P); Q,Q,1,Z,X,C → Turbo, Dash; espera mostrada «8»",
+   "medida": "barra: ⚡ 💨 🔒(🔒3P) 🔒(🔒6P); Q,Q,1,Z,X,C → Turbo, Dash; espera mostrada «7»",
    "nota": ""
   },
   {
@@ -223,7 +223,7 @@
    "grupo": "ratón",
    "control": "Clic izquierdo = tiro (mantener = carga)",
    "estado": "ok",
-   "medida": "carga sí, tiro 67 %",
+   "medida": "carga sí, tiro 58 %",
    "nota": ""
   },
   {
@@ -342,7 +342,7 @@
    "grupo": "táctil",
    "control": "Multitáctil: correr con el joystick y cargar el tiro a la vez (390×844)",
    "estado": "ok",
-   "medida": "cargando corre a 11.6 studs/s con la carga puesta; tiro 92 %; tras soltar el tiro el joystick sigue sí",
+   "medida": "cargando corre a 11.6 studs/s con la carga puesta; tiro 83 %; tras soltar el tiro el joystick sigue sí",
    "nota": ""
   },
   {
@@ -447,7 +447,7 @@
    "grupo": "táctil",
    "control": "Joystick: dirección relativa a la cámara (844×390)",
    "estado": "ok",
-   "medida": "error medio 0° (máx 0°), velocidad 0°; latencia 1 fotograma(s)",
+   "medida": "error medio 0° (máx 0.1°), velocidad 0°; latencia 1 fotograma(s)",
    "nota": ""
   },
   {
@@ -594,7 +594,7 @@
    "grupo": "límite",
    "control": "Desatascar (pausa) y reaparición con W mantenida",
    "estado": "ok",
-   "medida": "reaparece a los 1 s de partido (Desatascar = 3 s, medido con setTimeout en tiempo real); con W mantenida avanza 12.5 studs en 0,5 s",
+   "medida": "reaparece a los 0.9 s de partido (Desatascar = 3 s, medido con setTimeout en tiempo real); con W mantenida avanza 12.5 studs en 0,5 s",
    "nota": ""
   },
   {
@@ -813,20 +813,20 @@
  "teclado": {
   "dirRes": {
    "ball": {
-    "mE": 0.00003419432673434385,
+    "mE": 0.000034240968428229696,
     "xE": 0.0010371849441138713,
-    "mV": 7.159032731807771e-7,
-    "mS": 3.2031701774486274,
-    "xS": 14.791849336881068,
+    "mV": 6.737502766531669e-7,
+    "mS": 3.12233569946636,
+    "xS": 14.762711132128981,
     "n": 420,
     "lat": 1
    },
    "follow": {
-    "mE": 0.00001345995932214307,
-    "xE": 0.0002796470381345942,
+    "mE": 0.00001343530324552466,
+    "xE": 0.0002796457348289299,
     "mV": 2.4148365394514666e-7,
-    "mS": 2.9901673679327243,
-    "xS": 14.746208667785462,
+    "mS": 3.0866784528027074,
+    "xS": 14.740607012755765,
     "n": 210,
     "lat": 1
    },
@@ -834,15 +834,15 @@
     "mE": 0.011784482867864425,
     "xE": 0.14535800759341294,
     "mV": 0.0026111413553454766,
-    "mS": 30.485786973971404,
-    "xS": 63.77599987609867,
+    "mS": 30.894255525480737,
+    "xS": 64.31100799814641,
     "n": 210,
     "lat": 1
    }
   },
   "fps": {
-   "ms": 334.9133333333341,
-   "fps": 2.985847084817956
+   "ms": 371.0700000000031,
+   "fps": 2.6949093163014837
   }
  },
  "tactil": [
@@ -850,8 +850,8 @@
    "joyDirs": [
     {
      "tag": "390×844",
-     "mE": 0.0010757682146093788,
-     "xE": 0.07631557538351869,
+     "mE": 0.0014222652781594085,
+     "xE": 0.10233827840008401,
      "mV": 3.201651173443477e-7,
      "lat": 1
     }
@@ -1095,8 +1095,8 @@
    "joyDirs": [
     {
      "tag": "844×390",
-     "mE": 0.0000017752989913692225,
-     "xE": 0.00007650212066343507,
+     "mE": 0.001177914997434481,
+     "xE": 0.08475778137710831,
      "mV": 0,
      "lat": 1
     }
@@ -1335,5 +1335,5 @@
    }
   }
  ],
- "duracionS": 1099
+ "duracionS": 1197
 }

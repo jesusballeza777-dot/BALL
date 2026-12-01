@@ -16,10 +16,11 @@ dedos a la vez). Mira el efecto en la simulación (`window.__tb.sim`, el humano 
 - Engancha `sim.step` (traza del humano en cada paso), `sim.on` (eventos), `view.frame` (fotogramas y hacia dónde mira la
   cámara en el suelo) y los `keydown`/`keyup`/`touch*` de la ventana, para medir latencias y ángulos.
 - Grupos: `SOLO=teclado,tactil,limite`. `HTML_FILE=…` prueba otro HTML (así se midió el «antes» de los arreglos).
-  `DATOS=…` cambia el JSON. Código de salida 1 si algo **falla** (`ESTRICTO=1`: también con «dudoso»).
+  `DATOS=…` cambia el JSON. `PRUEBA='Pásamela|touchcancel'` repite solo esas pruebas. Código de salida 1 si algo
+  **falla** (`ESTRICTO=1`: también con «dudoso»).
 - Salidas: consola (tabla), `docs/estudio/QA_controles.json` (resultados, latencias, errores de consola) y capturas
   `docs/estudio/img/controles_*.png`.
-- Duración: ≈ 25 min con SwiftShader (sin GPU, 2–3 FPS; cada fotograma avanza 0,1 s de partido por el tope de `dt`).
+- Duración: ≈ 20–25 min con SwiftShader (sin GPU, 2–3 FPS; cada fotograma avanza 0,1 s de partido por el tope de `dt`).
 
 ### Límites del entorno (lo que esta prueba NO puede decir)
 
@@ -34,9 +35,11 @@ dedos a la vez). Mira el efecto en la simulación (`window.__tb.sim`, el humano 
 
 ## Resultado
 
-Pasada final sobre la versión corregida: **ver la tabla** (resumen de la consola al final de este apartado).
-Antes de los arreglos (mismo script con `HTML_FILE` = HTML con el `06_ui.js` de `HEAD`): 6 fallos en casos límite y 1
-en el táctil (`touchcancel`) además de la cámara lateral.
+Pasada final (1-12-2026, HTML regenerado, 20 min): **82 ok · 0 falla · 5 dudoso**, código de salida 0.
+
+Antes de los arreglos (mismo script; `HTML_FILE` = HTML con el `06_ui.js` de `HEAD`): **9 fallos reales** — cámara lateral
+(W A S D a 90°), `touchcancel` en las dos orientaciones, tres de perder el foco (Espacio, E y clic), dos de la pausa y el
+gol con la carga puesta — más el joystick que seguía empujado tras perder el foco. Todos están arreglados (abajo).
 
 ### Tabla control → estado
 
@@ -44,11 +47,11 @@ en el táctil (`touchcancel`) además de la cámara lateral.
 |---|---|---|---|
 | Teclado | W A S D relativo a la cámara · Balón | ok | error medio 0° (máx 0°) entre la entrada y la cámara; velocidad final 0°; en pantalla 3,1° (máx 14,8°, perspectiva) |
 | Teclado | W A S D · Detrás | ok | 0° (máx 0°); en pantalla 3,1° |
-| Teclado | W A S D · Lateral | ok (**arreglado**) | antes: 90° de error (W iba a la derecha de la pantalla); ahora 0° (máx 0,1°). En pantalla 30° de media por la perspectiva de esta cámara alta y lejana cuando el Blandito está lejos del centro |
+| Teclado | W A S D · Lateral | ok (**arreglado**) | antes: 90° de error (W iba a la derecha de la pantalla); ahora 0° (máx 0,1°). En pantalla 31° de media (máx 64°): perspectiva de esta cámara alta y lejana con el Blandito lejos del centro (la cámara sigue al balón) |
 | Teclado | Shift sprint | ok | correr 17,9 studs/s, sprint 24,6 (×1,37; Config ×1,375) |
-| Teclado | Shift sprint continuo | ok | 7,50 s esprintando hasta energía 0 (Config: 100 / 13,33 = 7,5 s); 0 pasos de sprint en los 0,8 s siguientes |
+| Teclado | Shift sprint continuo | ok | 7,50 s esprintando hasta energía 0 (Config: 100 / 13,33 = 7,5 s; un tambaleo por un choque en el recorrido no gasta); 0 pasos de sprint en los 0,8 s siguientes |
 | Teclado | Shift parado | ok | no gasta energía |
-| Teclado | Shift pegado con la energía vacía | dudoso | vuelve a esprintar 1,1 s después, a tirones de ≈ 0,6 s (recupera 8 = `MinToSprint` y los gasta) |
+| Teclado | Shift pegado con la energía vacía | dudoso | vuelve a esprintar 1,1–1,4 s después de vaciarse, a tirones de 0,6–1,5 s (recupera `MinToSprint` = 8 y los gasta), una y otra vez |
 | Teclado | ×1 / ×2 / ×4 | ok | 0,1 / 0,2 / 0,4 s de partido por fotograma (×2,0 y ×4,0) |
 | Teclado | Espacio con balón: barra y tiro | ok | 0,1 s → 42 %, 0,5 s → 67 %, 1,0 s → 100 %, 2,2 s → «sobrecarga»; barra mostrada y fuerza del tiro a ≤ 8,3 puntos (1 fotograma) |
 | Teclado | Espacio: franja dorada | ok | barra «¡PERFECTO!» → tiro «perfecto» |
@@ -56,12 +59,12 @@ en el táctil (`touchcancel`) además de la cámara lateral.
 | Teclado | Espacio sin balón (en el aire) | ok | volea |
 | Teclado | Espacio sin balón (lejos) | ok | carga con «acércate al balón», al soltar «¡Al aire!» y se limpia |
 | Teclado | E toque | ok | pase directo, 1 fotograma |
-| Teclado | E mantener | ok | parábola, aro y «28 m · al espacio» mientras se mantiene; pase apuntado al soltar; la guía se borra |
-| Teclado | E sin balón («¡Pásamela!») | ver pasada final | el botón cambia a «¡Pásamela!» y sale la petición; el compañero bot pasa si su cerebro llega a atenderla |
+| Teclado | E mantener | ok | parábola, aro y «26 m · al espacio» mientras se mantiene; pase apuntado (110 studs) al soltar; la guía se borra |
+| Teclado | E sin balón («¡Pásamela!») | ok | el botón cambia a «¡Pásamela!», sale la petición y el compañero bot te la pasa a los 0,62 s (3 de 3 repeticiones) |
 | Teclado | F placaje | ok | 1 placaje con 2 pulsaciones seguidas (enfriamiento 1,5 s), 1 fotograma |
 | Teclado | V salto | ok | 3,7 studs; una segunda V en el aire no vuelve a saltar; 1 fotograma |
 | Teclado | R catapulta | ok | empieza, carga y lanza al soltar |
-| Teclado | Q / Z / X / C y 1–4 | ok | Q → Turbo, Q otra vez y 1 → nada (espera «8»), Z → Dash, X y C (🔒 3P y 6P) → nada |
+| Teclado | Q / Z / X / C y 1–4 | ok | Q → Turbo, Q otra vez y 1 → nada (espera «7»), Z → Dash, X y C (🔒 3P y 6P) → nada |
 | Teclado | Habilidad bloqueada | dudoso | pulsarla no dice nada (solo el candado; el motivo está en el `title`, que en táctil no se ve) |
 | Teclado | T emote · H ayuda · Tab marcador · G gestos | ok | emote en pantalla; ayuda abre/cierra; marcador mientras se mantiene; rueda y 1–8 sin disparar habilidades |
 | Teclado | B y 🎥 | ok | Balón → Detrás → Lateral → Balón |
@@ -82,8 +85,8 @@ en el táctil (`touchcancel`) además de la cámara lateral.
 | Táctil | Curva `joyCurve` 1,35 | ok | 35 % del radio → 0,16 (Config 0,16); 60 % → 0,45 (0,44); velocidad 2,9 → 8 studs/s |
 | Táctil | Dirección relativa a la cámara | ok | 0° de media (máx 0,1°), 2 giros de cámara × 4 direcciones |
 | Táctil | Joystick al fondo = sprint | ok | > 85 % esprinta (24,6 studs/s), 70 % no, al soltar se para |
-| Táctil | Tiro mantener | ok | 0,1 s → 50 %, 0,8 s → 100 % |
-| Táctil | Multitáctil (correr + cargar) | ok | corre a 11,6 studs/s con la carga puesta; tira; el joystick sigue tras soltar el tiro |
+| Táctil | Tiro mantener | ok | 0,1 s → 58 %, 0,8 s → 100 % (cada evento táctil por CDP espera un fotograma: el «0,1 s» dura más) |
+| Táctil | Multitáctil (correr + cargar) | ok | corre a 11,6 studs/s con la carga puesta; tira (83–92 %); el joystick sigue tras soltar el tiro |
 | Táctil | Soltar fuera del botón | ok | tira y se limpia |
 | Táctil | `touchcancel` en Tiro | ok (**arreglado**) | antes: carga colgada, barra visible y botón hundido para siempre |
 | Táctil | Pase toque / mantener | ok | toque = directo; mantener = guía y apuntado |
@@ -154,12 +157,12 @@ Todos se reprodujeron con el script sobre el HTML de antes (`HTML_FILE`) y pasan
 6. **Perder el foco con el dedo en el joystick** — *Leve*: el Blandito seguía corriendo hasta el `touchcancel`; ahora
    `cancelHeld()` vacía `this.stick` (si el dedo sigue ahí, el siguiente `touchmove` lo recupera).
 
-Cambio total: +20 líneas en `06_ui.js` (marcadas `[QA controles]`); nada fuera de los controles.
+Cambio total en `06_ui.js`: 19 líneas añadidas y 5 cambiadas (todas marcadas `[QA controles]`); nada fuera de los controles.
 
 ## Dudosos y propuestas (no arreglados: no son de una o dos líneas o no son de controles)
 
 - **Sprint a tirones con Shift pegado** (`Config.Body.Stamina.MinToSprint` = 8, `RegenDelay` = 0,8 s): al vaciarse se
-  corta bien, pero con Shift mantenido vuelve 1,1 s después y se vacía otra vez en ≈ 0,6 s, una y otra vez. Propuesta
+  corta bien, pero con Shift mantenido vuelve 1,1–1,4 s después y se vacía otra vez en 0,6–1,5 s, una y otra vez. Propuesta
   (Config, del diseñador): exigir soltar Shift tras vaciarse, o subir `MinToSprint` a ≈ 25.
 - **Habilidad bloqueada sin aviso**: X y C con candado no dicen nada al pulsarlas; en táctil el `title` no se ve.
   Propuesta: en `actionDown('ability')`, si la ranura está bloqueada, `notice('🔒 … se desbloquea con N partidos', …, true)`.
@@ -174,6 +177,19 @@ Cambio total: +20 líneas en `06_ui.js` (marcadas `[QA controles]`); nada fuera 
 - **Sin giro de cámara en táctil**: en móvil no hay gesto para girar la cámara (solo la automática y el botón 🎥).
 - El pomo del joystick se desplaza 38 px fijos (`buildTouch`), aunque el aro mida 108–130 px según la pantalla
   (cosmético).
+
+## Arreglado después por el productor (tres de los dudosos)
+
+Comprobado con la misma prueba (`SOLO=teclado,limite PRUEBA='Q/Z/X/C|Desatascar'`: 3 ok, 0 fallos, 0 dudosos):
+
+| Dudoso | Arreglo | Medida |
+|---|---|---|
+| Desatascar medía 3 s de reloj | La espera se cuenta en tiempo de partido (respeta la pausa y ×2/×4) | reaparece a los 3,0 s de partido |
+| (nuevo, visto al medir) Desatascar te dejaba encima de tu portero y apenas avanzabas | Reapareces en un hueco libre de tu línea (a más de 8 studs de cualquiera) | con W mantenida: 10,8 studs en 0,5 s (antes 1,7) |
+| Habilidad bloqueada sin respuesta | El botón pulsado hace un gesto de «no» (sin texto: pantalla limpia, U-13); con movimiento reducido, un contorno | solo se mueve el botón pulsado |
+
+Siguen como propuestas: el sprint a tirones con la energía vacía (`Body.Stamina.MinToSprint`, es una regla de juego), el roce de
+18 px² entre el recuadro de Q y la zona del joystick en 390 × 844 (el toque llega al botón) y la cámara sin giro en táctil.
 
 ## Pendiente en dispositivo real (no ejecutable aquí)
 

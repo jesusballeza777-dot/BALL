@@ -357,6 +357,7 @@ aleatorio y un jugador de prueba). Plan y reparto: `docs/estudio/PLAN_ESTUDIO.md
 | P-131 | El director lleva toda la agenda | Los peligros de estadio son un turno más («Estadio»); inicio tranquilo, calma tras cada dinámica y nunca más de dos cosas a la vez | `Arcade.Director` (`SecondHalfQuiet`, `HazardGap`, `MinGap`, `HazardWeight`) |
 | P-132 | Ritmo medido, no estimado | De 7,2 a 3,4 interrupciones aleatorias por minuto y del 50 % al 61 % de juego limpio (128 partidos por configuración); el azar decide el 1,5 % de los goles | `preview/tools/ritmo.js`, `docs/estudio/ESTADISTICA_ritmo.md` |
 | P-133 | Solo en la vista previa | Los peligros por turno y el director no tienen aún sistema de servidor en Roblox; las bandas de goma y el Supertiro sí están en los dos motores | pendiente |
+| P-134 | Efectos y controles revisados por especialidad | Efectos más vivos (rayos ramificados, lava con corteza, setas, rocas, cañones y bandas de goma) y una piel por peligro y estadio, dentro de +20 000 triángulos en el peor momento; controles probados con entradas reales (82 comprobaciones): 9 fallos arreglados, entre ellos la cámara lateral girada 90° y las cargas que se quedaban colgadas al pausar o perder el foco | `05i_u09fx.js`, `05o_peligros_fx.js`, `06_ui.js`, `preview/tools/controltest.js`, `docs/estudio/VISUAL_efectos.md`, `QA_controles.md` |
 
 ## 19. Decisiones de U-17: integración de estadios (Playa, Nieve y Tejado) (pendientes de validar)
 

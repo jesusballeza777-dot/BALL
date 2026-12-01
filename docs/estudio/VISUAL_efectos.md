@@ -57,8 +57,8 @@ Triángulos y llamadas de dibujo de toda la escena (`renderer.info`):
 | Disco, sin nada | 144.956 · 764 | 152.194 · 853 | +7.238 |
 | Disco, Láser / Confeti (pico) | — | 152.832 / 155.516 | +10.560 |
 
-Peor momento en escritorio: **+15,9 k triángulos** (presupuesto ≤ +20 k). Solo los peligros añaden entre +0,2 k (láser) y
-+6,4 k (cuatro monos). Las llamadas de dibujo extra vienen de setas, ruedas de cañón y piedras con acento (+24 a +112). Nada
+Peor momento en escritorio: **+15,9 k triángulos** (presupuesto ≤ +20 k). Solo los peligros (contando únicamente sus mallas visibles) añaden
+entre +0,1 k (láser) y +6,7 k (cuatro monos; pingüinos +6,1 k; el resto, +0,9 a +3,3 k). Las llamadas de dibujo extra vienen de setas, ruedas de cañón y piedras con acento (+24 a +112). Nada
 se crea por fotograma: todo son pools (rayos 8, marcas 16 + 14, chamuscados 10, lava 8 + 8, nubes 6, criaturas 4, meteoros 8,
 balas 8, franjas 6); las pieles del estadio se preparan al montar el partido. Con `LOW_END`: menos cordones, menos burbujas,
 nubes y piedras con menos caras, shader de lava con menos octavas (`LITE`), menos chispas y humo.

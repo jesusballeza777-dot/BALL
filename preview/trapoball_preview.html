@@ -428,6 +428,9 @@ details.tbl { margin-top: 10px; } details.tbl summary { cursor: pointer; font: 6
 #abils .ab.live { background: radial-gradient(circle at 35% 30%, #fff1a8, #e39b1c 70%); color: #2a2420; border-color: #fff; }
 #abils .ab.locked { background: radial-gradient(circle at 35% 30%, #5a5470, #23202e 70%); border-color: rgba(255,255,255,.35); box-shadow: none; }
 #abils .ab.locked .cd { font-size: 11px; background: rgba(0,0,0,.5); }
+#abils .ab.nope { animation: abNope .28s ease-in-out; } /* [QA controles] habilidad bloqueada: el botón dice que no */
+@keyframes abNope { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { #abils .ab.nope { animation: none; outline: 3px solid rgba(255,255,255,.8); } }
 #abils .ab.on, #abils .ab:active { transform: translateY(3px); }
 #actions .act.sprint.on, #actions .act.sprint.lit { background: linear-gradient(160deg, #2fd3ff, #1a6ad8); border-color: #c9f3ff; }
 #actions .act.pass { background: linear-gradient(160deg, #3fbf6e, #1d7a44); }
@@ -13515,7 +13518,7 @@ const pgTex = {
 	// Corriente: rayas de agua clara en forma de flecha (se desplazan hacia donde empuja).
 	flow: () => vfxOnce('pgFlow', () => { const t = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 5; g.lineCap = 'round'; for (const x of [16, 48]) { g.beginPath(); g.moveTo(x - 10, 40); g.lineTo(x, 26); g.lineTo(x + 10, 40); g.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }),
 	// Piel de tiburón de fieltro: gris azulado con el borde de ataque claro y pespunte.
-	fin: () => vfxOnce('pgAleta', () => canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#5d7d9a'; g.fillRect(0, 0, w, h); telaFelt(g, w, h, 400, 33, 'rgba(255,255,255,.35)', 'rgba(0,20,40,.3)'); g.fillStyle = '#9fc0d8'; g.fillRect(0, 0, w, h * 0.18); g.strokeStyle = BRAND.CremaHilo; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(0, h * 0.2); g.lineTo(w, h * 0.2); g.stroke(); })),
+	fin: () => vfxOnce('pgAleta', () => canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#3f5c78'; g.fillRect(0, 0, w, h); telaFelt(g, w, h, 400, 33, 'rgba(255,255,255,.3)', 'rgba(0,20,40,.35)'); g.fillStyle = '#6f93b2'; g.fillRect(0, 0, w, h * 0.14); g.strokeStyle = BRAND.CremaHilo; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(0, h * 0.2); g.lineTo(w, h * 0.2); g.stroke(); })),
 	// Cohete: blanco con franjas rojas.
 	rocket: () => vfxOnce('pgCohete', () => canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, w, h); g.fillStyle = BRAND.RojoTrapo; g.fillRect(0, h * 0.2, w, h * 0.12); g.fillRect(0, h * 0.62, w, h * 0.12); g.strokeStyle = TELA.Ocre; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(0, h * 0.5); g.lineTo(w, h * 0.5); g.stroke(); })),
 	// Cañón de confeti: rayas en espiral de colores.
@@ -14370,7 +14373,7 @@ const Game = {
 		const p = this.sim.human;
 		if (!p || this.sim.t < (p.unstuckAt || 0)) return;
 		p.unstuckAt = this.sim.t + C.Match.UnstuckCooldown;
-		setTimeout(() => { if (this.sim && this.sim.human === p) { this.sim.releaseAll(p, true); p.x = p.side * (HL - 8); p.z = 0; p.vx = p.vz = 0; this.notice('Reapareces en tu línea de portería', 1.8, true); } }, C.Match.UnstuckDelay * 1000);
+		p.unstuckDue = this.sim.t + C.Match.UnstuckDelay; // [QA controles] en tiempo de partido, no de reloj: respeta la pausa y ×2/×4 (lo aplica applyInput)
 		this.notice(T('desatascar_aviso', { seconds: C.Match.UnstuckDelay }), 2.2, true);
 	},
 	// [U-13] Pantalla limpia: en partido solo pasan los avisos importantes (eventos que llegan, el bot que juega por ti…).
@@ -14640,7 +14643,12 @@ const Game = {
 		if (a === 'shoot') { if (me.state === 'Caido') sim.humanJump(); else sim.humanShootDown(); } // [U-09] con balón = tiro; sin balón = patada
 		else if (a === 'pass') { if (me.catapult && me.catapult.role === 'launcher') sim.humanThrowDown(); else sim.humanPassDown(); }
 		else if (a === 'tackle') sim.humanTackle();
-		else if (a === 'ability') sim.humanAbility(slot || 0);
+		else if (a === 'ability') {
+			// [QA controles] Una habilidad bloqueada responde con un gesto del botón (sin texto: pantalla limpia, U-13).
+			const ab = sim.abilityInfo ? sim.abilityInfo(me)[slot || 0] : null, b = this.hud.querySelectorAll('#abils .ab')[slot || 0];
+			if (ab && ab.locked && b) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
+			sim.humanAbility(slot || 0);
+		}
 		else if (a === 'hurl') sim.humanHurlDown();
 		else if (a === 'jump') sim.humanJump();
 		else if (a === 'sprint') { this.sprintToggle = !this.sprintToggle; const b = this.hud.querySelector('.act.sprint'); if (b) b.classList.toggle('lit', this.sprintToggle); }
@@ -14667,6 +14675,12 @@ const Game = {
 	applyInput() {
 		const sim = this.sim, p = sim.human;
 		if (!p || this.bg) return;
+		if (p.unstuckDue && sim.t >= p.unstuckDue) { // [QA controles] Desatascar: en tiempo de partido y en un hueco libre (antes caías encima de tu portero)
+			p.unstuckDue = 0; sim.releaseAll(p, true);
+			const x = p.side * (HL - 8), libre = (z) => sim.players.every((q) => q === p || hyp(q.x - x, q.z - z) > 8);
+			p.x = x; p.z = [0, 12, -12, 24, -24].find(libre) || 0; p.vx = p.vz = 0;
+			this.notice('Reapareces en tu línea de portería', 1.8, true);
+		}
 		const k = this.keys, v = this.view;
 		let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
 		if (this.stick) { mx += this.stick.x; mz += this.stick.z; }

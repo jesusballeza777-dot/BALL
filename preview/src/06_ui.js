@@ -233,7 +233,7 @@ const Game = {
 		const p = this.sim.human;
 		if (!p || this.sim.t < (p.unstuckAt || 0)) return;
 		p.unstuckAt = this.sim.t + C.Match.UnstuckCooldown;
-		setTimeout(() => { if (this.sim && this.sim.human === p) { this.sim.releaseAll(p, true); p.x = p.side * (HL - 8); p.z = 0; p.vx = p.vz = 0; this.notice('Reapareces en tu línea de portería', 1.8, true); } }, C.Match.UnstuckDelay * 1000);
+		p.unstuckDue = this.sim.t + C.Match.UnstuckDelay; // [QA controles] en tiempo de partido, no de reloj: respeta la pausa y ×2/×4 (lo aplica applyInput)
 		this.notice(T('desatascar_aviso', { seconds: C.Match.UnstuckDelay }), 2.2, true);
 	},
 	// [U-13] Pantalla limpia: en partido solo pasan los avisos importantes (eventos que llegan, el bot que juega por ti…).
@@ -503,7 +503,12 @@ const Game = {
 		if (a === 'shoot') { if (me.state === 'Caido') sim.humanJump(); else sim.humanShootDown(); } // [U-09] con balón = tiro; sin balón = patada
 		else if (a === 'pass') { if (me.catapult && me.catapult.role === 'launcher') sim.humanThrowDown(); else sim.humanPassDown(); }
 		else if (a === 'tackle') sim.humanTackle();
-		else if (a === 'ability') sim.humanAbility(slot || 0);
+		else if (a === 'ability') {
+			// [QA controles] Una habilidad bloqueada responde con un gesto del botón (sin texto: pantalla limpia, U-13).
+			const ab = sim.abilityInfo ? sim.abilityInfo(me)[slot || 0] : null, b = this.hud.querySelectorAll('#abils .ab')[slot || 0];
+			if (ab && ab.locked && b) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
+			sim.humanAbility(slot || 0);
+		}
 		else if (a === 'hurl') sim.humanHurlDown();
 		else if (a === 'jump') sim.humanJump();
 		else if (a === 'sprint') { this.sprintToggle = !this.sprintToggle; const b = this.hud.querySelector('.act.sprint'); if (b) b.classList.toggle('lit', this.sprintToggle); }
@@ -530,6 +535,12 @@ const Game = {
 	applyInput() {
 		const sim = this.sim, p = sim.human;
 		if (!p || this.bg) return;
+		if (p.unstuckDue && sim.t >= p.unstuckDue) { // [QA controles] Desatascar: en tiempo de partido y en un hueco libre (antes caías encima de tu portero)
+			p.unstuckDue = 0; sim.releaseAll(p, true);
+			const x = p.side * (HL - 8), libre = (z) => sim.players.every((q) => q === p || hyp(q.x - x, q.z - z) > 8);
+			p.x = x; p.z = [0, 12, -12, 24, -24].find(libre) || 0; p.vx = p.vz = 0;
+			this.notice('Reapareces en tu línea de portería', 1.8, true);
+		}
 		const k = this.keys, v = this.view;
 		let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
 		if (this.stick) { mx += this.stick.x; mz += this.stick.z; }

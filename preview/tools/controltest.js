@@ -608,7 +608,9 @@ async function pruebasTeclado(browser) {
 		await pulsar(page, 'KeyQ'); await esperaFrames(page, 2);
 		await pulsar(page, 'Digit1'); await esperaFrames(page, 2);
 		await pulsar(page, 'KeyZ'); await esperaFrames(page, 2);
-		await pulsar(page, 'KeyX'); await esperaFrames(page, 2);
+		await pulsar(page, 'KeyX'); await esperaFrames(page, 1);
+		const nope = await page.evaluate(() => [...document.querySelectorAll('#abils .ab')].map((b) => b.classList.contains('nope')));
+		await esperaFrames(page, 1);
 		await pulsar(page, 'KeyC'); await esperaFrames(page, 2);
 		const ev = (await eventos(page, m.s)).filter((e) => (e.k === 'ability' || e.k === 'abilityFail') && e.me);
 		const names = ev.map((e) => (e.k === 'abilityFail' ? '✗' : '') + e.name);
@@ -616,7 +618,8 @@ async function pruebasTeclado(browser) {
 		const notice = await page.evaluate(() => { const n = document.querySelector('#notice'); return n.hidden ? '' : n.textContent; });
 		const ok = names.join(',') === 'Turbo,Dash' && bar[2].locked && bar[3].locked && !bar[0].locked && cd !== '';
 		const r = okIf(ok, `barra: ${bar.map((b) => b.icon + (b.locked ? '(🔒' + b.cd + ')' : '')).join(' ')}; Q,Q,1,Z,X,C → ${names.join(', ') || 'nada'}; espera mostrada «${cd}»`, 'las habilidades no responden como deben');
-		rec('teclado', 'Habilidad bloqueada: aviso al pulsarla', notice && /desbloque|partido/i.test(notice) ? 'ok' : 'dudoso', `aviso tras pulsar X/C: «${notice || 'ninguno'}»`, 'pulsar una habilidad bloqueada no dice nada (solo el candado y el título del botón al pasar el ratón)');
+		// Pantalla limpia (U-13): una habilidad bloqueada no saca texto; el botón pulsado hace el gesto de «no» y los demás no.
+		rec('teclado', 'Habilidad bloqueada: el botón responde al pulsarla', nope[2] && !nope[0] && !nope[1] ? 'ok' : 'dudoso', `gesto «nope» tras pulsar X: ${nope.map((v) => (v ? 'sí' : 'no')).join(', ')}; aviso de texto: «${notice || 'ninguno'}»`, 'pulsar una habilidad bloqueada no da ninguna respuesta');
 		return r;
 	});
 
@@ -896,15 +899,19 @@ async function pruebasLimite(browser) {
 		await pulsar(page, 'Escape'); await page.click('#us');
 		const t0 = (await est(page)).t;
 		await kd(page, 'KeyW');
-		await page.waitForFunction(() => { const p = window.__tb.sim.human, D = window.__tb.dbg; return Math.abs(p.x - p.side * (D.HL - 8)) < 4 && Math.abs(p.z) < 3; }, null, { timeout: 120000, polling: 50 }).catch(() => {});
+		await page.waitForFunction(() => { const p = window.__tb.sim.human; return !p.unstuckDue; }, null, { timeout: 120000, polling: 50 }).catch(() => {}); // reaparece en un hueco libre de su línea
 		const tp = await est(page);
 		await esperaSim(page, 0.5);
 		const st = await est(page);
 		await ku(page, 'KeyW');
 		const moved = Math.hypot(st.me.x - tp.me.x, st.me.z - tp.me.z);
-		return okIf(moved > 2, `reaparece a los ${r2(tp.t - t0)} s de partido (Desatascar = ${await page.evaluate(() => window.__tb.dbg.C.Match.UnstuckDelay)} s, medido con setTimeout en tiempo real); con W mantenida avanza ${r1(moved)} studs en 0,5 s`, 'tras reaparecer, la tecla mantenida no mueve', true);
+		const delay = await page.evaluate(() => window.__tb.dbg.C.Match.UnstuckDelay);
+		// La espera se cuenta en tiempo de partido (un fotograma de margen a la velocidad de la prueba).
+		const D = await page.evaluate(() => { const p = window.__tb.sim.human, s = window.__tb.sim; return { HL: window.__tb.dbg.HL, side: p.side, near: Math.min(...s.players.filter((q) => q !== p).map((q) => Math.hypot(q.x - p.x, q.z - p.z))) }; });
+		const enSitio = Math.abs(tp.me.x - D.side * (D.HL - 8)) < 6 && Math.abs(tp.me.z) < 30;
+		const enHora = tp.t - t0 >= delay - 0.15 && tp.t - t0 <= delay + 0.5 && enSitio; // un fotograma de margen
+		return okIf(moved > 2 && enHora, `reaparece a los ${r2(tp.t - t0)} s de partido (Desatascar = ${delay} s, contados en tiempo de partido); con W mantenida avanza ${r1(moved)} studs en 0,5 s`, enHora ? 'tras reaparecer, la tecla mantenida no mueve' : 'la reaparición no llega a su hora de partido', true);
 	});
-	if (toca('Desatascar')) rec('límite', 'Desatascar usa setTimeout (tiempo real)', 'dudoso', 'el retraso de 3 s se mide en tiempo real, no de partido: a ×4 o con pocos FPS reaparece más tarde o antes en el partido', '06_ui.js unstuck(); también corre aunque el partido esté en pausa');
 
 	// Caído y aturdido.
 	await prueba('límite', 'Caído: Espacio levanta antes', async () => {
