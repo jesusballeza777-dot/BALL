@@ -1224,7 +1224,7 @@ function HUD.start()
 			HUD.notice(State.t(payload.key, params))
 		elseif kind == "hazardWarn" then
 			HUD.notice(
-				if payload.kind == "ola" then "🌊 " .. State.t("aviso_ola") else "💨 " .. State.t("aviso_canon"),
+				if payload.kind == "Ola" then "🌊 " .. State.t("aviso_ola") else "💨 " .. State.t("aviso_canon"),
 				2
 			)
 		elseif kind == "technique" then

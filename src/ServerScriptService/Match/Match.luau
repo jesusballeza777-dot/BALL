@@ -1434,17 +1434,26 @@ local function stepHazards(self, _t: number)
 	for i, el in hz.elements or {} do
 		local key = el.kind .. i
 		local what = periodic(self, key, el, elapsed)
-		if what == "warn" then
-			self:broadcast(
-				"hazardWarn",
-				{ kind = el.kind, inSeconds = math.max(el.warning or 0, Config.Stadiums.MinWarning) }
-			)
+		if what == "warn" and el.kind == "Ola" and not ctx.LiveOps.switchOn("OlaPlaya") then
+			continue -- [U-17] con la ola apagada tampoco se avisa (antes sonaba un aviso que no llegaba a nada)
+		elseif what == "warn" then
+			-- [U-17] El aviso lleva su hora del servidor y queda en los atributos de la arena: el ambiente del
+			-- cliente (Arena/StadiumPresenter) se sincroniza con ella y quien entra tarde cae en la misma pose.
+			local at = Workspace:GetServerTimeNow()
+			local inSeconds = math.max(el.warning or 0, Config.Stadiums.MinWarning)
+			local model = self.arena.model
+			model:SetAttribute("HzKind", el.kind)
+			model:SetAttribute("HzWarnFor", inSeconds)
+			model:SetAttribute("HzWarnAt", at)
+			self:broadcast("hazardWarn", { kind = el.kind, inSeconds = inSeconds, at = at })
 		elseif what == "fire" and el.kind == "Ola" and not ctx.LiveOps.switchOn("OlaPlaya") then
-			continue -- [§14.3] interruptor «Ola de Playa»: la ola deja de dispararse
+			continue -- [§14.3] interruptor «Ola de Playa»: la ola deja de dispararse (el aviso en curso caduca solo)
 		elseif what == "fire" and el.kind == "Ola" then
 			-- Playa (§3.10 #11): ola en las dos bandas a la vez; empuja hacia el centro y provoca Tambaleo,
 			-- nunca Caída.
-			self:broadcast("hazard", { kind = "Ola", at = Workspace:GetServerTimeNow() })
+			local at = Workspace:GetServerTimeNow()
+			self.arena.model:SetAttribute("HzFireAt", at)
+			self:broadcast("hazard", { kind = "Ola", at = at })
 			for _, a in self:actors() do
 				local lp = self:localPos(a.root.Position)
 				if a.zone == "Arena" and not a.frozen and not BodyStates.isOut(a.state) then
@@ -1463,7 +1472,9 @@ local function stepHazards(self, _t: number)
 		elseif what == "fire" and el.kind == "Canon" then
 			-- Tejado (§3.23): los dos cañones a la vez; lo que esté en su chorro (6 studs) pasa a Lanzado con una
 			-- trayectoria fija hasta su zona de aterrizaje (radio 4). Moderado: lanza, nunca derriba directamente.
-			self:broadcast("hazard", { kind = "Canon", at = Workspace:GetServerTimeNow() })
+			local at = Workspace:GetServerTimeNow()
+			self.arena.model:SetAttribute("HzFireAt", at)
+			self:broadcast("hazard", { kind = "Canon", at = at })
 			local g = Config.Physics.Gravity
 			for _, a in self:actors() do
 				local lp = self:localPos(a.root.Position)

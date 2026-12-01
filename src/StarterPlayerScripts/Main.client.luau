@@ -1,6 +1,6 @@
 --[[
 	TRAPOBALL — arranque del cliente.
-	Estructura (DOC 10): StarterPlayerScripts/{Input, Camera, UI, RagdollVisual, CosmeticRenderer, Audio}
+	Estructura (DOC 10): StarterPlayerScripts/{Input, Camera, UI, RagdollVisual, CosmeticRenderer, Audio, Arena}
 	El cliente dibuja y envía intenciones; nunca decide nada competitivo.
 ]]
 
@@ -27,6 +27,7 @@ local Vestidor = require(Root.UI.Screens.Vestidor)
 local MetaScreens = require(Root.UI.Screens.MetaScreens)
 local MatchScreens = require(Root.UI.Screens.MatchScreens)
 local FeedbackDirector = require(Root.Feedback.FeedbackDirector)
+local StadiumPresenter = require(Root.Arena.StadiumPresenter)
 
 -- Inicialización.
 Camera.init(State)
@@ -37,6 +38,7 @@ Replay.init(State, Camera)
 Renderer.init(State)
 Audio.init(State)
 FeedbackDirector.init(State, Audio, Camera, Ragdoll) -- [Vol. III §2.21–2.24] sensación de juego
+StadiumPresenter.init(State) -- [U-17] piel del estadio y ambiente sincronizado (interruptor pieles_estadio)
 UIRoot.init(State, Theme)
 Viewport.init(State, Renderer, Animations)
 Emblem.init(State)
@@ -111,6 +113,7 @@ Input.start()
 Ragdoll.start()
 Replay.start()
 Renderer.start()
+StadiumPresenter.start()
 Audio.start()
 UIRoot.start()
 HUD.start()

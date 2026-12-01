@@ -131,6 +131,10 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 	model.Name = "Estadio_" .. stadium .. "_" .. id
 	model:SetAttribute("Stadium", stadium)
 	model:SetAttribute("Sky", skin.sky)
+	-- [U-17] Datos para la piel del cliente (Arena/StadiumPresenter): dónde está y cuánto mide ESTA cancha.
+	model:SetAttribute("Origin", origin)
+	model:SetAttribute("FieldLength", F.Length)
+	model:SetAttribute("FieldWidth", F.Width)
 	local grab = Instance.new("Folder")
 	grab.Name = "Grabbables"
 	grab.Parent = model
@@ -160,6 +164,17 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 		end
 	end
 
+	-- [U-17] Con disco de hielo (Nieve), el círculo de saque y la línea de medio campo se dibujan ENCIMA del hielo
+	-- (antes el disco, de radio 18, los tapaba) y el disco lleva un aro fino y contrastado en su borde.
+	local Lift = Config.StadiumSkins.Lift
+	local ice = nil
+	for _, el in (Config.Stadiums[stadium] and Config.Stadiums[stadium].elements) or {} do
+		if el.kind == "Hielo" then
+			ice = el
+		end
+	end
+	local circleY = if ice then Lift.overIce else Lift.line
+
 	-- Líneas: media, círculo central (radio 14 = distancia de respeto), áreas 32 × 14 y líneas de gol.
 	line(model, origin, Vector3.new(0, 0, 0), Vector3.new(0.5, 0.06, W - 1), skin.line)
 	local radius = F.CenterCircleRadius
@@ -172,12 +187,41 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 		local seg = part(model, {
 			name = "Circulo",
 			size = Vector3.new(0.5, 0.06, (p1 - p0).Magnitude + 0.1),
-			cframe = CFrame.lookAt(origin + mid + Vector3.new(0, 0.03, 0), origin + p1 + Vector3.new(0, 0.03, 0)),
+			cframe = CFrame.lookAt(origin + mid + Vector3.new(0, circleY, 0), origin + p1 + Vector3.new(0, circleY, 0)),
 			color = skin.line,
 			collide = false,
 			query = false,
 		})
 		seg.Parent = deco
+	end
+	if ice then
+		local c = StadiumDefinition.toLocal(ice.center)
+		local centre = Vector3.new(c.x, 0, c.z)
+		-- Tramo de la línea de medio campo que cruza el disco, a la altura del círculo.
+		part(deco, {
+			name = "LineaHielo",
+			size = Vector3.new(0.5, 0.06, ice.radius * 2 - 0.5),
+			cframe = CFrame.new(origin + centre + Vector3.new(0, circleY, 0)),
+			color = skin.line,
+			collide = false,
+			query = false,
+		})
+		-- Aro del borde del disco: el límite de la zona resbaladiza se lee durante todo el partido.
+		local R = Config.StadiumSkins.IceRim
+		for i = 0, R.segments - 1 do
+			local a0 = (i / R.segments) * math.pi * 2
+			local a1 = ((i + 1) / R.segments) * math.pi * 2
+			local p0 = centre + Vector3.new(math.cos(a0) * ice.radius, Lift.rim, math.sin(a0) * ice.radius)
+			local p1 = centre + Vector3.new(math.cos(a1) * ice.radius, Lift.rim, math.sin(a1) * ice.radius)
+			part(deco, {
+				name = "AroHielo",
+				size = Vector3.new(R.width, 0.06, (p1 - p0).Magnitude + 0.1),
+				cframe = CFrame.lookAt(origin + (p0 + p1) / 2, origin + p1),
+				color = R.color,
+				collide = false,
+				query = false,
+			})
+		end
 	end
 	for _, sgn in { -1, 1 } do
 		local gx = sgn * hx

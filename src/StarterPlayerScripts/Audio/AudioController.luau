@@ -397,7 +397,7 @@ function AudioController.start()
 		then
 			AudioController.cue("aviso")
 		elseif kind == "hazard" then
-			AudioController.play(if payload.kind == "ola" then "ola" else "canonAire")
+			AudioController.play(if payload.kind == "Ola" then "ola" else "canonAire")
 		elseif kind == "presentation" then
 			ensureCrowd(true)
 		elseif kind == "results" then

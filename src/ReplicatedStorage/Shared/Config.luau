@@ -116,6 +116,7 @@ Config.CHANGELOG = {
 			"U-09",
 			"U-10",
 			"U-11",
+			"U-17", -- estadios: adaptador de pieles (Playa, Nieve, Tejado), ambiente sincronizado con los peligros y aro del hielo
 			"U-15", -- director de dinámicas (de una en una, con calma y bolsas sin repetir) y energía un 50 % más larga
 			"U-14", -- Biblia 4D, lote 1: resolvedor único de apariencia, moldes en Roblox (malla importada o maqueta) y lastre
 			"U-13", -- pantalla limpia en partido: solo avisos de eventos y goles
@@ -1478,6 +1479,12 @@ Config.LiveOps = {
 		UnirRegiones = { default = false, off = "Se activa la cola global si la población cae" }, -- encendido = cola global
 		-- [U-11 / prompt 24] Personajes de las láminas (moldes). Apagado: todos se ven y se validan como el M-00.
 		moldes_activos = { default = false, off = "Todos los Blanditos se ven como el clásico (M-00)" },
+		-- [U-17] Pieles de estadio y ambiente sincronizado (Config.StadiumSkins). Apagado: el estadio se ve con el
+		-- constructor clásico y los peligros solo avisan con el rótulo y el sonido de siempre.
+		pieles_estadio = {
+			default = false,
+			off = "Los estadios se ven con el constructor clásico, sin piel ni ambiente",
+		},
 	},
 	-- [§14.4] Señales y umbrales de alerta (las comprueba Logic/AlertRules; ver docs/ALERTAS.md).
 	Alerts = {
@@ -3425,6 +3432,125 @@ Config.Experiments = {
 Config.Dev = {
 	StudioFreePurchases = true, -- en Studio, sin IDs de productos, simula compras para probar el flujo
 	StudioSkipTutorial = false,
+}
+
+---------------------------------------------------------------------------
+-- [U-17] Pieles de estadio («TRAPOBALL · Estadios: modelado y producción», 22 pp.).
+-- La piel es SOLO presentación: el constructor (ArenaBuilder) sigue creando suelo, límites, agarres, redes y
+-- colchonetas, y la piel se monta encima, una por arena, en `Estadio > Deco > Piel`. Las cifras marcadas «PDF»
+-- salen del documento; las marcadas [PROTO] son de este adaptador y se ajustan al ver el arte en Studio.
+-- Lógica pura: Logic/StadiumSkin. Cliente: Arena/SkinMount y Arena/StadiumPresenter. Registro: AssetRegistry.
+---------------------------------------------------------------------------
+Config.StadiumSkins = {
+	Switch = "pieles_estadio", -- interruptor de LiveOps (apagado por defecto: camino clásico intacto)
+	Sedes = { "Playa", "Nieve", "Tejado" },
+	Folder = "Piel", -- carpeta de la piel dentro de `Deco` (PDF p. 18)
+	Tier = "Movil", -- [PDF p. 17] el GLB «Móvil · partido» es el único que se monta en un partido; «Alta» es de referencia
+	Template = { length = 112, width = 64 }, -- [PDF p. 3] tapiz de la plantilla: 112 × 64 con el pivote en su centro, y = 0
+	TriangleBudget = 45000, -- [encargo §6] por sede, contado DESPUÉS de repetir módulos
+	MaxMounted = 1, -- [PDF p. 18] un GLB activo por sede: cada cliente monta solo la piel de SU arena
+	-- Ejes del archivo (Blender: +Z arriba, +Y = −Z del campo) → Roblox (Y arriba). Tomate queda en −X.
+	Axis = { x = { "x", 1 }, y = { "z", 1 }, z = { "y", -1 } },
+	-- Capas de la piel (PDF p. 18) y qué se hace con cada una al cambiar el tamaño de la cancha:
+	--   estirar   → solo la superficie; la tela se repite (la puntada mide lo mismo)
+	--   recolocar → se mueve con su línea de gol; no cambia de tamaño (portería 40 × 21, marco 6, red 9)
+	--   repetir   → se repite por sectores a lo largo de la banda o del fondo
+	--   alejar    → se separa lo que crece el campo, sin estirarse ni repetirse
+	--   anclar    → sigue al punto del campo al que pertenece (banda, esquina, cañón)
+	Layers = {
+		{ name = "Campo", op = "estirar" },
+		{ name = "Metas", op = "recolocar" },
+		{ name = "Gradas", op = "repetir" },
+		{ name = "Telon", op = "alejar" },
+		{ name = "Animados", op = "anclar" },
+	},
+	LowQualitySkip = { "Telon" }, -- [PROTO] en calidad Baja no se monta el telón lejano; las señales se conservan
+	AnimatedPrefixes = { Ola = "Ola_", Fuelle = "Fuelle_", Banderin = "Banderin_" }, -- [PDF p. 18] nodos animados por nombre
+	ModuleLength = 16, -- [PDF p. 5] módulo de grada (fila de hamacas) en studs
+	StitchTile = 4, -- [PROTO] studs por repetición de la tela del tapiz (se confirma con Mapas/Valores_PBR)
+	EndGap = 1e-3, -- tolerancia al comprobar que los sectores repetidos casan sin hueco
+	FitTolerance = 0.5, -- [PROTO] studs: si el tapiz importado no mide 112 × 64 centrado en el pivote, la piel no se monta
+	PivotMarker = "Pivote", -- pieza o Attachment opcional que marca el centro del tapiz en la plantilla
+	NoRepeatAttribute = "NoRepetir", -- sector de grada que no se repite (solo se aleja con su lado)
+	-- Nombres de las piezas dentro de un nodo animado: la base no se mueve, la espuma cambia de opacidad y la
+	-- boquilla se enciende. El resto del nodo sigue la pose.
+	NodeParts = { fixed = "Zocalo", foam = "Espuma", glow = "Boquilla" },
+	-- Si la piel (o su maqueta) trae el nodo animado, la pieza nativa que ocupa su sitio se oculta en el cliente.
+	HideForNode = { Fuelle = { "CanonAireA", "CanonAireB" } },
+	-- Piezas nativas que la piel puede tapar (solo se ocultan EN EL CLIENTE con LocalTransparencyModifier: la
+	-- colisión, las consultas, TB_Grabbable y TB_Floor no cambian). Solo se ocultan si la piel trae esa capa.
+	HideNative = {
+		Campo = { "CampoBase", "SueloPorteria" },
+		Metas = { "Poste", "Larguero", "RedLateral", "RedTecho", "RedFondoElastica", "MarcoFondo" },
+		Gradas = { "Grada", "Peluche", "BanquilloRespaldo", "ParedHinchable", "ParedFondo" },
+		Telon = { "Edificio", "Ventanas", "Exterior", "ExteriorFondo" },
+	},
+	-- Piezas firma (torres con flotador, muñecos, antenas y chimeneas): la original agarrable se conserva en
+	-- Grabbables y solo se oculta si la plantilla lleva el atributo `OcultaFirmas` (se pone en Studio tras comprobar
+	-- que la pieza de la piel coincide con el agarre).
+	SignatureAttribute = "OcultaFirmas",
+	Signature = { "TorreHinchable", "FlotadorTorre", "MunecoNieve", "MunecoNieveCabeza", "Antena", "Chimenea" },
+	-- Nunca se ocultan: líneas, círculo, colchonetas, límites y marcadores de peligro (encargo §3).
+	KeepNative = {
+		"Linea",
+		"Circulo",
+		"Colchoneta",
+		"Limite",
+		"TechoInvisible",
+		"BandaGoma",
+		"BandaArena",
+		"PistaHielo",
+		"AroHielo",
+		"Aterrizaje",
+		"Banquillo",
+	},
+	-- Alturas de las marcas sobre el tapiz para que nada parpadee (z-fighting): cada capa, 0,01 por encima de la anterior.
+	Lift = { band = 0.02, line = 0.03, marker = 0.04, overIce = 0.22, rim = 0.23 }, -- [PROTO]
+	-- Nieve (encargo §3): círculo de saque dibujado SOBRE el disco de hielo y aro fino contrastado en su borde.
+	IceRim = { width = 0.5, segments = 48, color = Color3.fromRGB(85, 119, 153) }, -- #557799 Denim [PDF p. 8]
+	-- Ambiente sincronizado con los avisos y disparos del servidor (encargo §5). Tiempos del clip de 2 s a 24 fps.
+	Presentation = {
+		ExpireGrace = 0.6, -- [PROTO] un aviso sin disparo (LiveOps apagó la ola) caduca a los 0,6 s de la hora prevista
+		FadeOut = 0.5, -- [PROTO] salida suave de un aviso caducado
+		Ola = {
+			crest = 0.56, -- [PDF p. 7] la cresta sube 0,56 studs…
+			rise = 0.5, -- … con el máximo a 0,5 s del disparo…
+			settle = 1.5, -- … y se asienta a 1,5 s
+			warnSwell = 0.15, -- [PROTO] durante el aviso la espuma asoma el 15 % de la cresta
+			foam = Color3.fromRGB(254, 240, 222), -- espuma: Borrega #FEF0DE [PDF p. 8]
+			water = Color3.fromRGB(83, 185, 170), -- Menta #53B9AA [PDF p. 4]
+			deep = Color3.fromRGB(49, 138, 151), -- Mar #318A97 [PDF p. 4]
+		},
+		Fuelle = {
+			compress = 0.78, -- [PDF p. 15] el fuelle se comprime al 78 %…
+			expand = 1.09, -- … y se expande al 109 %…
+			expandTime = 0.125, -- … en 0,125 s (de 0,875 a 1,0 s del clip)
+			settle = 1.0, -- [PROTO] vuelve al 100 % en 1 s
+			body = Color3.fromRGB(128, 61, 73), -- Ciruela #803D49 [PDF p. 12]
+			rim = Color3.fromRGB(182, 124, 72), -- Cobre #B67C48 [PDF p. 12]
+			warn = Color3.fromRGB(234, 196, 121), -- Ámbar #EAC479 [PDF p. 12]
+			size = 5, -- [PROTO] maqueta del fuelle: como el cañón nativo (5 studs)
+		},
+		Banderin = { period = 2, forward = 6.3, back = 5.2 }, -- [PDF p. 11] +6,3° a 0,5 s y −5,2° a 1,5 s
+		-- Movimiento reducido y calidad Baja: la señal se conserva con silueta y contraste, sin movimiento.
+		Static = { warnOpacity = 0.35, fireOpacity = 0.9, hold = 0.6 }, -- [PROTO]
+	},
+	-- Medidas de los GLB entregadas en el documento (p. 17). No se han podido volver a medir: el directorio
+	-- ESTADIOS_TRAPOBALL no estaba en la sesión. `layers` (triángulos por capa) queda pendiente de mediciones.json.
+	Models = {
+		Playa = {
+			Alta = { triangles = 283234, meshes = 477, maxMesh = 15400, channels = 4 },
+			Movil = { triangles = 36679, meshes = 150, maxMesh = 3740, channels = 4 },
+		},
+		Nieve = {
+			Alta = { triangles = 375568, meshes = 301, maxMesh = 15400, channels = 2 },
+			Movil = { triangles = 41684, meshes = 130, maxMesh = 4264, channels = 2 },
+		},
+		Tejado = {
+			Alta = { triangles = 357280, meshes = 543, maxMesh = 15400, channels = 4 },
+			Movil = { triangles = 36701, meshes = 168, maxMesh = 3356, channels = 4 },
+		},
+	},
 }
 
 ---------------------------------------------------------------------------

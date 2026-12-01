@@ -72,12 +72,48 @@ AssetRegistry.Balls = {
 	BL04 = { bible = "B-04", bibleName = "Élite", page = 119 },
 }
 
--- Estadios: decoración modular fuera de juego; el constructor y las coordenadas vigentes mandan.
+--[[
+	Estadios [U-17] («TRAPOBALL · Estadios: modelado y producción», 22 pp.). Decoración modular fuera de juego: el
+	constructor (ArenaBuilder) y las coordenadas vigentes mandan; la piel solo viste.
+	`bible`/`page` = Biblia 4D; `doc` = páginas del documento de estadios; `template` = nombre de la plantilla en
+	`ReplicatedStorage/TB_Assets/Estadios` (la deja ahí quien importa el GLB móvil en Studio); `source` = archivo del
+	paquete ESTADIOS_TRAPOBALL del que sale. `sourceConfirmed` es false cuando el nombre del archivo NO aparece en el
+	documento y se ha puesto por analogía con el de Playa.
+	`yaw` y `scale` corrigen el giro y la unidad del archivo si al importar no salen como dice el documento.
+	`pending` = lo que falta para dar la sede por integrada. Nada de esto es un recurso publicado: no hay IDs.
+]]
+local function stadium(bible: string, page: number, doc: string, sede: string, confirmed: boolean)
+	return {
+		bible = bible,
+		page = page,
+		doc = doc,
+		template = sede .. "_Movil",
+		reference = sede .. "_Alta", -- GLB de referencia: no se monta en partido
+		source = sede .. "_Movil.glb",
+		sourceConfirmed = confirmed,
+		pivot = "centro del tapiz, y = 0; Tomate en −X", -- [doc p. 3 y 18]
+		yaw = 0, -- giro en grados para que la meta de Tomate quede en −X (se confirma al importar)
+		scale = 1, -- studs por unidad del archivo (se calibra con el tapiz de 112 studs)
+		pending = {
+			"paquete ESTADIOS_TRAPOBALL (no estaba en la sesión)",
+			"importar el GLB móvil en una copia de Studio (3D Importer) y dejar la plantilla en TB_Assets/Estadios",
+			"sha256 y triángulos por capa de Produccion/mediciones.json",
+			"anclajes de Produccion/anclajes.json",
+			"IDs de malla y de textura que devuelva Studio al importar",
+		},
+	}
+end
 AssetRegistry.Stadiums = {
-	Playa = { bible = "S-01", page = 125 },
-	Nieve = { bible = "S-02", page = 129 },
-	Tejado = { bible = "S-03", page = 133 },
+	Playa = stadium("S-01", 125, "pp. 4–7", "Playa", true), -- «Playa_Movil.glb» se nombra en el encargo (p. 20)
+	Nieve = stadium("S-02", 129, "pp. 8–11", "Nieve", false),
+	Tejado = stadium("S-03", 133, "pp. 12–15", "Tejado", false),
 }
+
+-- Nombre de la plantilla de la piel de una sede ("" si la sede no tiene piel registrada).
+function AssetRegistry.stadiumTemplate(sede: string): string
+	local e = (AssetRegistry.Stadiums :: any)[sede]
+	return if e then e.template else ""
+end
 
 --[[
 	Activos importados de verdad. Vacío mientras nadie importe: NO escribir aquí nada que no exista.

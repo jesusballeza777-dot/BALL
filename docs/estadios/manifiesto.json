@@ -1,0 +1,628 @@
+{
+  "config": "3.0.0",
+  "generado_con": "lune run scripts/export_estadios.luau",
+  "interruptor": {
+    "nombre": "pieles_estadio",
+    "por_defecto": false
+  },
+  "jerarquia": "Estadio > Deco > Piel > Campo, Metas, Gradas, Telon, Animados",
+  "nunca_se_ocultan": [
+    "Linea",
+    "Circulo",
+    "Colchoneta",
+    "Limite",
+    "TechoInvisible",
+    "BandaGoma",
+    "BandaArena",
+    "PistaHielo",
+    "AroHielo",
+    "Aterrizaje",
+    "Banquillo"
+  ],
+  "plantilla_base": {
+    "area": {
+      "ancho": 64,
+      "fondo": 14
+    },
+    "colchonetas": {
+      "cantidad": 4,
+      "centros_x": [
+        -28,
+        28
+      ],
+      "centros_z": [
+        -18,
+        18
+      ],
+      "medida": [
+        9,
+        1.2,
+        7
+      ]
+    },
+    "modulo_grada": 16,
+    "pared": 6,
+    "porteria": {
+      "alto": 21,
+      "ancho": 40,
+      "marco": 6,
+      "poste": 1,
+      "red": 9
+    },
+    "tapiz": {
+      "ancho": 64,
+      "largo": 112
+    },
+    "techo": 40
+  },
+  "prefijos_animados": {
+    "Banderin": "Banderin_",
+    "Fuelle": "Fuelle_",
+    "Ola": "Ola_"
+  },
+  "presupuesto_triangulos": 45000,
+  "se_ocultan_solo_en_el_cliente": {
+    "Campo": [
+      "CampoBase",
+      "SueloPorteria"
+    ],
+    "Gradas": [
+      "Grada",
+      "Peluche",
+      "BanquilloRespaldo",
+      "ParedHinchable",
+      "ParedFondo"
+    ],
+    "Metas": [
+      "Poste",
+      "Larguero",
+      "RedLateral",
+      "RedTecho",
+      "RedFondoElastica",
+      "MarcoFondo"
+    ],
+    "Telon": [
+      "Edificio",
+      "Ventanas",
+      "Exterior",
+      "ExteriorFondo"
+    ]
+  },
+  "sedes": {
+    "Nieve": {
+      "biblia": "S-02",
+      "capas": [
+        {
+          "name": "Campo",
+          "op": "estirar"
+        },
+        {
+          "name": "Metas",
+          "op": "recolocar"
+        },
+        {
+          "name": "Gradas",
+          "op": "repetir"
+        },
+        {
+          "name": "Telon",
+          "op": "alejar"
+        },
+        {
+          "name": "Animados",
+          "op": "anclar"
+        }
+      ],
+      "documento": "TRAPOBALL_Estadios_Modelado_y_Produccion.pdf, pp. 8–11",
+      "elementos": [
+        {
+          "aro": {
+            "ancho": 0.5,
+            "color": "#557799",
+            "pieza": "AroHielo"
+          },
+          "aviso_s": 0,
+          "centro": {
+            "x": 0,
+            "z": 0
+          },
+          "fijo": true,
+          "nodos": {},
+          "periodo_s": 0,
+          "radio": 18,
+          "tipo": "Hielo"
+        }
+      ],
+      "modelo_alta": {
+        "canales_animados": 2,
+        "malla_mayor": 15400,
+        "mallas": 301,
+        "triangulos": 375568,
+        "uso": "referencia; no se monta en partido"
+      },
+      "modelo_movil": {
+        "canales_animados": 2,
+        "fuente": "documento p. 17 (no se ha vuelto a medir)",
+        "malla_mayor": 4264,
+        "mallas": 130,
+        "triangulos": 41684,
+        "triangulos_por_capa": "PENDIENTE"
+      },
+      "pendiente": [
+        "paquete ESTADIOS_TRAPOBALL (no estaba en la sesión)",
+        "importar el GLB móvil en una copia de Studio (3D Importer) y dejar la plantilla en TB_Assets/Estadios",
+        "sha256 y triángulos por capa de Produccion/mediciones.json",
+        "anclajes de Produccion/anclajes.json",
+        "IDs de malla y de textura que devuelva Studio al importar"
+      ],
+      "piezas_firma": [
+        {
+          "agarrable": true,
+          "pieza": "MunecoNieve",
+          "radio": 2,
+          "x": -51,
+          "z": -27
+        },
+        {
+          "agarrable": true,
+          "pieza": "MunecoNieve",
+          "radio": 2,
+          "x": 51,
+          "z": -27
+        },
+        {
+          "agarrable": true,
+          "pieza": "MunecoNieve",
+          "radio": 2,
+          "x": -51,
+          "z": 27
+        },
+        {
+          "agarrable": true,
+          "pieza": "MunecoNieve",
+          "radio": 2,
+          "x": 51,
+          "z": 27
+        }
+      ],
+      "pivote": {
+        "descripcion": "centro del tapiz, y = 0; Tomate en −X",
+        "ejes_del_archivo": "Blender: +Z arriba, +Y = −Z del campo; en el lugar: Y arriba, Tomate en −X",
+        "escala_studs_por_unidad": 1,
+        "giro_grados": 0,
+        "marcador_opcional": "Pivote",
+        "posicion": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "tolerancia_studs": 0.5
+      },
+      "plantilla": {
+        "archivo_origen": "Nieve_Movil.glb",
+        "existe_en_el_lugar": false,
+        "ids_de_roblox": "PENDIENTE",
+        "importado": false,
+        "nombre": "Nieve_Movil",
+        "nombre_de_archivo_confirmado": false,
+        "ruta_en_el_lugar": "ReplicatedStorage/TB_Assets/Estadios/Nieve_Movil",
+        "sha256": "PENDIENTE"
+      },
+      "por_cancha": [
+        {
+          "ancho": 64,
+          "cabe": true,
+          "cancha": "Base (Roblox hoy)",
+          "largo": 112,
+          "linea_de_gol_x": 56,
+          "motivo": "",
+          "presupuesto": 45000,
+          "repeticiones_tela_ancho": 16,
+          "repeticiones_tela_largo": 28,
+          "sectores_banda": 1,
+          "sectores_casan": true,
+          "sectores_fondo": 1,
+          "triangulos": 41684,
+          "triangulos_exactos": true
+        },
+        {
+          "ancho": 192,
+          "cabe": false,
+          "cancha": "Amplio (vista previa)",
+          "largo": 336,
+          "linea_de_gol_x": 168,
+          "motivo": "cota_superior_excede",
+          "presupuesto": 45000,
+          "repeticiones_tela_ancho": 48,
+          "repeticiones_tela_largo": 84,
+          "sectores_banda": 3,
+          "sectores_casan": true,
+          "sectores_fondo": 3,
+          "triangulos": 125052,
+          "triangulos_exactos": false
+        },
+        {
+          "ancho": 256,
+          "cabe": false,
+          "cancha": "Gigante (vista previa)",
+          "largo": 448,
+          "linea_de_gol_x": 224,
+          "motivo": "cota_superior_excede",
+          "presupuesto": 45000,
+          "repeticiones_tela_ancho": 64,
+          "repeticiones_tela_largo": 112,
+          "sectores_banda": 4,
+          "sectores_casan": true,
+          "sectores_fondo": 4,
+          "triangulos": 166736,
+          "triangulos_exactos": false
+        }
+      ]
+    },
+    "Playa": {
+      "biblia": "S-01",
+      "capas": [
+        {
+          "name": "Campo",
+          "op": "estirar"
+        },
+        {
+          "name": "Metas",
+          "op": "recolocar"
+        },
+        {
+          "name": "Gradas",
+          "op": "repetir"
+        },
+        {
+          "name": "Telon",
+          "op": "alejar"
+        },
+        {
+          "name": "Animados",
+          "op": "anclar"
+        }
+      ],
+      "documento": "TRAPOBALL_Estadios_Modelado_y_Produccion.pdf, pp. 4–7",
+      "elementos": [
+        {
+          "asiento_s": 1.5,
+          "aviso_s": 3,
+          "banda_studs": 8,
+          "centro_banda_z": [
+            -28,
+            28
+          ],
+          "cresta_studs": 0.56,
+          "maximo_s": 0.5,
+          "nodos": [
+            "Ola_Norte",
+            "Ola_Sur"
+          ],
+          "periodo_s": 30,
+          "tipo": "Ola"
+        }
+      ],
+      "modelo_alta": {
+        "canales_animados": 4,
+        "malla_mayor": 15400,
+        "mallas": 477,
+        "triangulos": 283234,
+        "uso": "referencia; no se monta en partido"
+      },
+      "modelo_movil": {
+        "canales_animados": 4,
+        "fuente": "documento p. 17 (no se ha vuelto a medir)",
+        "malla_mayor": 3740,
+        "mallas": 150,
+        "triangulos": 36679,
+        "triangulos_por_capa": "PENDIENTE"
+      },
+      "pendiente": [
+        "paquete ESTADIOS_TRAPOBALL (no estaba en la sesión)",
+        "importar el GLB móvil en una copia de Studio (3D Importer) y dejar la plantilla en TB_Assets/Estadios",
+        "sha256 y triángulos por capa de Produccion/mediciones.json",
+        "anclajes de Produccion/anclajes.json",
+        "IDs de malla y de textura que devuelva Studio al importar"
+      ],
+      "piezas_firma": [
+        {
+          "agarrable": true,
+          "pieza": "FlotadorTorre",
+          "radio": 3,
+          "x": -52,
+          "z": -28
+        },
+        {
+          "agarrable": true,
+          "pieza": "FlotadorTorre",
+          "radio": 3,
+          "x": 52,
+          "z": -28
+        },
+        {
+          "agarrable": true,
+          "pieza": "FlotadorTorre",
+          "radio": 3,
+          "x": -52,
+          "z": 28
+        },
+        {
+          "agarrable": true,
+          "pieza": "FlotadorTorre",
+          "radio": 3,
+          "x": 52,
+          "z": 28
+        }
+      ],
+      "pivote": {
+        "descripcion": "centro del tapiz, y = 0; Tomate en −X",
+        "ejes_del_archivo": "Blender: +Z arriba, +Y = −Z del campo; en el lugar: Y arriba, Tomate en −X",
+        "escala_studs_por_unidad": 1,
+        "giro_grados": 0,
+        "marcador_opcional": "Pivote",
+        "posicion": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "tolerancia_studs": 0.5
+      },
+      "plantilla": {
+        "archivo_origen": "Playa_Movil.glb",
+        "existe_en_el_lugar": false,
+        "ids_de_roblox": "PENDIENTE",
+        "importado": false,
+        "nombre": "Playa_Movil",
+        "nombre_de_archivo_confirmado": true,
+        "ruta_en_el_lugar": "ReplicatedStorage/TB_Assets/Estadios/Playa_Movil",
+        "sha256": "PENDIENTE"
+      },
+      "por_cancha": [
+        {
+          "ancho": 64,
+          "cabe": true,
+          "cancha": "Base (Roblox hoy)",
+          "largo": 112,
+          "linea_de_gol_x": 56,
+          "motivo": "",
+          "presupuesto": 45000,
+          "repeticiones_tela_ancho": 16,
+          "repeticiones_tela_largo": 28,
+          "sectores_banda": 1,
+          "sectores_casan": true,
+          "sectores_fondo": 1,
+          "triangulos": 36679,
+          "triangulos_exactos": true
+        },
+        {
+          "ancho": 192,
+          "cabe": false,
+          "cancha": "Amplio (vista previa)",
+          "largo": 336,
+          "linea_de_gol_x": 168,
+          "motivo": "cota_superior_excede",
+          "presupuesto": 45000,
+          "repeticiones_tela_ancho": 48,
+          "repeticiones_tela_largo": 84,
+          "sectores_banda": 3,
+          "sectores_casan": true,
+          "sectores_fondo": 3,
+          "triangulos": 110037,
+          "triangulos_exactos": false
+        },
+        {
+          "ancho": 256,
+          "cabe": false,
+          "cancha": "Gigante (vista previa)",
+          "largo": 448,
+          "linea_de_gol_x": 224,
+          "motivo": "cota_superior_excede",
+          "presupuesto": 45000,
+          "repeticiones_tela_ancho": 64,
+          "repeticiones_tela_largo": 112,
+          "sectores_banda": 4,
+          "sectores_casan": true,
+          "sectores_fondo": 4,
+          "triangulos": 146716,
+          "triangulos_exactos": false
+        }
+      ]
+    },
+    "Tejado": {
+      "biblia": "S-03",
+      "capas": [
+        {
+          "name": "Campo",
+          "op": "estirar"
+        },
+        {
+          "name": "Metas",
+          "op": "recolocar"
+        },
+        {
+          "name": "Gradas",
+          "op": "repetir"
+        },
+        {
+          "name": "Telon",
+          "op": "alejar"
+        },
+        {
+          "name": "Animados",
+          "op": "anclar"
+        }
+      ],
+      "documento": "TRAPOBALL_Estadios_Modelado_y_Produccion.pdf, pp. 12–15",
+      "elementos": [
+        {
+          "aviso_s": 2,
+          "compresion": 0.78,
+          "expansion": 1.09,
+          "expansion_s": 0.125,
+          "fuelles": [
+            {
+              "mira_a": {
+                "x": 24,
+                "y": 0,
+                "z": 12
+              },
+              "nodo": "Fuelle_A",
+              "oculta_nativa": "CanonAireA",
+              "pivote": {
+                "x": -28,
+                "y": 0,
+                "z": -29
+              }
+            },
+            {
+              "mira_a": {
+                "x": -24,
+                "y": 0,
+                "z": -12
+              },
+              "nodo": "Fuelle_B",
+              "oculta_nativa": "CanonAireB",
+              "pivote": {
+                "x": 28,
+                "y": 0,
+                "z": 29
+              }
+            }
+          ],
+          "nodos": [
+            "Fuelle_A",
+            "Fuelle_B"
+          ],
+          "periodo_s": 20,
+          "tipo": "Canon"
+        }
+      ],
+      "modelo_alta": {
+        "canales_animados": 4,
+        "malla_mayor": 15400,
+        "mallas": 543,
+        "triangulos": 357280,
+        "uso": "referencia; no se monta en partido"
+      },
+      "modelo_movil": {
+        "canales_animados": 4,
+        "fuente": "documento p. 17 (no se ha vuelto a medir)",
+        "malla_mayor": 3356,
+        "mallas": 168,
+        "triangulos": 36701,
+        "triangulos_por_capa": "PENDIENTE"
+      },
+      "pendiente": [
+        "paquete ESTADIOS_TRAPOBALL (no estaba en la sesión)",
+        "importar el GLB móvil en una copia de Studio (3D Importer) y dejar la plantilla en TB_Assets/Estadios",
+        "sha256 y triángulos por capa de Produccion/mediciones.json",
+        "anclajes de Produccion/anclajes.json",
+        "IDs de malla y de textura que devuelva Studio al importar"
+      ],
+      "piezas_firma": [
+        {
+          "agarrable": true,
+          "pieza": "Antena",
+          "radio": 0.5,
+          "x": -50,
+          "z": -26
+        },
+        {
+          "agarrable": true,
+          "pieza": "Antena",
+          "radio": 0.5,
+          "x": 50,
+          "z": 26
+        },
+        {
+          "agarrable": true,
+          "pieza": "Chimenea",
+          "radio": 1.5,
+          "x": 0,
+          "z": -30
+        },
+        {
+          "agarrable": true,
+          "pieza": "Chimenea",
+          "radio": 1.5,
+          "x": 0,
+          "z": 30
+        }
+      ],
+      "pivote": {
+        "descripcion": "centro del tapiz, y = 0; Tomate en −X",
+        "ejes_del_archivo": "Blender: +Z arriba, +Y = −Z del campo; en el lugar: Y arriba, Tomate en −X",
+        "escala_studs_por_unidad": 1,
+        "giro_grados": 0,
+        "marcador_opcional": "Pivote",
+        "posicion": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "tolerancia_studs": 0.5
+      },
+      "plantilla": {
+        "archivo_origen": "Tejado_Movil.glb",
+        "existe_en_el_lugar": false,
+        "ids_de_roblox": "PENDIENTE",
+        "importado": false,
+        "nombre": "Tejado_Movil",
+        "nombre_de_archivo_confirmado": false,
+        "ruta_en_el_lugar": "ReplicatedStorage/TB_Assets/Estadios/Tejado_Movil",
+        "sha256": "PENDIENTE"
+      },
+      "por_cancha": [
+        {
+          "ancho": 64,
+          "cabe": true,
+          "cancha": "Base (Roblox hoy)",
+          "largo": 112,
+          "linea_de_gol_x": 56,
+          "motivo": "",
+          "presupuesto": 45000,
+          "repeticiones_tela_ancho": 16,
+          "repeticiones_tela_largo": 28,
+          "sectores_banda": 1,
+          "sectores_casan": true,
+          "sectores_fondo": 1,
+          "triangulos": 36701,
+          "triangulos_exactos": true
+        },
+        {
+          "ancho": 192,
+          "cabe": false,
+          "cancha": "Amplio (vista previa)",
+          "largo": 336,
+          "linea_de_gol_x": 168,
+          "motivo": "cota_superior_excede",
+          "presupuesto": 45000,
+          "repeticiones_tela_ancho": 48,
+          "repeticiones_tela_largo": 84,
+          "sectores_banda": 3,
+          "sectores_casan": true,
+          "sectores_fondo": 3,
+          "triangulos": 110103,
+          "triangulos_exactos": false
+        },
+        {
+          "ancho": 256,
+          "cabe": false,
+          "cancha": "Gigante (vista previa)",
+          "largo": 448,
+          "linea_de_gol_x": 224,
+          "motivo": "cota_superior_excede",
+          "presupuesto": 45000,
+          "repeticiones_tela_ancho": 64,
+          "repeticiones_tela_largo": 112,
+          "sectores_banda": 4,
+          "sectores_casan": true,
+          "sectores_fondo": 4,
+          "triangulos": 146804,
+          "triangulos_exactos": false
+        }
+      ]
+    }
+  }
+}
