@@ -12462,9 +12462,10 @@ const EST = {
 		Costura: 28, // studs entre las costuras de los paños del tapiz (la rejilla nace en el centro: no se estira)
 		// Gradas por módulos de Config.StadiumSkins.ModuleLength studs, sobre los mismos escalones que el público (buildCrowd,
 		// 05i_u09fx.js): niveles en banda y en fondo, fondo de cada nivel, alto del primero, subida por nivel, distancia de
-		// la pared al frente (banda, fondo), lo que sobresale la grada de banda por cada lado y el lado del atlas (px).
-		Grada: { niveles: [5, 3], fondo: 5, alto0: 3, sube: 2.4, frente: [11.5, 15.5], margen: 10, atlas: 512 },
-		Hamaca: { porModulo: 5, ancho: 2.6, alto: 2.6, cae: 1.3, pie: 2.6 }, // Playa: hamacas por nivel y módulo; lona (ancho, alto), lo que se tumba y distancia al frente del nivel
+		// la pared al frente (banda, fondo), lo que sobresale la grada de banda por cada lado, el lado del atlas (px) y lo que
+		// queda el asiento por debajo de los pies del público (para que no se corten).
+		Grada: { niveles: [5, 3], fondo: 5, alto0: 3, sube: 2.4, frente: [11.5, 15.5], margen: 10, atlas: 512, hunde: 0.12 },
+		Hamaca: { porModulo: 5, ancho: 2.6, alto: 2.6, cae: 1.2, pie: 3.1 }, // Playa: hamacas por nivel y módulo; lona (ancho, alto), lo que se tumba y distancia al frente del nivel
 		Sombrilla: { radio: 5.4, alto: 1.9, palo: 7.6, gajos: 8 }, // Playa: una por módulo de banda (y una cada dos en los fondos)
 		Marquesina: { vuelo: 6.5, alto: 7.2, cae: 2.2, faldon: 0.8 }, // Tejado: toldo plegado sobre la última fila (no tapa al público)
 		Cresta: { ancho: 3, base: 0.6, onda: 0.4, tramo: 2, hundida: 0.25 }, // Playa: cordón de la ola sobre la pared (ancho, alto medio, amplitud, tramo de malla, encaje en el lomo)
@@ -14582,15 +14583,17 @@ function sedeModuloGeo(n, o) {
 	const Gd = SD.Grada, L = SKS.ModuleLength, hx = L / 2, M = sedeMalla(), D = n * Gd.fondo, lip = o.mullido ? 0.35 : 0, dome = o.mullido ? 0.3 : 0;
 	let y0 = 0;
 	for (let i = 0; i < n; i++) {
-		const d0 = i * Gd.fondo, d1 = d0 + Gd.fondo, y1 = Gd.alto0 + i * Gd.sube, u0 = (o.salto || 0) * i, u1 = u0 + 1, df = d0 - lip;
-		M.quad([hx, y0, d0], [-hx, y0, d0], [-hx, y1, df], [hx, y1, df], [u1, sedeV('B', 1 - (y1 - y0) / Gd.alto0), u0, sedeV('B', 1)]); // frente
+		// El asiento queda `hunde` studs por debajo de los pies del público (el cojín, además, su abombado): así ningún
+		// aficionado atraviesa la tela y no hay cortes entre piezas casi paralelas.
+		const d0 = i * Gd.fondo, d1 = d0 + Gd.fondo, yp = Gd.alto0 + i * Gd.sube, y1 = yp - Gd.hunde - dome, u0 = (o.salto || 0) * i, u1 = u0 + 1, df = d0 - lip;
+		M.quad([hx, y0, d0], [-hx, y0, d0], [-hx, y1, df], [hx, y1, df], [u1, sedeV('B', Math.max(0, 1 - (y1 - y0) / Gd.alto0)), u0, sedeV('B', 1)]); // frente
 		if (dome) { // asiento abombado (cojín): sube hasta el centro y vuelve a bajar
 			const dm = (d0 + d1) / 2;
 			M.quad([-hx, y1 + dome, dm], [hx, y1 + dome, dm], [hx, y1, df], [-hx, y1, df], [u0, sedeV('A', 0.5), u1, sedeV('A', 0)]);
 			M.quad([-hx, y1, d1], [hx, y1, d1], [hx, y1 + dome, dm], [-hx, y1 + dome, dm], [u0, sedeV('A', 1), u1, sedeV('A', 0.5)]);
 		} else M.quad([-hx, y1, d1], [hx, y1, d1], [hx, y1, d0], [-hx, y1, d0], [u0, sedeV('A', 1), u1, sedeV('A', 0)]);
 		if (o.hamacas) { // Playa: fila de hamacas (lona tumbada hacia atrás) detrás de los aficionados de este nivel
-			const H = SD.Hamaca, step = L / H.porModulo, zb = d0 + H.pie, yb = y1 + 0.25;
+			const H = SD.Hamaca, step = L / H.porModulo, zb = d0 + H.pie, yb = yp + 0.25;
 			for (let k = 0; k < H.porModulo; k++) {
 				const xc = -hx + (k + 0.5) * step, j = (k + 2 * i) % 5, e = 0.004;
 				M.quad([xc + H.ancho / 2, yb, zb], [xc - H.ancho / 2, yb, zb], [xc - H.ancho / 2, yb + H.alto, zb + H.cae], [xc + H.ancho / 2, yb + H.alto, zb + H.cae], [(j + 1) / 5 - e, sedeV('C', 0), j / 5 + e, sedeV('C', 1)]);
@@ -14702,14 +14705,16 @@ function sedeFuelles(K) {
 	const mats = { brillo: glowMat, apagado: glowMat.color.clone(), encendido: new THREE.Color(FU.warn), chorro: jetMat, diana: dMat };
 	for (const c of Stadium.cannons('Tejado')) {
 		const g = new THREE.Group(); g.name = SKS.AnimatedPrefixes.Fuelle + c.id; g.position.set(c.origin.x, 0, c.origin.z); g.rotation.y = Math.atan2(c.dir.x, c.dir.z);
-		const base = new THREE.Mesh(new THREE.BoxGeometry(size, 1, size + 1), wood); base.name = 'PH_Tejado_' + SKS.NodeParts.fixed; base.position.set(0, 0.5, size / 2 - 0.3); g.add(base);
-		const plate = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.12, rad * 1.12, 0.5, 14), wood); plate.name = 'PH_Tejado_Culata'; plate.rotation.x = Math.PI / 2; plate.position.set(0, y0, -0.2); g.add(plate);
-		const body = new THREE.Mesh(bellows, estLam('#ffffff', { vertexColors: true, side: THREE.DoubleSide })); body.name = 'PH_Tejado_Pliegues'; body.position.y = y0; body.scale.z = size; g.add(body);
-		const boca = new THREE.Group(); boca.position.set(0, y0, size);
+		// Zócalo fijo centrado en el cañón; la culata va en su canto trasero y los pliegues crecen desde ella hacia la diana.
+		const base = new THREE.Mesh(new THREE.BoxGeometry(size, 1, size), wood); base.name = 'PH_Tejado_' + SKS.NodeParts.fixed; base.position.set(0, 0.5, 0); g.add(base);
+		const eje = new THREE.Group(); eje.position.set(0, y0, -size / 2); g.add(eje);
+		const plate = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.12, rad * 1.12, 0.5, 14), wood); plate.name = 'PH_Tejado_Culata'; plate.rotation.x = Math.PI / 2; plate.position.z = 0.1; eje.add(plate);
+		const body = new THREE.Mesh(bellows, estLam('#ffffff', { vertexColors: true, side: THREE.DoubleSide, emissive: FU.body, emissiveIntensity: 0.22 })); body.name = 'PH_Tejado_Pliegues'; body.scale.z = size; eje.add(body);
+		const boca = new THREE.Group(); boca.position.z = size;
 		const ring = new THREE.Mesh(new THREE.TorusGeometry(rad * 1.02, 0.42, 6, 16), rimMat); ring.name = 'PH_Tejado_Aro'; boca.add(ring);
 		const tube = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.62, rad * 0.78, 0.9, 14, 1, true), estPhong(FU.rim, { side: THREE.DoubleSide, shininess: 50 })); tube.name = 'PH_Tejado_Tobera'; tube.rotation.x = Math.PI / 2; tube.position.z = 0.55; boca.add(tube);
 		const glow = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.76, 16), glowMat); glow.name = 'PH_Tejado_' + SKS.NodeParts.glow; glow.position.z = 0.6; boca.add(glow);
-		g.add(boca);
+		eje.add(boca);
 		sedeSombra([base, body, ring]);
 		K.Animados.add(g);
 		// Chorro y diana sobre el tapiz.

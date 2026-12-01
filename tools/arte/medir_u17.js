@@ -199,19 +199,69 @@ function enPagina(arg) {
 
 	// ── 5b · Parpadeo de profundidad: se dibuja la misma vista con el plano cercano de la cámara en tres sitios. La imagen
 	// proyectada es idéntica; solo cambia la cuantización del búfer de profundidad, así que cualquier píxel que cambie de
-	// color es una pareja de superficies que se pelean (z-fighting). Cámaras de comparar.
+	// color es un par de superficies que se pelean (z-fighting) o se cortan casi paralelas. Cámaras de comparar.
+	// Los que forman mancha se atribuyen a la pieza que tienen delante (pasada de identificadores, sin suavizado): así se
+	// separa lo que es de la cancha y de la piel (campo, líneas, paredes, porterías, gradas, marcas) de lo que no lo es
+	// (brazos del público que atraviesan su cuerpo, jugadores, efectos).
 	{
-		const flick = {}, fov0 = cam.fov, near0 = cam.near, shot = (k) => { cam.near = near0 * k; cam.updateProjectionMatrix(); R.render(sc, cam); return grab(); };
+		const flick = {}, manchas = {}, capas = {}, piezas = {}, fov0 = cam.fov, near0 = cam.near, shot = (k) => { cam.near = near0 * k; cam.updateProjectionMatrix(); R.render(sc, cam); return grab(); };
+		const actors = new Set(), crowd = new Set(v.crowd ? [v.crowd.body, v.crowd.head, v.crowd.arms, v.crowd.flags] : []);
+		for (const m of v.models.values()) m.root.traverse((o) => actors.add(o));
+		if (v.don) v.don.traverse((o) => actors.add(o));
+		if (v.ballMesh) actors.add(v.ballMesh);
+		const nameOf = (o) => { for (let p = o; p; p = p.parent) if (p.name) return p.name; return o.geometry.type; };
+		const capaOf = (o) => {
+			if (o === v.fieldMesh) return 'campo';
+			if (crowd.has(o)) return 'publico';
+			if (actors.has(o)) return 'jugadores';
+			for (let p = o; p; p = p.parent) { if (p === v.estGroup) return 'piel'; if (p.name && p.name.startsWith('PH_Cancha')) return 'cancha'; }
+			if (v.goalGroups) for (const g of Object.values(v.goalGroups)) for (let p = o; p; p = p.parent) if (p === g) return 'cancha';
+			return 'otros';
+		};
+		const rt = new THREE.WebGLRenderTarget(W, H), ids = [null], idMats = [], saved = [], bg = sc.background, fog = sc.fog, hook = v.fieldMesh.onBeforeRender;
+		const idPass = () => { // cada malla opaca, de un color plano que es su número
+			sc.background = new THREE.Color(0); sc.fog = null; v.fieldMesh.onBeforeRender = () => {};
+			sc.traverse((o) => {
+				if (!o.material) return;
+				const m = matOf(o); saved.push([o, o.material, o.visible, o.instanceColor]);
+				if (!o.isMesh || !seen(o) || (m.transparent && m.opacity < 0.5) || m.blending === THREE.AdditiveBlending) { o.visible = false; return; }
+				const id = ids.length; ids.push(o);
+				const im = new THREE.MeshBasicMaterial({ color: new THREE.Color((id >> 16 & 255) / 255, (id >> 8 & 255) / 255, (id & 255) / 255), fog: false, side: m.side }); idMats.push(im);
+				o.material = im; if (o.isInstancedMesh) o.instanceColor = null;
+			});
+			R.setRenderTarget(rt); R.render(sc, cam); const px = new Uint8Array(W * H * 4); R.readRenderTargetPixels(rt, 0, 0, W, H, px); R.setRenderTarget(null);
+			for (const [o, m, vis, ic] of saved) { o.material = m; o.visible = vis; if (o.isInstancedMesh) o.instanceColor = ic; }
+			saved.length = 0; sc.background = bg; sc.fog = fog; v.fieldMesh.onBeforeRender = hook;
+			return px;
+		};
 		cam.fov = 50;
 		for (const [name, [pos, look]] of Object.entries(arg.vistas)) {
 			cam.position.set(pos[0], pos[1], pos[2]); cam.lookAt(look[0], look[1], look[2]);
 			const a = shot(1), b = shot(1.07), c = shot(0.93);
-			let nbad = 0;
-			for (let i = 0; i < a.length; i += 4) { let d = 0; for (let k = 0; k < 3; k++) d = Math.max(d, Math.abs(a[i + k] - b[i + k]), Math.abs(a[i + k] - c[i + k])); if (d > 24) nbad++; }
-			flick[name] = nbad;
+			cam.near = near0; cam.updateProjectionMatrix();
+			const bad = new Uint8Array(W * H);
+			let nbad = 0, narea = 0, idpx = null;
+			for (let i = 0, q = 0; i < a.length; i += 4, q++) {
+				let d = 0; for (let k = 0; k < 3; k++) d = Math.max(d, Math.abs(a[i + k] - b[i + k]), Math.abs(a[i + k] - c[i + k]));
+				if (d > 24) { bad[q] = 1; nbad++; }
+			}
+			// Mancha: el píxel y sus tres vecinos (bloque de 2 × 2) cambian a la vez. Una arista donde dos piezas se cortan deja
+			// píxeles sueltos en fila (el suavizado de borde decide muestra a muestra); dos superficies coplanares dejan manchas.
+			for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
+				const q = y * W + x;
+				if (!(bad[q] && bad[q + 1] && bad[q + W] && bad[q + W + 1])) continue;
+				narea++;
+				if (!idpx) { ids.length = 1; idpx = idPass(); }
+				const i = q * 4, o = ids[(idpx[i] << 16) | (idpx[i + 1] << 8) | idpx[i + 2]], capa = o ? capaOf(o) : 'fondo', pieza = o ? nameOf(o) : 'fondo';
+				capas[capa] = (capas[capa] || 0) + 1; piezas[capa + ' · ' + pieza] = (piezas[capa + ' · ' + pieza] || 0) + 1;
+			}
+			flick[name] = nbad; manchas[name] = narea;
 		}
+		for (const m of idMats) m.dispose();
+		rt.dispose();
 		cam.fov = fov0; cam.near = near0; cam.updateProjectionMatrix();
-		out.parpadeo = { pixelesPorVista: flick, total: Object.values(flick).reduce((x, y) => x + y, 0), deCada: W * H };
+		const sum = (o) => Object.values(o).reduce((x, y) => x + y, 0), propias = (capas.campo || 0) + (capas.piel || 0) + (capas.cancha || 0);
+		out.parpadeo = { pixelesPorVista: flick, total: sum(flick), manchasPorVista: manchas, enMancha: sum(manchas), manchaPorCapa: capas, manchaDeLaCancha: propias, peores: Object.entries(piezas).sort((x, y) => y[1] - x[1]).slice(0, 8), deCada: W * H * Object.keys(arg.vistas).length };
 	}
 
 	// ── 6 · Nieve: aro del hielo y círculo de saque sobre el disco ──
@@ -279,7 +329,7 @@ function enPaginaPeligro(arg) {
 		const visible = objs.some((o) => o && shown(o));
 		// Por las dos caras: todo plano fino del marcador, salvo los tumbados en el suelo (no tienen cara de abajo que ver).
 		const flat = (q) => { q.updateMatrixWorld(true); const t = q.geometry.type, up = new THREE.Vector3(0, 0, 1).transformDirection(q.matrixWorld); return (t === 'PlaneGeometry' || t === 'CircleGeometry' || t === 'RingGeometry') && Math.abs(up.y) > 0.999 && new THREE.Box3().setFromObject(q).max.y < 1.5; };
-		const closed = (q) => ['SphereGeometry', 'BoxGeometry', 'TorusGeometry'].includes(q.geometry.type) || (q.userData && q.userData.cerrado);
+		const closed = (q) => ['SphereGeometry', 'BoxGeometry', 'TorusGeometry'].includes(q.geometry.type) || ((q.geometry.type === 'CylinderGeometry' || q.geometry.type === 'ConeGeometry') && !q.geometry.parameters.openEnded) || (q.userData && q.userData.cerrado);
 		res[gname] = { mostrado: visible, dosCaras: objs.every((o) => { let ok = true; if (o) o.traverse((q) => { if (q.isMesh && seen(q) && matOf(q).side !== THREE.DoubleSide && !flat(q) && !closed(q)) ok = false; }); return ok; }) };
 		if (!visible) continue;
 		const saved = [], hook = v.fieldMesh.onBeforeRender;
@@ -306,6 +356,9 @@ function enPaginaPeligro(arg) {
 	return { visto: true, t: +sim.t.toFixed(3), pasos: steps, marcadores: res, ambiente: st };
 }
 
+// Píxeles en manchas inestables admitidos en la cancha y la piel, sumando las cinco cámaras (4,6 millones de píxeles).
+// Una pareja coplanar deja cientos o miles; se admite el resto de dos piezas que se cortan casi paralelas a lo lejos.
+const PARPADEO_MAX = 12;
 // Aserciones sobre una fila (una sede en una cancha). Devuelve la lista de fallos (vacía = todo bien).
 function fallosDeFila(row, cfg) {
 	const F = cfg.Field, bad = [], near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -323,7 +376,7 @@ function fallosDeFila(row, cfg) {
 	}
 	if (row.planosDeUnaCara && row.planosDeUnaCara.length) bad.push('planos finos pintados por una sola cara: ' + row.planosDeUnaCara.join(', '));
 	if (row.coplanares && row.coplanares.parejas.length) bad.push(`z-fighting: ${row.coplanares.parejas.length} parejas coplanares a menos de ${row.separacionLift} studs (${row.coplanares.parejas.slice(0, 4).map((p) => p.pareja).join('; ')})`);
-	if (row.parpadeo && row.parpadeo.total > 0) bad.push(`parpadeo: ${row.parpadeo.total} píxeles inestables (${JSON.stringify(row.parpadeo.pixelesPorVista)})`);
+	if (row.parpadeo && row.parpadeo.manchaDeLaCancha > PARPADEO_MAX) bad.push(`parpadeo: ${row.parpadeo.manchaDeLaCancha} píxeles en manchas inestables en la cancha y la piel (${JSON.stringify(row.parpadeo.manchaPorCapa)}; ${row.parpadeo.peores.slice(0, 4).map((p) => p.join(' ')).join(', ')})`);
 	if (row.hielo) {
 		const h = row.hielo;
 		if (h.aroDistanciaRGB > 40) bad.push(`hielo: el aro se ve ${h.aro}, lejos de ${h.aroObjetivo} (distancia ${h.aroDistanciaRGB})`);
@@ -342,7 +395,9 @@ function fallosDeFila(row, cfg) {
 	return bad;
 }
 
-// La puntada debe medir lo mismo en las dos canchas (tolerancia del 4 %: el grano se mide en píxeles del fotograma).
+// La puntada debe medir lo mismo en las dos canchas. Tolerancia: el 4 % o media muestra del fotograma (la foto cenital
+// se hace a 64 px por stud: diferencias de menos de 0,008 studs no se pueden medir).
+const RESOLUCION = 0.5 / 64;
 function fallosEntreCanchas(rows) {
 	const bad = [], bySede = {};
 	for (const r of rows) (bySede[r.sede] = bySede[r.sede] || []).push(r);
@@ -352,7 +407,7 @@ function fallosEntreCanchas(rows) {
 		for (const k of ['granoX', 'granoZ', 'periodoX', 'periodoZ']) {
 			const x = a.tela[k], y = b.tela[k];
 			if ((x === null) !== (y === null)) { bad.push(`${sede}: la puntada (${k}) solo se mide en una de las dos canchas (${a.cancha} ${x}, ${b.cancha} ${y})`); continue; }
-			if (x !== null && Math.abs(x - y) / Math.max(x, y) > 0.04) bad.push(`${sede}: la puntada (${k}) mide ${x} studs en ${a.cancha} y ${y} en ${b.cancha}`);
+			if (x !== null && Math.abs(x - y) > Math.max(0.04 * Math.max(x, y), RESOLUCION)) bad.push(`${sede}: la puntada (${k}) mide ${x} studs en ${a.cancha} y ${y} en ${b.cancha}`);
 		}
 		if (!a.tela.tesela || !b.tela.tesela) bad.push(`${sede}: el suelo no lleva una tesela repetida`);
 		else if (a.tela.tesela.porStudU !== b.tela.tesela.porStudU || a.tela.tesela.porStudV !== b.tela.tesela.porStudV) bad.push(`${sede}: repeticiones por stud distintas (${a.tela.tesela.porStudU} y ${b.tela.tesela.porStudU})`);

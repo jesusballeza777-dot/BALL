@@ -39,9 +39,10 @@ const EST = {
 		Costura: 28, // studs entre las costuras de los paños del tapiz (la rejilla nace en el centro: no se estira)
 		// Gradas por módulos de Config.StadiumSkins.ModuleLength studs, sobre los mismos escalones que el público (buildCrowd,
 		// 05i_u09fx.js): niveles en banda y en fondo, fondo de cada nivel, alto del primero, subida por nivel, distancia de
-		// la pared al frente (banda, fondo), lo que sobresale la grada de banda por cada lado y el lado del atlas (px).
-		Grada: { niveles: [5, 3], fondo: 5, alto0: 3, sube: 2.4, frente: [11.5, 15.5], margen: 10, atlas: 512 },
-		Hamaca: { porModulo: 5, ancho: 2.6, alto: 2.6, cae: 1.3, pie: 2.6 }, // Playa: hamacas por nivel y módulo; lona (ancho, alto), lo que se tumba y distancia al frente del nivel
+		// la pared al frente (banda, fondo), lo que sobresale la grada de banda por cada lado, el lado del atlas (px) y lo que
+		// queda el asiento por debajo de los pies del público (para que no se corten).
+		Grada: { niveles: [5, 3], fondo: 5, alto0: 3, sube: 2.4, frente: [11.5, 15.5], margen: 10, atlas: 512, hunde: 0.12 },
+		Hamaca: { porModulo: 5, ancho: 2.6, alto: 2.6, cae: 1.2, pie: 3.1 }, // Playa: hamacas por nivel y módulo; lona (ancho, alto), lo que se tumba y distancia al frente del nivel
 		Sombrilla: { radio: 5.4, alto: 1.9, palo: 7.6, gajos: 8 }, // Playa: una por módulo de banda (y una cada dos en los fondos)
 		Marquesina: { vuelo: 6.5, alto: 7.2, cae: 2.2, faldon: 0.8 }, // Tejado: toldo plegado sobre la última fila (no tapa al público)
 		Cresta: { ancho: 3, base: 0.6, onda: 0.4, tramo: 2, hundida: 0.25 }, // Playa: cordón de la ola sobre la pared (ancho, alto medio, amplitud, tramo de malla, encaje en el lomo)
