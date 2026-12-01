@@ -363,6 +363,7 @@ Object.assign(Sim.prototype, {
 			}
 		}
 		this.u09Step(dt); // [U-09]
+		if (this.hzStep) this.hzStep(dt); // [U-16] peligros de estadio y cañones que cambian de sitio (04f_peligros.js)
 	},
 	applyMutator(name) {
 		const m = name ? ARC.BallMutators.List[name] : null;

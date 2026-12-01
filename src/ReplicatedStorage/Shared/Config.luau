@@ -2655,11 +2655,31 @@ Config.Arcade = {
 	-- de pareja en pareja con su propio ritmo, más lento, y nunca mientras se avisa de otra dinámica. Los peligros
 	-- propios de cada estadio (§3.23, con sus horas fijas) no cambian. Lógica pura: ArcadeRules.bagNext/directorNext.
 	Director = {
-		FirstAt = 25, -- la primera dinámica grande llega a los 25 s de juego
-		Calm = { 28, 38 }, -- calma entre el final de una dinámica y el aviso de la siguiente
+		FirstAt = 30, -- [U-16] la primera avisa a los 30 s de JUEGO (antes 25 s de reloj): el partido empieza tranquilo
+		Calm = { 28, 38 }, -- calma entre el final de una dinámica y el aviso de la siguiente ([U-16] en tiempo de juego)
 		Kinds = { "Evento", "Balon", "Reto", "Artefacto" },
 		Warning = 3, -- aviso antes de que empiece (el artefacto aparece directamente: es su propio aviso)
 		HopHold = 3, -- con un aviso en pantalla los obstáculos esperan este tiempo antes de saltar
+		-- [U-16] Ritmo medido con preview/tools/ritmo.js (docs/estudio/ESTADISTICA_ritmo.md): el director también da el
+		-- turno a los saltos de obstáculos y respeta los peligros del estadio, que no se mueven de su hora (§3.23).
+		SecondHalfQuiet = 15, -- [U-16] los primeros 15 s de la 2.ª parte no empieza nada nuevo (como el inicio)
+		HazardGap = 4, -- [U-16] nada del director avisa ni salta a menos de 4 s de un peligro del estadio: nunca de golpe
+		MinGap = 6, -- [U-16] separación mínima entre dos cosas del director (aviso de dinámica y salto de obstáculo)
+		HazardIgnore = { "Pista" }, -- [U-16] la pista de Disco solo cambia de color: no cuenta como peligro
+		-- [U-16] Los peligros de cada estadio (StadiumHazards, 04f_peligros) son un turno más del director («Estadio»), peso 2 en
+		-- su bolsa (2 de cada 6 turnos: ~2 por partido, los dos del estadio): nunca encima de otra dinámica.
+		HazardWeight = 2,
+		-- [U-16] Presupuesto: un estadio con peligros frecuentes estira la calma ×(1 + per × peligros por minuto), hasta
+		-- max (Playa ×1,3 · Tejado ×1,45 · Volcán ×1,6): sus peligros ya dan el ritmo y el total no se dispara.
+		HazardStretch = { per = 0.15, max = 1.6 },
+		-- [U-16] Un cambio de obstáculos por calma, en su parte central (fracción de la calma): una pareja de setas (o
+		-- postes) y una de cañones de banda a la vez, con la misma marca; nunca antes de los 45 s de juego ni en los últimos
+		-- finalQuiet s: el campo cambia entre dinámica y dinámica, no encima (antes, setas 2,4/min con su propio reloj).
+		Hops = { first = 45, at = { 0.4, 0.6 }, finalQuiet = 30 },
+		-- [U-16] Recta final más intensa: en los últimos 85 s del tiempo reglamentario (desde el 3:35 de 5:00) la calma se
+		-- acorta a ×0,55 (más dinámicas grandes al final; en los últimos 30 s, sin saltos de obstáculos: Hops.finalQuiet);
+		-- en el gol de oro vuelve a la calma normal (que no decida el azar).
+		Final = { last = 85, calmMult = 0.55 },
 	},
 	-- El balón cambia de repente: se anuncia 2 s antes y dura 14 s.
 	BallMutators = {
@@ -2748,11 +2768,24 @@ Config.Arcade = {
 	FieldFeatures = {
 		-- Coordenadas del mapa base (0–112 × 0–64), simétricas por espejo.
 		Cannons = {
-			at = { { 10, 6 }, { 10, 58 }, { 102, 6 }, { 102, 58 } },
+			at = { { 10, 6 }, { 10, 58 }, { 102, 6 }, { 102, 58 } }, -- sitio de salida; luego cambian de sitio (Hop)
 			radius = 3.5,
 			flightTime = 1.6,
 			reach = 0.62,
 			cooldown = 1.5,
+			-- [U-16] «Todos los cañones me gustaría que aparecieran en diferentes lugares, no nada más en las esquinas»
+			-- (1-dic-2026). Por turnos, UNA pareja espejo cambia a otro sitio de las bandas con el mismo aviso que las
+			-- setas de U-12 (marca → se deshilacha → reaparece): ArcadeRules.cannonSpotOk / cannonPick.
+			Hop = {
+				first = { 10, 16 }, -- [U-16] el primer cambio llega pronto: ya no parecen «de las esquinas»
+				every = { 24, 34 }, -- [U-16] luego, una pareja cada tanto (alternando las dos parejas)
+				bandInset = { 5, 9 }, -- [U-16] distancia del centro del cañón a la banda (studs): siempre junto a la banda
+				xFrac = { 0.22, 0.88 }, -- [U-16] fracción del medio largo; además, nunca dentro de un área (+ areaMargin)
+				areaMargin = 6, -- [U-16] distancia extra fuera de cada área
+				minMove = 30, -- [U-16] el sitio nuevo está a ≥ 30 studs del viejo (se nota que cambió)
+				clear = 12, -- [U-16] distancia libre a setas, carretes, estructuras, jugadores y al otro cañón
+				tries = 30, -- [U-16] intentos; si no hay sitio, se queda donde estaba hasta su próximo turno
+			},
 		},
 		Bumpers = { at = { { 40, 32 }, { 72, 32 } }, radius = 3.2, ballBoost = 1.5, playerKnock = 22 },
 		BoostPads = { at = { { 56, 8 }, { 56, 56 }, { 28, 32 }, { 84, 32 } }, radius = 3, duration = 1.6, mult = 1.5 },
@@ -2772,7 +2805,9 @@ Config.Arcade = {
 			period = { 10, 16 }, -- segundos por vuelta (figura de Lissajous, distinta en cada pareja)
 		},
 		Hop = {
-			every = { 22, 30 }, -- [U-15] cada tanto salta UNA pareja (por turnos, de una bolsa): no todas a la vez
+			-- [U-15] cada tanto salta UNA pareja (por turnos): no todas a la vez. [U-16] Con director (vista previa) el turno
+			-- lo da él (Director.Hops: uno por calma); este reloj queda de reserva y va más lento (antes 22–30 s: 2,4 saltos/min).
+			every = { 40, 55 },
 			warn = 1.2, -- antes aparece una marca de tela en el sitio nuevo
 			fadeOut = 0.6, -- se deshilacha y deja de chocar al empezar
 			gone = 0.8, -- tiempo sin obstáculo
@@ -2796,6 +2831,176 @@ Config.Arcade = {
 			ballBoost = 1.25,
 			playerKnock = 10, -- [autojugador] 16 golpeaba demasiado a los jugadores
 			pause = { 1.5, 3 }, -- se paran un momento en la banda antes de volver
+		},
+	},
+	-- [U-16] Peligros de estadio (petición del propietario, 1-dic-2026: «que haya estadios donde aparezcan cañones, que
+	-- en otro aparezcan los relámpagos, que en el de playa aparezca de repente una tormenta de agua que empuja a todos…
+	-- tiburones… muy estructurado… sin que sea tanto de golpe… pero que sea competitiva»). Biblioteca de 6 tipos; cada
+	-- estadio usa 2 con su piel. Reglas D-40: simétricos (parejas espejo (x, z) ↔ (−x, −z) o centrados), anunciados
+	-- (≥ 2 s), moderados (tambalean o aturden poco; nunca derriban), neutrales con la portería (nada dentro de un área y
+	-- el balón nunca recibe empuje hacia una portería: solo de lado o hacia arriba) y legibles. Reglas puras en
+	-- Logic/ArcadeRules (hazard*); motor de la vista previa en preview/src/04f_peligros.js. Un valor { Amplio, Gigante }
+	-- depende de la cancha. Lo lanza el director de ritmo (U-15, tipo «Estadio»): de uno en uno.
+	StadiumHazards = {
+		Warning = 2.5, -- [U-16] aviso en el suelo antes de empezar (D-40 pide ≥ 2 s)
+		EndFade = 0.8, -- [U-16] tiempo de despedida (fase «fin», sin efecto) para que el dibujo se vaya
+		AutoEvery = { 30, 40 }, -- [U-16] solo para pruebas (opts.hazardsAuto): uno cada 30–40 s
+		AutoFirst = 15, -- [U-16] solo para pruebas: el primero a los 15 s de juego
+		AreaMargin = 6, -- [U-16] distancia extra fuera de cada área (nada nace ni empuja dentro)
+		EdgeMargin = 6, -- [U-16] distancia libre a las bandas para las piezas
+		HitCooldown = 1.5, -- [U-16] un mismo peligro no vuelve a tocar al mismo jugador antes de 1,5 s
+		-- [U-16] Probabilidad de que un bot esquive lo que se ve venir, por nivel (salta la ola o el láser, se aparta
+		-- de las marcas): los buenos lo leen mejor, como haría un jugador.
+		BotDodge = { Pelusa = 0.3, Boton = 0.5, Hilo = 0.7, Aguja = 0.85 },
+		ByStadium = { -- [U-16] reparto del PLAN_ESTUDIO (dos por estadio, coherentes con su tema)
+			Playa = { "Ola", "Fauna" },
+			Nieve = { "Meteoros", "Fauna" },
+			Tejado = { "Rayos", "Canones" },
+			Luna = { "Meteoros", "Canones" },
+			Volcan = { "Meteoros", "Rayos" },
+			Disco = { "Laser", "Canones" },
+			Marino = { "Ola", "Fauna" },
+			Selva = { "Fauna", "Rayos" },
+		},
+		Kinds = {
+			-- Dos olas nacen en las dos bandas a la vez (pareja espejo) y rompen en el centro: empujan hacia la línea
+			-- media (z = 0) a quien pillan (tambaleo al entrar; si saltas justo, no tropiezas). No entran en las áreas.
+			Ola = {
+				label = "¡Ola!",
+				width = { Amplio = 14, Gigante = 18 }, -- [U-16] ancho de cada ola (studs)
+				speed = { Amplio = 26, Gigante = 30 }, -- [U-16] más rápida que un sprint (22): no se huye, se salta
+				push = 10, -- [U-16] arrastre hacia el centro mientras te cubre (~10 studs en total)
+				ballCarry = 20, -- [U-16] el balón suelto se va con la ola (solo de lado: nunca hacia una portería)
+				crest = 3, -- [U-16] altura de la cresta: por encima, la ola no te toca
+				linger = 0.5, -- [U-16] la rompiente dura un poco en el centro
+			},
+			-- Criaturas en parejas espejo que cruzan la cancha de banda a banda (ida y vuelta) por carriles fuera de las
+			-- áreas, con un vaivén. Tocarlas: tambaleo corto y un empujón; el balón rebota.
+			Fauna = {
+				label = "¡Fauna!",
+				duration = 12, -- [U-16]
+				count = { Amplio = 4, Gigante = 4 }, -- [U-16] criaturas (en parejas espejo)
+				nearBall = 16, -- [U-16] el primer carril pasa a ±16 studs (en x) de donde está el balón
+				radius = 3, -- [U-16]
+				speed = 14, -- [U-16] studs/s: menos que correr (16), se puede esquivar
+				weave = 5, -- [U-16] vaivén lateral (studs)
+				weavePeriod = 3, -- [U-16] segundos por vaivén
+				height = 4, -- [U-16] por encima no toca (se salta)
+				knock = 12, -- [U-16] empujón al jugador
+				ballPush = 10, -- [U-16] empujón lateral al balón al rebotar
+				ballUp = 6, -- [U-16] el balón da un saltito al rebotar
+				laneGap = 24, -- [U-16] distancia mínima entre carriles
+			},
+			-- Rayos en parejas espejo: la mitad cerca del balón (donde se juega) y la otra mitad repartida. Marca en el
+			-- suelo 1,5 s antes; aturden poco a quien esté dentro; el balón da un salto.
+			Rayos = {
+				label = "¡Tormenta de rayos!",
+				strikes = { Amplio = 6, Gigante = 8 }, -- [U-16] rayos (en parejas espejo)
+				every = 0.9, -- [U-16] una pareja cada 0,9 s
+				warn = 1.5, -- [U-16] marca en el suelo antes de caer
+				radius = { Amplio = 6, Gigante = 7 }, -- [U-16]
+				stun = 0.6, -- [U-16] aturdimiento corto (el de la habilidad Rayo es 0,9)
+				near = 10, -- [U-16] los rayos «cercanos» caen a ≤ 10 studs de donde estará el balón (se ve venir)
+				lead = 0.6, -- [U-16] fracción del aviso que se adelanta la puntería (balón + velocidad × warn × lead)
+				nearShare = 0.67, -- [U-16] dos de cada tres parejas son «cercanas»
+				ballUp = 22, -- [U-16] salto del balón
+				ballPush = 8, -- [U-16] empujón lateral del balón
+				flash = 0.5, -- [U-16] el destello dura esto
+			},
+			-- Bolas que caen del cielo en sitios marcados (sombra que crece); empujan y tambalean al caer y dejan un
+			-- charco/cráter que frena un rato.
+			Meteoros = {
+				label = "¡Lluvia de meteoros!",
+				count = { Amplio = 6, Gigante = 8 }, -- [U-16] (en parejas espejo)
+				every = 0.8, -- [U-16]
+				warn = 1.8, -- [U-16] sombra en el suelo antes del impacto
+				radius = { Amplio = 6, Gigante = 7 }, -- [U-16] radio del impacto
+				dropHeight = 60, -- [U-16] altura de salida (dibujo)
+				near = 12, -- [U-16] los meteoros «cercanos» caen a ≤ 12 studs de donde estará el balón
+				lead = 0.6, -- [U-16] fracción del aviso que se adelanta la puntería
+				nearShare = 0.67, -- [U-16] dos de cada tres parejas son «cercanas»
+				knock = 14, -- [U-16] empujón radial al jugador
+				ballUp = 20, -- [U-16]
+				ballPush = 10, -- [U-16]
+				puddle = { radius = 5, life = 5, slow = 0.55, ballDrag = 1.5 }, -- [U-16] charco: frena (55 % de velocidad), no derriba
+			},
+			-- Dos cañones (pareja espejo) aparecen en sitios nuevos de las bandas, cerca del juego, y disparan hacia
+			-- dentro (girando como mucho maxAim°): la bala tambalea y empuja al primero que pilla; al balón, de lado.
+			Canones = {
+				label = "¡Cañones!",
+				shots = 3, -- [U-16] disparos de cada cañón
+				every = 1.8, -- [U-16] segundos entre disparos
+				charge = 0.6, -- [U-16] el cañón se ilumina antes de cada disparo
+				radius = 3, -- [U-16] radio de la bala (y medio ancho del carril marcado)
+				nearBall = 20, -- [U-16] los cañones salen a ±20 studs (en x) de donde está el balón
+				maxAim = 35, -- [U-16] mientras carga, gira hacia el juego como mucho 35° (dispara siempre hacia dentro)
+				speed = 40, -- [U-16] studs/s
+				gunRadius = 3.5, -- [U-16]
+				bandInset = 6, -- [U-16] distancia del cañón a la banda
+				knock = 14, -- [U-16]
+				ballPush = 18, -- [U-16]
+				ballUp = 8, -- [U-16]
+				height = 4, -- [U-16] por encima no toca (se salta)
+			},
+			-- Un haz gira despacio alrededor del centro (las dos mitades: simétrico). Hay que saltarlo: si te pilla en
+			-- el suelo, tambaleo y un empujoncito. Nunca llega a las áreas.
+			Laser = {
+				label = "¡Láser!",
+				duration = 10, -- [U-16]
+				omega = 0.45, -- [U-16] rad/s (una vuelta cada 14 s)
+				width = 1.5, -- [U-16] grosor del haz
+				height = 1.4, -- [U-16] altura del haz: un salto (4 studs) lo libra
+				knock = 8, -- [U-16]
+				ballUp = 14, -- [U-16]
+				armInset = 6, -- [U-16] el haz acaba a esta distancia de la banda
+			},
+		},
+		-- [U-16] Piel de cada peligro en su estadio (nombre para el dibujo, texto del aviso y ajustes propios).
+		Skins = {
+			Playa = {
+				Ola = { skin = "TormentaAgua", label = "¡Tormenta de agua!" },
+				Fauna = { skin = "Tiburones", label = "¡Tiburones!", speed = 16, weave = 4 },
+			},
+			Nieve = {
+				Meteoros = {
+					skin = "BolasNieve",
+					label = "¡Bolas de nieve!",
+					puddle = { radius = 5, life = 6, slow = 0.5, ballDrag = 1.8 }, -- [U-16] montón de nieve
+				},
+				Fauna = { skin = "Pinguinos", label = "¡Pingüinos!", speed = 17, weave = 2, radius = 2.6 },
+			},
+			Tejado = {
+				Rayos = { skin = "TormentaElectrica", label = "¡Tormenta eléctrica!" },
+				Canones = { skin = "Fuelle", label = "¡Cañones de fuelle!" },
+			},
+			Luna = {
+				Meteoros = {
+					skin = "Meteoritos",
+					label = "¡Meteoritos!",
+					puddle = { radius = 5, life = 5, slow = 0.65, ballDrag = 1 }, -- [U-16] cráter de polvo
+				},
+				Canones = { skin = "Lanzacohetes", label = "¡Lanzacohetes!", speed = 34 },
+			},
+			Volcan = {
+				Meteoros = {
+					skin = "RocasLava",
+					label = "¡Lluvia de lava!",
+					puddle = { radius = 5.5, life = 6, slow = 0.5, ballDrag = 1.8 }, -- [U-16] charco de lava
+				},
+				Rayos = { skin = "TormentaVolcanica", label = "¡Tormenta volcánica!" },
+			},
+			Disco = {
+				Laser = { skin = "LaserDisco", label = "¡Láser de la pista!" },
+				Canones = { skin = "Confeti", label = "¡Cañones de confeti!" },
+			},
+			Marino = {
+				Ola = { skin = "Corriente", label = "¡Corriente marina!", speed = { Amplio = 22, Gigante = 26 } },
+				Fauna = { skin = "Medusas", label = "¡Medusas!", speed = 10, weave = 7, radius = 3.4 },
+			},
+			Selva = {
+				Fauna = { skin = "Monos", label = "¡Monos!", speed = 15, weave = 6 },
+				Rayos = { skin = "TormentaTropical", label = "¡Tormenta tropical!" },
+			},
 		},
 	},
 	-- [U-09] Artefactos: aparecen en el campo y el primero que los toca desata su poder.

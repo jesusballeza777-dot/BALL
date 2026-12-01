@@ -1,0 +1,122 @@
+{
+ "_nota": "[U-16] Valores del aleatorio de U-15 (commit 9e4af52) para comparar antes/después con preview/tools/ritmo.js --base",
+ "rev": "9e4af52",
+ "config": {
+  "Arcade": {
+   "Director": {
+    "Calm": [
+     28,
+     38
+    ],
+    "FirstAt": 25,
+    "HopHold": 3,
+    "Kinds": [
+     "Evento",
+     "Balon",
+     "Reto",
+     "Artefacto"
+    ],
+    "Warning": 3
+   },
+   "LiveObstacles": {
+    "Hop": {
+     "areaMargin": 6,
+     "centerMargin": 3,
+     "clearOther": 22,
+     "clearPlayer": 6,
+     "edgeMargin": 10,
+     "every": [
+      22,
+      30
+     ],
+     "fadeIn": 0.6,
+     "fadeOut": 0.6,
+     "gone": 0.8,
+     "sewRetries": 3,
+     "sewWait": 0.3,
+     "tries": 24,
+     "warn": 1.2
+    },
+    "Pads": {
+     "every": [
+      32,
+      44
+     ],
+     "minMove": 24
+    }
+   },
+   "Artifacts": {
+    "FirstAt": 18,
+    "Every": [
+     16,
+     24
+    ],
+    "Life": 20
+   },
+   "BallMutators": {
+    "FirstAt": 22,
+    "Every": [
+     22,
+     30
+    ],
+    "Warning": 2,
+    "Duration": 14
+   },
+   "ArenaEvents": {
+    "FirstAt": 40,
+    "Every": [
+     30,
+     40
+    ],
+    "Warning": 2,
+    "List": {
+     "Canones": {
+      "duration": 14
+     },
+     "Cintas": {
+      "duration": 12
+     },
+     "Disco": {
+      "duration": 12
+     },
+     "Hielo": {
+      "duration": 12
+     },
+     "Lava": {
+      "duration": 12
+     },
+     "Multibalon": {
+      "duration": 16
+     },
+     "Obstaculos": {
+      "duration": 12
+     },
+     "PorteriaMovil": {
+      "duration": 15
+     },
+     "PorteriaTamano": {
+      "duration": 14
+     },
+     "Terremoto": {
+      "duration": 10
+     },
+     "Tormenta": {
+      "duration": 12
+     },
+     "Viento": {
+      "duration": 10
+     }
+    }
+   },
+   "FieldChallenges": {
+    "FirstAt": 28,
+    "Every": [
+     25,
+     35
+    ],
+    "Warning": 2,
+    "Duration": 15
+   }
+  }
+ }
+}

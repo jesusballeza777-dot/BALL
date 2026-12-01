@@ -209,11 +209,22 @@ function ArcadeRules.bagNext(bag: { string }, order: { string }, last: string?, 
 		for _, v in order do
 			table.insert(bag, v)
 		end
-		for i = #bag, 2, -1 do
-			local j = math.floor(r() * i) + 1
-			bag[i], bag[j] = bag[j], bag[i]
+		-- [U-16] Con elementos repetidos (pesos) se baraja de nuevo (hasta 16 veces) si quedan dos iguales juntos o si el
+		-- primero en salir repite el anterior: nunca dos seguidos iguales. Con elementos únicos basta una vez casi siempre.
+		for _ = 1, 16 do
+			for i = #bag, 2, -1 do
+				local j = math.floor(r() * i) + 1
+				bag[i], bag[j] = bag[j], bag[i]
+			end
+			local ok = not (#bag > 1 and bag[#bag] == last)
+			for i = 2, #bag do
+				ok = ok and bag[i] ~= bag[i - 1]
+			end
+			if ok then
+				break
+			end
 		end
-		-- El último de la bolsa es el que sale primero: si repite el anterior, se cambia por otro.
+		-- El último de la bolsa es el que sale primero: si aún repite el anterior, se cambia por otro.
 		if #bag > 1 and bag[#bag] == last then
 			local j = math.floor(r() * (#bag - 1)) + 1
 			bag[#bag], bag[j] = bag[j], bag[#bag]
@@ -222,10 +233,89 @@ function ArcadeRules.bagNext(bag: { string }, order: { string }, last: string?, 
 	return table.remove(bag) :: string, bag
 end
 
+-- [U-16] Tipos de turno del director: Director.Kinds y, si el estadio tiene peligros (StadiumHazards.ByStadium),
+-- «Estadio» repetido Director.HazardWeight veces (sale más a menudo, pero nunca dos seguidas: bagNext).
+function ArcadeRules.directorKinds(stadium: string?, cfg): { string }
+	local D = cfg.Arcade.Director
+	local out = table.clone(D.Kinds)
+	local SH = cfg.Arcade.StadiumHazards
+	local list = SH and SH.ByStadium and stadium and SH.ByStadium[stadium]
+	if list and #list > 0 then
+		for _ = 1, D.HazardWeight or 0 do
+			table.insert(out, "Estadio")
+		end
+	end
+	return out
+end
+
 -- [U-15] Cuándo avisa la siguiente dinámica grande tras terminar una (calma entre medias).
-function ArcadeRules.directorNext(endedAt: number, cfg, r: () -> number): number
+-- [U-16] `mult` (opcional) estira o acorta la calma: ArcadeRules.calmMult.
+function ArcadeRules.directorNext(endedAt: number, cfg, r: () -> number, mult: number?): number
 	local C = cfg.Arcade.Director.Calm
-	return endedAt + C[1] + (C[2] - C[1]) * r()
+	return endedAt + (C[1] + (C[2] - C[1]) * r()) * (mult or 1)
+end
+
+-- [U-16] Peligros periódicos de un estadio (§3.23) que cuentan para el ritmo: período > 0 y no decorado.
+local function periodicElements(stadium: string, cfg): { any }
+	local st = cfg.Stadiums[stadium]
+	local ignore = cfg.Arcade.Director.HazardIgnore or {}
+	local out = {}
+	for _, e in (st and st.elements) or {} do
+		if (e.period or 0) > 0 and not table.find(ignore, e.kind) then
+			table.insert(out, e)
+		end
+	end
+	return out
+end
+
+-- [U-16] Peligros por minuto de un estadio (Playa 2, Tejado 3, Volcán 4; los demás 0).
+function ArcadeRules.periodicLoad(stadium: string, cfg): number
+	local n = 0
+	for _, e in periodicElements(stadium, cfg) do
+		n += 60 / e.period
+	end
+	return n
+end
+
+-- [U-16] Horas de disparo (phase + k·period, k ≥ 1) de los peligros del estadio dentro de [from, to], ordenadas.
+function ArcadeRules.periodicFireTimes(stadium: string, from: number, to: number, cfg): { number }
+	local out = {}
+	for _, e in periodicElements(stadium, cfg) do
+		local ph = e.phase or 0
+		local k = math.max(1, math.ceil((from - ph) / e.period))
+		while ph + k * e.period <= to do
+			table.insert(out, ph + k * e.period)
+			k += 1
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+-- [U-16] ¿Está libre de peligros el tramo [from, to], con Director.HazardGap de margen a cada lado? El director no
+-- avisa una dinámica ni hace saltar un obstáculo si no lo está: nunca dos cosas de golpe.
+function ArcadeRules.periodicClear(stadium: string, from: number, to: number, cfg): boolean
+	local g = cfg.Arcade.Director.HazardGap or 0
+	return #ArcadeRules.periodicFireTimes(stadium, from - g, to + g, cfg) == 0
+end
+
+-- [U-16] Multiplicador de la calma del director en el instante `matchT` del reloj (0…regEnd; más allá, gol de oro):
+-- los estadios con muchos peligros la estiran (HazardStretch, con tope) y la recta final la acorta (Final).
+function ArcadeRules.calmMult(matchT: number, regEnd: number, load: number, cfg): number
+	local D = cfg.Arcade.Director
+	local S = D.HazardStretch or { per = 0, max = 1 }
+	local m = math.min(1 + S.per * load, S.max)
+	local F = D.Final
+	if F and matchT >= regEnd - F.last and matchT < regEnd then
+		m *= F.calmMult
+	end
+	return m
+end
+
+-- [U-16] Momento del salto de obstáculos dentro de una calma que empieza en `calmFrom` y dura `calm` s.
+function ArcadeRules.hopInCalm(calmFrom: number, calm: number, cfg, r: () -> number): number
+	local A = cfg.Arcade.Director.Hops.at
+	return calmFrom + calm * (A[1] + (A[2] - A[1]) * r())
 end
 
 -- Propiedades físicas del balón con un cambio activo (multiplicadores; 1 = normal).
@@ -631,6 +721,375 @@ function ArcadeRules.playSize(name: string?, cfg): (number, number)
 	local P = cfg.Field.PlaySizes
 	local s = P[name or P.Default] or P[P.Default]
 	return s.scale, s.speedMult
+end
+
+-- [U-16] Peligros de estadio ---------------------------------------------------------------------------------------
+-- Biblioteca de 6 tipos (Ola, Fauna, Rayos, Meteoros, Canones, Laser); cada estadio usa 2 con su piel
+-- (Config.Arcade.StadiumHazards). Todo en parejas espejo (x, z) ↔ (−x, −z) o centrado, nunca dentro de un área, y el
+-- balón nunca recibe un empujón hacia una portería (solo de lado o hacia arriba). Motor: preview/src/04f_peligros.js.
+
+-- Valor que puede depender de la cancha: número o { Amplio = a, Gigante = b }.
+function ArcadeRules.hazardValue(v, size: string?)
+	if type(v) == "table" then
+		return v[size or "Amplio"] or v.Amplio or v.Gigante
+	end
+	return v
+end
+
+-- Peligros de un estadio (lista vacía si no tiene).
+function ArcadeRules.hazardKinds(stadium: string?, cfg): { string }
+	local S = cfg.Arcade.StadiumHazards
+	return (stadium and S.ByStadium[stadium]) or {}
+end
+
+-- Parámetros de un peligro con la piel de su estadio encima (copia nueva: la Config está congelada).
+function ArcadeRules.hazardParams(stadium: string?, kind: string, cfg)
+	local S = cfg.Arcade.StadiumHazards
+	local out = table.clone(S.Kinds[kind] or {})
+	local skins = stadium and S.Skins[stadium]
+	local skin = skins and skins[kind]
+	if skin then
+		for k, v in skin do
+			out[k] = v
+		end
+	end
+	out.skin = out.skin or kind
+	return out
+end
+
+-- Mayor |x| para el centro de una pieza de radio r: fuera de las dos áreas (+ AreaMargin).
+function ArcadeRules.hazardMaxX(r: number, halfLength: number, cfg): number
+	return halfLength - cfg.Field.AreaDepth - cfg.Arcade.StadiumHazards.AreaMargin - r
+end
+
+-- ¿Puede estar el centro de una pieza de radio r en (x, z)? Fuera de las áreas, lejos de las bandas y sin pisar a su
+-- pareja espejo. La regla es simétrica: si vale (x, z), vale (−x, −z).
+function ArcadeRules.hazardSpotOk(x: number, z: number, r: number, halfLength: number, halfWidth: number, cfg): boolean
+	if math.abs(x) > ArcadeRules.hazardMaxX(r, halfLength, cfg) + 1e-9 then
+		return false
+	end
+	if math.abs(z) > halfWidth - cfg.Arcade.StadiumHazards.EdgeMargin - r + 1e-9 then
+		return false
+	end
+	return math.sqrt(x * x + z * z) >= r + 1 - 1e-9 -- la pareja espejo no se pisa
+end
+
+-- Lleva un sitio a la zona válida (recorte simétrico: la pareja sigue en espejo).
+function ArcadeRules.hazardClampSpot(
+	x: number,
+	z: number,
+	r: number,
+	halfLength: number,
+	halfWidth: number,
+	cfg
+): (number, number)
+	local mx = ArcadeRules.hazardMaxX(r, halfLength, cfg)
+	local mz = halfWidth - cfg.Arcade.StadiumHazards.EdgeMargin - r
+	x, z = math.clamp(x, -mx, mx), math.clamp(z, -mz, mz)
+	local d, rc = math.sqrt(x * x + z * z), r + 1
+	if d < rc then
+		if d < 1e-6 then
+			return rc, 0
+		end
+		x, z = x / d * rc, z / d * rc
+	end
+	return x, z
+end
+
+-- Sitio de un rayo o meteoro: con near > 0, a ≤ near del foco (el balón: donde se juega); si no, en cualquier parte
+-- válida. Siempre dentro de la zona válida (su pareja es (−x, −z)).
+function ArcadeRules.hazardStrikeSpot(
+	rng: () -> number,
+	fx: number,
+	fz: number,
+	near: number?,
+	r: number,
+	halfLength: number,
+	halfWidth: number,
+	cfg
+): (number, number)
+	local x, z
+	if near and near > 0 then
+		local a, d = rng() * 2 * math.pi, math.sqrt(rng()) * near
+		x, z = fx + math.cos(a) * d, fz + math.sin(a) * d
+	else
+		local mx = ArcadeRules.hazardMaxX(r, halfLength, cfg)
+		local mz = halfWidth - cfg.Arcade.StadiumHazards.EdgeMargin - r
+		x, z = (rng() * 2 - 1) * mx, (rng() * 2 - 1) * mz
+	end
+	return ArcadeRules.hazardClampSpot(x, z, r, halfLength, halfWidth, cfg)
+end
+
+-- Ola A: nace en la banda −z y avanza hacia la línea media (z = 0); su pareja B es su espejo (nace en +z). Devuelve
+-- el centro z de A y si ya rompió en el centro.
+function ArcadeRules.hazardWaveZ(elapsed: number, halfWidth: number, width: number, speed: number): (number, boolean)
+	local z = -halfWidth + width / 2 + speed * math.max(0, elapsed)
+	if z >= 0 then
+		return 0, true
+	end
+	return z, false
+end
+
+-- Arrastre de las olas sobre un cuerpo de radio pr en (px, pz) a altura py (su parte de abajo): velocidad z mínima
+-- que impone, con signo (siempre hacia la línea media), o 0 si no le toca. Nunca dentro de las áreas ni por encima de
+-- la cresta; donde se juntan las dos olas, se anulan.
+function ArcadeRules.hazardWavePush(
+	px: number,
+	pz: number,
+	py: number,
+	pr: number,
+	zA: number,
+	width: number,
+	push: number,
+	crest: number,
+	halfLength: number,
+	cfg
+): number
+	if py > crest or math.abs(px) > ArcadeRules.hazardMaxX(0, halfLength, cfg) then
+		return 0
+	end
+	local h = width / 2 + pr
+	local inA, inB = math.abs(pz - zA) <= h, math.abs(pz + zA) <= h
+	if inA and inB then
+		return 0
+	elseif inA then
+		return push
+	elseif inB then
+		return -push
+	end
+	return 0
+end
+
+-- Carril (x) de una pareja de criaturas (la otra va por −x): fuera de las áreas con su vaivén, fuera del círculo
+-- central, a ≥ gap de los carriles `used` (y de sus espejos) y lejos de las estructuras `avoid` ({x, radius}). Con
+-- `prefer`, lo intenta primero a ±spread de |prefer| (el balón: el peligro llega donde se juega).
+function ArcadeRules.hazardFaunaLane(
+	rng: () -> number,
+	r: number,
+	weave: number,
+	used: { number },
+	avoid,
+	gap: number,
+	halfLength: number,
+	cfg,
+	prefer: number?,
+	spread: number?
+): number?
+	local lo = cfg.Field.CenterCircleRadius + r + weave + 2
+	local hi = ArcadeRules.hazardMaxX(r + weave, halfLength, cfg)
+	if hi <= lo then
+		return nil
+	end
+	for i = 1, 30 do
+		local x = (lo + rng() * (hi - lo)) * (rng() < 0.5 and -1 or 1)
+		if prefer and i <= 15 then -- [U-16] primero, cerca de donde se juega (|x| del balón ± spread)
+			x = math.clamp(math.abs(prefer) + (rng() * 2 - 1) * (spread or 0), lo, hi) * (prefer < 0 and -1 or 1)
+		end
+		local ok = true
+		for _, u in used do
+			if math.min(math.abs(x - u), math.abs(x + u)) < gap then
+				ok = false
+			end
+		end
+		for _, a in avoid or {} do
+			if math.min(math.abs(x - a.x), math.abs(x + a.x)) < (a.radius or 0) + r + weave + 1 then
+				ok = false
+			end
+		end
+		if ok then
+			return x
+		end
+	end
+	return nil
+end
+
+-- Posición de una criatura de su carril a los `elapsed` s: ida y vuelta de banda a banda (con offset = 0 empieza en
+-- la banda −z) y un vaivén lateral. Su pareja espejo está en (−x, −z). P = parámetros (radius, speed, weave,
+-- weavePeriod). Devuelve x, z, vx, vz.
+function ArcadeRules.hazardFaunaPos(
+	laneX: number,
+	elapsed: number,
+	offset: number,
+	phase: number,
+	halfWidth: number,
+	P,
+	cfg
+): (number, number, number, number)
+	local zl = halfWidth - cfg.Arcade.StadiumHazards.EdgeMargin - P.radius
+	local L = 2 * zl
+	local s = (P.speed * elapsed + offset) % (2 * L)
+	local z, vz
+	if s <= L then
+		z, vz = -zl + s, P.speed
+	else
+		z, vz = zl - (s - L), -P.speed
+	end
+	local w = 2 * math.pi / P.weavePeriod
+	return laneX + P.weave * math.sin(w * elapsed + phase), z, P.weave * w * math.cos(w * elapsed + phase), vz
+end
+
+-- ¿Toca una pieza (centro ix, iz, radio ir, alto ih) a un cuerpo de radio pr en (px, pz) cuya parte de abajo está a py?
+function ArcadeRules.hazardTouches(
+	px: number,
+	pz: number,
+	py: number,
+	pr: number,
+	ix: number,
+	iz: number,
+	ir: number,
+	ih: number
+): boolean
+	if py > ih then
+		return false
+	end
+	return (px - ix) ^ 2 + (pz - iz) ^ 2 <= (ir + pr) ^ 2
+end
+
+-- Empujón radial desde (cx, cz) con módulo `force`. Devuelve vx, vz.
+function ArcadeRules.hazardPush(px: number, pz: number, cx: number, cz: number, force: number): (number, number)
+	local dx, dz = px - cx, pz - cz
+	local d = math.sqrt(dx * dx + dz * dz)
+	if d < 1e-6 then
+		return 0, 0
+	end
+	return dx / d * force, dz / d * force
+end
+
+-- Empujón al balón suelto: SOLO de lado (z, hacia sideZ) y hacia arriba; vx no cambia: ningún peligro manda el balón
+-- hacia una portería (D-40, neutral con la portería). Devuelve vx, vy, vz.
+function ArcadeRules.hazardBallKick(
+	vx: number,
+	vy: number,
+	vz: number,
+	sideZ: number,
+	push: number,
+	up: number
+): (number, number, number)
+	local s = sideZ >= 0 and 1 or -1
+	return vx, math.max(vy, up), vz + s * push
+end
+
+-- Altura de un meteoro que se marcó hace `since` s y cae en `warn` s desde dropHeight (cae cada vez más rápido).
+function ArcadeRules.hazardMeteorY(since: number, warn: number, dropHeight: number): number
+	local f = math.clamp(since / warn, 0, 1)
+	return dropHeight * (1 - f * f)
+end
+
+-- Largo de cada mitad del láser: nunca entra en un área ni llega a la banda.
+function ArcadeRules.hazardLaserArm(halfLength: number, halfWidth: number, cfg): number
+	local P = cfg.Arcade.StadiumHazards.Kinds.Laser
+	return math.min(ArcadeRules.hazardMaxX(0, halfLength, cfg), halfWidth - P.armInset)
+end
+
+function ArcadeRules.hazardLaserAngle(elapsed: number, angle0: number, spin: number, omega: number): number
+	return angle0 + spin * omega * math.max(0, elapsed)
+end
+
+-- ¿Toca el haz (las dos mitades, de −arm a +arm por el centro) a un cuerpo de radio pr en (px, pz) a altura py?
+-- Simétrico: toca (x, z) si y solo si toca (−x, −z).
+function ArcadeRules.hazardLaserHits(
+	px: number,
+	pz: number,
+	py: number,
+	pr: number,
+	angle: number,
+	arm: number,
+	width: number,
+	height: number
+): boolean
+	if py > height then
+		return false
+	end
+	local ux, uz = math.cos(angle), math.sin(angle)
+	if math.abs(px * ux + pz * uz) > arm + pr then
+		return false
+	end
+	return math.abs(-px * uz + pz * ux) <= width / 2 + pr
+end
+
+-- [U-16] Cañones que cambian de sitio (FieldFeatures.Cannons.Hop) y cañones del peligro «Canones». ¿Puede ir un cañón
+-- de radio r en (x, z)? Junto a una banda (a bandInset de ella), fuera de las áreas, dentro de la franja xFrac y a
+-- ≥ clear + r de `others` ({x, z}). Simétrica.
+function ArcadeRules.cannonSpotOk(
+	x: number,
+	z: number,
+	r: number,
+	halfLength: number,
+	halfWidth: number,
+	others,
+	cfg
+): boolean
+	local Hc = cfg.Arcade.FieldFeatures.Cannons.Hop
+	local ax = math.abs(x)
+	local maxX = math.min(halfLength * Hc.xFrac[2], halfLength - cfg.Field.AreaDepth - Hc.areaMargin - r)
+	if ax < halfLength * Hc.xFrac[1] - 1e-9 or ax > maxX + 1e-9 then
+		return false
+	end
+	local inset = halfWidth - math.abs(z)
+	if inset < Hc.bandInset[1] - 1e-9 or inset > Hc.bandInset[2] + 1e-9 then
+		return false
+	end
+	for _, o in others or {} do
+		if math.sqrt((o.x - x) ^ 2 + (o.z - z) ^ 2) < Hc.clear + r then
+			return false
+		end
+	end
+	return true
+end
+
+-- Sitio nuevo para una pareja de cañones: valen (x, z) y (−x, −z) y, si hay `from`, está a ≥ minMove del sitio viejo
+-- (y de su espejo). Con `prefer`, lo intenta primero a ±spread de |prefer|. nil si no hay sitio.
+function ArcadeRules.cannonPick(
+	rng: () -> number,
+	r: number,
+	halfLength: number,
+	halfWidth: number,
+	others,
+	from,
+	cfg,
+	prefer: number?,
+	spread: number?
+): (number?, number?)
+	local Hc = cfg.Arcade.FieldFeatures.Cannons.Hop
+	local lo = halfLength * Hc.xFrac[1]
+	local hi = math.min(halfLength * Hc.xFrac[2], halfLength - cfg.Field.AreaDepth - Hc.areaMargin - r)
+	for i = 1, Hc.tries do
+		local x = (lo + rng() * (hi - lo)) * (rng() < 0.5 and -1 or 1)
+		if prefer and i <= Hc.tries / 2 then -- [U-16] primero, cerca de donde se juega
+			x = math.clamp(math.abs(prefer) + (rng() * 2 - 1) * (spread or 0), lo, hi) * (prefer < 0 and -1 or 1)
+		end
+		local inset = Hc.bandInset[1] + rng() * (Hc.bandInset[2] - Hc.bandInset[1])
+		local z = (halfWidth - inset) * (rng() < 0.5 and -1 or 1)
+		local far = true
+		if from then
+			local d1 = math.sqrt((x - from.x) ^ 2 + (z - from.z) ^ 2)
+			local d2 = math.sqrt((x + from.x) ^ 2 + (z + from.z) ^ 2)
+			far = math.min(d1, d2) >= Hc.minMove
+		end
+		if
+			far
+			and ArcadeRules.cannonSpotOk(x, z, r, halfLength, halfWidth, others, cfg)
+			and ArcadeRules.cannonSpotOk(-x, -z, r, halfLength, halfWidth, others, cfg)
+		then
+			return x, z
+		end
+	end
+	return nil, nil
+end
+
+-- [U-16] Puntería de un cañón del peligro en (gx, gz), en la banda: apunta a (tx, tz) pero nunca más de maxDeg grados
+-- de la perpendicular a su banda (dispara hacia dentro). Simétrica: la pareja (−gx, −gz) apuntando a (−tx, −tz) sale
+-- con la dirección opuesta. Devuelve dx, dz (unitario).
+function ArcadeRules.hazardGunAim(gx: number, gz: number, tx: number, tz: number, maxDeg: number): (number, number)
+	local nz = gz > 0 and -1 or 1 -- hacia dentro
+	local dx, dz = tx - gx, tz - gz
+	local a = math.atan2(dx, dz * nz) -- ángulo respecto a la perpendicular (positivo hacia +x)
+	if dz * nz <= 0 then
+		a = dx >= 0 and math.pi / 2 or -math.pi / 2 -- objetivo detrás o en la línea: al máximo de su lado
+	end
+	local m = math.rad(maxDeg)
+	a = math.clamp(a, -m, m)
+	return math.sin(a), math.cos(a) * nz
 end
 
 return ArcadeRules

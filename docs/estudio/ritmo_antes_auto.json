@@ -1,0 +1,4299 @@
+{
+ "fecha": "2026-12-01T03:53:04.539Z",
+ "n": 8,
+ "total": {
+  "partidos": 128,
+  "minutos": 5.2,
+  "interrPorMin": 8.53,
+  "interrPorCat": {
+   "Obstaculo": 4.56,
+   "PeligroTurno": 1.39,
+   "Peligro": 1.16,
+   "Dinamica": 1.29,
+   "Artefacto": 0.12
+  },
+  "eventosPorMin": {
+   "Habilidad": 28.96,
+   "Terreno": 21.13,
+   "PeligroTurno": 6.32,
+   "Obstaculo": 4.56,
+   "Dinamica": 4.38,
+   "Peligro": 2.28,
+   "Placa": 1.61,
+   "Artefacto": 0.75,
+   "Balon": 0.23
+  },
+  "detallePorPartido": {
+   "Terreno · seta": 63.38,
+   "Terreno · carrete": 42.81,
+   "Habilidad · Dash": 24.78,
+   "Habilidad · Turbo": 21.49,
+   "Habilidad · rocket": 15.65,
+   "Habilidad · Cohete": 15.65,
+   "Obstaculo · seta": 12.26,
+   "Obstaculo · cañón": 11.41,
+   "Habilidad · Terremoto": 10.14,
+   "Habilidad · Atraer": 9.5,
+   "Habilidad · Patadon": 9.02,
+   "Placa · placa": 8.39,
+   "Habilidad · Iman": 5.98,
+   "PeligroTurno · Fauna": 5.26,
+   "Peligro · Geiser": 5.18,
+   "PeligroTurno · golpe Ola": 4.73,
+   "Habilidad · PaseBomba": 4.67,
+   "Habilidad · wallBlock": 4.39,
+   "PeligroTurno · Rayos": 4.11,
+   "PeligroTurno · Canones": 4.1,
+   "Peligro · Canon": 3.96,
+   "PeligroTurno · Meteoros": 3.94,
+   "Terreno · cañón fijo": 3.63,
+   "Habilidad · Muro": 3.09,
+   "Habilidad · Congelar": 2.98,
+   "Habilidad · Gigante": 2.91,
+   "Habilidad · Rayo": 2.91,
+   "Peligro · Ola": 2.7,
+   "Habilidad · Fantasma": 2.69,
+   "Artefacto · efecto rayo (Tormenta)": 2.64,
+   "PeligroTurno · Ola": 2.62,
+   "Habilidad · Volea": 2.16,
+   "Habilidad · Embestida": 2.05,
+   "Habilidad · Robo": 2.02,
+   "Dinamica · efecto strikeWarn": 1.65,
+   "PeligroTurno · golpe Laser": 1.63,
+   "Dinamica · Evento": 1.61,
+   "Habilidad · Supersalto": 1.59,
+   "PeligroTurno · golpe Fauna": 1.55,
+   "PeligroTurno · golpe Canones": 1.54,
+   "Dinamica · Balón": 1.53,
+   "Dinamica · efecto rayo (Tormenta)": 1.45,
+   "PeligroTurno · Laser": 1.41,
+   "Dinamica · Reto Aro": 1.28,
+   "Dinamica · Reto Pases": 1.27,
+   "Dinamica · Reto Diana": 1.26,
+   "Dinamica · Reto Zona": 1.24,
+   "Balon · hotBall": 1.22,
+   "Habilidad · bounceUp": 1.16,
+   "PeligroTurno · golpe Rayos": 1.15,
+   "Habilidad · PaseMagico": 1.12,
+   "Dinamica · efecto Terremoto": 1.11,
+   "Habilidad · Chilena": 1,
+   "Dinamica · Artefacto (nadie lo coge)": 0.99,
+   "PeligroTurno · golpe Meteoros": 0.82,
+   "Dinamica · efecto lavaBurn": 0.8,
+   "Habilidad · Rebote": 0.65,
+   "Habilidad · magicPass": 0.63,
+   "Dinamica · Balón Flotante": 0.61,
+   "Artefacto · efecto Terremoto": 0.6,
+   "Habilidad · PlacajeArea": 0.58,
+   "Dinamica · Balón Pesada": 0.57,
+   "Habilidad · Tormenta": 0.54,
+   "Dinamica · Balón Gigante": 0.52,
+   "Dinamica · Balón Rapida": 0.5,
+   "Dinamica · Balón Mini": 0.5,
+   "Dinamica · Balón Saltarina": 0.49,
+   "Dinamica · Artefacto Copo": 0.38,
+   "Dinamica · Evento Canones": 0.36,
+   "Dinamica · Artefacto Tormenta": 0.36,
+   "Dinamica · Artefacto Terremoto": 0.35,
+   "Dinamica · Evento Terremoto": 0.34,
+   "Dinamica · Evento Lava": 0.34,
+   "Dinamica · Evento PorteriaTamano": 0.34,
+   "Dinamica · Artefacto Gigante": 0.34,
+   "Habilidad · Efecto": 0.33,
+   "Dinamica · Evento Viento": 0.3,
+   "Dinamica · Evento PorteriaMovil": 0.28,
+   "Dinamica · Evento Disco": 0.28,
+   "Dinamica · Artefacto Turbo": 0.27,
+   "Dinamica · Evento Obstaculos": 0.27,
+   "Dinamica · Evento Tormenta": 0.25,
+   "Habilidad · Trampolin": 0.24,
+   "Dinamica · Evento Multibalon": 0.23,
+   "Dinamica · Evento Cintas": 0.22,
+   "Habilidad · Imparable": 0.2,
+   "Dinamica · efecto Cañones": 0.19,
+   "Habilidad · Supertiro": 0.19,
+   "Dinamica · Evento Hielo": 0.19,
+   "Artefacto · Gigante": 0.16,
+   "Artefacto · Copo": 0.16,
+   "Artefacto · Terremoto": 0.13,
+   "Artefacto · Tormenta": 0.11,
+   "Artefacto · Turbo": 0.09,
+   "Habilidad · swap": 0.09,
+   "Habilidad · Intercambio": 0.09,
+   "Habilidad · Misil": 0.08,
+   "Dinamica · efecto lavaBall": 0.07,
+   "Dinamica · efecto Obstáculos": 0.03,
+   "Obstaculo · poste": 0.03
+  },
+  "separacion": {
+   "min": 0.05,
+   "p10": 1.15,
+   "mediana": 5.57
+  },
+  "separacionProgramada": {
+   "min": 0.05,
+   "p10": 1.2,
+   "mediana": 5.65
+  },
+  "directorPorMin": 7.37,
+  "concurrencia": {
+   "0": 0.326,
+   "1": 0.504,
+   "2": 0.152,
+   "3+": 0.018,
+   "max": 4
+  },
+  "limpio": 0.326,
+  "rachaLimpia": {
+   "mediana": 3.7,
+   "p90": 11.3
+  },
+  "curva": [
+   {
+    "desde": 0,
+    "interrPorMin": 9.12,
+    "limpio": 0.42,
+    "conc": 0.77,
+    "dinamica": 0.49,
+    "porCat": {
+     "Dinamica": 1.98,
+     "Artefacto": 0.11,
+     "Peligro": 1,
+     "PeligroTurno": 2,
+     "Obstaculo": 4.03
+    },
+    "partidos": 128
+   },
+   {
+    "desde": 30,
+    "interrPorMin": 6.98,
+    "limpio": 0.33,
+    "conc": 0.81,
+    "dinamica": 0.49,
+    "porCat": {
+     "Dinamica": 0.09,
+     "Artefacto": 0.05,
+     "Peligro": 1.22,
+     "PeligroTurno": 1.48,
+     "Obstaculo": 4.14
+    },
+    "partidos": 128
+   },
+   {
+    "desde": 60,
+    "interrPorMin": 8.22,
+    "limpio": 0.24,
+    "conc": 0.96,
+    "dinamica": 0.64,
+    "porCat": {
+     "Dinamica": 1.91,
+     "Artefacto": 0.19,
+     "Peligro": 1.06,
+     "PeligroTurno": 0.66,
+     "Obstaculo": 4.41
+    },
+    "partidos": 128
+   },
+   {
+    "desde": 90,
+    "interrPorMin": 8.64,
+    "limpio": 0.37,
+    "conc": 0.8,
+    "dinamica": 0.48,
+    "porCat": {
+     "Dinamica": 0.94,
+     "Artefacto": 0.06,
+     "Peligro": 1.17,
+     "PeligroTurno": 1.83,
+     "Obstaculo": 4.64
+    },
+    "partidos": 128
+   },
+   {
+    "desde": 120,
+    "interrPorMin": 8.53,
+    "limpio": 0.32,
+    "conc": 0.88,
+    "dinamica": 0.55,
+    "porCat": {
+     "Dinamica": 1.2,
+     "Artefacto": 0.19,
+     "Peligro": 1.06,
+     "PeligroTurno": 1.36,
+     "Obstaculo": 4.72
+    },
+    "partidos": 128
+   },
+   {
+    "desde": 150,
+    "interrPorMin": 10.83,
+    "limpio": 0.21,
+    "conc": 1.04,
+    "dinamica": 0.65,
+    "porCat": {
+     "Dinamica": 1.78,
+     "Artefacto": 0.19,
+     "Peligro": 1.52,
+     "PeligroTurno": 1.78,
+     "Obstaculo": 5.56
+    },
+    "partidos": 128
+   },
+   {
+    "desde": 180,
+    "interrPorMin": 8.3,
+    "limpio": 0.4,
+    "conc": 0.77,
+    "dinamica": 0.43,
+    "porCat": {
+     "Dinamica": 1.46,
+     "Artefacto": 0.09,
+     "Peligro": 1.14,
+     "PeligroTurno": 0.92,
+     "Obstaculo": 4.68
+    },
+    "partidos": 128
+   },
+   {
+    "desde": 210,
+    "interrPorMin": 8.16,
+    "limpio": 0.29,
+    "conc": 0.91,
+    "dinamica": 0.59,
+    "porCat": {
+     "Dinamica": 0.86,
+     "Artefacto": 0.05,
+     "Peligro": 1.22,
+     "PeligroTurno": 1.53,
+     "Obstaculo": 4.5
+    },
+    "partidos": 128
+   },
+   {
+    "desde": 240,
+    "interrPorMin": 8.23,
+    "limpio": 0.33,
+    "conc": 0.85,
+    "dinamica": 0.54,
+    "porCat": {
+     "Dinamica": 1.6,
+     "Artefacto": 0.09,
+     "Peligro": 1.08,
+     "PeligroTurno": 1.14,
+     "Obstaculo": 4.31
+    },
+    "partidos": 128
+   },
+   {
+    "desde": 270,
+    "interrPorMin": 8.35,
+    "limpio": 0.37,
+    "conc": 0.82,
+    "dinamica": 0.48,
+    "porCat": {
+     "Dinamica": 1.08,
+     "Artefacto": 0.2,
+     "Peligro": 1.18,
+     "PeligroTurno": 1.27,
+     "Obstaculo": 4.61
+    },
+    "partidos": 128
+   }
+  ],
+  "goles": 2.88,
+  "diferencia": 1.3,
+  "empates": 0.15,
+  "golDeOro": 0.24,
+  "ajustados": 0.7,
+  "remontadas": 0.24,
+  "victorias": {
+   "A": 46,
+   "B": 63
+  },
+  "golesEvento": 0.022,
+  "golesEventoBalon": 0.03,
+  "golesTerreno": 0.07,
+  "golesEventoEquipo": {
+   "A": 4,
+   "B": 4
+  },
+  "golesConDinamica": 0.241,
+  "posesiones": 30.6,
+  "caidoPorPartido": {
+   "Jugadores": 37.8,
+   "Habilidad": 26.3,
+   "Terreno": 24.3,
+   "PeligroTurno": 3.9,
+   "Dinamica": 2.3,
+   "Artefacto": 1.2,
+   "Peligro": 0.9,
+   "Obstaculo": 0
+  },
+  "caidoAleatorio": 0.003,
+  "caidoTotal": 0.039,
+  "simetria": {
+   "porFuente": {
+    "PeligroTurno golpe Ola": {
+     "A": 135,
+     "B": 134
+    },
+    "Dinamica efecto Terremoto": {
+     "A": 158,
+     "B": 170
+    },
+    "PeligroTurno golpe Fauna": {
+     "A": 71,
+     "B": 80
+    },
+    "Dinamica efecto lavaBurn": {
+     "A": 51,
+     "B": 51
+    },
+    "Dinamica efecto Cañones": {
+     "A": 7,
+     "B": 15
+    },
+    "Peligro Ola": {
+     "A": 1,
+     "B": 4
+    },
+    "PeligroTurno golpe Meteoros": {
+     "A": 13,
+     "B": 13
+    },
+    "Obstaculo cañón": {
+     "A": 0,
+     "B": 2
+    },
+    "Obstaculo seta": {
+     "A": 1,
+     "B": 1
+    },
+    "Peligro Canon": {
+     "A": 43,
+     "B": 41
+    },
+    "PeligroTurno golpe Canones": {
+     "A": 99,
+     "B": 74
+    },
+    "PeligroTurno golpe Rayos": {
+     "A": 23,
+     "B": 15
+    },
+    "PeligroTurno Rayos": {
+     "A": 1,
+     "B": 1
+    },
+    "Dinamica Evento Multibalon": {
+     "A": 0,
+     "B": 2
+    },
+    "Peligro Geiser": {
+     "A": 1,
+     "B": 2
+    },
+    "Dinamica efecto rayo (Tormenta)": {
+     "A": 7,
+     "B": 10
+    },
+    "PeligroTurno golpe Laser": {
+     "A": 86,
+     "B": 94
+    }
+   },
+   "empujones": {
+    "A": 697,
+    "B": 709
+   },
+   "caidoEvento": {
+    "A": 4,
+    "B": 4.2
+   },
+   "habilidades": {
+    "A": 7759,
+    "B": 7870
+   },
+   "artefactos": {
+    "A": 42,
+    "B": 41
+   },
+   "retos": {
+    "A": 4,
+    "B": 9
+   }
+  },
+  "empujonesPorPartido": {
+   "Terreno": 38.5,
+   "PeligroTurno": 6.6,
+   "Dinamica": 3.7,
+   "Artefacto": 1.5,
+   "Peligro": 0.7,
+   "Obstaculo": 0
+  },
+  "balonEmpujadoPorPartido": {
+   "Terreno": 10,
+   "PeligroTurno": 2.2,
+   "Dinamica": 1,
+   "Peligro": 0.1,
+   "Obstaculo": 0.1,
+   "Artefacto": 0.4
+  },
+  "sinClasificar": {}
+ },
+ "porCancha": {
+  "Amplio": {
+   "partidos": 64,
+   "minutos": 5.2,
+   "interrPorMin": 8.54,
+   "interrPorCat": {
+    "Obstaculo": 4.57,
+    "PeligroTurno": 1.4,
+    "Peligro": 1.17,
+    "Dinamica": 1.28,
+    "Artefacto": 0.12
+   },
+   "eventosPorMin": {
+    "Habilidad": 31.36,
+    "Terreno": 20.76,
+    "PeligroTurno": 6.3,
+    "Obstaculo": 4.57,
+    "Dinamica": 4.38,
+    "Peligro": 2.3,
+    "Placa": 1.62,
+    "Artefacto": 0.92,
+    "Balon": 0.24
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 66.8,
+    "Terreno · carrete": 35.86,
+    "Habilidad · Dash": 26.73,
+    "Habilidad · Turbo": 22.77,
+    "Habilidad · rocket": 16.28,
+    "Habilidad · Cohete": 16.28,
+    "Obstaculo · seta": 12.3,
+    "Obstaculo · cañón": 11.47,
+    "Habilidad · Terremoto": 11.19,
+    "Habilidad · Atraer": 10.27,
+    "Habilidad · Patadon": 10.22,
+    "Placa · placa": 8.42,
+    "Habilidad · Iman": 6.39,
+    "Peligro · Geiser": 5.38,
+    "Terreno · cañón fijo": 5.27,
+    "PeligroTurno · Fauna": 5.16,
+    "Habilidad · wallBlock": 4.84,
+    "PeligroTurno · golpe Ola": 4.66,
+    "Habilidad · PaseBomba": 4.53,
+    "PeligroTurno · Canones": 4.23,
+    "PeligroTurno · Rayos": 4.14,
+    "PeligroTurno · Meteoros": 3.94,
+    "Peligro · Canon": 3.94,
+    "Habilidad · Rayo": 3.91,
+    "Habilidad · Congelar": 3.5,
+    "Artefacto · efecto rayo (Tormenta)": 3.44,
+    "Habilidad · Fantasma": 3.41,
+    "Habilidad · Muro": 3.39,
+    "Peligro · Ola": 2.67,
+    "PeligroTurno · Ola": 2.64,
+    "Habilidad · Gigante": 2.64,
+    "Habilidad · Embestida": 2.59,
+    "Habilidad · Robo": 2.44,
+    "Habilidad · Volea": 2.41,
+    "Habilidad · Supersalto": 1.98,
+    "PeligroTurno · golpe Fauna": 1.97,
+    "PeligroTurno · golpe Laser": 1.81,
+    "Dinamica · efecto strikeWarn": 1.75,
+    "PeligroTurno · golpe Canones": 1.73,
+    "Dinamica · Evento": 1.66,
+    "Dinamica · Reto Aro": 1.58,
+    "Dinamica · efecto rayo (Tormenta)": 1.55,
+    "Dinamica · Balón": 1.53,
+    "PeligroTurno · Laser": 1.36,
+    "Dinamica · Reto Pases": 1.27,
+    "Balon · hotBall": 1.25,
+    "Habilidad · PaseMagico": 1.25,
+    "Dinamica · Reto Zona": 1.23,
+    "Habilidad · Chilena": 1.22,
+    "Dinamica · efecto lavaBurn": 1.09,
+    "Dinamica · Artefacto (nadie lo coge)": 0.98,
+    "Dinamica · Reto Diana": 0.92,
+    "Habilidad · bounceUp": 0.91,
+    "Habilidad · Tormenta": 0.78,
+    "Habilidad · magicPass": 0.77,
+    "Habilidad · PlacajeArea": 0.72,
+    "Artefacto · efecto Terremoto": 0.7,
+    "PeligroTurno · golpe Rayos": 0.69,
+    "Dinamica · Balón Rapida": 0.63,
+    "Dinamica · Balón Flotante": 0.63,
+    "Dinamica · efecto Terremoto": 0.59,
+    "Habilidad · Rebote": 0.55,
+    "Dinamica · Balón Mini": 0.53,
+    "Dinamica · Balón Saltarina": 0.53,
+    "Dinamica · Balón Gigante": 0.47,
+    "PeligroTurno · golpe Meteoros": 0.45,
+    "Dinamica · Balón Pesada": 0.41,
+    "Dinamica · Evento Canones": 0.41,
+    "Dinamica · Artefacto Turbo": 0.36,
+    "Dinamica · Evento PorteriaMovil": 0.34,
+    "Dinamica · Artefacto Copo": 0.34,
+    "Dinamica · Evento Lava": 0.34,
+    "Dinamica · Artefacto Gigante": 0.33,
+    "Dinamica · Artefacto Tormenta": 0.33,
+    "Dinamica · Artefacto Terremoto": 0.31,
+    "Dinamica · Evento PorteriaTamano": 0.31,
+    "Dinamica · Evento Disco": 0.31,
+    "Dinamica · Evento Obstaculos": 0.28,
+    "Dinamica · Evento Hielo": 0.28,
+    "Dinamica · Evento Tormenta": 0.25,
+    "Dinamica · Evento Cintas": 0.22,
+    "Habilidad · Efecto": 0.22,
+    "Dinamica · Evento Viento": 0.22,
+    "Dinamica · Evento Multibalon": 0.22,
+    "Habilidad · Imparable": 0.2,
+    "Dinamica · efecto Cañones": 0.2,
+    "Artefacto · Gigante": 0.19,
+    "Dinamica · Evento Terremoto": 0.19,
+    "Habilidad · Trampolin": 0.17,
+    "Habilidad · Supertiro": 0.16,
+    "Artefacto · Turbo": 0.14,
+    "Habilidad · swap": 0.14,
+    "Habilidad · Intercambio": 0.14,
+    "Artefacto · Terremoto": 0.14,
+    "Artefacto · Copo": 0.09,
+    "Dinamica · efecto lavaBall": 0.09,
+    "Artefacto · Tormenta": 0.08,
+    "Dinamica · efecto Obstáculos": 0.06,
+    "Habilidad · Misil": 0.05,
+    "Obstaculo · poste": 0.02
+   },
+   "separacion": {
+    "min": 0.05,
+    "p10": 1.08,
+    "mediana": 5.53
+   },
+   "separacionProgramada": {
+    "min": 0.05,
+    "p10": 1.13,
+    "mediana": 5.65
+   },
+   "directorPorMin": 7.37,
+   "concurrencia": {
+    "0": 0.334,
+    "1": 0.497,
+    "2": 0.151,
+    "3+": 0.018,
+    "max": 4
+   },
+   "limpio": 0.334,
+   "rachaLimpia": {
+    "mediana": 3.9,
+    "p90": 11.3
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 9.06,
+     "limpio": 0.42,
+     "conc": 0.76,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 1.97,
+      "Artefacto": 0.09,
+      "Peligro": 1,
+      "PeligroTurno": 2,
+      "Obstaculo": 4
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 7.06,
+     "limpio": 0.33,
+     "conc": 0.8,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 0.09,
+      "Artefacto": 0.03,
+      "Peligro": 1.25,
+      "PeligroTurno": 1.53,
+      "Obstaculo": 4.16
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 8.25,
+     "limpio": 0.25,
+     "conc": 0.95,
+     "dinamica": 0.63,
+     "porCat": {
+      "Dinamica": 1.91,
+      "Artefacto": 0.22,
+      "Peligro": 1.06,
+      "PeligroTurno": 0.62,
+      "Obstaculo": 4.44
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 8.65,
+     "limpio": 0.38,
+     "conc": 0.8,
+     "dinamica": 0.47,
+     "porCat": {
+      "Dinamica": 0.97,
+      "Artefacto": 0.03,
+      "Peligro": 1.19,
+      "PeligroTurno": 1.81,
+      "Obstaculo": 4.66
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 8.75,
+     "limpio": 0.33,
+     "conc": 0.88,
+     "dinamica": 0.54,
+     "porCat": {
+      "Dinamica": 1.22,
+      "Artefacto": 0.22,
+      "Peligro": 1.13,
+      "PeligroTurno": 1.44,
+      "Obstaculo": 4.75
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 10.78,
+     "limpio": 0.23,
+     "conc": 1.02,
+     "dinamica": 0.61,
+     "porCat": {
+      "Dinamica": 1.72,
+      "Artefacto": 0.22,
+      "Peligro": 1.53,
+      "PeligroTurno": 1.75,
+      "Obstaculo": 5.56
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 8.37,
+     "limpio": 0.4,
+     "conc": 0.76,
+     "dinamica": 0.42,
+     "porCat": {
+      "Dinamica": 1.5,
+      "Artefacto": 0.16,
+      "Peligro": 1.09,
+      "PeligroTurno": 0.97,
+      "Obstaculo": 4.66
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 8.12,
+     "limpio": 0.29,
+     "conc": 0.91,
+     "dinamica": 0.58,
+     "porCat": {
+      "Dinamica": 0.91,
+      "Artefacto": 0.03,
+      "Peligro": 1.16,
+      "PeligroTurno": 1.47,
+      "Obstaculo": 4.56
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 8.1,
+     "limpio": 0.32,
+     "conc": 0.85,
+     "dinamica": 0.54,
+     "porCat": {
+      "Dinamica": 1.51,
+      "Artefacto": 0.03,
+      "Peligro": 1.16,
+      "PeligroTurno": 1.1,
+      "Obstaculo": 4.3
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 8.28,
+     "limpio": 0.37,
+     "conc": 0.82,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 0.97,
+      "Artefacto": 0.13,
+      "Peligro": 1.13,
+      "PeligroTurno": 1.38,
+      "Obstaculo": 4.69
+     },
+     "partidos": 64
+    }
+   ],
+   "goles": 2.81,
+   "diferencia": 1.31,
+   "empates": 0.14,
+   "golDeOro": 0.22,
+   "ajustados": 0.69,
+   "remontadas": 0.29,
+   "victorias": {
+    "A": 20,
+    "B": 35
+   },
+   "golesEvento": 0.028,
+   "golesEventoBalon": 0.033,
+   "golesTerreno": 0.089,
+   "golesEventoEquipo": {
+    "A": 2,
+    "B": 3
+   },
+   "golesConDinamica": 0.244,
+   "posesiones": 34.1,
+   "caidoPorPartido": {
+    "Jugadores": 42.4,
+    "Habilidad": 29.1,
+    "Terreno": 26.5,
+    "PeligroTurno": 4.1,
+    "Dinamica": 1.8,
+    "Artefacto": 1.2,
+    "Peligro": 1.1,
+    "Obstaculo": 0
+   },
+   "caidoAleatorio": 0.003,
+   "caidoTotal": 0.043,
+   "simetria": {
+    "porFuente": {
+     "PeligroTurno golpe Ola": {
+      "A": 68,
+      "B": 67
+     },
+     "Dinamica efecto Terremoto": {
+      "A": 42,
+      "B": 47
+     },
+     "PeligroTurno golpe Fauna": {
+      "A": 45,
+      "B": 46
+     },
+     "Dinamica efecto lavaBurn": {
+      "A": 29,
+      "B": 41
+     },
+     "Dinamica efecto Cañones": {
+      "A": 4,
+      "B": 8
+     },
+     "Peligro Ola": {
+      "A": 0,
+      "B": 1
+     },
+     "PeligroTurno golpe Meteoros": {
+      "A": 5,
+      "B": 4
+     },
+     "Obstaculo cañón": {
+      "A": 0,
+      "B": 2
+     },
+     "Obstaculo seta": {
+      "A": 1,
+      "B": 1
+     },
+     "Peligro Canon": {
+      "A": 27,
+      "B": 24
+     },
+     "PeligroTurno golpe Canones": {
+      "A": 58,
+      "B": 39
+     },
+     "PeligroTurno golpe Rayos": {
+      "A": 6,
+      "B": 3
+     },
+     "PeligroTurno Rayos": {
+      "A": 1,
+      "B": 1
+     },
+     "Dinamica Evento Multibalon": {
+      "A": 0,
+      "B": 2
+     },
+     "Peligro Geiser": {
+      "A": 1,
+      "B": 2
+     },
+     "Dinamica efecto rayo (Tormenta)": {
+      "A": 4,
+      "B": 4
+     },
+     "PeligroTurno golpe Laser": {
+      "A": 48,
+      "B": 57
+     }
+    },
+    "empujones": {
+     "A": 339,
+     "B": 349
+    },
+    "caidoEvento": {
+     "A": 3.9,
+     "B": 4.3
+    },
+    "habilidades": {
+     "A": 4217,
+     "B": 4266
+    },
+    "artefactos": {
+     "A": 22,
+     "B": 19
+    },
+    "retos": {
+     "A": 2,
+     "B": 8
+    }
+   },
+   "empujonesPorPartido": {
+    "Terreno": 41.4,
+    "PeligroTurno": 7,
+    "Dinamica": 2.8,
+    "Artefacto": 1.7,
+    "Peligro": 0.9,
+    "Obstaculo": 0.1
+   },
+   "balonEmpujadoPorPartido": {
+    "Terreno": 12,
+    "PeligroTurno": 1.9,
+    "Dinamica": 0.6,
+    "Peligro": 0.1,
+    "Obstaculo": 0,
+    "Artefacto": 0.5
+   },
+   "sinClasificar": {}
+  },
+  "Gigante": {
+   "partidos": 64,
+   "minutos": 5.2,
+   "interrPorMin": 8.52,
+   "interrPorCat": {
+    "Obstaculo": 4.54,
+    "PeligroTurno": 1.39,
+    "Peligro": 1.16,
+    "Dinamica": 1.31,
+    "Artefacto": 0.13
+   },
+   "eventosPorMin": {
+    "Habilidad": 26.57,
+    "Terreno": 21.5,
+    "PeligroTurno": 6.34,
+    "Obstaculo": 4.54,
+    "Dinamica": 4.38,
+    "Peligro": 2.25,
+    "Placa": 1.61,
+    "Artefacto": 0.58,
+    "Balon": 0.23
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 59.97,
+    "Terreno · carrete": 49.77,
+    "Habilidad · Dash": 22.83,
+    "Habilidad · Turbo": 20.22,
+    "Habilidad · rocket": 15.02,
+    "Habilidad · Cohete": 15.02,
+    "Obstaculo · seta": 12.22,
+    "Obstaculo · cañón": 11.34,
+    "Habilidad · Terremoto": 9.09,
+    "Habilidad · Atraer": 8.73,
+    "Placa · placa": 8.36,
+    "Habilidad · Patadon": 7.81,
+    "Habilidad · Iman": 5.58,
+    "PeligroTurno · Fauna": 5.36,
+    "Peligro · Geiser": 4.98,
+    "Habilidad · PaseBomba": 4.81,
+    "PeligroTurno · golpe Ola": 4.81,
+    "PeligroTurno · Rayos": 4.08,
+    "Peligro · Canon": 3.98,
+    "PeligroTurno · Canones": 3.97,
+    "Habilidad · wallBlock": 3.94,
+    "PeligroTurno · Meteoros": 3.94,
+    "Habilidad · Gigante": 3.19,
+    "Habilidad · Muro": 2.78,
+    "Peligro · Ola": 2.73,
+    "PeligroTurno · Ola": 2.59,
+    "Habilidad · Congelar": 2.45,
+    "Terreno · cañón fijo": 2,
+    "Habilidad · Fantasma": 1.97,
+    "Habilidad · Volea": 1.91,
+    "Habilidad · Rayo": 1.91,
+    "Artefacto · efecto rayo (Tormenta)": 1.84,
+    "Dinamica · efecto Terremoto": 1.63,
+    "PeligroTurno · golpe Rayos": 1.61,
+    "Dinamica · Reto Diana": 1.59,
+    "Habilidad · Robo": 1.59,
+    "Dinamica · Evento": 1.56,
+    "Dinamica · efecto strikeWarn": 1.55,
+    "Dinamica · Balón": 1.53,
+    "Habilidad · Embestida": 1.52,
+    "PeligroTurno · Laser": 1.45,
+    "PeligroTurno · golpe Laser": 1.44,
+    "Habilidad · bounceUp": 1.41,
+    "Dinamica · efecto rayo (Tormenta)": 1.36,
+    "PeligroTurno · golpe Canones": 1.34,
+    "Dinamica · Reto Pases": 1.27,
+    "Dinamica · Reto Zona": 1.25,
+    "Habilidad · Supersalto": 1.2,
+    "Balon · hotBall": 1.19,
+    "PeligroTurno · golpe Meteoros": 1.19,
+    "PeligroTurno · golpe Fauna": 1.14,
+    "Dinamica · Artefacto (nadie lo coge)": 1,
+    "Habilidad · PaseMagico": 0.98,
+    "Dinamica · Reto Aro": 0.98,
+    "Habilidad · Chilena": 0.78,
+    "Habilidad · Rebote": 0.75,
+    "Dinamica · Balón Pesada": 0.73,
+    "Dinamica · Balón Flotante": 0.59,
+    "Dinamica · Balón Gigante": 0.56,
+    "Dinamica · Evento Terremoto": 0.5,
+    "Artefacto · efecto Terremoto": 0.5,
+    "Dinamica · efecto lavaBurn": 0.5,
+    "Habilidad · magicPass": 0.48,
+    "Dinamica · Balón Mini": 0.47,
+    "Dinamica · Balón Saltarina": 0.45,
+    "Habilidad · PlacajeArea": 0.44,
+    "Habilidad · Efecto": 0.44,
+    "Dinamica · Artefacto Copo": 0.41,
+    "Dinamica · Artefacto Tormenta": 0.39,
+    "Dinamica · Artefacto Terremoto": 0.39,
+    "Dinamica · Evento PorteriaTamano": 0.38,
+    "Dinamica · Balón Rapida": 0.38,
+    "Dinamica · Evento Viento": 0.38,
+    "Dinamica · Artefacto Gigante": 0.34,
+    "Dinamica · Evento Lava": 0.34,
+    "Dinamica · Evento Canones": 0.31,
+    "Habilidad · Trampolin": 0.31,
+    "Habilidad · Tormenta": 0.3,
+    "Dinamica · Evento Obstaculos": 0.25,
+    "Dinamica · Evento Multibalon": 0.25,
+    "Dinamica · Evento Disco": 0.25,
+    "Dinamica · Evento Tormenta": 0.25,
+    "Artefacto · Copo": 0.23,
+    "Dinamica · Evento PorteriaMovil": 0.22,
+    "Dinamica · Evento Cintas": 0.22,
+    "Habilidad · Supertiro": 0.22,
+    "Habilidad · Imparable": 0.19,
+    "Dinamica · Artefacto Turbo": 0.19,
+    "Dinamica · efecto Cañones": 0.17,
+    "Artefacto · Tormenta": 0.14,
+    "Artefacto · Gigante": 0.14,
+    "Habilidad · Misil": 0.11,
+    "Artefacto · Terremoto": 0.11,
+    "Dinamica · Evento Hielo": 0.09,
+    "Obstaculo · poste": 0.05,
+    "Dinamica · efecto lavaBall": 0.05,
+    "Habilidad · swap": 0.03,
+    "Habilidad · Intercambio": 0.03,
+    "Artefacto · Turbo": 0.03
+   },
+   "separacion": {
+    "min": 0.05,
+    "p10": 1.25,
+    "mediana": 5.6
+   },
+   "separacionProgramada": {
+    "min": 0.05,
+    "p10": 1.27,
+    "mediana": 5.67
+   },
+   "directorPorMin": 7.36,
+   "concurrencia": {
+    "0": 0.318,
+    "1": 0.511,
+    "2": 0.153,
+    "3+": 0.018,
+    "max": 4
+   },
+   "limpio": 0.318,
+   "rachaLimpia": {
+    "mediana": 3.5,
+    "p90": 11.2
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 9.18,
+     "limpio": 0.41,
+     "conc": 0.77,
+     "dinamica": 0.5,
+     "porCat": {
+      "Dinamica": 2,
+      "Artefacto": 0.12,
+      "Peligro": 1,
+      "PeligroTurno": 2,
+      "Obstaculo": 4.06
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 6.91,
+     "limpio": 0.32,
+     "conc": 0.82,
+     "dinamica": 0.49,
+     "porCat": {
+      "Dinamica": 0.09,
+      "Artefacto": 0.06,
+      "Peligro": 1.19,
+      "PeligroTurno": 1.44,
+      "Obstaculo": 4.12
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 8.19,
+     "limpio": 0.24,
+     "conc": 0.98,
+     "dinamica": 0.65,
+     "porCat": {
+      "Dinamica": 1.91,
+      "Artefacto": 0.16,
+      "Peligro": 1.06,
+      "PeligroTurno": 0.69,
+      "Obstaculo": 4.37
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 8.62,
+     "limpio": 0.36,
+     "conc": 0.81,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 0.91,
+      "Artefacto": 0.09,
+      "Peligro": 1.16,
+      "PeligroTurno": 1.84,
+      "Obstaculo": 4.62
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 8.32,
+     "limpio": 0.31,
+     "conc": 0.89,
+     "dinamica": 0.56,
+     "porCat": {
+      "Dinamica": 1.19,
+      "Artefacto": 0.16,
+      "Peligro": 1,
+      "PeligroTurno": 1.28,
+      "Obstaculo": 4.69
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 10.88,
+     "limpio": 0.18,
+     "conc": 1.07,
+     "dinamica": 0.68,
+     "porCat": {
+      "Dinamica": 1.84,
+      "Artefacto": 0.16,
+      "Peligro": 1.5,
+      "PeligroTurno": 1.81,
+      "Obstaculo": 5.56
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 8.22,
+     "limpio": 0.39,
+     "conc": 0.79,
+     "dinamica": 0.44,
+     "porCat": {
+      "Dinamica": 1.41,
+      "Artefacto": 0.03,
+      "Peligro": 1.19,
+      "PeligroTurno": 0.88,
+      "Obstaculo": 4.7
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 8.2,
+     "limpio": 0.28,
+     "conc": 0.91,
+     "dinamica": 0.59,
+     "porCat": {
+      "Dinamica": 0.81,
+      "Artefacto": 0.06,
+      "Peligro": 1.28,
+      "PeligroTurno": 1.6,
+      "Obstaculo": 4.44
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 8.35,
+     "limpio": 0.33,
+     "conc": 0.85,
+     "dinamica": 0.53,
+     "porCat": {
+      "Dinamica": 1.69,
+      "Artefacto": 0.16,
+      "Peligro": 1,
+      "PeligroTurno": 1.19,
+      "Obstaculo": 4.32
+     },
+     "partidos": 64
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 8.41,
+     "limpio": 0.36,
+     "conc": 0.83,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 1.2,
+      "Artefacto": 0.28,
+      "Peligro": 1.23,
+      "PeligroTurno": 1.17,
+      "Obstaculo": 4.54
+     },
+     "partidos": 64
+    }
+   ],
+   "goles": 2.95,
+   "diferencia": 1.3,
+   "empates": 0.16,
+   "golDeOro": 0.27,
+   "ajustados": 0.7,
+   "remontadas": 0.19,
+   "victorias": {
+    "A": 26,
+    "B": 28
+   },
+   "golesEvento": 0.016,
+   "golesEventoBalon": 0.026,
+   "golesTerreno": 0.053,
+   "golesEventoEquipo": {
+    "A": 2,
+    "B": 1
+   },
+   "golesConDinamica": 0.238,
+   "posesiones": 27,
+   "caidoPorPartido": {
+    "Jugadores": 33.3,
+    "Habilidad": 23.5,
+    "Terreno": 22.1,
+    "PeligroTurno": 3.7,
+    "Dinamica": 2.8,
+    "Artefacto": 1.1,
+    "Peligro": 0.7
+   },
+   "caidoAleatorio": 0.003,
+   "caidoTotal": 0.035,
+   "simetria": {
+    "porFuente": {
+     "PeligroTurno golpe Fauna": {
+      "A": 26,
+      "B": 34
+     },
+     "PeligroTurno golpe Ola": {
+      "A": 67,
+      "B": 67
+     },
+     "Peligro Ola": {
+      "A": 1,
+      "B": 3
+     },
+     "Dinamica efecto Terremoto": {
+      "A": 116,
+      "B": 123
+     },
+     "Dinamica efecto Cañones": {
+      "A": 3,
+      "B": 7
+     },
+     "PeligroTurno golpe Meteoros": {
+      "A": 8,
+      "B": 9
+     },
+     "Dinamica efecto lavaBurn": {
+      "A": 22,
+      "B": 10
+     },
+     "PeligroTurno golpe Canones": {
+      "A": 41,
+      "B": 35
+     },
+     "Peligro Canon": {
+      "A": 16,
+      "B": 17
+     },
+     "PeligroTurno golpe Rayos": {
+      "A": 17,
+      "B": 12
+     },
+     "Dinamica efecto rayo (Tormenta)": {
+      "A": 3,
+      "B": 6
+     },
+     "PeligroTurno golpe Laser": {
+      "A": 38,
+      "B": 37
+     }
+    },
+    "empujones": {
+     "A": 358,
+     "B": 360
+    },
+    "caidoEvento": {
+     "A": 4.2,
+     "B": 4.1
+    },
+    "habilidades": {
+     "A": 3542,
+     "B": 3604
+    },
+    "artefactos": {
+     "A": 20,
+     "B": 22
+    },
+    "retos": {
+     "A": 2,
+     "B": 1
+    }
+   },
+   "empujonesPorPartido": {
+    "Terreno": 35.7,
+    "PeligroTurno": 6.1,
+    "Artefacto": 1.3,
+    "Peligro": 0.6,
+    "Dinamica": 4.5
+   },
+   "balonEmpujadoPorPartido": {
+    "Terreno": 8,
+    "PeligroTurno": 2.5,
+    "Dinamica": 1.3,
+    "Artefacto": 0.3,
+    "Peligro": 0.1,
+    "Obstaculo": 0.1
+   },
+   "sinClasificar": {}
+  }
+ },
+ "porEstadio": {
+  "Playa": {
+   "partidos": 16,
+   "minutos": 5.16,
+   "interrPorMin": 9.62,
+   "interrPorCat": {
+    "Obstaculo": 4.62,
+    "PeligroTurno": 1.42,
+    "Peligro": 2.16,
+    "Dinamica": 1.32,
+    "Artefacto": 0.11
+   },
+   "eventosPorMin": {
+    "Habilidad": 29.36,
+    "Terreno": 20.06,
+    "PeligroTurno": 8.59,
+    "Obstaculo": 4.62,
+    "Peligro": 4.19,
+    "Dinamica": 4.08,
+    "Placa": 1.64,
+    "Artefacto": 0.67,
+    "Balon": 0.35
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 56.5,
+    "Terreno · carrete": 43.56,
+    "Habilidad · Dash": 24.56,
+    "Habilidad · Turbo": 22.06,
+    "Peligro · Ola": 21.63,
+    "PeligroTurno · golpe Ola": 19,
+    "Habilidad · rocket": 15.75,
+    "Habilidad · Cohete": 15.75,
+    "Obstaculo · seta": 12.31,
+    "Obstaculo · cañón": 11.38,
+    "PeligroTurno · Fauna": 10.88,
+    "PeligroTurno · Ola": 10.69,
+    "Habilidad · Terremoto": 10.25,
+    "Habilidad · Atraer": 9.38,
+    "Placa · placa": 8.44,
+    "Habilidad · Patadon": 8.44,
+    "Habilidad · Iman": 5.75,
+    "Habilidad · wallBlock": 5.13,
+    "Habilidad · PaseBomba": 4.38,
+    "PeligroTurno · golpe Fauna": 3.75,
+    "Terreno · cañón fijo": 3.38,
+    "Habilidad · Rayo": 3.25,
+    "Habilidad · Muro": 3.25,
+    "Habilidad · Fantasma": 2.94,
+    "Habilidad · Gigante": 2.88,
+    "Habilidad · Congelar": 2.88,
+    "Dinamica · efecto Terremoto": 2.81,
+    "Artefacto · efecto rayo (Tormenta)": 2.56,
+    "Habilidad · Volea": 2.44,
+    "Habilidad · Embestida": 2.25,
+    "Dinamica · Reto Diana": 2.06,
+    "Habilidad · Supersalto": 1.94,
+    "Dinamica · Reto Pases": 1.88,
+    "Balon · hotBall": 1.81,
+    "Dinamica · Evento": 1.75,
+    "Habilidad · Robo": 1.75,
+    "Dinamica · Balón": 1.38,
+    "Habilidad · PaseMagico": 1.19,
+    "Dinamica · Reto Aro": 0.94,
+    "Dinamica · Artefacto (nadie lo coge)": 0.94,
+    "Dinamica · Evento Terremoto": 0.88,
+    "Habilidad · Rebote": 0.88,
+    "Habilidad · magicPass": 0.81,
+    "Dinamica · Evento Obstaculos": 0.75,
+    "Dinamica · Reto Zona": 0.75,
+    "Dinamica · Balón Pesada": 0.69,
+    "Habilidad · Chilena": 0.63,
+    "Habilidad · PlacajeArea": 0.63,
+    "Dinamica · Balón Gigante": 0.56,
+    "Habilidad · Tormenta": 0.56,
+    "Habilidad · bounceUp": 0.56,
+    "Dinamica · Evento PorteriaMovil": 0.5,
+    "Dinamica · Balón Flotante": 0.5,
+    "Dinamica · Evento PorteriaTamano": 0.5,
+    "Dinamica · Balón Saltarina": 0.5,
+    "Dinamica · Artefacto Gigante": 0.44,
+    "Dinamica · Artefacto Copo": 0.38,
+    "Dinamica · Balón Rapida": 0.38,
+    "Habilidad · Imparable": 0.38,
+    "Dinamica · Balón Mini": 0.38,
+    "Dinamica · Evento Canones": 0.38,
+    "Dinamica · Artefacto Terremoto": 0.31,
+    "Artefacto · efecto Terremoto": 0.31,
+    "Artefacto · Gigante": 0.25,
+    "Dinamica · Evento Cintas": 0.25,
+    "Dinamica · efecto Cañones": 0.25,
+    "Dinamica · Artefacto Tormenta": 0.25,
+    "Dinamica · Artefacto Turbo": 0.19,
+    "Habilidad · swap": 0.19,
+    "Habilidad · Intercambio": 0.19,
+    "Habilidad · Efecto": 0.19,
+    "Dinamica · Evento Lava": 0.13,
+    "Artefacto · Copo": 0.13,
+    "Habilidad · Supertiro": 0.13,
+    "Obstaculo · poste": 0.13,
+    "Habilidad · Trampolin": 0.13,
+    "Dinamica · Evento Multibalon": 0.13,
+    "Dinamica · Evento Disco": 0.13,
+    "Artefacto · Turbo": 0.06,
+    "Dinamica · efecto Obstáculos": 0.06,
+    "Dinamica · efecto lavaBurn": 0.06,
+    "Artefacto · Terremoto": 0.06,
+    "Artefacto · Tormenta": 0.06
+   },
+   "separacion": {
+    "min": 0.05,
+    "p10": 1.07,
+    "mediana": 5.02
+   },
+   "separacionProgramada": {
+    "min": 0.05,
+    "p10": 1.07,
+    "mediana": 5.07
+   },
+   "directorPorMin": 7.46,
+   "concurrencia": {
+    "0": 0.303,
+    "1": 0.482,
+    "2": 0.189,
+    "3+": 0.026,
+    "max": 4
+   },
+   "limpio": 0.303,
+   "rachaLimpia": {
+    "mediana": 3.4,
+    "p90": 9.9
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 9.99,
+     "limpio": 0.41,
+     "conc": 0.89,
+     "dinamica": 0.51,
+     "porCat": {
+      "Dinamica": 2,
+      "Peligro": 2,
+      "PeligroTurno": 2,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 7.25,
+     "limpio": 0.29,
+     "conc": 0.87,
+     "dinamica": 0.48,
+     "porCat": {
+      "Artefacto": 0.12,
+      "Peligro": 2,
+      "PeligroTurno": 0.87,
+      "Obstaculo": 4.25
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 9.75,
+     "limpio": 0.25,
+     "conc": 1.05,
+     "dinamica": 0.64,
+     "porCat": {
+      "Dinamica": 2,
+      "Artefacto": 0.25,
+      "Peligro": 2,
+      "PeligroTurno": 1.25,
+      "Obstaculo": 4.25
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 9.87,
+     "limpio": 0.32,
+     "conc": 0.92,
+     "dinamica": 0.52,
+     "porCat": {
+      "Dinamica": 1,
+      "Artefacto": 0.12,
+      "Peligro": 2,
+      "PeligroTurno": 1.87,
+      "Obstaculo": 4.87
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 10.13,
+     "limpio": 0.28,
+     "conc": 0.96,
+     "dinamica": 0.55,
+     "porCat": {
+      "Dinamica": 1.38,
+      "Artefacto": 0.25,
+      "Peligro": 2.25,
+      "PeligroTurno": 1.5,
+      "Obstaculo": 4.75
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 11.5,
+     "limpio": 0.24,
+     "conc": 1.03,
+     "dinamica": 0.57,
+     "porCat": {
+      "Dinamica": 1.5,
+      "Peligro": 2.5,
+      "PeligroTurno": 1.75,
+      "Obstaculo": 5.75
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 9.03,
+     "limpio": 0.29,
+     "conc": 0.88,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 1.51,
+      "Peligro": 2.26,
+      "PeligroTurno": 0.88,
+      "Obstaculo": 4.39
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 9.19,
+     "limpio": 0.32,
+     "conc": 0.92,
+     "dinamica": 0.53,
+     "porCat": {
+      "Dinamica": 1.13,
+      "Peligro": 2.01,
+      "PeligroTurno": 1.64,
+      "Obstaculo": 4.4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 9.33,
+     "limpio": 0.23,
+     "conc": 0.98,
+     "dinamica": 0.57,
+     "porCat": {
+      "Dinamica": 1.41,
+      "Peligro": 2.3,
+      "PeligroTurno": 1.15,
+      "Obstaculo": 4.47
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 10.2,
+     "limpio": 0.39,
+     "conc": 0.93,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 1.38,
+      "Artefacto": 0.38,
+      "Peligro": 2.27,
+      "PeligroTurno": 1.13,
+      "Obstaculo": 5.03
+     },
+     "partidos": 16
+    }
+   ],
+   "goles": 3.56,
+   "diferencia": 1.44,
+   "empates": 0.13,
+   "golDeOro": 0.25,
+   "ajustados": 0.63,
+   "remontadas": 0.36,
+   "victorias": {
+    "A": 11,
+    "B": 3
+   },
+   "golesEvento": 0.07,
+   "golesEventoBalon": 0.07,
+   "golesTerreno": 0.053,
+   "golesEventoEquipo": {
+    "A": 3,
+    "B": 1
+   },
+   "golesConDinamica": 0.246,
+   "posesiones": 31.4,
+   "caidoPorPartido": {
+    "Jugadores": 37.5,
+    "Habilidad": 26.9,
+    "Terreno": 20.5,
+    "PeligroTurno": 6.7,
+    "Dinamica": 4,
+    "Artefacto": 0.8,
+    "Peligro": 0.2
+   },
+   "caidoAleatorio": 0.005,
+   "caidoTotal": 0.039,
+   "simetria": {
+    "porFuente": {
+     "PeligroTurno golpe Ola": {
+      "A": 74,
+      "B": 65
+     },
+     "Dinamica efecto Terremoto": {
+      "A": 57,
+      "B": 45
+     },
+     "PeligroTurno golpe Fauna": {
+      "A": 15,
+      "B": 28
+     },
+     "Dinamica efecto lavaBurn": {
+      "A": 1,
+      "B": 0
+     },
+     "Dinamica efecto Cañones": {
+      "A": 2,
+      "B": 1
+     },
+     "Peligro Ola": {
+      "A": 1,
+      "B": 4
+     }
+    },
+    "empujones": {
+     "A": 150,
+     "B": 143
+    },
+    "caidoEvento": {
+     "A": 5.9,
+     "B": 5.9
+    },
+    "habilidades": {
+     "A": 992,
+     "B": 964
+    },
+    "artefactos": {
+     "A": 4,
+     "B": 5
+    },
+    "retos": {
+     "A": 1,
+     "B": 2
+    }
+   },
+   "empujonesPorPartido": {
+    "Terreno": 33,
+    "PeligroTurno": 11.4,
+    "Dinamica": 6.6,
+    "Artefacto": 1.1,
+    "Peligro": 0.3
+   },
+   "balonEmpujadoPorPartido": {
+    "Terreno": 12.1,
+    "PeligroTurno": 2.8,
+    "Dinamica": 2,
+    "Peligro": 0.1,
+    "Obstaculo": 0.1,
+    "Artefacto": 0.2
+   },
+   "sinClasificar": {}
+  },
+  "Nieve": {
+   "partidos": 16,
+   "minutos": 5.12,
+   "interrPorMin": 7.44,
+   "interrPorCat": {
+    "Obstaculo": 4.6,
+    "PeligroTurno": 1.34,
+    "Dinamica": 1.33,
+    "Artefacto": 0.17
+   },
+   "eventosPorMin": {
+    "Habilidad": 29.21,
+    "Terreno": 21.41,
+    "PeligroTurno": 5.11,
+    "Obstaculo": 4.6,
+    "Dinamica": 4.38,
+    "Placa": 1.64,
+    "Artefacto": 0.96,
+    "Balon": 0.29
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 67.13,
+    "Terreno · carrete": 38.44,
+    "Habilidad · Dash": 23.44,
+    "Habilidad · Turbo": 20.75,
+    "Habilidad · rocket": 15.31,
+    "Habilidad · Cohete": 15.31,
+    "Obstaculo · seta": 12,
+    "Obstaculo · cañón": 11.56,
+    "PeligroTurno · Fauna": 10.5,
+    "Habilidad · Terremoto": 10.5,
+    "PeligroTurno · Meteoros": 9.88,
+    "Habilidad · Atraer": 8.81,
+    "Habilidad · Patadon": 8.44,
+    "Placa · placa": 8.38,
+    "Habilidad · Iman": 6.94,
+    "Habilidad · PaseBomba": 4.63,
+    "Terreno · cañón fijo": 4.13,
+    "Habilidad · Rayo": 3.88,
+    "Habilidad · wallBlock": 3.69,
+    "Habilidad · Congelar": 3.56,
+    "PeligroTurno · golpe Fauna": 3.5,
+    "Artefacto · efecto rayo (Tormenta)": 3.13,
+    "Habilidad · Muro": 3.06,
+    "Habilidad · Gigante": 3,
+    "Habilidad · Fantasma": 2.56,
+    "PeligroTurno · golpe Meteoros": 2.31,
+    "Habilidad · Embestida": 2.06,
+    "Habilidad · bounceUp": 2.06,
+    "Habilidad · Volea": 1.81,
+    "Habilidad · Robo": 1.81,
+    "Dinamica · efecto strikeWarn": 1.75,
+    "Dinamica · Balón": 1.56,
+    "Dinamica · Evento": 1.56,
+    "Dinamica · efecto rayo (Tormenta)": 1.56,
+    "Balon · hotBall": 1.5,
+    "Dinamica · Reto Zona": 1.5,
+    "Dinamica · Reto Diana": 1.5,
+    "Habilidad · Supersalto": 1.38,
+    "Habilidad · PaseMagico": 1.19,
+    "Habilidad · Chilena": 1,
+    "Dinamica · Reto Pases": 0.94,
+    "Artefacto · efecto Terremoto": 0.94,
+    "Dinamica · Artefacto (nadie lo coge)": 0.88,
+    "Dinamica · Reto Aro": 0.88,
+    "Habilidad · Rebote": 0.88,
+    "Dinamica · efecto Terremoto": 0.88,
+    "Dinamica · Balón Rapida": 0.75,
+    "Dinamica · efecto lavaBurn": 0.75,
+    "Dinamica · Balón Flotante": 0.75,
+    "Dinamica · Balón Saltarina": 0.69,
+    "Dinamica · Evento Lava": 0.63,
+    "Habilidad · Tormenta": 0.63,
+    "Habilidad · magicPass": 0.63,
+    "Dinamica · Artefacto Gigante": 0.5,
+    "Habilidad · Supertiro": 0.5,
+    "Habilidad · PlacajeArea": 0.5,
+    "Dinamica · Evento Hielo": 0.5,
+    "Dinamica · Evento Viento": 0.5,
+    "Dinamica · Balón Mini": 0.5,
+    "Habilidad · Trampolin": 0.44,
+    "Artefacto · Gigante": 0.38,
+    "Dinamica · Evento Canones": 0.38,
+    "Dinamica · Artefacto Tormenta": 0.38,
+    "Habilidad · Efecto": 0.38,
+    "Dinamica · Evento Obstaculos": 0.38,
+    "Dinamica · Balón Gigante": 0.38,
+    "Dinamica · Artefacto Copo": 0.31,
+    "Dinamica · Artefacto Terremoto": 0.31,
+    "Dinamica · Artefacto Turbo": 0.25,
+    "Dinamica · Evento Terremoto": 0.25,
+    "Dinamica · Evento Tormenta": 0.25,
+    "Dinamica · Balón Pesada": 0.25,
+    "Dinamica · Evento Multibalon": 0.25,
+    "Habilidad · Imparable": 0.19,
+    "Artefacto · Copo": 0.19,
+    "Artefacto · Terremoto": 0.19,
+    "Habilidad · swap": 0.13,
+    "Habilidad · Intercambio": 0.13,
+    "Dinamica · Evento Disco": 0.13,
+    "Dinamica · Evento PorteriaMovil": 0.13,
+    "Artefacto · Tormenta": 0.13,
+    "Dinamica · Evento PorteriaTamano": 0.13,
+    "Dinamica · efecto Obstáculos": 0.06,
+    "Dinamica · efecto Cañones": 0.06,
+    "Habilidad · Misil": 0.06
+   },
+   "separacion": {
+    "min": 0.08,
+    "p10": 1.42,
+    "mediana": 6.62
+   },
+   "separacionProgramada": {
+    "min": 0.08,
+    "p10": 1.6,
+    "mediana": 6.75
+   },
+   "directorPorMin": 7.44,
+   "concurrencia": {
+    "0": 0.336,
+    "1": 0.512,
+    "2": 0.139,
+    "3+": 0.013,
+    "max": 4
+   },
+   "limpio": 0.336,
+   "rachaLimpia": {
+    "mediana": 3.8,
+    "p90": 12.4
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 8.62,
+     "limpio": 0.39,
+     "conc": 0.79,
+     "dinamica": 0.53,
+     "porCat": {
+      "Dinamica": 2,
+      "Artefacto": 0.5,
+      "PeligroTurno": 2,
+      "Obstaculo": 4.12
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 5.62,
+     "limpio": 0.4,
+     "conc": 0.65,
+     "dinamica": 0.4,
+     "porCat": {
+      "Dinamica": 0.37,
+      "PeligroTurno": 1.12,
+      "Obstaculo": 4.12
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 7.25,
+     "limpio": 0.22,
+     "conc": 1,
+     "dinamica": 0.73,
+     "porCat": {
+      "Dinamica": 1.62,
+      "PeligroTurno": 1,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 7.37,
+     "limpio": 0.37,
+     "conc": 0.8,
+     "dinamica": 0.51,
+     "porCat": {
+      "Dinamica": 0.87,
+      "PeligroTurno": 1.87,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 7.13,
+     "limpio": 0.34,
+     "conc": 0.79,
+     "dinamica": 0.51,
+     "porCat": {
+      "Dinamica": 1.38,
+      "Artefacto": 0.25,
+      "PeligroTurno": 0.75,
+      "Obstaculo": 4.75
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 9.25,
+     "limpio": 0.19,
+     "conc": 1.06,
+     "dinamica": 0.72,
+     "porCat": {
+      "Dinamica": 1.87,
+      "Artefacto": 0.25,
+      "PeligroTurno": 1.87,
+      "Obstaculo": 5.25
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 7.62,
+     "limpio": 0.43,
+     "conc": 0.74,
+     "dinamica": 0.43,
+     "porCat": {
+      "Dinamica": 1.25,
+      "Artefacto": 0.12,
+      "PeligroTurno": 1.12,
+      "Obstaculo": 5.12
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 7.13,
+     "limpio": 0.31,
+     "conc": 0.86,
+     "dinamica": 0.6,
+     "porCat": {
+      "Dinamica": 0.88,
+      "Artefacto": 0.13,
+      "PeligroTurno": 1.38,
+      "Obstaculo": 4.75
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 7.5,
+     "limpio": 0.35,
+     "conc": 0.81,
+     "dinamica": 0.57,
+     "porCat": {
+      "Dinamica": 1.63,
+      "PeligroTurno": 1.25,
+      "Obstaculo": 4.63
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 6.92,
+     "limpio": 0.35,
+     "conc": 0.8,
+     "dinamica": 0.52,
+     "porCat": {
+      "Dinamica": 1.26,
+      "Artefacto": 0.38,
+      "PeligroTurno": 1.13,
+      "Obstaculo": 4.15
+     },
+     "partidos": 16
+    }
+   ],
+   "goles": 3.06,
+   "diferencia": 1.44,
+   "empates": 0.13,
+   "golDeOro": 0.13,
+   "ajustados": 0.63,
+   "remontadas": 0.21,
+   "victorias": {
+    "A": 9,
+    "B": 5
+   },
+   "golesEvento": 0,
+   "golesEventoBalon": 0,
+   "golesTerreno": 0.102,
+   "golesEventoEquipo": {
+    "A": 0,
+    "B": 0
+   },
+   "golesConDinamica": 0.347,
+   "posesiones": 31.3,
+   "caidoPorPartido": {
+    "Jugadores": 37.4,
+    "Habilidad": 27.1,
+    "Terreno": 25.9,
+    "PeligroTurno": 1.9,
+    "Dinamica": 1.6,
+    "Artefacto": 1.5,
+    "Obstaculo": 0.1
+   },
+   "caidoAleatorio": 0.002,
+   "caidoTotal": 0.039,
+   "simetria": {
+    "porFuente": {
+     "PeligroTurno golpe Meteoros": {
+      "A": 5,
+      "B": 5
+     },
+     "Dinamica efecto lavaBurn": {
+      "A": 8,
+      "B": 4
+     },
+     "PeligroTurno golpe Fauna": {
+      "A": 22,
+      "B": 19
+     },
+     "Dinamica efecto Terremoto": {
+      "A": 14,
+      "B": 17
+     },
+     "Obstaculo cañón": {
+      "A": 0,
+      "B": 1
+     },
+     "Dinamica efecto Cañones": {
+      "A": 0,
+      "B": 1
+     },
+     "Obstaculo seta": {
+      "A": 0,
+      "B": 1
+     }
+    },
+    "empujones": {
+     "A": 49,
+     "B": 48
+    },
+    "caidoEvento": {
+     "A": 2.6,
+     "B": 2.5
+    },
+    "habilidades": {
+     "A": 953,
+     "B": 977
+    },
+    "artefactos": {
+     "A": 8,
+     "B": 6
+    },
+    "retos": {
+     "A": 1,
+     "B": 1
+    }
+   },
+   "empujonesPorPartido": {
+    "Terreno": 41,
+    "PeligroTurno": 3.2,
+    "Dinamica": 2.8,
+    "Artefacto": 2.1,
+    "Obstaculo": 0.1
+   },
+   "balonEmpujadoPorPartido": {
+    "PeligroTurno": 2.4,
+    "Terreno": 9.9,
+    "Dinamica": 0.9,
+    "Artefacto": 0.9
+   },
+   "sinClasificar": {}
+  },
+  "Tejado": {
+   "partidos": 16,
+   "minutos": 5.18,
+   "interrPorMin": 10.64,
+   "interrPorCat": {
+    "Obstaculo": 4.56,
+    "PeligroTurno": 1.42,
+    "Peligro": 3.22,
+    "Dinamica": 1.28,
+    "Artefacto": 0.16
+   },
+   "eventosPorMin": {
+    "Habilidad": 29.29,
+    "Terreno": 20.59,
+    "Peligro": 6.12,
+    "PeligroTurno": 5.78,
+    "Obstaculo": 4.56,
+    "Dinamica": 3.87,
+    "Placa": 1.6,
+    "Artefacto": 0.97,
+    "Balon": 0.25
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 65.44,
+    "Terreno · carrete": 37.88,
+    "Peligro · Canon": 31.69,
+    "Habilidad · Dash": 24.69,
+    "Habilidad · Turbo": 21.25,
+    "Habilidad · rocket": 16,
+    "Habilidad · Cohete": 16,
+    "Obstaculo · seta": 12.19,
+    "Obstaculo · cañón": 11.44,
+    "PeligroTurno · Canones": 11.31,
+    "PeligroTurno · Rayos": 10.69,
+    "Habilidad · Atraer": 8.94,
+    "Habilidad · Patadon": 8.88,
+    "Habilidad · Terremoto": 8.63,
+    "Placa · placa": 8.31,
+    "Habilidad · Iman": 6.31,
+    "Habilidad · PaseBomba": 4.88,
+    "PeligroTurno · golpe Canones": 4.25,
+    "Habilidad · wallBlock": 3.94,
+    "PeligroTurno · golpe Rayos": 3.69,
+    "Habilidad · Congelar": 3.69,
+    "Habilidad · Gigante": 3.44,
+    "Terreno · cañón fijo": 3.38,
+    "Habilidad · Rayo": 3.13,
+    "Artefacto · efecto rayo (Tormenta)": 3.13,
+    "Habilidad · Fantasma": 3.06,
+    "Habilidad · Muro": 2.94,
+    "Habilidad · Volea": 2.44,
+    "Habilidad · Embestida": 2.38,
+    "Habilidad · Robo": 2.31,
+    "Dinamica · Reto Pases": 1.88,
+    "Dinamica · Reto Aro": 1.88,
+    "Habilidad · bounceUp": 1.75,
+    "Dinamica · Evento": 1.63,
+    "Habilidad · Supersalto": 1.5,
+    "Balon · hotBall": 1.31,
+    "Dinamica · Balón": 1.25,
+    "Dinamica · efecto Terremoto": 1.13,
+    "Habilidad · Chilena": 1.06,
+    "Artefacto · efecto Terremoto": 1.06,
+    "Habilidad · PaseMagico": 0.94,
+    "Dinamica · Reto Diana": 0.94,
+    "Dinamica · Reto Zona": 0.94,
+    "Dinamica · Artefacto (nadie lo coge)": 0.88,
+    "Dinamica · efecto strikeWarn": 0.88,
+    "Dinamica · efecto rayo (Tormenta)": 0.81,
+    "Dinamica · Evento Disco": 0.75,
+    "Habilidad · Tormenta": 0.63,
+    "Dinamica · Balón Saltarina": 0.63,
+    "Dinamica · Balón Flotante": 0.63,
+    "Habilidad · PlacajeArea": 0.56,
+    "Habilidad · Rebote": 0.56,
+    "Dinamica · Artefacto Copo": 0.56,
+    "Habilidad · Efecto": 0.56,
+    "Dinamica · Balón Mini": 0.5,
+    "Dinamica · Evento PorteriaTamano": 0.5,
+    "Habilidad · magicPass": 0.44,
+    "Dinamica · Artefacto Terremoto": 0.44,
+    "Dinamica · Evento Terremoto": 0.38,
+    "Dinamica · Evento Viento": 0.38,
+    "Dinamica · Evento Cintas": 0.38,
+    "Dinamica · Balón Rapida": 0.38,
+    "Dinamica · Evento Multibalon": 0.38,
+    "Habilidad · Trampolin": 0.31,
+    "Dinamica · Artefacto Tormenta": 0.25,
+    "Dinamica · Artefacto Gigante": 0.25,
+    "Dinamica · Evento PorteriaMovil": 0.25,
+    "Artefacto · Copo": 0.25,
+    "Dinamica · Artefacto Turbo": 0.25,
+    "Artefacto · Terremoto": 0.25,
+    "Dinamica · Evento Canones": 0.25,
+    "Dinamica · Balón Pesada": 0.25,
+    "Habilidad · Imparable": 0.19,
+    "Habilidad · Misil": 0.19,
+    "Artefacto · Turbo": 0.19,
+    "Habilidad · Supertiro": 0.19,
+    "Dinamica · Evento Hielo": 0.13,
+    "Artefacto · Tormenta": 0.13,
+    "Dinamica · efecto Cañones": 0.13,
+    "Dinamica · Balón Gigante": 0.13,
+    "Dinamica · Evento Tormenta": 0.13
+   },
+   "separacion": {
+    "min": 0.07,
+    "p10": 0.88,
+    "mediana": 4.42
+   },
+   "separacionProgramada": {
+    "min": 0.07,
+    "p10": 0.95,
+    "mediana": 4.47
+   },
+   "directorPorMin": 7.42,
+   "concurrencia": {
+    "0": 0.31,
+    "1": 0.468,
+    "2": 0.194,
+    "3+": 0.028,
+    "max": 4
+   },
+   "limpio": 0.31,
+   "rachaLimpia": {
+    "mediana": 2.9,
+    "p90": 9.9
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 10.12,
+     "limpio": 0.43,
+     "conc": 0.79,
+     "dinamica": 0.46,
+     "porCat": {
+      "Dinamica": 2,
+      "Artefacto": 0.12,
+      "Peligro": 2,
+      "PeligroTurno": 2,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 10.12,
+     "limpio": 0.27,
+     "conc": 1,
+     "dinamica": 0.52,
+     "porCat": {
+      "Dinamica": 0.12,
+      "Artefacto": 0.12,
+      "Peligro": 4,
+      "PeligroTurno": 1.62,
+      "Obstaculo": 4.25
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 10,
+     "limpio": 0.28,
+     "conc": 0.95,
+     "dinamica": 0.54,
+     "porCat": {
+      "Dinamica": 1.87,
+      "Artefacto": 0.25,
+      "Peligro": 2.5,
+      "PeligroTurno": 0.75,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 10.87,
+     "limpio": 0.36,
+     "conc": 0.88,
+     "dinamica": 0.43,
+     "porCat": {
+      "Dinamica": 1.12,
+      "Artefacto": 0.12,
+      "Peligro": 3.62,
+      "PeligroTurno": 1.5,
+      "Obstaculo": 4.5
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 10,
+     "limpio": 0.28,
+     "conc": 0.98,
+     "dinamica": 0.59,
+     "porCat": {
+      "Dinamica": 1,
+      "Peligro": 2.63,
+      "PeligroTurno": 1.75,
+      "Obstaculo": 4.63
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 14.62,
+     "limpio": 0.16,
+     "conc": 1.15,
+     "dinamica": 0.64,
+     "porCat": {
+      "Dinamica": 1.87,
+      "Artefacto": 0.25,
+      "Peligro": 5.25,
+      "PeligroTurno": 1.62,
+      "Obstaculo": 5.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 10.24,
+     "limpio": 0.36,
+     "conc": 0.88,
+     "dinamica": 0.41,
+     "porCat": {
+      "Dinamica": 1.26,
+      "Artefacto": 0.38,
+      "Peligro": 2.65,
+      "PeligroTurno": 1.01,
+      "Obstaculo": 4.93
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 10.87,
+     "limpio": 0.29,
+     "conc": 0.98,
+     "dinamica": 0.57,
+     "porCat": {
+      "Dinamica": 1,
+      "Peligro": 3.62,
+      "PeligroTurno": 1.75,
+      "Obstaculo": 4.5
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 9.38,
+     "limpio": 0.36,
+     "conc": 0.83,
+     "dinamica": 0.43,
+     "porCat": {
+      "Dinamica": 1.63,
+      "Artefacto": 0.38,
+      "Peligro": 2.63,
+      "PeligroTurno": 0.88,
+      "Obstaculo": 3.88
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 10.61,
+     "limpio": 0.32,
+     "conc": 0.96,
+     "dinamica": 0.5,
+     "porCat": {
+      "Dinamica": 1.14,
+      "Peligro": 3.41,
+      "PeligroTurno": 1.39,
+      "Obstaculo": 4.67
+     },
+     "partidos": 16
+    }
+   ],
+   "goles": 3,
+   "diferencia": 1.38,
+   "empates": 0.13,
+   "golDeOro": 0.25,
+   "ajustados": 0.63,
+   "remontadas": 0.29,
+   "victorias": {
+    "A": 2,
+    "B": 12
+   },
+   "golesEvento": 0.042,
+   "golesEventoBalon": 0.063,
+   "golesTerreno": 0.083,
+   "golesEventoEquipo": {
+    "A": 0,
+    "B": 2
+   },
+   "golesConDinamica": 0.25,
+   "posesiones": 33.1,
+   "caidoPorPartido": {
+    "Jugadores": 41.6,
+    "Habilidad": 27.7,
+    "Terreno": 24.6,
+    "Peligro": 6.8,
+    "PeligroTurno": 2.9,
+    "Dinamica": 1.9,
+    "Artefacto": 1.6
+   },
+   "caidoAleatorio": 0.005,
+   "caidoTotal": 0.043,
+   "simetria": {
+    "porFuente": {
+     "Peligro Canon": {
+      "A": 43,
+      "B": 41
+     },
+     "PeligroTurno golpe Canones": {
+      "A": 31,
+      "B": 29
+     },
+     "Dinamica efecto Terremoto": {
+      "A": 17,
+      "B": 23
+     },
+     "PeligroTurno golpe Rayos": {
+      "A": 10,
+      "B": 5
+     },
+     "Dinamica efecto Cañones": {
+      "A": 0,
+      "B": 2
+     },
+     "PeligroTurno Rayos": {
+      "A": 1,
+      "B": 1
+     },
+     "Dinamica Evento Multibalon": {
+      "A": 0,
+      "B": 2
+     },
+     "Dinamica efecto rayo (Tormenta)": {
+      "A": 0,
+      "B": 3
+     }
+    },
+    "empujones": {
+     "A": 102,
+     "B": 106
+    },
+    "caidoEvento": {
+     "A": 6.7,
+     "B": 6.5
+    },
+    "habilidades": {
+     "A": 968,
+     "B": 1012
+    },
+    "artefactos": {
+     "A": 5,
+     "B": 8
+    },
+    "retos": {
+     "A": 0,
+     "B": 0
+    }
+   },
+   "empujonesPorPartido": {
+    "Peligro": 5.3,
+    "PeligroTurno": 4.8,
+    "Terreno": 39.8,
+    "Dinamica": 2.9,
+    "Artefacto": 2.3
+   },
+   "balonEmpujadoPorPartido": {
+    "Terreno": 10.1,
+    "PeligroTurno": 2.4,
+    "Dinamica": 0.9,
+    "Peligro": 0.1,
+    "Artefacto": 0.6,
+    "Obstaculo": 0.1
+   },
+   "sinClasificar": {}
+  },
+  "Luna": {
+   "partidos": 16,
+   "minutos": 5.44,
+   "interrPorMin": 7.17,
+   "interrPorCat": {
+    "Obstaculo": 4.5,
+    "PeligroTurno": 1.35,
+    "Dinamica": 1.25,
+    "Artefacto": 0.08
+   },
+   "eventosPorMin": {
+    "Habilidad": 26.7,
+    "Terreno": 21.42,
+    "PeligroTurno": 5.07,
+    "Obstaculo": 4.5,
+    "Dinamica": 4.44,
+    "Placa": 1.58,
+    "Artefacto": 0.51,
+    "Balon": 0.08
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 68,
+    "Terreno · carrete": 44.63,
+    "Habilidad · Dash": 23.94,
+    "Habilidad · Turbo": 21.75,
+    "Habilidad · rocket": 14,
+    "Habilidad · Cohete": 14,
+    "Obstaculo · seta": 12.69,
+    "Obstaculo · cañón": 11.75,
+    "Habilidad · Terremoto": 11.38,
+    "PeligroTurno · Meteoros": 10.88,
+    "PeligroTurno · Canones": 10.75,
+    "Habilidad · Atraer": 10.44,
+    "Habilidad · Patadon": 9.69,
+    "Placa · placa": 8.56,
+    "Habilidad · Iman": 5.56,
+    "Habilidad · wallBlock": 4.63,
+    "Habilidad · PaseBomba": 4.31,
+    "Terreno · cañón fijo": 3.81,
+    "PeligroTurno · golpe Canones": 3.63,
+    "Habilidad · Congelar": 3.19,
+    "Habilidad · Muro": 2.75,
+    "Habilidad · Gigante": 2.69,
+    "Dinamica · efecto strikeWarn": 2.5,
+    "PeligroTurno · golpe Meteoros": 2.31,
+    "Habilidad · Rayo": 2.25,
+    "Habilidad · Supersalto": 2.25,
+    "Dinamica · efecto rayo (Tormenta)": 2.25,
+    "Habilidad · Fantasma": 2.19,
+    "Habilidad · Volea": 1.81,
+    "Dinamica · Reto Zona": 1.81,
+    "Dinamica · Reto Aro": 1.69,
+    "Artefacto · efecto rayo (Tormenta)": 1.69,
+    "Habilidad · Robo": 1.69,
+    "Dinamica · Balón": 1.63,
+    "Dinamica · Evento": 1.63,
+    "Habilidad · Chilena": 1.44,
+    "Habilidad · Embestida": 1.31,
+    "Dinamica · Artefacto (nadie lo coge)": 1.25,
+    "Dinamica · Reto Diana": 1.13,
+    "Habilidad · PaseMagico": 0.94,
+    "Dinamica · Balón Pesada": 0.75,
+    "Dinamica · Evento Cintas": 0.63,
+    "Artefacto · efecto Terremoto": 0.63,
+    "Dinamica · Balón Flotante": 0.63,
+    "Dinamica · Reto Pases": 0.56,
+    "Habilidad · PlacajeArea": 0.56,
+    "Dinamica · efecto lavaBurn": 0.56,
+    "Dinamica · Balón Gigante": 0.5,
+    "Dinamica · Artefacto Tormenta": 0.5,
+    "Dinamica · Balón Rapida": 0.5,
+    "Habilidad · Rebote": 0.5,
+    "Dinamica · Evento PorteriaTamano": 0.5,
+    "Dinamica · Balón Mini": 0.5,
+    "Dinamica · Artefacto Terremoto": 0.44,
+    "Balon · hotBall": 0.44,
+    "Dinamica · efecto Terremoto": 0.44,
+    "Habilidad · Tormenta": 0.38,
+    "Dinamica · Evento Multibalon": 0.38,
+    "Habilidad · Efecto": 0.38,
+    "Dinamica · Artefacto Gigante": 0.38,
+    "Dinamica · Evento Lava": 0.38,
+    "Dinamica · Evento Tormenta": 0.38,
+    "Dinamica · Balón Saltarina": 0.38,
+    "Habilidad · bounceUp": 0.38,
+    "Habilidad · magicPass": 0.31,
+    "Dinamica · Artefacto Copo": 0.31,
+    "Dinamica · Evento Canones": 0.25,
+    "Dinamica · Evento Disco": 0.25,
+    "Dinamica · Evento PorteriaMovil": 0.25,
+    "Dinamica · efecto lavaBall": 0.19,
+    "Artefacto · Terremoto": 0.13,
+    "Dinamica · Artefacto Turbo": 0.13,
+    "Habilidad · Misil": 0.13,
+    "Dinamica · Evento Obstaculos": 0.13,
+    "Artefacto · Gigante": 0.13,
+    "Dinamica · efecto Cañones": 0.13,
+    "Dinamica · Evento Terremoto": 0.13,
+    "Dinamica · Evento Viento": 0.13,
+    "Artefacto · Copo": 0.13,
+    "Habilidad · Trampolin": 0.13,
+    "Habilidad · Imparable": 0.06,
+    "Artefacto · Tormenta": 0.06,
+    "Habilidad · swap": 0.06,
+    "Habilidad · Intercambio": 0.06
+   },
+   "separacion": {
+    "min": 0.08,
+    "p10": 1.67,
+    "mediana": 6.68
+   },
+   "separacionProgramada": {
+    "min": 0.08,
+    "p10": 1.72,
+    "mediana": 6.78
+   },
+   "directorPorMin": 7.17,
+   "concurrencia": {
+    "0": 0.324,
+    "1": 0.539,
+    "2": 0.13,
+    "3+": 0.008,
+    "max": 3
+   },
+   "limpio": 0.324,
+   "rachaLimpia": {
+    "mediana": 4.3,
+    "p90": 11.7
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 8,
+     "limpio": 0.39,
+     "conc": 0.74,
+     "dinamica": 0.54,
+     "porCat": {
+      "Dinamica": 2,
+      "PeligroTurno": 2,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 5.5,
+     "limpio": 0.39,
+     "conc": 0.69,
+     "dinamica": 0.45,
+     "porCat": {
+      "PeligroTurno": 1.5,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 6.75,
+     "limpio": 0.2,
+     "conc": 0.97,
+     "dinamica": 0.72,
+     "porCat": {
+      "Dinamica": 2,
+      "PeligroTurno": 0.62,
+      "Obstaculo": 4.12
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 7.12,
+     "limpio": 0.4,
+     "conc": 0.73,
+     "dinamica": 0.49,
+     "porCat": {
+      "Dinamica": 0.75,
+      "Artefacto": 0.12,
+      "PeligroTurno": 1.87,
+      "Obstaculo": 4.37
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 7.75,
+     "limpio": 0.33,
+     "conc": 0.84,
+     "dinamica": 0.56,
+     "porCat": {
+      "Dinamica": 1.38,
+      "Artefacto": 0.25,
+      "PeligroTurno": 1,
+      "Obstaculo": 5.13
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 8.87,
+     "limpio": 0.22,
+     "conc": 0.98,
+     "dinamica": 0.65,
+     "porCat": {
+      "Dinamica": 1.87,
+      "Artefacto": 0.25,
+      "PeligroTurno": 1.62,
+      "Obstaculo": 5.12
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 6.87,
+     "limpio": 0.42,
+     "conc": 0.74,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 1,
+      "PeligroTurno": 1.25,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 7.25,
+     "limpio": 0.28,
+     "conc": 0.87,
+     "dinamica": 0.62,
+     "porCat": {
+      "Dinamica": 1.12,
+      "PeligroTurno": 1.5,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 7.37,
+     "limpio": 0.34,
+     "conc": 0.81,
+     "dinamica": 0.54,
+     "porCat": {
+      "Dinamica": 1.87,
+      "PeligroTurno": 0.87,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 6.25,
+     "limpio": 0.29,
+     "conc": 0.84,
+     "dinamica": 0.6,
+     "porCat": {
+      "Dinamica": 0.25,
+      "PeligroTurno": 1.5,
+      "Obstaculo": 4.5
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 300,
+     "interrPorMin": 7.14,
+     "limpio": 0.21,
+     "conc": 0.93,
+     "dinamica": 0.7,
+     "porCat": {
+      "Dinamica": 1.71,
+      "PeligroTurno": 1.14,
+      "Obstaculo": 4.28
+     },
+     "partidos": 7
+    },
+    {
+     "desde": 330,
+     "interrPorMin": 7.21,
+     "limpio": 0.38,
+     "conc": 0.74,
+     "dinamica": 0.46,
+     "porCat": {
+      "Dinamica": 1.44,
+      "Artefacto": 0.58,
+      "PeligroTurno": 0.86,
+      "Obstaculo": 4.32
+     },
+     "partidos": 7
+    }
+   ],
+   "goles": 1.75,
+   "diferencia": 1,
+   "empates": 0.38,
+   "golDeOro": 0.44,
+   "ajustados": 0.81,
+   "remontadas": 0.1,
+   "victorias": {
+    "A": 3,
+    "B": 7
+   },
+   "golesEvento": 0,
+   "golesEventoBalon": 0,
+   "golesTerreno": 0.107,
+   "golesEventoEquipo": {
+    "A": 0,
+    "B": 0
+   },
+   "golesConDinamica": 0.214,
+   "posesiones": 27.1,
+   "caidoPorPartido": {
+    "Jugadores": 33.1,
+    "Terreno": 28.2,
+    "Habilidad": 24.4,
+    "PeligroTurno": 2,
+    "Dinamica": 1.8,
+    "Artefacto": 1,
+    "Obstaculo": 0
+   },
+   "caidoAleatorio": 0.002,
+   "caidoTotal": 0.035,
+   "simetria": {
+    "porFuente": {
+     "PeligroTurno golpe Meteoros": {
+      "A": 5,
+      "B": 4
+     },
+     "PeligroTurno golpe Canones": {
+      "A": 32,
+      "B": 16
+     },
+     "Obstaculo cañón": {
+      "A": 0,
+      "B": 1
+     },
+     "Dinamica efecto lavaBurn": {
+      "A": 5,
+      "B": 4
+     },
+     "Dinamica efecto rayo (Tormenta)": {
+      "A": 3,
+      "B": 2
+     },
+     "Dinamica efecto Cañones": {
+      "A": 1,
+      "B": 1
+     },
+     "Dinamica efecto Terremoto": {
+      "A": 6,
+      "B": 13
+     }
+    },
+    "empujones": {
+     "A": 52,
+     "B": 41
+    },
+    "caidoEvento": {
+     "A": 2.3,
+     "B": 2.6
+    },
+    "habilidades": {
+     "A": 957,
+     "B": 946
+    },
+    "artefactos": {
+     "A": 4,
+     "B": 3
+    },
+    "retos": {
+     "A": 1,
+     "B": 0
+    }
+   },
+   "empujonesPorPartido": {
+    "Terreno": 43.1,
+    "PeligroTurno": 3.6,
+    "Artefacto": 1.4,
+    "Obstaculo": 0.1,
+    "Dinamica": 2.2
+   },
+   "balonEmpujadoPorPartido": {
+    "PeligroTurno": 1.9,
+    "Terreno": 7.8,
+    "Artefacto": 0.5,
+    "Dinamica": 0.6
+   },
+   "sinClasificar": {}
+  },
+  "Volcan": {
+   "partidos": 16,
+   "minutos": 5.26,
+   "interrPorMin": 11.29,
+   "interrPorCat": {
+    "Peligro": 3.92,
+    "Obstaculo": 4.53,
+    "PeligroTurno": 1.4,
+    "Dinamica": 1.32,
+    "Artefacto": 0.12
+   },
+   "eventosPorMin": {
+    "Habilidad": 30.18,
+    "Terreno": 20.9,
+    "Peligro": 7.88,
+    "PeligroTurno": 5.06,
+    "Dinamica": 4.71,
+    "Obstaculo": 4.53,
+    "Placa": 1.59,
+    "Artefacto": 0.75,
+    "Balon": 0.2
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 66.63,
+    "Peligro · Geiser": 41.44,
+    "Terreno · carrete": 38.75,
+    "Habilidad · Dash": 26.06,
+    "Habilidad · Turbo": 21.81,
+    "Habilidad · rocket": 16.19,
+    "Habilidad · Cohete": 16.19,
+    "Obstaculo · seta": 12.44,
+    "Obstaculo · cañón": 11.38,
+    "PeligroTurno · Rayos": 11,
+    "PeligroTurno · Meteoros": 10.75,
+    "Habilidad · Atraer": 10.31,
+    "Habilidad · Terremoto": 9.75,
+    "Habilidad · Patadon": 9.63,
+    "Placa · placa": 8.38,
+    "Habilidad · Iman": 6.06,
+    "Habilidad · PaseBomba": 5.69,
+    "Habilidad · wallBlock": 5.44,
+    "Terreno · cañón fijo": 4.56,
+    "Habilidad · Muro": 3.38,
+    "Habilidad · Fantasma": 3.25,
+    "Habilidad · Rayo": 3.13,
+    "Habilidad · Gigante": 3.06,
+    "Artefacto · efecto rayo (Tormenta)": 3,
+    "PeligroTurno · golpe Rayos": 2.94,
+    "Dinamica · efecto strikeWarn": 2.63,
+    "Habilidad · Congelar": 2.44,
+    "Dinamica · efecto rayo (Tormenta)": 2.31,
+    "Habilidad · bounceUp": 2.31,
+    "Habilidad · Robo": 2.19,
+    "PeligroTurno · golpe Meteoros": 1.94,
+    "Habilidad · Embestida": 1.88,
+    "Habilidad · Volea": 1.75,
+    "Dinamica · Balón": 1.69,
+    "Habilidad · Supersalto": 1.56,
+    "Dinamica · Evento": 1.56,
+    "Habilidad · PaseMagico": 1.38,
+    "Dinamica · Reto Diana": 1.31,
+    "Dinamica · Reto Zona": 1.31,
+    "Dinamica · Reto Pases": 1.31,
+    "Dinamica · efecto Terremoto": 1.31,
+    "Habilidad · Chilena": 1.13,
+    "Dinamica · Artefacto (nadie lo coge)": 1.13,
+    "Balon · hotBall": 1.06,
+    "Dinamica · Balón Pesada": 1,
+    "Dinamica · Reto Aro": 0.94,
+    "Habilidad · magicPass": 0.81,
+    "Dinamica · Balón Gigante": 0.81,
+    "Habilidad · Rebote": 0.69,
+    "Habilidad · Tormenta": 0.63,
+    "Dinamica · Artefacto Copo": 0.63,
+    "Habilidad · PlacajeArea": 0.63,
+    "Dinamica · Balón Mini": 0.63,
+    "Dinamica · Balón Flotante": 0.63,
+    "Dinamica · Evento Canones": 0.5,
+    "Dinamica · Evento Lava": 0.5,
+    "Dinamica · Artefacto Turbo": 0.44,
+    "Dinamica · efecto lavaBurn": 0.44,
+    "Dinamica · Evento Tormenta": 0.38,
+    "Dinamica · Balón Rapida": 0.38,
+    "Dinamica · Artefacto Tormenta": 0.38,
+    "Dinamica · Evento Viento": 0.38,
+    "Dinamica · Evento Terremoto": 0.38,
+    "Dinamica · Artefacto Terremoto": 0.31,
+    "Artefacto · efecto Terremoto": 0.31,
+    "Habilidad · Efecto": 0.31,
+    "Habilidad · Trampolin": 0.31,
+    "Habilidad · Supertiro": 0.31,
+    "Dinamica · Balón Saltarina": 0.25,
+    "Dinamica · Evento Multibalon": 0.25,
+    "Artefacto · Copo": 0.25,
+    "Dinamica · Evento Hielo": 0.25,
+    "Habilidad · Imparable": 0.25,
+    "Artefacto · Tormenta": 0.13,
+    "Artefacto · Turbo": 0.13,
+    "Dinamica · efecto Cañones": 0.13,
+    "Dinamica · Evento Disco": 0.13,
+    "Dinamica · Evento PorteriaMovil": 0.13,
+    "Habilidad · Misil": 0.13,
+    "Dinamica · Evento Cintas": 0.13,
+    "Dinamica · Evento PorteriaTamano": 0.13,
+    "Habilidad · swap": 0.06,
+    "Habilidad · Intercambio": 0.06,
+    "Artefacto · Terremoto": 0.06,
+    "Dinamica · Artefacto Gigante": 0.06,
+    "Artefacto · Gigante": 0.06,
+    "Dinamica · efecto lavaBall": 0.06
+   },
+   "separacion": {
+    "min": 0.07,
+    "p10": 0.67,
+    "mediana": 4.22
+   },
+   "separacionProgramada": {
+    "min": 0.07,
+    "p10": 0.68,
+    "mediana": 4.28
+   },
+   "directorPorMin": 7.37,
+   "concurrencia": {
+    "0": 0.291,
+    "1": 0.461,
+    "2": 0.209,
+    "3+": 0.04,
+    "max": 4
+   },
+   "limpio": 0.291,
+   "rachaLimpia": {
+    "mediana": 3.2,
+    "p90": 8.7
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 11.99,
+     "limpio": 0.44,
+     "conc": 0.85,
+     "dinamica": 0.43,
+     "porCat": {
+      "Dinamica": 2,
+      "Peligro": 4,
+      "PeligroTurno": 2,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 9.87,
+     "limpio": 0.26,
+     "conc": 1.01,
+     "dinamica": 0.53,
+     "porCat": {
+      "Peligro": 3.75,
+      "PeligroTurno": 1.87,
+      "Obstaculo": 4.25
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 10.37,
+     "limpio": 0.23,
+     "conc": 1.04,
+     "dinamica": 0.56,
+     "porCat": {
+      "Dinamica": 2,
+      "Artefacto": 0.25,
+      "Peligro": 4,
+      "PeligroTurno": 0.12,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 11.12,
+     "limpio": 0.35,
+     "conc": 0.88,
+     "dinamica": 0.43,
+     "porCat": {
+      "Dinamica": 0.87,
+      "Peligro": 3.75,
+      "PeligroTurno": 2,
+      "Obstaculo": 4.5
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 11.51,
+     "limpio": 0.26,
+     "conc": 1.08,
+     "dinamica": 0.6,
+     "porCat": {
+      "Dinamica": 1.13,
+      "Artefacto": 0.25,
+      "Peligro": 3.63,
+      "PeligroTurno": 1.75,
+      "Obstaculo": 4.75
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 14,
+     "limpio": 0.15,
+     "conc": 1.19,
+     "dinamica": 0.65,
+     "porCat": {
+      "Dinamica": 2,
+      "Artefacto": 0.12,
+      "Peligro": 4.37,
+      "PeligroTurno": 1.62,
+      "Obstaculo": 5.87
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 11.5,
+     "limpio": 0.37,
+     "conc": 0.87,
+     "dinamica": 0.36,
+     "porCat": {
+      "Dinamica": 1.62,
+      "Artefacto": 0.12,
+      "Peligro": 4.25,
+      "PeligroTurno": 0.75,
+      "Obstaculo": 4.75
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 10.37,
+     "limpio": 0.26,
+     "conc": 1.06,
+     "dinamica": 0.58,
+     "porCat": {
+      "Dinamica": 0.62,
+      "Peligro": 4.12,
+      "PeligroTurno": 1.62,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 10.87,
+     "limpio": 0.25,
+     "conc": 1.07,
+     "dinamica": 0.58,
+     "porCat": {
+      "Dinamica": 1.5,
+      "Peligro": 3.75,
+      "PeligroTurno": 1.25,
+      "Obstaculo": 4.37
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 11.5,
+     "limpio": 0.37,
+     "conc": 0.89,
+     "dinamica": 0.39,
+     "porCat": {
+      "Dinamica": 1.5,
+      "Artefacto": 0.5,
+      "Peligro": 3.75,
+      "PeligroTurno": 1.12,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 300,
+     "interrPorMin": 10.63,
+     "limpio": 0.22,
+     "conc": 1.21,
+     "dinamica": 0.56,
+     "porCat": {
+      "Dinamica": 1.77,
+      "Peligro": 3.1,
+      "PeligroTurno": 1.33,
+      "Obstaculo": 4.43
+     },
+     "partidos": 5
+    }
+   ],
+   "goles": 2.81,
+   "diferencia": 0.94,
+   "empates": 0.19,
+   "golDeOro": 0.31,
+   "ajustados": 0.88,
+   "remontadas": 0.31,
+   "victorias": {
+    "A": 4,
+    "B": 9
+   },
+   "golesEvento": 0,
+   "golesEventoBalon": 0,
+   "golesTerreno": 0,
+   "golesEventoEquipo": {
+    "A": 0,
+    "B": 0
+   },
+   "golesConDinamica": 0.244,
+   "posesiones": 31.6,
+   "caidoPorPartido": {
+    "Jugadores": 41.3,
+    "Habilidad": 26.3,
+    "Terreno": 24.9,
+    "Dinamica": 2.7,
+    "Artefacto": 0.9,
+    "PeligroTurno": 0.7,
+    "Peligro": 0.2
+   },
+   "caidoAleatorio": 0.002,
+   "caidoTotal": 0.038,
+   "simetria": {
+    "porFuente": {
+     "Peligro Geiser": {
+      "A": 1,
+      "B": 2
+     },
+     "Dinamica efecto rayo (Tormenta)": {
+      "A": 3,
+      "B": 1
+     },
+     "Dinamica efecto lavaBurn": {
+      "A": 6,
+      "B": 1
+     },
+     "PeligroTurno golpe Rayos": {
+      "A": 7,
+      "B": 4
+     },
+     "Dinamica efecto Cañones": {
+      "A": 1,
+      "B": 1
+     },
+     "PeligroTurno golpe Meteoros": {
+      "A": 3,
+      "B": 4
+     },
+     "Dinamica efecto Terremoto": {
+      "A": 29,
+      "B": 28
+     }
+    },
+    "empujones": {
+     "A": 50,
+     "B": 41
+    },
+    "caidoEvento": {
+     "A": 2.7,
+     "B": 1.8
+    },
+    "habilidades": {
+     "A": 1002,
+     "B": 1038
+    },
+    "artefactos": {
+     "A": 3,
+     "B": 7
+    },
+    "retos": {
+     "A": 0,
+     "B": 1
+    }
+   },
+   "empujonesPorPartido": {
+    "Terreno": 39.8,
+    "Peligro": 0.2,
+    "Dinamica": 4.4,
+    "Artefacto": 1.1,
+    "PeligroTurno": 1.1
+   },
+   "balonEmpujadoPorPartido": {
+    "Terreno": 10.5,
+    "Dinamica": 1.3,
+    "Artefacto": 0.1,
+    "PeligroTurno": 3.3,
+    "Peligro": 0.3,
+    "Obstaculo": 0.1
+   },
+   "sinClasificar": {}
+  },
+  "Disco": {
+   "partidos": 16,
+   "minutos": 5.26,
+   "interrPorMin": 7.44,
+   "interrPorCat": {
+    "Obstaculo": 4.61,
+    "PeligroTurno": 1.42,
+    "Dinamica": 1.27,
+    "Artefacto": 0.14
+   },
+   "eventosPorMin": {
+    "Habilidad": 29.77,
+    "Terreno": 20.78,
+    "PeligroTurno": 7.5,
+    "Obstaculo": 4.61,
+    "Dinamica": 4.59,
+    "Placa": 1.65,
+    "Artefacto": 0.68,
+    "Balon": 0.25
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 60.75,
+    "Terreno · carrete": 44.81,
+    "Habilidad · Dash": 25.94,
+    "Habilidad · Turbo": 22,
+    "Habilidad · rocket": 17,
+    "Habilidad · Cohete": 17,
+    "PeligroTurno · golpe Laser": 13,
+    "Obstaculo · seta": 12.5,
+    "Obstaculo · cañón": 11.69,
+    "PeligroTurno · Laser": 11.25,
+    "PeligroTurno · Canones": 10.75,
+    "Habilidad · Terremoto": 10,
+    "Habilidad · Patadon": 9.25,
+    "Habilidad · Atraer": 8.88,
+    "Placa · placa": 8.69,
+    "Habilidad · Iman": 6.19,
+    "Habilidad · PaseBomba": 5.06,
+    "Habilidad · wallBlock": 4.56,
+    "PeligroTurno · golpe Canones": 4.44,
+    "Terreno · cañón fijo": 3.63,
+    "Habilidad · Muro": 3.31,
+    "Habilidad · Fantasma": 3,
+    "Habilidad · Volea": 2.75,
+    "Habilidad · Congelar": 2.75,
+    "Habilidad · Embestida": 2.56,
+    "Habilidad · Gigante": 2.56,
+    "Habilidad · Rayo": 2.5,
+    "Artefacto · efecto rayo (Tormenta)": 2.19,
+    "Habilidad · Robo": 2.06,
+    "Dinamica · efecto strikeWarn": 1.94,
+    "Dinamica · Evento": 1.69,
+    "Dinamica · efecto rayo (Tormenta)": 1.63,
+    "Dinamica · Balón": 1.56,
+    "Dinamica · Reto Aro": 1.5,
+    "Dinamica · Reto Zona": 1.44,
+    "Habilidad · PaseMagico": 1.44,
+    "Balon · hotBall": 1.31,
+    "Habilidad · Supersalto": 1.31,
+    "Dinamica · efecto Terremoto": 1.31,
+    "Habilidad · Chilena": 1.25,
+    "Dinamica · efecto lavaBurn": 1.19,
+    "Dinamica · Artefacto (nadie lo coge)": 1,
+    "Habilidad · magicPass": 1,
+    "Habilidad · bounceUp": 1,
+    "Dinamica · Reto Pases": 0.94,
+    "Dinamica · Reto Diana": 0.94,
+    "Habilidad · PlacajeArea": 0.75,
+    "Habilidad · Rebote": 0.75,
+    "Dinamica · Balón Pesada": 0.75,
+    "Dinamica · Balón Saltarina": 0.63,
+    "Dinamica · Balón Rapida": 0.63,
+    "Artefacto · efecto Terremoto": 0.63,
+    "Dinamica · Evento Canones": 0.63,
+    "Dinamica · efecto Cañones": 0.63,
+    "Dinamica · Artefacto Terremoto": 0.5,
+    "Dinamica · Evento Hielo": 0.5,
+    "Dinamica · Balón Flotante": 0.5,
+    "Habilidad · Tormenta": 0.44,
+    "Dinamica · Artefacto Gigante": 0.44,
+    "Dinamica · Artefacto Copo": 0.38,
+    "Dinamica · Evento Viento": 0.38,
+    "Dinamica · Balón Mini": 0.38,
+    "Dinamica · Evento Tormenta": 0.38,
+    "Dinamica · Evento Terremoto": 0.38,
+    "Habilidad · Trampolin": 0.31,
+    "Dinamica · Evento Multibalon": 0.25,
+    "Dinamica · Artefacto Tormenta": 0.25,
+    "Dinamica · Evento Disco": 0.25,
+    "Habilidad · Efecto": 0.25,
+    "Artefacto · Gigante": 0.25,
+    "Dinamica · Evento Lava": 0.25,
+    "Dinamica · Balón Gigante": 0.25,
+    "Artefacto · Copo": 0.19,
+    "Dinamica · Artefacto Turbo": 0.19,
+    "Habilidad · Imparable": 0.19,
+    "Habilidad · swap": 0.13,
+    "Habilidad · Intercambio": 0.13,
+    "Artefacto · Terremoto": 0.13,
+    "Dinamica · Evento PorteriaTamano": 0.13,
+    "Dinamica · Evento PorteriaMovil": 0.13,
+    "Artefacto · Tormenta": 0.13,
+    "Dinamica · Evento Cintas": 0.13,
+    "Dinamica · Evento Obstaculos": 0.13,
+    "Artefacto · Turbo": 0.06,
+    "Habilidad · Misil": 0.06,
+    "Habilidad · Supertiro": 0.06,
+    "Obstaculo · poste": 0.06
+   },
+   "separacion": {
+    "min": 0.07,
+    "p10": 1.67,
+    "mediana": 6.65
+   },
+   "separacionProgramada": {
+    "min": 0.07,
+    "p10": 1.8,
+    "mediana": 6.68
+   },
+   "directorPorMin": 7.44,
+   "concurrencia": {
+    "0": 0.335,
+    "1": 0.517,
+    "2": 0.137,
+    "3+": 0.011,
+    "max": 4
+   },
+   "limpio": 0.335,
+   "rachaLimpia": {
+    "mediana": 4.1,
+    "p90": 12.6
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 8.37,
+     "limpio": 0.38,
+     "conc": 0.74,
+     "dinamica": 0.54,
+     "porCat": {
+      "Dinamica": 2,
+      "Artefacto": 0.25,
+      "PeligroTurno": 2,
+      "Obstaculo": 4.12
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 6,
+     "limpio": 0.35,
+     "conc": 0.74,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 0.12,
+      "PeligroTurno": 2,
+      "Obstaculo": 3.87
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 6.62,
+     "limpio": 0.21,
+     "conc": 0.94,
+     "dinamica": 0.67,
+     "porCat": {
+      "Dinamica": 1.87,
+      "Artefacto": 0.25,
+      "PeligroTurno": 0.12,
+      "Obstaculo": 4.37
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 7.75,
+     "limpio": 0.39,
+     "conc": 0.79,
+     "dinamica": 0.51,
+     "porCat": {
+      "Dinamica": 0.87,
+      "PeligroTurno": 1.87,
+      "Obstaculo": 5
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 7.5,
+     "limpio": 0.33,
+     "conc": 0.83,
+     "dinamica": 0.55,
+     "porCat": {
+      "Dinamica": 1.25,
+      "Artefacto": 0.13,
+      "PeligroTurno": 1.25,
+      "Obstaculo": 4.88
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 9.5,
+     "limpio": 0.2,
+     "conc": 1.03,
+     "dinamica": 0.69,
+     "porCat": {
+      "Dinamica": 1.62,
+      "Artefacto": 0.25,
+      "PeligroTurno": 2,
+      "Obstaculo": 5.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 7.37,
+     "limpio": 0.43,
+     "conc": 0.73,
+     "dinamica": 0.44,
+     "porCat": {
+      "Dinamica": 2,
+      "Artefacto": 0.12,
+      "PeligroTurno": 0.87,
+      "Obstaculo": 4.37
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 6.62,
+     "limpio": 0.3,
+     "conc": 0.87,
+     "dinamica": 0.59,
+     "porCat": {
+      "Dinamica": 0.5,
+      "PeligroTurno": 1.25,
+      "Obstaculo": 4.87
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 7.5,
+     "limpio": 0.33,
+     "conc": 0.83,
+     "dinamica": 0.58,
+     "porCat": {
+      "Dinamica": 1.63,
+      "PeligroTurno": 1.38,
+      "Obstaculo": 4.5
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 7.13,
+     "limpio": 0.35,
+     "conc": 0.79,
+     "dinamica": 0.52,
+     "porCat": {
+      "Dinamica": 0.88,
+      "Artefacto": 0.25,
+      "PeligroTurno": 1.5,
+      "Obstaculo": 4.5
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 300,
+     "interrPorMin": 7.21,
+     "limpio": 0.38,
+     "conc": 0.8,
+     "dinamica": 0.55,
+     "porCat": {
+      "Dinamica": 1.35,
+      "PeligroTurno": 1.8,
+      "Obstaculo": 4.06
+     },
+     "partidos": 5
+    }
+   ],
+   "goles": 3.25,
+   "diferencia": 1.25,
+   "empates": 0.19,
+   "golDeOro": 0.31,
+   "ajustados": 0.69,
+   "remontadas": 0.31,
+   "victorias": {
+    "A": 4,
+    "B": 9
+   },
+   "golesEvento": 0.019,
+   "golesEventoBalon": 0.019,
+   "golesTerreno": 0.096,
+   "golesEventoEquipo": {
+    "A": 1,
+    "B": 0
+   },
+   "golesConDinamica": 0.212,
+   "posesiones": 30.2,
+   "caidoPorPartido": {
+    "Jugadores": 38.3,
+    "Habilidad": 27.2,
+    "Terreno": 23.2,
+    "PeligroTurno": 9.1,
+    "Dinamica": 3.1,
+    "Artefacto": 1.4,
+    "Obstaculo": 0
+   },
+   "caidoAleatorio": 0.005,
+   "caidoTotal": 0.041,
+   "simetria": {
+    "porFuente": {
+     "PeligroTurno golpe Laser": {
+      "A": 86,
+      "B": 94
+     },
+     "PeligroTurno golpe Canones": {
+      "A": 36,
+      "B": 29
+     },
+     "Dinamica efecto Cañones": {
+      "A": 2,
+      "B": 7
+     },
+     "Obstaculo seta": {
+      "A": 1,
+      "B": 0
+     },
+     "Dinamica efecto rayo (Tormenta)": {
+      "A": 0,
+      "B": 1
+     },
+     "Dinamica efecto lavaBurn": {
+      "A": 11,
+      "B": 9
+     },
+     "Dinamica efecto Terremoto": {
+      "A": 21,
+      "B": 24
+     }
+    },
+    "empujones": {
+     "A": 157,
+     "B": 164
+    },
+    "caidoEvento": {
+     "A": 6.4,
+     "B": 7.3
+    },
+    "habilidades": {
+     "A": 986,
+     "B": 1038
+    },
+    "artefactos": {
+     "A": 8,
+     "B": 4
+    },
+    "retos": {
+     "A": 0,
+     "B": 1
+    }
+   },
+   "empujonesPorPartido": {
+    "Terreno": 37.4,
+    "PeligroTurno": 15.3,
+    "Artefacto": 1.8,
+    "Dinamica": 4.7,
+    "Obstaculo": 0.1
+   },
+   "balonEmpujadoPorPartido": {
+    "Terreno": 10.5,
+    "PeligroTurno": 1.1,
+    "Artefacto": 0.4,
+    "Dinamica": 0.9
+   },
+   "sinClasificar": {}
+  },
+  "Marino": {
+   "partidos": 16,
+   "minutos": 5.11,
+   "interrPorMin": 7.23,
+   "interrPorCat": {
+    "Obstaculo": 4.46,
+    "PeligroTurno": 1.39,
+    "Dinamica": 1.26,
+    "Artefacto": 0.11
+   },
+   "eventosPorMin": {
+    "Habilidad": 28.34,
+    "Terreno": 23.38,
+    "PeligroTurno": 8.29,
+    "Obstaculo": 4.46,
+    "Dinamica": 4.32,
+    "Placa": 1.6,
+    "Artefacto": 0.82,
+    "Balon": 0.2
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 66.31,
+    "Terreno · carrete": 49.81,
+    "Habilidad · Dash": 24.25,
+    "Habilidad · Turbo": 20.94,
+    "PeligroTurno · golpe Ola": 18.88,
+    "Habilidad · rocket": 15.75,
+    "Habilidad · Cohete": 15.75,
+    "Obstaculo · seta": 11.94,
+    "Obstaculo · cañón": 10.88,
+    "Habilidad · Terremoto": 10.88,
+    "PeligroTurno · Fauna": 10.75,
+    "PeligroTurno · Ola": 10.25,
+    "Habilidad · Atraer": 9.56,
+    "Habilidad · Patadon": 8.75,
+    "Placa · placa": 8.19,
+    "Habilidad · Iman": 5.69,
+    "Habilidad · PaseBomba": 3.81,
+    "Habilidad · wallBlock": 3.69,
+    "Artefacto · efecto rayo (Tormenta)": 3.63,
+    "Terreno · cañón fijo": 3.38,
+    "Habilidad · Muro": 3.13,
+    "Habilidad · Gigante": 2.88,
+    "Habilidad · Congelar": 2.88,
+    "PeligroTurno · golpe Fauna": 2.5,
+    "Habilidad · Fantasma": 2.31,
+    "Habilidad · Rayo": 2.25,
+    "Habilidad · Robo": 2.19,
+    "Habilidad · Volea": 1.75,
+    "Dinamica · efecto strikeWarn": 1.75,
+    "Habilidad · Embestida": 1.63,
+    "Dinamica · Evento": 1.63,
+    "Dinamica · Balón": 1.56,
+    "Dinamica · efecto rayo (Tormenta)": 1.56,
+    "Dinamica · Reto Pases": 1.5,
+    "Dinamica · Reto Aro": 1.31,
+    "Habilidad · Supersalto": 1.31,
+    "Dinamica · Reto Zona": 1.06,
+    "Balon · hotBall": 1,
+    "Habilidad · PaseMagico": 1,
+    "Dinamica · efecto Terremoto": 1,
+    "Dinamica · Reto Diana": 0.94,
+    "Habilidad · bounceUp": 0.94,
+    "Dinamica · Artefacto (nadie lo coge)": 0.88,
+    "Dinamica · Balón Flotante": 0.88,
+    "Dinamica · efecto lavaBurn": 0.75,
+    "Habilidad · Chilena": 0.69,
+    "Habilidad · Tormenta": 0.69,
+    "Dinamica · Balón Gigante": 0.63,
+    "Dinamica · Balón Mini": 0.63,
+    "Dinamica · Evento PorteriaMovil": 0.5,
+    "Dinamica · Evento Lava": 0.5,
+    "Habilidad · magicPass": 0.44,
+    "Habilidad · PlacajeArea": 0.44,
+    "Habilidad · Rebote": 0.44,
+    "Dinamica · Artefacto Tormenta": 0.44,
+    "Dinamica · Balón Saltarina": 0.38,
+    "Dinamica · Evento Viento": 0.38,
+    "Dinamica · Artefacto Turbo": 0.38,
+    "Dinamica · Evento Disco": 0.38,
+    "Dinamica · Balón Rapida": 0.38,
+    "Dinamica · Balón Pesada": 0.38,
+    "Dinamica · Evento Terremoto": 0.38,
+    "Dinamica · Artefacto Gigante": 0.31,
+    "Dinamica · Evento Canones": 0.25,
+    "Dinamica · Evento Tormenta": 0.25,
+    "Dinamica · Artefacto Terremoto": 0.25,
+    "Dinamica · Evento Obstaculos": 0.25,
+    "Habilidad · Supertiro": 0.25,
+    "Artefacto · Turbo": 0.19,
+    "Habilidad · Trampolin": 0.19,
+    "Artefacto · Tormenta": 0.19,
+    "Dinamica · Artefacto Copo": 0.13,
+    "Habilidad · swap": 0.13,
+    "Habilidad · Intercambio": 0.13,
+    "Dinamica · Evento Cintas": 0.13,
+    "Artefacto · Gigante": 0.13,
+    "Habilidad · Efecto": 0.13,
+    "Dinamica · Evento PorteriaTamano": 0.13,
+    "Dinamica · Evento Multibalon": 0.13,
+    "Dinamica · Evento Hielo": 0.13,
+    "Habilidad · Imparable": 0.06,
+    "Artefacto · Copo": 0.06
+   },
+   "separacion": {
+    "min": 0.05,
+    "p10": 1.65,
+    "mediana": 6.73
+   },
+   "separacionProgramada": {
+    "min": 0.05,
+    "p10": 1.68,
+    "mediana": 7.03
+   },
+   "directorPorMin": 7.23,
+   "concurrencia": {
+    "0": 0.353,
+    "1": 0.528,
+    "2": 0.107,
+    "3+": 0.012,
+    "max": 3
+   },
+   "limpio": 0.353,
+   "rachaLimpia": {
+    "mediana": 4.1,
+    "p90": 12.3
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 7.87,
+     "limpio": 0.43,
+     "conc": 0.7,
+     "dinamica": 0.47,
+     "porCat": {
+      "Dinamica": 1.87,
+      "PeligroTurno": 2,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 5.5,
+     "limpio": 0.34,
+     "conc": 0.73,
+     "dinamica": 0.5,
+     "porCat": {
+      "Dinamica": 0.12,
+      "PeligroTurno": 1.37,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 7.62,
+     "limpio": 0.29,
+     "conc": 0.87,
+     "dinamica": 0.6,
+     "porCat": {
+      "Dinamica": 1.87,
+      "Artefacto": 0.37,
+      "PeligroTurno": 0.75,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 7.37,
+     "limpio": 0.37,
+     "conc": 0.75,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 1,
+      "Artefacto": 0.12,
+      "PeligroTurno": 1.87,
+      "Obstaculo": 4.37
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 7.25,
+     "limpio": 0.4,
+     "conc": 0.76,
+     "dinamica": 0.48,
+     "porCat": {
+      "Dinamica": 1.13,
+      "Artefacto": 0.25,
+      "PeligroTurno": 1.25,
+      "Obstaculo": 4.63
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 9,
+     "limpio": 0.24,
+     "conc": 0.95,
+     "dinamica": 0.66,
+     "porCat": {
+      "Dinamica": 1.75,
+      "PeligroTurno": 1.75,
+      "Obstaculo": 5.5
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 6.87,
+     "limpio": 0.43,
+     "conc": 0.68,
+     "dinamica": 0.44,
+     "porCat": {
+      "Dinamica": 1.37,
+      "PeligroTurno": 0.87,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 7,
+     "limpio": 0.29,
+     "conc": 0.84,
+     "dinamica": 0.59,
+     "porCat": {
+      "Dinamica": 1,
+      "Artefacto": 0.12,
+      "PeligroTurno": 1.5,
+      "Obstaculo": 4.37
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 6.62,
+     "limpio": 0.36,
+     "conc": 0.75,
+     "dinamica": 0.53,
+     "porCat": {
+      "Dinamica": 1.5,
+      "Artefacto": 0.12,
+      "PeligroTurno": 1.12,
+      "Obstaculo": 3.87
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 7,
+     "limpio": 0.42,
+     "conc": 0.7,
+     "dinamica": 0.43,
+     "porCat": {
+      "Dinamica": 0.87,
+      "Artefacto": 0.12,
+      "PeligroTurno": 1.37,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    }
+   ],
+   "goles": 2.44,
+   "diferencia": 1.44,
+   "empates": 0,
+   "golDeOro": 0.19,
+   "ajustados": 0.69,
+   "remontadas": 0.13,
+   "victorias": {
+    "A": 7,
+    "B": 9
+   },
+   "golesEvento": 0.026,
+   "golesEventoBalon": 0.051,
+   "golesTerreno": 0.051,
+   "golesEventoEquipo": {
+    "A": 0,
+    "B": 1
+   },
+   "golesConDinamica": 0.179,
+   "posesiones": 29.1,
+   "caidoPorPartido": {
+    "Jugadores": 34.9,
+    "Terreno": 26.3,
+    "Habilidad": 25.7,
+    "PeligroTurno": 6,
+    "Dinamica": 1.8,
+    "Artefacto": 0.4
+   },
+   "caidoAleatorio": 0.003,
+   "caidoTotal": 0.039,
+   "simetria": {
+    "porFuente": {
+     "PeligroTurno golpe Ola": {
+      "A": 61,
+      "B": 69
+     },
+     "PeligroTurno golpe Fauna": {
+      "A": 13,
+      "B": 18
+     },
+     "Dinamica efecto rayo (Tormenta)": {
+      "A": 1,
+      "B": 1
+     },
+     "Dinamica efecto lavaBurn": {
+      "A": 7,
+      "B": 5
+     },
+     "Dinamica efecto Terremoto": {
+      "A": 14,
+      "B": 20
+     }
+    },
+    "empujones": {
+     "A": 96,
+     "B": 113
+    },
+    "caidoEvento": {
+     "A": 3.8,
+     "B": 4.4
+    },
+    "habilidades": {
+     "A": 942,
+     "B": 936
+    },
+    "artefactos": {
+     "A": 5,
+     "B": 4
+    },
+    "retos": {
+     "A": 0,
+     "B": 3
+    }
+   },
+   "empujonesPorPartido": {
+    "Terreno": 40.9,
+    "PeligroTurno": 10.1,
+    "Artefacto": 0.3,
+    "Dinamica": 3
+   },
+   "balonEmpujadoPorPartido": {
+    "PeligroTurno": 1.9,
+    "Terreno": 8.8,
+    "Dinamica": 1.1
+   },
+   "sinClasificar": {}
+  },
+  "Selva": {
+   "partidos": 16,
+   "minutos": 5.06,
+   "interrPorMin": 7.4,
+   "interrPorCat": {
+    "Obstaculo": 4.6,
+    "PeligroTurno": 1.4,
+    "Dinamica": 1.3,
+    "Artefacto": 0.11
+   },
+   "eventosPorMin": {
+    "Habilidad": 28.92,
+    "Terreno": 20.51,
+    "PeligroTurno": 5.21,
+    "Dinamica": 4.65,
+    "Obstaculo": 4.6,
+    "Placa": 1.62,
+    "Artefacto": 0.65,
+    "Balon": 0.26
+   },
+   "detallePorPartido": {
+    "Terreno · seta": 56.31,
+    "Terreno · carrete": 44.63,
+    "Habilidad · Dash": 25.38,
+    "Habilidad · Turbo": 21.38,
+    "Habilidad · rocket": 15.19,
+    "Habilidad · Cohete": 15.19,
+    "Obstaculo · seta": 12,
+    "Obstaculo · cañón": 11.19,
+    "PeligroTurno · Rayos": 11.19,
+    "PeligroTurno · Fauna": 9.94,
+    "Habilidad · Terremoto": 9.75,
+    "Habilidad · Atraer": 9.69,
+    "Habilidad · Patadon": 9.06,
+    "Placa · placa": 8.19,
+    "Habilidad · Iman": 5.38,
+    "Habilidad · PaseBomba": 4.63,
+    "Habilidad · wallBlock": 4.06,
+    "Habilidad · Rayo": 2.88,
+    "Habilidad · Muro": 2.88,
+    "Terreno · cañón fijo": 2.81,
+    "Habilidad · Gigante": 2.81,
+    "PeligroTurno · golpe Fauna": 2.69,
+    "Dinamica · efecto lavaBurn": 2.63,
+    "PeligroTurno · golpe Rayos": 2.56,
+    "Habilidad · Volea": 2.5,
+    "Habilidad · Congelar": 2.44,
+    "Habilidad · Embestida": 2.38,
+    "Habilidad · Fantasma": 2.19,
+    "Habilidad · Robo": 2.13,
+    "Artefacto · efecto rayo (Tormenta)": 1.81,
+    "Dinamica · efecto strikeWarn": 1.75,
+    "Dinamica · Balón": 1.63,
+    "Habilidad · Supersalto": 1.5,
+    "Dinamica · efecto rayo (Tormenta)": 1.5,
+    "Dinamica · Evento": 1.44,
+    "Balon · hotBall": 1.31,
+    "Dinamica · Reto Diana": 1.25,
+    "Dinamica · Reto Aro": 1.13,
+    "Dinamica · Reto Zona": 1.13,
+    "Dinamica · Reto Pases": 1.13,
+    "Dinamica · Artefacto (nadie lo coge)": 1,
+    "Artefacto · efecto Terremoto": 0.94,
+    "Habilidad · PaseMagico": 0.88,
+    "Dinamica · Balón Gigante": 0.88,
+    "Habilidad · Chilena": 0.81,
+    "Dinamica · Evento PorteriaTamano": 0.75,
+    "Dinamica · Balón Rapida": 0.63,
+    "Habilidad · PlacajeArea": 0.56,
+    "Habilidad · magicPass": 0.56,
+    "Dinamica · Balón Saltarina": 0.5,
+    "Habilidad · Rebote": 0.5,
+    "Dinamica · Balón Pesada": 0.5,
+    "Dinamica · Evento Obstaculos": 0.5,
+    "Dinamica · Balón Mini": 0.5,
+    "Dinamica · Artefacto Tormenta": 0.44,
+    "Habilidad · Efecto": 0.44,
+    "Dinamica · Artefacto Turbo": 0.38,
+    "Dinamica · Balón Flotante": 0.38,
+    "Habilidad · Tormenta": 0.38,
+    "Dinamica · Evento Lava": 0.38,
+    "Dinamica · Evento PorteriaMovil": 0.38,
+    "Dinamica · Artefacto Gigante": 0.31,
+    "Dinamica · Artefacto Copo": 0.31,
+    "Dinamica · efecto lavaBall": 0.31,
+    "Dinamica · Evento Disco": 0.25,
+    "Dinamica · Evento Viento": 0.25,
+    "Dinamica · Evento Tormenta": 0.25,
+    "Dinamica · Evento Canones": 0.25,
+    "Habilidad · Imparable": 0.25,
+    "Habilidad · bounceUp": 0.25,
+    "Dinamica · Artefacto Terremoto": 0.25,
+    "Dinamica · efecto Cañones": 0.19,
+    "Artefacto · Terremoto": 0.19,
+    "Artefacto · Gigante": 0.13,
+    "Dinamica · Evento Multibalon": 0.13,
+    "Dinamica · efecto Obstáculos": 0.13,
+    "Habilidad · Trampolin": 0.13,
+    "Artefacto · Copo": 0.13,
+    "Dinamica · Evento Cintas": 0.13,
+    "Artefacto · Tormenta": 0.06,
+    "Artefacto · Turbo": 0.06,
+    "Obstaculo · poste": 0.06,
+    "Habilidad · Misil": 0.06,
+    "Habilidad · Supertiro": 0.06
+   },
+   "separacion": {
+    "min": 0.15,
+    "p10": 1.73,
+    "mediana": 6.98
+   },
+   "separacionProgramada": {
+    "min": 0.15,
+    "p10": 1.77,
+    "mediana": 7.18
+   },
+   "directorPorMin": 7.4,
+   "concurrencia": {
+    "0": 0.357,
+    "1": 0.525,
+    "2": 0.109,
+    "3+": 0.009,
+    "max": 3
+   },
+   "limpio": 0.357,
+   "rachaLimpia": {
+    "mediana": 4.4,
+    "p90": 11.7
+   },
+   "curva": [
+    {
+     "desde": 0,
+     "interrPorMin": 7.99,
+     "limpio": 0.46,
+     "conc": 0.64,
+     "dinamica": 0.43,
+     "porCat": {
+      "Dinamica": 2,
+      "PeligroTurno": 2,
+      "Obstaculo": 4
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 30,
+     "interrPorMin": 6,
+     "limpio": 0.33,
+     "conc": 0.78,
+     "dinamica": 0.53,
+     "porCat": {
+      "Artefacto": 0.12,
+      "PeligroTurno": 1.5,
+      "Obstaculo": 4.37
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 60,
+     "interrPorMin": 7.37,
+     "limpio": 0.26,
+     "conc": 0.89,
+     "dinamica": 0.64,
+     "porCat": {
+      "Dinamica": 2,
+      "Artefacto": 0.12,
+      "PeligroTurno": 0.62,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 90,
+     "interrPorMin": 7.62,
+     "limpio": 0.42,
+     "conc": 0.68,
+     "dinamica": 0.42,
+     "porCat": {
+      "Dinamica": 1,
+      "PeligroTurno": 1.75,
+      "Obstaculo": 4.87
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 120,
+     "interrPorMin": 7,
+     "limpio": 0.32,
+     "conc": 0.83,
+     "dinamica": 0.58,
+     "porCat": {
+      "Dinamica": 1,
+      "Artefacto": 0.13,
+      "PeligroTurno": 1.63,
+      "Obstaculo": 4.25
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 150,
+     "interrPorMin": 9.87,
+     "limpio": 0.24,
+     "conc": 0.95,
+     "dinamica": 0.62,
+     "porCat": {
+      "Dinamica": 1.75,
+      "Artefacto": 0.37,
+      "PeligroTurno": 2,
+      "Obstaculo": 5.75
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 180,
+     "interrPorMin": 6.87,
+     "limpio": 0.44,
+     "conc": 0.64,
+     "dinamica": 0.38,
+     "porCat": {
+      "Dinamica": 1.62,
+      "PeligroTurno": 0.62,
+      "Obstaculo": 4.62
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 210,
+     "interrPorMin": 6.87,
+     "limpio": 0.28,
+     "conc": 0.86,
+     "dinamica": 0.6,
+     "porCat": {
+      "Dinamica": 0.62,
+      "Artefacto": 0.12,
+      "PeligroTurno": 1.62,
+      "Obstaculo": 4.5
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 240,
+     "interrPorMin": 7.25,
+     "limpio": 0.38,
+     "conc": 0.75,
+     "dinamica": 0.51,
+     "porCat": {
+      "Dinamica": 1.63,
+      "Artefacto": 0.25,
+      "PeligroTurno": 1.25,
+      "Obstaculo": 4.13
+     },
+     "partidos": 16
+    },
+    {
+     "desde": 270,
+     "interrPorMin": 7.2,
+     "limpio": 0.44,
+     "conc": 0.69,
+     "dinamica": 0.42,
+     "porCat": {
+      "Dinamica": 1.39,
+      "PeligroTurno": 1.01,
+      "Obstaculo": 4.8
+     },
+     "partidos": 16
+    }
+   ],
+   "goles": 3.19,
+   "diferencia": 1.56,
+   "empates": 0.06,
+   "golDeOro": 0.06,
+   "ajustados": 0.63,
+   "remontadas": 0.2,
+   "victorias": {
+    "A": 6,
+    "B": 9
+   },
+   "golesEvento": 0,
+   "golesEventoBalon": 0.02,
+   "golesTerreno": 0.078,
+   "golesEventoEquipo": {
+    "A": 0,
+    "B": 0
+   },
+   "golesConDinamica": 0.216,
+   "posesiones": 30.8,
+   "caidoPorPartido": {
+    "Jugadores": 38.4,
+    "Habilidad": 24.9,
+    "Terreno": 20.7,
+    "PeligroTurno": 1.8,
+    "Artefacto": 1.7,
+    "Dinamica": 1.6
+   },
+   "caidoAleatorio": 0.002,
+   "caidoTotal": 0.037,
+   "simetria": {
+    "porFuente": {
+     "Dinamica efecto rayo (Tormenta)": {
+      "A": 0,
+      "B": 2
+     },
+     "PeligroTurno golpe Fauna": {
+      "A": 21,
+      "B": 15
+     },
+     "Dinamica efecto Cañones": {
+      "A": 1,
+      "B": 2
+     },
+     "PeligroTurno golpe Rayos": {
+      "A": 6,
+      "B": 6
+     },
+     "Dinamica efecto lavaBurn": {
+      "A": 13,
+      "B": 28
+     }
+    },
+    "empujones": {
+     "A": 41,
+     "B": 53
+    },
+    "caidoEvento": {
+     "A": 2.2,
+     "B": 2.9
+    },
+    "habilidades": {
+     "A": 959,
+     "B": 959
+    },
+    "artefactos": {
+     "A": 5,
+     "B": 4
+    },
+    "retos": {
+     "A": 1,
+     "B": 1
+    }
+   },
+   "empujonesPorPartido": {
+    "Terreno": 33.4,
+    "Dinamica": 2.9,
+    "Artefacto": 2.1,
+    "PeligroTurno": 3
+   },
+   "balonEmpujadoPorPartido": {
+    "Terreno": 10.7,
+    "PeligroTurno": 1.7,
+    "Dinamica": 0.2,
+    "Obstaculo": 0.1,
+    "Artefacto": 0.4
+   },
+   "sinClasificar": {}
+  }
+ },
+ "objetivo": {
+  "limpioMin": 0.55,
+  "interrMax": 3.5,
+  "directorMax": 2.5,
+  "interrMaxTramo": 5,
+  "conc3Max": 0.01,
+  "separacionP10": 5,
+  "inicioMax": 1.5,
+  "finalMin": 1.15,
+  "eventoGolesMax": 0.15,
+  "simetriaMax": 0.1,
+  "caidoMax": 0.02
+ }
+}

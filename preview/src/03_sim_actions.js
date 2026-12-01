@@ -730,11 +730,11 @@ Object.assign(Sim.prototype, {
 	updateHazards() {
 		const st = C.Stadiums[this.opts.stadium];
 		if (!st || !this.playing) return;
-		this.hz = this.hz || {};
+		this.hzClock = this.hzClock || {}; // [U-16] reloj de los peligros con hora fija del §3.23 (this.hz es el estado de 04f_peligros)
 		st.elements.forEach((e, i) => {
 			if (!e.period) return;
 			const k = Math.floor(this.t / e.period);
-			const hs = this.hz[i] || (this.hz[i] = { warned: -1, fired: -1, until: 0 });
+			const hs = this.hzClock[i] || (this.hzClock[i] = { warned: -1, fired: -1, until: 0 });
 			const at = (k + 1) * e.period, warnAt = at - e.warning;
 			if (this.t >= warnAt && hs.warned < k) { hs.warned = k; this.emit('hazardWarn', { kind: e.kind, e, jets: e.kind === 'Canon' ? Stadium.cannons(this.opts.stadium) : null }); }
 			const k2 = Math.floor((this.t - e.phase) / e.period);
