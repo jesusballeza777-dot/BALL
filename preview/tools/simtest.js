@@ -15,13 +15,16 @@ const GW_ = C.Field.GoalWidth / 2, BR2 = C.Ball.Diameter / 2;
 const fail = (m) => { failures++; console.log('  ✗ ' + m); };
 
 for (const [field, count] of FIELDS) {
-	const u12 = { spoolOverlap: 0, obsOverlap: 0, hops: 0, padHops: 0, blocked: 0, spool: 0, overlap: 0, ballDist: 0, spread: 0, spreadN: 0, crowd: 0, crowdN: 0, poss: 0 };
+	const u12 = { big: 0, spoolOverlap: 0, obsOverlap: 0, hops: 0, padHops: 0, blocked: 0, spool: 0, overlap: 0, ballDist: 0, spread: 0, spreadN: 0, crowd: 0, crowdN: 0, poss: 0 };
 	const tot = { matches: 0, goals: 0, trap: 0, cat: 0, fouls: 0, area: 0, sin: 0, passes: 0, time: 0, kicks: 0, art: 0, abil: 0, own: 0, air: 0, frames: 0 };
 	for (let seed = 1; seed <= count; seed++) {
 		const sim = new Sim({ watch: true, seed, level: LEVELS[seed % 4], stadium: STADIUMS[seed % 8], halfDur: C.Match.HalfDuration, fieldSize: field });
 		const { HL, HW } = world();
 		const k = C.Field.PlaySizes[field].scale;
 		let lastHolderTeam = null, pbx = sim.ball.x, pbz = sim.ball.z;
+		// [U-15] Director: las dinámicas grandes van de una en una y con calma entre medias.
+		const bigStarts = [];
+		sim.on((kk) => { if (kk === 'mutator' || kk === 'arenaEvent' || kk === 'fieldChallenge' || kk === 'artifactSpawn') bigStarts.push(sim.t); });
 		if (HL !== (C.Field.Length / 2) * k || HW !== (C.Field.Width / 2) * k) fail(`${field}: el mundo no mide ${C.Field.Length * k} × ${C.Field.Width * k}`);
 		const kinds = {};
 		sim.on((kk, d) => { if (kk === 'foul') kinds[d.kind] = (kinds[d.kind] || 0) + 1; if (kk === 'bigKick') tot.kicks++; if (kk === 'artifact') tot.art++; if (kk === 'ability') tot.abil++; if (kk === 'goal' && d.own) tot.own++; });
@@ -65,6 +68,8 @@ for (const [field, count] of FIELDS) {
 		}
 		if (sim.state !== 'Resultados') fail(`${field} seed ${seed}: el partido no termina (estado ${sim.state}, t=${sim.t.toFixed(0)})`);
 		if (kinds.PermanenciaArea > 4) fail(`${field} seed ${seed}: ${kinds.PermanenciaArea} faltas de permanencia en el área (los bots deben salir antes de 3 s)`);
+		for (let i = 1; i < bigStarts.length; i++) if (bigStarts[i] - bigStarts[i - 1] < C.Arcade.Director.Calm[0]) { fail(`${field} seed ${seed}: dos dinámicas grandes a ${(bigStarts[i] - bigStarts[i - 1]).toFixed(1)} s (calma mínima ${C.Arcade.Director.Calm[0]} s)`); break; }
+		u12.big += bigStarts.length;
 		const st = sim.u12Stats; u12.hops += st.hops; u12.padHops += st.padHops; u12.blocked += st.blockedHops; u12.spool += st.spoolHits; u12.overlap += st.overlapBad;
 		tot.matches++; tot.goals += sim.log.goals; tot.trap += sim.log.trapogoles; tot.cat += sim.log.catapults; tot.fouls += sim.log.fouls; tot.area += kinds.PermanenciaArea || 0; tot.sin += sim.log.sinBins; tot.passes += sim.log.passes; tot.time += sim.t;
 	}
@@ -74,9 +79,12 @@ for (const [field, count] of FIELDS) {
 	if (tot.fouls / tot.matches > 8) fail(`${field}: demasiadas faltas por partido para unos bots que «nunca hacen faltas»`);
 	console.log(`              U-09 · ${(tot.kicks / tot.matches).toFixed(0)} patadas · ${(tot.abil / tot.matches).toFixed(0)} habilidades · ${(tot.art / tot.matches).toFixed(1)} artefactos · ${(tot.own / tot.matches).toFixed(2)} goles en propia · balón en el aire ${(100 * tot.air / tot.frames).toFixed(0)} %`);
 	if (tot.kicks < tot.matches * 10) fail(`${field}: casi nadie patea el balón suelto`);
-	if (tot.art < tot.matches) fail(`${field}: no aparecen artefactos`);
+	if (tot.art < tot.matches * 0.4) fail(`${field}: casi nadie coge los artefactos`); // [U-15] ahora salen ~1,5 por partido
+	console.log(`              U-15 · ${(u12.big / tot.matches).toFixed(1)} dinámicas grandes por partido (de una en una)`);
+	if (u12.big < tot.matches * 4 || u12.big > tot.matches * 9) fail(`${field}: ritmo de dinámicas fuera de lo previsto (${(u12.big / tot.matches).toFixed(1)} por partido)`);
 	if (tot.own > tot.matches * 0.5) fail(`${field}: demasiados goles en propia (${tot.own})`);
-	if (tot.air < tot.frames * 0.2) fail(`${field}: el balón casi nunca va por el aire`);
+	// [U-15] Con menos dinámicas (y más energía para correr con el balón) en la Gigante el balón rueda algo más.
+	if (tot.air < tot.frames * (field === 'Gigante' ? 0.17 : 0.2)) fail(`${field}: el balón casi nunca va por el aire`);
 	const n = tot.matches, mins = tot.frames / 60 / 60;
 	console.log(`              U-12 · ${(u12.hops / n).toFixed(1)} saltos de obstáculos · ${(u12.padHops / n).toFixed(1)} placas movidas · ${(u12.blocked / n).toFixed(1)} sin sitio · ${(u12.spool / n).toFixed(1)} golpes de carrete · ${(u12.overlap / n).toFixed(1)} empujones al coserse`);
 	console.log(`              balón ${(u12.ballDist / mins).toFixed(0)} studs/min · ${(u12.poss / n).toFixed(0)} cambios de posesión · ${(u12.spread / Math.max(1, u12.spreadN)).toFixed(1)} studs al compañero más cercano · ${(u12.crowd / Math.max(1, u12.crowdN)).toFixed(2)} jugadores a < 12 del balón`);

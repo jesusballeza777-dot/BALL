@@ -323,3 +323,18 @@ los cambios locales, las pruebas disponibles y el procedimiento de la operación
 | P-116 | Dorsal | Atributo `Number` del actor (por ahora derivado de su id); etiqueta dorsal en la maqueta y sobre la malla | `Physics/Actors`, `MoldKit` |
 | P-117 | Equivalencias y candidatos | P-xx ↔ M-xx, EL-xx ↔ VR-xx, B-xx ↔ BL-xx; Dragón Élite y Galáctico como candidatos (C-35, C-36) | `Shared/AssetRegistry` |
 | P-118 | Ojo de estrella de Remiendo | Parche de fieltro de la Biblia 4D (C-34) | `MoldKit.paintFace`, `05j_moldes.js` |
+
+## 17. Decisiones de U-15: dinámicas con ritmo y energía más larga (pendientes de validar)
+
+Petición del propietario (1-12-2026): «Haz que los efectos y dinámicas que hay durante el juego tengan ese nivel de aleatorio
+bien estructurado para que no cambie cada 5 segundos, que tarde un poco más en cambiar las dinámicas del juego. También quiero
+que las barritas de energía que tienen los jugadores duren un 50 % más».
+
+| ID | Decisión | Valor | Config |
+|---|---|---|---|
+| P-119 | Director de dinámicas | Evento del campo, balón que cambia, reto de la cancha y artefacto van de una en una; la primera a los 25 s y después 28–38 s de calma tras terminar cada una (≈ 7 por partido, una cada ~50 s; antes coincidían varias y algo cambiaba cada pocos segundos) | `Arcade.Director` |
+| P-120 | Aleatorio con bolsa | Cada tipo sale una vez antes de repetir y nunca dos seguidas iguales; dentro de cada tipo (qué evento, qué cambio del balón, qué reto, qué artefacto) también | `ArcadeRules.bagNext` |
+| P-121 | Obstáculos por turnos | Salta una pareja de obstáculos cada 22–30 s y una de placas cada 32–44 s (antes cada pareja por su cuenta cada 10–20 s); nunca mientras se avisa de una dinámica | `LiveObstacles.Hop.every`, `Pads.every`, `Director.HopHold` |
+| P-122 | Artefactos donde se juega | Como salen menos veces, aparecen a ≤ 34 studs del balón y duran 20 s | `Artifacts.NearBall`, `Life` |
+| P-123 | Energía un 50 % más larga | Todo gasto ÷ 1,5: sprint continuo de 7,5 s (antes 5 s), manos y placajes; la barra (100) y la recuperación no cambian. Vale en Roblox y en la vista previa | `Body.Stamina` |
+| P-124 | Peligros de estadio intactos | Las acciones con hora fija de cada estadio (§3.23) siguen igual: son la identidad del estadio | — |

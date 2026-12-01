@@ -504,8 +504,10 @@ Object.assign(Sim.prototype, {
 		// Artefactos del campo.
 		const A = this.art;
 		if (!A.item && t >= A.next) {
-			const opts = ART.Order.filter((n) => n !== A.last), name = opts[Math.floor(this.rng() * opts.length)];
-			A.item = { name, x: (this.rng() * 2 - 1) * HL * 0.55, z: (this.rng() * 2 - 1) * (HW - 14), until: t + ART.Life, t0: t };
+			const name = this.bagPick ? this.bagPick('art', ART.Order, A.last) : ART.Order[Math.floor(this.rng() * ART.Order.length)]; // [U-15]
+			// [U-15] Aparece cerca del juego (a ≤ NearBall del balón, fuera de las áreas): ahora sale menos veces y tiene que verse.
+			const nb = ART.NearBall || HL;
+			A.item = { name, x: clamp(this.ball.x + (this.rng() * 2 - 1) * nb, -HL * 0.6, HL * 0.6), z: clamp(this.ball.z + (this.rng() * 2 - 1) * nb, -(HW - 14), HW - 14), until: t + ART.Life, t0: t };
 			this.emit('artifactSpawn', { name, label: ART.List[name].label, icon: ART.List[name].icon, x: A.item.x, z: A.item.z });
 		}
 		if (A.item) {

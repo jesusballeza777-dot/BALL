@@ -116,6 +116,8 @@ Config.CHANGELOG = {
 			"U-09",
 			"U-10",
 			"U-11",
+			"U-15", -- director de dinámicas (de una en una, con calma y bolsas sin repetir) y energía un 50 % más larga
+			"U-14", -- Biblia 4D, lote 1: resolvedor único de apariencia, moldes en Roblox (malla importada o maqueta) y lastre
 			"U-13", -- pantalla limpia en partido: solo avisos de eventos y goles
 			"U-12", -- canchas Amplio (×1,5) y Gigante (×2) con porterías fijas; obstáculos vivos y carretes; rediseño de tela
 		},
@@ -242,16 +244,19 @@ Config.Body = {
 	HardLandingSpeed = 95, -- [PROTO] velocidad vertical de aterrizaje duro
 	AirMinTime = 0.15, -- [PROTO]
 
+	-- [U-15] (1-dic) «Quiero que las barritas de energía que tienen los jugadores duren un 50 % más»: todo lo que
+	-- gasta energía (sprint, manos, placajes y la muralla, que va sobre el sprint) gasta 1,5 veces menos. La barra y
+	-- la recuperación no cambian. PH-09 sigue dentro de su rango (12–30).
 	Stamina = {
 		Max = 100, -- [PH-08]
-		SprintDrain = 20, -- [PH-09] sprint continuo de 5 s
+		SprintDrain = 20 / 1.5, -- [PH-09 · U-15] sprint continuo de 7,5 s (antes 5 s)
 		Regen = 25, -- [PH-10] por segundo…
 		RegenDelay = 0.8, -- [PH-10] …tras 0,8 s sin gastar
 		CorredorRegenBonus = 0.15, -- [PH-10 / D-15] el Corredor recupera un 15 % más rápido
 		MinToSprint = 8, -- [PROTO]
-		TackleCost = 14, -- [PROTO]
+		TackleCost = 14 / 1.5, -- [PROTO · U-15]
 		-- Coste por mano según la columna «Resistencia» de la matriz (DOC 02 §2.12), por segundo.
-		HandCost = { Baja = 3, Media = 6 }, -- [PROTO] valores de «Baja» y «Media»
+		HandCost = { Baja = 3 / 1.5, Media = 6 / 1.5 }, -- [PROTO · U-15] valores de «Baja» y «Media»
 		RivalHoldMultiplier = 2, -- [DOC 02 §2.12] sujetar a un rival: 2× (sobre «Media»)
 		WallMultiplier = 1.5, -- [PH-61] la muralla gasta 1,5× (sobre el gasto de sprint)
 	},
@@ -2546,6 +2551,20 @@ Config.Arcade = {
 		apexMin = 5,
 	},
 	Throw = { rivalSpeed = 38, rivalUp = 16 }, -- aventar a un rival agarrado
+	-- [U-15] Director de dinámicas (1-dic): «que los efectos y dinámicas tengan ese nivel de aleatorio bien
+	-- estructurado para que no cambie cada 5 segundos; que tarde un poco más en cambiar». Las cuatro dinámicas grandes
+	-- (evento del campo, balón que cambia, reto de la cancha y artefacto) ya no llevan relojes sueltos: van de UNA en
+	-- UNA, con calma entre medias, y salen de una bolsa (cada tipo una vez antes de repetir; nunca dos seguidas
+	-- iguales). Dentro de cada tipo, el contenido también sale de una bolsa. Los obstáculos vivos cambian de sitio
+	-- de pareja en pareja con su propio ritmo, más lento, y nunca mientras se avisa de otra dinámica. Los peligros
+	-- propios de cada estadio (§3.23, con sus horas fijas) no cambian. Lógica pura: ArcadeRules.bagNext/directorNext.
+	Director = {
+		FirstAt = 25, -- la primera dinámica grande llega a los 25 s de juego
+		Calm = { 28, 38 }, -- calma entre el final de una dinámica y el aviso de la siguiente
+		Kinds = { "Evento", "Balon", "Reto", "Artefacto" },
+		Warning = 3, -- aviso antes de que empiece (el artefacto aparece directamente: es su propio aviso)
+		HopHold = 3, -- con un aviso en pantalla los obstáculos esperan este tiempo antes de saltar
+	},
 	-- El balón cambia de repente: se anuncia 2 s antes y dura 14 s.
 	BallMutators = {
 		FirstAt = 22,
@@ -2644,7 +2663,7 @@ Config.Arcade = {
 			period = { 10, 16 }, -- segundos por vuelta (figura de Lissajous, distinta en cada pareja)
 		},
 		Hop = {
-			every = { 10, 16 }, -- cada pareja salta a otro sitio cada tanto
+			every = { 22, 30 }, -- [U-15] cada tanto salta UNA pareja (por turnos, de una bolsa): no todas a la vez
 			warn = 1.2, -- antes aparece una marca de tela en el sitio nuevo
 			fadeOut = 0.6, -- se deshilacha y deja de chocar al empezar
 			gone = 0.8, -- tiempo sin obstáculo
@@ -2658,7 +2677,7 @@ Config.Arcade = {
 			sewWait = 0.3, -- si alguien pisa el sitio al coserse, espera (hasta sewRetries veces) en vez de empujar
 			sewRetries = 3,
 		},
-		Pads = { every = { 14, 20 }, minMove = 24 }, -- las placas también cambian de sitio (≥ 24 studs; sin choque: no avisan)
+		Pads = { every = { 32, 44 }, minMove = 24 }, -- [U-15] una pareja de placas cambia de sitio cada tanto (≥ 24 studs)
 		-- Carretes: bobinas de hilo que ruedan despacio de banda a banda y rebotan balón y jugadores.
 		Spools = {
 			count = { Amplio = 2, Gigante = 4 }, -- en parejas espejo
@@ -2674,7 +2693,8 @@ Config.Arcade = {
 	Artifacts = {
 		FirstAt = 18,
 		Every = { 16, 24 },
-		Life = 16, -- segundos en el campo si nadie lo coge
+		Life = 20, -- [U-15] segundos en el campo si nadie lo coge (antes 16: ahora salen menos veces)
+		NearBall = 34, -- [U-15] aparece a ≤ 34 studs del balón, donde se está jugando
 		Radius = 3,
 		Order = { "Tormenta", "Terremoto", "Gigante", "Copo", "Turbo" },
 		List = {

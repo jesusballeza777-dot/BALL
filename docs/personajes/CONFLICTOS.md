@@ -57,3 +57,12 @@ El propietario pide que los detalles pequeños los decida el productor, eligiend
 | C-20 | El reno se queda sin gafas (pañuelo y chaleco); las de aviador quedan en el gato y la tortuga, y el conejo lleva `gafa_una` | `Config.Molds.List.M09.acc`, fichas M-03 y M-09 |
 | C-29 | Aplicado: manoplas `#FFC23C` fuera del partido (`gloves`) | `Config.Molds.List.CJ03` |
 | C-33 | El molde manda en pantalón y botas con los de salida; los del catálogo del jugador se respetan | `Molds.KitRule`, `MoldRules.kitOwner`, `dressMolde` |
+
+## Biblia «Master Visual & 4D Production» (01-12-2026)
+
+| Conflicto | Decisión | Fuente |
+|---|---|---|
+| C-34 · Ojo de estrella de Remiendo: C-02 lo quitó (dos ojos iguales, estrella solo en el peto) y la Biblia 4D lo trae en el retrato y en las cuatro vistas | **Se adopta la variante de la Biblia 4D**: parche de estrella de fieltro mostaza cosido sobre el ojo izquierdo del personaje; ojo derecho de fieltro negro con ceja; dos cruces en la frente. Es un parche, no un botón: no choca con el «ojo de botón azul» de Don Relleno (§3.19). La expresión «Estrellas en los Ojos» sigue poniendo estrella en los dos ojos. Revisa C-02 | Biblia 4D P-01, láminas A y B (pp. 11–12), posterior a la ficha M-01 |
+| C-35 · La Biblia 4D numera al lobo P-04 y al gato P-05; el proyecto, gato M-04 y lobo M-05 | Se conservan las claves del proyecto; la equivalencia queda escrita en `Shared/AssetRegistry.luau` | Biblia 4D p. 3 |
+| C-36 · Dragón Élite (EL-03) y balón Galáctico (B-03) no existen en el proyecto | Candidatos nuevos con clave explícita (`VR03`, `BL05`) en `AssetRegistry.Candidates`; fuera de `Config.Molds`, del catálogo y de los inventarios hasta que el propietario los apruebe | Encargo de implementación, punto 5 |
+| C-37 · El plan del prompt 24 ponía el molde como ranura del catálogo | El molde es un campo aparte del perfil (`cosmetics.mold`) y un atributo `Mold`: no añade artículos, precios ni rarezas (la economía se decide al final) y no toca inventarios | PLAN.md §3.4; petición «economía al final» |

@@ -78,7 +78,7 @@ Object.assign(Sim.prototype, {
 				if (!b) continue;
 				used.add(a); used.add(b);
 				this.live.push({ kind, a, b, r: a.r, ax: a.x, az: a.z, phase: rng() * TWO_PI, period: between(LO.Drift.period), drift,
-					nextHop: this.t + between(kind === 'pad' ? LO.Pads.every : LO.Hop.every), hop: null });
+					nextHop: Infinity, hop: null }); // [U-15] el turno lo da el reloj común (u12Turn)
 			}
 		};
 		pairUp(this.features.bumpers, 'seta', true);
@@ -95,6 +95,8 @@ Object.assign(Sim.prototype, {
 			const b = { x: -x, z: -z0, r: LO.Spools.radius, dir: -a.dir, pauseUntil: 0, hit: -9, roll: 0, solid: true, mirrorOf: a };
 			this.features.spools.push(a, b);
 		}
+		// [U-15] Reloj común de saltos: una pareja cada tanto (por turnos), no todas a la vez.
+		this.hopClock = { obs: this.t + between(LO.Hop.every), pad: this.t + between(LO.Pads.every), lastObs: null, lastPad: null };
 		this.u12Stats = { hops: 0, padHops: 0, blockedHops: 0, spoolHits: 0, overlapBad: 0 };
 	},
 	// Puntos que el sitio nuevo tiene que evitar: los demás obstáculos y los carriles de los carretes.
@@ -105,6 +107,26 @@ Object.assign(Sim.prototype, {
 		for (const st of this.structs || []) out.push({ x: st.x, z: st.z });
 		if (skip && skip.kind === 'pad') for (const L of this.live) if (L !== skip && L.kind === 'pad') out.push({ x: L.ax, z: L.az }, { x: -L.ax, z: -L.az });
 		return out;
+	},
+	// [U-15] Turnos de salto: cada tanto le toca a UNA pareja de obstáculos y a UNA de placas; nunca a la misma dos
+	// veces seguidas y nunca mientras se avisa de una dinámica grande (esperan Director.HopHold s).
+	u12Turn(t) {
+		const hc = this.hopClock;
+		if (!hc) return;
+		const warn = this.dirWarning && this.dirWarning();
+		for (const [key, isPad, every] of [['obs', false, LO.Hop.every], ['pad', true, LO.Pads.every]]) {
+			if (t < hc[key]) continue;
+			if (warn) { hc[key] = t + ARC.Director.HopHold; continue; }
+			const last = key === 'obs' ? hc.lastObs : hc.lastPad;
+			let cands = this.live.filter((L) => (L.kind === 'pad') === isPad && !L.hop);
+			if (cands.length > 1) cands = cands.filter((L) => L !== last);
+			if (cands.length) {
+				const L = cands[Math.floor(this.rng() * cands.length)];
+				L.nextHop = t;
+				if (key === 'obs') hc.lastObs = L; else hc.lastPad = L;
+			}
+			hc[key] = t + lerp(every[0], every[1], this.rng());
+		}
 	},
 	// Sitio para un poste nuevo del evento Obstáculos (04b_arcade): libre de jugadores, obstáculos y carriles.
 	u12Pick(r, extra) {
@@ -128,11 +150,12 @@ Object.assign(Sim.prototype, {
 			ev.obstacles.u12 = true;
 			for (let i = 0; i + 1 < ev.obstacles.length; i += 2) {
 				const a = ev.obstacles[i], bb = ev.obstacles[i + 1];
-				this.live.push({ kind: 'poste', a, b: bb, r: a.r, ax: a.x, az: a.z, phase: this.rng() * TWO_PI, period: lerp(LO.Drift.period[0], LO.Drift.period[1], this.rng()), drift: true, nextHop: t + 4 + this.rng() * 4, hop: null, ev: ev.obstacles });
+				this.live.push({ kind: 'poste', a, b: bb, r: a.r, ax: a.x, az: a.z, phase: this.rng() * TWO_PI, period: lerp(LO.Drift.period[0], LO.Drift.period[1], this.rng()), drift: true, nextHop: Infinity, hop: null, ev: ev.obstacles });
 			}
 		}
 		this.live = this.live.filter((L) => L.kind !== 'poste' || (ev && L.ev === ev.obstacles));
 		const playing = this.playing;
+		if (playing) this.u12Turn(t);
 		for (const L of this.live) {
 			// Fuera del juego el reloj de saltos no corre: al reanudar no saltan todos a la vez.
 			if (!playing && !L.hop && L.nextHop < t + 2) L.nextHop = t + 2 + this.rng() * 4;
@@ -142,7 +165,7 @@ Object.assign(Sim.prototype, {
 				const to = U12.pick(this.rng, L.r, L.kind === 'pad' ? [] : occ, this.u12Others(L).concat(away));
 				if (to) { L.hop = { t0: t, x: to.x, z: to.z }; if (L.kind === 'pad') this.u12Stats.padHops++; else this.u12Stats.hops++; this.emit('obstacleHop', { L, x: to.x, z: to.z }); }
 				else this.u12Stats.blockedHops++;
-				L.nextHop = t + lerp(...(L.kind === 'pad' ? LO.Pads.every : LO.Hop.every), this.rng());
+				L.nextHop = Infinity; // [U-15] hasta su próximo turno
 			}
 			let solid = true, alpha = 1, phaseName = 'Solido';
 			if (L.hop) {

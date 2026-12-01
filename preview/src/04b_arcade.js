@@ -253,12 +253,12 @@ Object.assign(Sim.prototype, {
 	arcadeStep(dt) {
 		const t = this.t;
 		if (this.playing) {
+			if (this.dirStep) this.dirStep(t); // [U-15] una dinámica grande cada vez, con calma entre medias
 			// Cambios del balón.
 			const M = ARC.BallMutators, mu = this.mut;
 			if (mu.name && t >= mu.until) { mu.last = mu.name; mu.name = null; this.applyMutator(null); this.emit('mutatorEnd', {}); }
 			if (!mu.name && !mu.pending && t >= mu.next - M.Warning) {
-				const opts = M.Order.filter((n) => n !== mu.last);
-				mu.pending = opts[Math.floor(this.rng() * opts.length)];
+				mu.pending = this.bagPick('mut', M.Order, mu.last); // [U-15] bolsa: todos salen antes de repetir
 				this.emit('mutatorWarn', { name: mu.pending, label: M.List[mu.pending].label });
 			}
 			if (mu.pending && t >= mu.next) {
@@ -271,8 +271,7 @@ Object.assign(Sim.prototype, {
 			const E = ARC.ArenaEvents, ev = this.evt;
 			if (ev.name && t >= ev.until) { this.endEvent(); }
 			if (!ev.name && !ev.pending && t >= ev.next - E.Warning) {
-				const opts = E.Order.filter((n) => n !== ev.last);
-				ev.pending = opts[Math.floor(this.rng() * opts.length)];
+				ev.pending = this.bagPick('evt', E.Order, ev.last); // [U-15]
 				this.emit('eventWarn', { name: ev.pending, label: E.List[ev.pending].label });
 			}
 			if (ev.pending && t >= ev.next) this.startEvent(ev.pending);
@@ -280,8 +279,7 @@ Object.assign(Sim.prototype, {
 			const fc = this.fc;
 			if (fc.name && t >= fc.until) { this.emit('fieldChallengeEnd', { name: fc.name, done: false }); this.fcEnd(); }
 			if (!fc.name && !fc.pending && t >= fc.next - FCH.Warning) {
-				const opts = FCH.Order.filter((n) => n !== fc.last);
-				fc.pending = opts[Math.floor(this.rng() * opts.length)];
+				fc.pending = this.bagPick('fc', FCH.Order, fc.last); // [U-15]
 				this.emit('fieldChallengeWarn', { name: fc.pending, label: FCH.List[fc.pending].label });
 			}
 			if (fc.pending && t >= fc.next) this.fcStart(fc.pending);

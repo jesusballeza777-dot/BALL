@@ -37,7 +37,7 @@ return function(H)
 				expect(Registry.Candidates.Molds.VR03.bible).toBe("EL-03")
 				expect(Registry.Candidates.Balls.BL05.bible).toBe("B-03")
 				expect(table.find(Config.Molds.Order, "VR03")).toBe(nil)
-				expect(Config.Molds.List.VR03).toBe(nil)
+				expect(Config.Molds.List["VR03"]).toBe(nil) -- candidato: fuera de la lista
 			end
 		)
 		it("no hay ningún activo importado anotado mientras nadie importe (ni IDs inventados)", function()

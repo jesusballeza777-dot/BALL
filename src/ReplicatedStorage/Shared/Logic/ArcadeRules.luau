@@ -136,6 +136,33 @@ function ArcadeRules.nextOf(section, last: string?, now: number, r: () -> number
 	return name, now + wait
 end
 
+-- [U-15] Bolsa aleatoria «bien estructurada»: saca un elemento de `bag`; si está vacía, la rellena con `order`
+-- barajado. Cada elemento sale una vez antes de repetir y nunca sale dos veces seguido el mismo (`last`).
+-- Devuelve el elemento y la bolsa (se modifica en sitio).
+function ArcadeRules.bagNext(bag: { string }, order: { string }, last: string?, r: () -> number): (string, { string })
+	if #bag == 0 then
+		for _, v in order do
+			table.insert(bag, v)
+		end
+		for i = #bag, 2, -1 do
+			local j = math.floor(r() * i) + 1
+			bag[i], bag[j] = bag[j], bag[i]
+		end
+		-- El último de la bolsa es el que sale primero: si repite el anterior, se cambia por otro.
+		if #bag > 1 and bag[#bag] == last then
+			local j = math.floor(r() * (#bag - 1)) + 1
+			bag[#bag], bag[j] = bag[j], bag[#bag]
+		end
+	end
+	return table.remove(bag) :: string, bag
+end
+
+-- [U-15] Cuándo avisa la siguiente dinámica grande tras terminar una (calma entre medias).
+function ArcadeRules.directorNext(endedAt: number, cfg, r: () -> number): number
+	local C = cfg.Arcade.Director.Calm
+	return endedAt + C[1] + (C[2] - C[1]) * r()
+end
+
 -- Propiedades físicas del balón con un cambio activo (multiplicadores; 1 = normal).
 function ArcadeRules.ballMods(mutator: string?, cfg)
 	local m = mutator and cfg.Arcade.BallMutators.List[mutator]
@@ -414,7 +441,14 @@ end
 
 -- Desplazamiento de una seta respecto a su ancla: figura de Lissajous lenta. La amplitud se recorta para que la
 -- velocidad nunca pase de Drift.speed (se ve venir). Devuelve dx, dz.
-function ArcadeRules.driftOffset(t: number, phase: number, period: number, halfLength: number, halfWidth: number, cfg): (number, number)
+function ArcadeRules.driftOffset(
+	t: number,
+	phase: number,
+	period: number,
+	halfLength: number,
+	halfWidth: number,
+	cfg
+): (number, number)
 	local D = cfg.Arcade.LiveObstacles.Drift
 	local w = 2 * math.pi / period
 	-- dx = ax·sin(wt+φ) → |v| ≤ ax·w ; dz = az·sin(2wt+φ) → |v| ≤ 2·az·w
@@ -447,7 +481,16 @@ end
 
 -- ¿Puede aparecer un obstáculo de radio r en (x, z)? Lejos de bandas, de las dos áreas, de los ocupantes
 -- (jugadores y balón: {x, z}) y de los demás obstáculos ({x, z}).
-function ArcadeRules.hopSpotOk(x: number, z: number, r: number, halfLength: number, halfWidth: number, occupants, others, cfg): boolean
+function ArcadeRules.hopSpotOk(
+	x: number,
+	z: number,
+	r: number,
+	halfLength: number,
+	halfWidth: number,
+	occupants,
+	others,
+	cfg
+): boolean
 	local H = cfg.Arcade.LiveObstacles.Hop
 	if math.abs(z) > halfWidth - H.edgeMargin - r then
 		return false
@@ -472,7 +515,15 @@ function ArcadeRules.hopSpotOk(x: number, z: number, r: number, halfLength: numb
 end
 
 -- Sitio nuevo para una pareja espejo: (x, z) y (−x, −z) tienen que valer los dos. nil si no hay sitio.
-function ArcadeRules.pickHop(rng: () -> number, r: number, halfLength: number, halfWidth: number, occupants, others, cfg): (number?, number?)
+function ArcadeRules.pickHop(
+	rng: () -> number,
+	r: number,
+	halfLength: number,
+	halfWidth: number,
+	occupants,
+	others,
+	cfg
+): (number?, number?)
 	local H = cfg.Arcade.LiveObstacles.Hop
 	for _ = 1, H.tries do
 		local x = (rng() * 2 - 1) * halfLength
@@ -488,7 +539,14 @@ function ArcadeRules.pickHop(rng: () -> number, r: number, halfLength: number, h
 end
 
 -- La deriva nunca mete un obstáculo en un área ni en la banda (el recorte es simétrico: la pareja sigue en espejo).
-function ArcadeRules.clampObstacle(x: number, z: number, r: number, halfLength: number, halfWidth: number, cfg): (number, number)
+function ArcadeRules.clampObstacle(
+	x: number,
+	z: number,
+	r: number,
+	halfLength: number,
+	halfWidth: number,
+	cfg
+): (number, number)
 	local mx = halfLength - cfg.Field.AreaDepth - r - 1
 	local mz = halfWidth - cfg.Arcade.LiveObstacles.Hop.edgeMargin / 2 - r
 	x, z = math.clamp(x, -mx, mx), math.clamp(z, -mz, mz)
