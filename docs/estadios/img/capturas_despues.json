@@ -1,0 +1,181 @@
+{
+ "herramienta": "tools/arte/capturar_sedes.js",
+ "etiqueta": "despues",
+ "revision": "8b1954c",
+ "motor": "three.js r128 (vista previa)",
+ "cancha": "Amplio",
+ "semilla": null,
+ "sedes": {
+  "Playa": {
+   "por_vista": {
+    "general": {
+     "triangulos": 151349,
+     "llamadas": 763
+    },
+    "lateral": {
+     "triangulos": 148682,
+     "llamadas": 720
+    },
+    "porteria": {
+     "triangulos": 88022,
+     "llamadas": 122
+    },
+    "jugador": {
+     "triangulos": 82833,
+     "llamadas": 72
+    },
+    "grada": {
+     "triangulos": 125093,
+     "llamadas": 481
+    }
+   },
+   "piel": {
+    "name": "Playa",
+    "tris": 10364,
+    "meshes": 36,
+    "invaders": [],
+    "capas": {
+     "Entorno": 892,
+     "Gradas": 6380,
+     "Firmas": 1820,
+     "Telon": 0,
+     "Animados": 1272
+    },
+    "modulos": [
+     {
+      "sector": "banda",
+      "modulo": 16,
+      "copias": 23,
+      "paso": 16,
+      "estirado": 1,
+      "largo": 368
+     },
+     {
+      "sector": "fondo",
+      "modulo": 16,
+      "copias": 12,
+      "paso": 16,
+      "estirado": 1,
+      "largo": 192
+     }
+    ],
+    "nativasOcultas": 26
+   }
+  },
+  "Nieve": {
+   "por_vista": {
+    "general": {
+     "triangulos": 145723,
+     "llamadas": 730
+    },
+    "lateral": {
+     "triangulos": 143056,
+     "llamadas": 687
+    },
+    "porteria": {
+     "triangulos": 85860,
+     "llamadas": 121
+    },
+    "jugador": {
+     "triangulos": 80459,
+     "llamadas": 69
+    },
+    "grada": {
+     "triangulos": 129383,
+     "llamadas": 524
+    }
+   },
+   "piel": {
+    "name": "Nieve",
+    "tris": 6932,
+    "meshes": 23,
+    "invaders": [],
+    "capas": {
+     "Entorno": 1500,
+     "Gradas": 2016,
+     "Firmas": 3416,
+     "Telon": 0,
+     "Animados": 0
+    },
+    "modulos": [
+     {
+      "sector": "banda",
+      "modulo": 16,
+      "copias": 23,
+      "paso": 16,
+      "estirado": 1,
+      "largo": 368
+     },
+     {
+      "sector": "fondo",
+      "modulo": 16,
+      "copias": 12,
+      "paso": 16,
+      "estirado": 1,
+      "largo": 192
+     }
+    ],
+    "nativasOcultas": 26
+   }
+  },
+  "Tejado": {
+   "por_vista": {
+    "general": {
+     "triangulos": 152967,
+     "llamadas": 802
+    },
+    "lateral": {
+     "triangulos": 150300,
+     "llamadas": 759
+    },
+    "porteria": {
+     "triangulos": 88488,
+     "llamadas": 128
+    },
+    "jugador": {
+     "triangulos": 83089,
+     "llamadas": 77
+    },
+    "grada": {
+     "triangulos": 134277,
+     "llamadas": 600
+    }
+   },
+   "piel": {
+    "name": "Tejado",
+    "tris": 10782,
+    "meshes": 49,
+    "invaders": [],
+    "capas": {
+     "Entorno": 6766,
+     "Gradas": 1812,
+     "Firmas": 1192,
+     "Telon": 0,
+     "Animados": 1012
+    },
+    "modulos": [
+     {
+      "sector": "banda",
+      "modulo": 16,
+      "copias": 23,
+      "paso": 16,
+      "estirado": 1,
+      "largo": 368
+     },
+     {
+      "sector": "fondo",
+      "modulo": 16,
+      "copias": 12,
+      "paso": 16,
+      "estirado": 1,
+      "largo": 192
+     }
+    ],
+    "nativasOcultas": 26
+   }
+  }
+ },
+ "largo": 336,
+ "ancho": 192,
+ "modo": "modo ligero"
+}

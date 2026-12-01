@@ -1,0 +1,577 @@
+{
+ "que": "móvil EMULADO 390 × 844 (táctil, modo ligero) dibujado con SwiftShader en CPU; no es un dispositivo",
+ "antes": {
+  "meta": {
+   "herramienta": "tools/arte/perfil_sedes.js",
+   "que": "móvil EMULADO 390 × 844 (táctil, modo ligero) dibujado con SwiftShader en CPU; no es un dispositivo",
+   "maquina": "4 núcleos · Intel(R) Xeon(R) Processor @ 2.30GHz · linux x64",
+   "ciclosPorSede": 4,
+   "html": "otra versión (HTML=…)"
+  },
+  "filas": [
+   {
+    "sede": "Playa",
+    "cancha": "Amplio",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 264,
+    "reposo": {
+     "n": 80,
+     "p50": 166.7,
+     "p95": 300
+    },
+    "aviso": {
+     "n": 120,
+     "p50": 183.3,
+     "p95": 250
+    },
+    "disparo": {
+     "n": 64,
+     "p50": 216.6,
+     "p95": 283.4
+    },
+    "triangulosPorFotograma": 108607,
+    "llamadas": 331,
+    "memoria": {
+     "geometries": 851,
+     "textures": 84
+    },
+    "programas": 26,
+    "piel": {
+     "tris": 7112,
+     "mallas": 60,
+     "capas": null
+    }
+   },
+   {
+    "sede": "Nieve",
+    "cancha": "Amplio",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 25,
+    "reposo": {
+     "n": 25,
+     "p50": 183.3,
+     "p95": 216.7
+    },
+    "aviso": {
+     "n": 0,
+     "p50": null,
+     "p95": null
+    },
+    "disparo": {
+     "n": 0,
+     "p50": null,
+     "p95": null
+    },
+    "triangulosPorFotograma": 96273,
+    "llamadas": 237,
+    "memoria": {
+     "geometries": 723,
+     "textures": 59
+    },
+    "programas": 26,
+    "piel": {
+     "tris": 6024,
+     "mallas": 68,
+     "capas": null
+    }
+   },
+   {
+    "sede": "Tejado",
+    "cancha": "Amplio",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 200,
+    "reposo": {
+     "n": 76,
+     "p50": 166.6,
+     "p95": 249.9
+    },
+    "aviso": {
+     "n": 80,
+     "p50": 166.7,
+     "p95": 200
+    },
+    "disparo": {
+     "n": 44,
+     "p50": 166.7,
+     "p95": 199.9
+    },
+    "triangulosPorFotograma": 97662,
+    "llamadas": 377,
+    "memoria": {
+     "geometries": 1048,
+     "textures": 109
+    },
+    "programas": 52,
+    "piel": {
+     "tris": 8966,
+     "mallas": 57,
+     "capas": null
+    }
+   },
+   {
+    "sede": "Playa",
+    "cancha": "Gigante",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 262,
+    "reposo": {
+     "n": 78,
+     "p50": 166.6,
+     "p95": 266.6
+    },
+    "aviso": {
+     "n": 120,
+     "p50": 150,
+     "p95": 166.7
+    },
+    "disparo": {
+     "n": 64,
+     "p50": 150,
+     "p95": 166.7
+    },
+    "triangulosPorFotograma": 98422,
+    "llamadas": 260,
+    "memoria": {
+     "geometries": 1282,
+     "textures": 121
+    },
+    "programas": 30,
+    "piel": {
+     "tris": 8232,
+     "mallas": 60,
+     "capas": null
+    }
+   },
+   {
+    "sede": "Nieve",
+    "cancha": "Gigante",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 27,
+    "reposo": {
+     "n": 27,
+     "p50": 166.6,
+     "p95": 250
+    },
+    "aviso": {
+     "n": 0,
+     "p50": null,
+     "p95": null
+    },
+    "disparo": {
+     "n": 0,
+     "p50": null,
+     "p95": null
+    },
+    "triangulosPorFotograma": 111786,
+    "llamadas": 380,
+    "memoria": {
+     "geometries": 1174,
+     "textures": 133
+    },
+    "programas": 31,
+    "piel": {
+     "tris": 6024,
+     "mallas": 68,
+     "capas": null
+    }
+   },
+   {
+    "sede": "Tejado",
+    "cancha": "Gigante",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 185,
+    "reposo": {
+     "n": 113,
+     "p50": 166.6,
+     "p95": 250
+    },
+    "aviso": {
+     "n": 40,
+     "p50": 166.7,
+     "p95": 200.1
+    },
+    "disparo": {
+     "n": 32,
+     "p50": 166.6,
+     "p95": 183.4
+    },
+    "triangulosPorFotograma": 100365,
+    "llamadas": 400,
+    "memoria": {
+     "geometries": 1732,
+     "textures": 106
+    },
+    "programas": 53,
+    "piel": {
+     "tris": 10366,
+     "mallas": 57,
+     "capas": null
+    }
+   }
+  ]
+ },
+ "despues": {
+  "meta": {
+   "herramienta": "tools/arte/perfil_sedes.js",
+   "que": "móvil EMULADO 390 × 844 (táctil, modo ligero) dibujado con SwiftShader en CPU; no es un dispositivo",
+   "maquina": "4 núcleos · Intel(R) Xeon(R) Processor @ 2.30GHz · linux x64",
+   "ciclosPorSede": 4,
+   "html": "preview/trapoball_preview.html"
+  },
+  "filas": [
+   {
+    "sede": "Playa",
+    "cancha": "Amplio",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 268,
+    "reposo": {
+     "n": 84,
+     "p50": 150,
+     "p95": 266.6
+    },
+    "aviso": {
+     "n": 120,
+     "p50": 150,
+     "p95": 200
+    },
+    "disparo": {
+     "n": 64,
+     "p50": 150,
+     "p95": 183.4
+    },
+    "triangulosPorFotograma": 109663,
+    "llamadas": 266,
+    "memoria": {
+     "geometries": 511,
+     "textures": 94
+    },
+    "programas": 36,
+    "piel": {
+     "tris": 10364,
+     "mallas": 36,
+     "capas": {
+      "Entorno": 892,
+      "Gradas": 6380,
+      "Firmas": 1820,
+      "Telon": 0,
+      "Animados": 1272
+     }
+    }
+   },
+   {
+    "sede": "Nieve",
+    "cancha": "Amplio",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 33,
+    "reposo": {
+     "n": 33,
+     "p50": 133.3,
+     "p95": 349.9
+    },
+    "aviso": {
+     "n": 0,
+     "p50": null,
+     "p95": null
+    },
+    "disparo": {
+     "n": 0,
+     "p50": null,
+     "p95": null
+    },
+    "triangulosPorFotograma": 107381,
+    "llamadas": 305,
+    "memoria": {
+     "geometries": 330,
+     "textures": 65
+    },
+    "programas": 32,
+    "piel": {
+     "tris": 6932,
+     "mallas": 23,
+     "capas": {
+      "Entorno": 1500,
+      "Gradas": 2016,
+      "Firmas": 3416,
+      "Telon": 0,
+      "Animados": 0
+     }
+    }
+   },
+   {
+    "sede": "Tejado",
+    "cancha": "Amplio",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 207,
+    "reposo": {
+     "n": 83,
+     "p50": 133.4,
+     "p95": 200.1
+    },
+    "aviso": {
+     "n": 80,
+     "p50": 150,
+     "p95": 199.9
+    },
+    "disparo": {
+     "n": 44,
+     "p50": 150,
+     "p95": 166.7
+    },
+    "triangulosPorFotograma": 105538,
+    "llamadas": 276,
+    "memoria": {
+     "geometries": 492,
+     "textures": 92
+    },
+    "programas": 40,
+    "piel": {
+     "tris": 10782,
+     "mallas": 49,
+     "capas": {
+      "Entorno": 6766,
+      "Gradas": 1812,
+      "Firmas": 1192,
+      "Telon": 0,
+      "Animados": 1012
+     }
+    }
+   },
+   {
+    "sede": "Playa",
+    "cancha": "Gigante",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 245,
+    "reposo": {
+     "n": 107,
+     "p50": 133.3,
+     "p95": 250.1
+    },
+    "aviso": {
+     "n": 90,
+     "p50": 133.3,
+     "p95": 166.7
+    },
+    "disparo": {
+     "n": 48,
+     "p50": 133.3,
+     "p95": 150
+    },
+    "triangulosPorFotograma": 98489,
+    "llamadas": 167,
+    "memoria": {
+     "geometries": 542,
+     "textures": 103
+    },
+    "programas": 37,
+    "piel": {
+     "tris": 12912,
+     "mallas": 40,
+     "capas": {
+      "Entorno": 1052,
+      "Gradas": 8344,
+      "Firmas": 1820,
+      "Telon": 0,
+      "Animados": 1696
+     }
+    }
+   },
+   {
+    "sede": "Nieve",
+    "cancha": "Gigante",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 27,
+    "reposo": {
+     "n": 27,
+     "p50": 149.9,
+     "p95": 333.4
+    },
+    "aviso": {
+     "n": 0,
+     "p50": null,
+     "p95": null
+    },
+    "disparo": {
+     "n": 0,
+     "p50": null,
+     "p95": null
+    },
+    "triangulosPorFotograma": 112426,
+    "llamadas": 290,
+    "memoria": {
+     "geometries": 342,
+     "textures": 64
+    },
+    "programas": 32,
+    "piel": {
+     "tris": 7540,
+     "mallas": 23,
+     "capas": {
+      "Entorno": 1500,
+      "Gradas": 2624,
+      "Firmas": 3416,
+      "Telon": 0,
+      "Animados": 0
+     }
+    }
+   },
+   {
+    "sede": "Tejado",
+    "cancha": "Gigante",
+    "entorno": {
+     "ligero": true,
+     "lienzo": [
+      487,
+      1055
+     ],
+     "dpr": 2,
+     "pixelRatio": 1.25,
+     "tactil": true,
+     "jugadores": 8
+    },
+    "fotogramas": 205,
+    "reposo": {
+     "n": 81,
+     "p50": 133.4,
+     "p95": 250.1
+    },
+    "aviso": {
+     "n": 80,
+     "p50": 133.3,
+     "p95": 166.7
+    },
+    "disparo": {
+     "n": 44,
+     "p50": 133.4,
+     "p95": 166.8
+    },
+    "triangulosPorFotograma": 112134,
+    "llamadas": 272,
+    "memoria": {
+     "geometries": 488,
+     "textures": 100
+    },
+    "programas": 41,
+    "piel": {
+     "tris": 12990,
+     "mallas": 49,
+     "capas": {
+      "Entorno": 8442,
+      "Gradas": 2344,
+      "Firmas": 1192,
+      "Telon": 0,
+      "Animados": 1012
+     }
+    }
+   }
+  ]
+ }
+}
