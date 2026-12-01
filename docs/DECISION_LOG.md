@@ -293,3 +293,14 @@ te pasé». También pide que el productor decida los detalles pequeños de los 
 
 Efecto medido (simtest, 12 partidos por cancha): el balón recorre unos 2.300–2.500 studs por minuto, hay ~30 cambios de posesión
 por partido y menos de un jugador de media a menos de 12 studs del balón (nadie se amontona). Tras P-103, unos 3 goles por partido en las dos canchas (antes ~8 en la escala 2, con todos más amontonados).
+
+## 15. Decisiones de U-13: pantalla limpia en partido (pendientes de validar)
+
+Petición del propietario (1-12-2026): «Al jugar salen muchos avisos en la pantalla, diálogos, etc. Elimina eso, solo deja cuando
+vaya a aparecer algún evento, o cuando se anota gol, pero trata de mantener limpia esa parte».
+
+| ID | Decisión | Valor | Config |
+|---|---|---|---|
+| P-106 | Pantalla limpia por defecto | En partido solo salen: aviso y cartel de los eventos del campo, del balón que cambia, de los retos y de los artefactos; el gol (y el trapogol); gol de oro, descanso y final; tus faltas y las expulsiones; el aviso de que un bot juega por ti | `UI.CleanHud` |
+| P-107 | Lo que se quita | Avisos de jugada («Tiro 80 %», pases, habilidades, aturdido…), carteles de momentos (paradón, robo…), guía de la primera partida (sigue en ❓), pistas de teclas, subtítulos de los comentaristas (se siguen oyendo), cuenta atrás del saque y «¡Ya!» (se oyen el pito y los tics), «Recta final» (cambia la música) | — |
+| P-108 | Se puede volver a todos los avisos | Ajustes → Accesibilidad → «Pantalla limpia» | preferencia `cleanHud` |

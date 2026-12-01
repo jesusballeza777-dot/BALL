@@ -696,6 +696,7 @@ Object.assign(Game, {
 				<div class="chips">${cam('camSens', '0.6', 'Giro suave', '[ ] y arrastrar')}${cam('camSens', '1', 'Giro normal', '')}${cam('camSens', '1.6', 'Giro rápido', '')}</div></section>
 			<section><h3>Controles</h3><p class="muted">Clásicos: mover, sprint, tiro o patada (barra de fuerza), pase (mantén para apuntar), placaje, salto, aventar y las 4 habilidades de tu posición (Q Z X C). El balón se agarra solo al acercarte. En el móvil, el joystick aparece donde pongas el dedo en la mitad izquierda.</p></section>
 			<section><h3>Accesibilidad</h3><div class="chips">
+				${tog('cleanHud', 'Pantalla limpia', this.prefs.cleanHud !== false ? 'En partido solo avisos de eventos y goles' : 'Salen todos los avisos, pistas y comentarios', this.prefs.cleanHud !== false)}
 				${tog('legible', 'Alta legibilidad', 'Contorno del color del equipo en cada personaje', S.legible)}
 				${tog('reduceMotion', 'Reducir movimiento', 'Sin temblor de cámara ni cámara de gol', S.reduceMotion)}
 			</div></section>`;
@@ -807,7 +808,7 @@ Object.assign(Game, {
 	// ── Guía de la primera partida ──────────────────────────────────────
 	coachInit() {
 		const c = Profile.data.coach, box = $('#coach');
-		this.coachOn = !c.finished && !c.skipped;
+		this.coachOn = !c.finished && !c.skipped && !(this.clean && this.clean()); // [U-13] con pantalla limpia, sin guía (está en ❓)
 		box.hidden = !this.coachOn;
 		if (this.coachOn) this.coachRender();
 	},
@@ -834,7 +835,7 @@ Object.assign(Game, {
 	},
 	// ── Momentos (texto grande al marcar, parar o robar) ────────────────
 	moment(m) {
-		const e = $('#moment'); if (!e) return;
+		const e = $('#moment'); if (!e || (this.clean && this.clean())) return; // [U-13] los momentos se guardan para el resumen, sin cartel
 		e.innerHTML = `<b>${m.title}</b>${m.sub ? `<small>${m.sub}</small>` : ''}`;
 		e.className = 'tier' + (m.tier || 0); void e.offsetWidth; e.classList.add('show');
 		clearTimeout(this.momentT); this.momentT = setTimeout(() => e.classList.remove('show'), 2200);

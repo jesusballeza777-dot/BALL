@@ -33,7 +33,7 @@ const PREFS_KEY = 'tb_prefs';
 const Game = {
 	view: null, sim: null, opts: null, speed: 1, paused: false, started: false,
 	keys: {}, camAuto: true, showBoard: false, notices: [], noticeUntil: 0, bannerUntil: 0, cardUntil: 0, wheelOpen: false, lastCountdown: -1,
-	prefs: { mode: 'Casual', stadium: 'Playa', field: 'Grande', role: 'Corredor', level: 'Boton', length: 'Completa', autoGrab: true, sticky: false, sound: true, watch: false, camMode: 'ball', fov: ARC.Camera.defaultFov, camDist: 1, camSens: 1 },
+	prefs: { cleanHud: C.UI.CleanHud !== false, mode: 'Casual', stadium: 'Playa', field: 'Grande', role: 'Corredor', level: 'Boton', length: 'Completa', autoGrab: true, sticky: false, sound: true, watch: false, camMode: 'ball', fov: ARC.Camera.defaultFov, camDist: 1, camSens: 1 },
 
 	init() {
 		const app = $('#app');
@@ -190,7 +190,7 @@ const Game = {
 		const order = ['ball', 'follow', 'side'], v = this.view;
 		v.camMode = order[(order.indexOf(v.camMode) + 1) % order.length];
 		if (!this.bg && this.sim && !this.sim.opts.watch) { this.prefs.camMode = v.camMode; this.savePrefs(); }
-		this.notice({ ball: '⚽ Cámara al balón', follow: '🏃 Cámara detrás de ti', side: '📺 Cámara lateral' }[v.camMode], 1.4);
+		this.notice({ ball: '⚽ Cámara al balón', follow: '🏃 Cámara detrás de ti', side: '📺 Cámara lateral' }[v.camMode], 1.4, true);
 	},
 	applyCamPrefs() {
 		const P = this.prefs;
@@ -231,10 +231,12 @@ const Game = {
 		const p = this.sim.human;
 		if (!p || this.sim.t < (p.unstuckAt || 0)) return;
 		p.unstuckAt = this.sim.t + C.Match.UnstuckCooldown;
-		setTimeout(() => { if (this.sim && this.sim.human === p) { this.sim.releaseAll(p, true); p.x = p.side * (HL - 8); p.z = 0; p.vx = p.vz = 0; this.notice('Reapareces en tu línea de portería', 1.8); } }, C.Match.UnstuckDelay * 1000);
-		this.notice(T('desatascar_aviso', { seconds: C.Match.UnstuckDelay }), 2.2);
+		setTimeout(() => { if (this.sim && this.sim.human === p) { this.sim.releaseAll(p, true); p.x = p.side * (HL - 8); p.z = 0; p.vx = p.vz = 0; this.notice('Reapareces en tu línea de portería', 1.8, true); } }, C.Match.UnstuckDelay * 1000);
+		this.notice(T('desatascar_aviso', { seconds: C.Match.UnstuckDelay }), 2.2, true);
 	},
-	notice(text, secs) { const n = $('#notice'); if (!n) return; n.textContent = text; n.hidden = false; this.noticeUntil = performance.now() + (secs || C.UI.ToastDuration) * 1000; },
+	// [U-13] Pantalla limpia: en partido solo pasan los avisos importantes (eventos que llegan, el bot que juega por ti…).
+	clean() { return this.prefs.cleanHud !== false && !!this.sim && !this.sim.opts.watch; },
+	notice(text, secs, important) { const n = $('#notice'); if (!n) return; if (!important && this.clean()) return; n.textContent = text; n.hidden = false; this.noticeUntil = performance.now() + (secs || C.UI.ToastDuration) * 1000; },
 	banner(title, sub, color, secs) {
 		const b = $('#banner'); b.hidden = false; b.style.setProperty('--bc', color || BRAND.RojoTrapo);
 		$('#bt').textContent = title; $('#bs').textContent = sub || '';
@@ -255,7 +257,7 @@ const Game = {
 			case 'hotWarn': if (d.p === me) { this.notice('🔥 ¡El balón quema! Pasa o tira', 1.2); Sound.tick(); } break;
 			case 'hotBall': if (d.p === me) { this.notice('🔥 ¡Te quemaste! El balón salió disparado', 1.4); Sound.danger(); } else Sound.swoosh(); break;
 			case 'abilityFail': if (d.p === me) { this.notice(ABILITY_ICON[d.name] + ' ' + ABILITY_LABEL[d.name] + ': ' + (['Patadon', 'Chilena', 'Volea'].includes(d.name) ? 'el balón está lejos' : ['Robo', 'Congelar', 'Rayo'].includes(d.name) ? 'no hay rival a tiro' : d.name === 'Intercambio' ? 'no hay compañero por delante' : 'ahora no se puede'), 1.2); Sound.click(); } break;
-			case 'artifactSpawn': this.notice(d.icon + ' ¡Artefacto en el campo! Tócalo primero', 1.8); Sound.unlock(); break;
+			case 'artifactSpawn': this.notice(d.icon + ' ¡Artefacto en el campo! Tócalo primero', 1.8, true); Sound.unlock(); break;
 			case 'artifact': this.banner(d.icon + ' ' + d.label, this.nameOf(d.p) + ' · ' + tn(d.p.team), d.p.team === (me && me.team) ? '#2c8a5a' : '#a33a3a', 1.8); if (d.p === me) this.moment({ title: d.icon + ' ¡ARTEFACTO!', sub: d.label, tier: 1 }); Sound.levelUp(); break;
 			case 'lightning': Sound.thunder(); this.view.shake = Math.max(this.view.shake, 0.22); break;
 			case 'strikeWarn': if (Math.random() < 0.3) Sound.tick(); break;
@@ -274,7 +276,7 @@ const Game = {
 			case 'whiff': if (d.p === me) this.notice('💨 ¡Al aire! El balón estaba lejos', 0.9); break;
 			case 'xballs': break;
 			case 'kickoff': this.lastCountdown = -1; Sound.whistle(); if (this.view.ballDesignGlow) this.view.ballDesignGlow(false); break;
-			case 'go': this.banner(T('ya'), '', BRAND.VerdeFieltro, 0.7); Sound.whistle(); break;
+			case 'go': if (!this.clean()) this.banner(T('ya'), '', BRAND.VerdeFieltro, 0.7); Sound.whistle(); break;
 			case 'goal': {
 				if (this.view.ballDesignGlow) this.view.ballDesignGlow(true); // [P24] brillo del balón de diseño solo en el gol y la celebración
 				const col = C.Teams[d.team].color;
@@ -291,6 +293,7 @@ const Game = {
 			}
 			case 'foul': {
 				const red = d.sinBin;
+				if (this.clean() && !red && d.offender !== me) { Sound.whistle(); break; } // [U-13] solo tus faltas y las expulsiones
 				const c = $('#foulcard'); c.hidden = false; c.classList.toggle('red', red);
 				$('#fct').textContent = (red ? '🟥 ' : '🟨 ') + T('falta_' + d.kind) + `  (${d.count}/${C.Match.FoulsForSinBin})`;
 				$('#fcs').textContent = this.nameOf(d.offender) + ' · ' + (red ? '🪑 ' + T('expulsado_s', { s: C.Match.SinBinDuration }) : d.advantage ? T('ventaja') : T('tiro_libre', { team: tn(d.awardedTo) }));
@@ -298,7 +301,7 @@ const Game = {
 				Sound.whistle();
 				break;
 			}
-			case 'rectaFinal': this.banner('⏱ ' + T('recta_final'), fmtTime(this.sim.recta), '#e89614', 1.8); Sound.tick(); Music.setIntense(true); break;
+			case 'rectaFinal': if (!this.clean()) this.banner('⏱ ' + T('recta_final'), fmtTime(this.sim.recta), '#e89614', 1.8); Sound.tick(); Music.setIntense(true); break;
 			case 'goldenGoal': this.banner('✨ ' + T('gol_de_oro'), C.Match.GoldenGoalDuration + ' s', '#e89614', 2.5); Sound.whistle(); Music.setIntense(true); break;
 			case 'halftime': this.banner(T('estado_Descanso'), C.Match.HalftimeDuration + ' s', BRAND.Tinta, 2.5); Sound.longWhistle(); break;
 			case 'final': this.banner(T('estado_Final'), `${d.scoreA} – ${d.scoreB}`, BRAND.RojoTrapo, 2.4); Sound.longWhistle(); break;
@@ -320,15 +323,15 @@ const Game = {
 				break;
 			}
 			case 'ability': if (d.p === me) { this.notice(ABILITY_ICON[d.name] + ' ¡' + ABILITY_LABEL[d.name] + '!', 1.4); this.coachDone('habilidad'); Sound.trapogol(); } else Sound.swoosh(); break;
-			case 'mutatorWarn': this.notice('⚠️ ¡El balón va a cambiar!', 1.8); Sound.tick(); break;
+			case 'mutatorWarn': this.notice('⚠️ ¡El balón va a cambiar!', 1.8, true); Sound.tick(); break;
 			case 'mutator': this.banner('⚽ ' + d.label, ARC.BallMutators.Duration + ' s', MUT_COLORS[d.name] || BRAND.Tinta, 2); Sound.boing(); break;
 			case 'mutatorEnd': this.notice('⚽ El balón vuelve a la normalidad', 1.4); break;
-			case 'eventWarn': this.notice('⚠️ ' + d.label, 1.8); Sound.tick(); break;
+			case 'eventWarn': this.notice('⚠️ ' + d.label, 1.8, true); Sound.tick(); break;
 			case 'arenaEvent': this.banner(d.label, ARC.ArenaEvents.List[d.name].duration + ' s', '#7b4bb7', 2); Sound.goal(); break;
 			case 'arenaEventEnd': this.notice('El campo se calma', 1.2); break;
 			case 'save': if (d.p === me) this.moment({ title: '🧤 ¡PARADÓN!', sub: d.keeper ? '' : 'Gigante', tier: 1 }); else if (d.p.team === (me && me.team)) this.notice('🧤 ¡Parada de ' + this.nameOf(d.p) + '!', 1.2); Sound.thud(); break;
 			case 'hurl': Sound.boing(); this.view.shake = Math.max(this.view.shake, 0.3); break;
-			case 'geyserWarn': this.notice('🌋 ¡Géiseres!', 1.8); break;
+			case 'geyserWarn': this.notice('🌋 ¡Géiseres!', 1.8, true); break;
 			case 'geyser': Sound.boing(); this.view.shake = Math.max(this.view.shake, 0.35); break;
 			case 'boostPad': if (d.p === me) Sound.click(); break;
 			case 'bounce': Sound.bounce(); break;
@@ -345,7 +348,7 @@ const Game = {
 			case 'comment': this.showSubtitle(d); break;
 			case 'gesture': this.showGestureBubble(d.p, d.name); break;
 			case 'results': this.finishMatch(d); break;
-			case 'fieldChallengeWarn': this.notice('🎯 Llega un reto de la cancha…', 1.8); Sound.tick(); break;
+			case 'fieldChallengeWarn': this.notice('🎯 Llega un reto de la cancha…', 1.8, true); Sound.tick(); break;
 			case 'fieldChallenge': this.banner('🎯 ' + d.label, FCH.Duration + ' s · premio: habilidades + acelerón', '#c98f1c', 2.4); Sound.unlock(); break;
 			case 'fieldChallengeEnd':
 				if (!d.done) this.notice('🎯 Nadie superó el reto', 1.4);
@@ -353,7 +356,7 @@ const Game = {
 				else { this.notice('🎯 ' + C.Teams[d.team].name + ' superó el reto', 1.8); Sound.danger(); }
 				break;
 			case 'clearance': if (d.p === me) this.moment({ title: '🧤 ¡DESPEJE!', sub: d.kind === 'pase' ? 'Pase largo a ' + this.nameOf(d.q) : 'Lejos del peligro', tier: 1 }); Sound.boing(); break;
-			case 'botTakeover': if (d.p === me) { this.notice('🤖 Un bot juega por ti (regla 15.1). Muévete para volver.', 3); Sound.danger(); } break;
+			case 'botTakeover': if (d.p === me) { this.notice('🤖 Un bot juega por ti (regla 15.1). Muévete para volver.', 3, true); Sound.danger(); } break;
 			case 'botRelease': if (d.p === me) this.notice('🎮 ¡Vuelves a mandar tú!', 1.4); break;
 			case 'passRequest': if (d.p === me) { me._bubble = { text: '🙋 ¡Pásamela!', until: performance.now() + 1200 }; Sound.tone(660, 0.08, 'triangle', 0.06); Sound.tone(880, 0.1, 'triangle', 0.06, 0, 0.08); this.coachDone('pasar'); } break;
 			case 'sinBinEnd': this.notice('🪑→ ' + this.nameOf(d.p) + ' vuelve al campo', 1.6); break;
@@ -361,6 +364,7 @@ const Game = {
 	},
 	nameOf(p) { return p.human ? 'Tú' : p.name; },
 	showSubtitle(d) {
+		if (this.clean()) return; // [U-13] los comentaristas se oyen, pero sin texto en pantalla
 		const subs = $('#subs');
 		const cols = C.Commentary.SubtitleColors;
 		d.parts.forEach((part, i) => {
@@ -653,18 +657,20 @@ const Game = {
 			this.updateAimAids(me);
 			const hint = $('#hint');
 			let h = '';
+			if (this.clean()) { if (!hint.hidden) hint.hidden = true; } else {
 			if (sim.state === 'Presentacion') h = '';
 			else if (me.state === 'Caido') h = 'Pulsa <kbd>Espacio</kbd> para levantarte';
 			else if (sim.ball.holder === me && sim.inClearZone(me)) h = '🧤 <kbd>Espacio</kbd>: despejar (toque = automático · mantén = hacia donde miras)';
 			else if (sim.ball.holder === me) h = 'Mantén <kbd>Espacio</kbd> = tiro (barra de fuerza) · <kbd>E</kbd> toque = pase · mantén <kbd>E</kbd> = pase apuntado · <kbd>Q</kbd><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd> habilidades';
 			else if (me.catapult && me.catapult.role === 'launcher') h = 'Mantén y pulsa <kbd>E</kbd> para lanzar a tu compañero';
 			else if (!sim.ball.holder && sim.playing) h = 'Acércate al balón para agarrarlo · o mantén <kbd>Espacio</kbd> cerca de él para <b>patearlo</b> (también en el aire)';
-			hint.innerHTML = h; hint.style.opacity = h ? 1 : 0;
+			hint.hidden = false; hint.innerHTML = h; hint.style.opacity = h ? 1 : 0;
+			}
 		}
 		// Cuenta atrás del saque.
 		if (sim.state === 'Saque') {
 			const dur = sim.kickKind === 'freekick' ? 1.2 : C.Match.KickoffCountdown, left = Math.ceil(dur - sim.stateT);
-			if (left !== this.lastCountdown && left > 0) { this.lastCountdown = left; this.banner(String(left), T('estado_Saque'), BRAND.Tinta, 0.9); Sound.tick(); }
+			if (left !== this.lastCountdown && left > 0) { this.lastCountdown = left; if (!this.clean()) this.banner(String(left), T('estado_Saque'), BRAND.Tinta, 0.9); Sound.tick(); }
 		}
 		// Avisos temporales.
 		if (now > this.noticeUntil) $('#notice').hidden = true;

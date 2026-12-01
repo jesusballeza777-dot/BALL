@@ -116,6 +116,7 @@ Config.CHANGELOG = {
 			"U-09",
 			"U-10",
 			"U-11",
+			"U-13", -- pantalla limpia en partido: solo avisos de eventos y goles
 			"U-12", -- canchas Amplio (×1,5) y Gigante (×2) con porterías fijas; obstáculos vivos y carretes; rediseño de tela
 		},
 	},
@@ -1304,6 +1305,10 @@ Config.UI = {
 	MobileHandButton = 72, -- [§5.8] botones «I» y «D» de 72 px
 	PrimaryButtonHeight = 64, -- [§5.6] botón principal ≥ 64 px
 	ToastDuration = 3, -- [§5.6] aviso de 3 s que nunca tapa el balón
+	-- [U-13] (1-dic) «Al jugar salen muchos avisos en la pantalla, diálogos… solo deja cuando vaya a aparecer algún
+	-- evento o cuando se anota gol; mantén limpia esa parte.» Con la pantalla limpia (por defecto) no salen avisos
+	-- de jugada, momentos, guía, pistas de teclas, subtítulos de los comentaristas ni cuenta atrás. Se ajusta en Ajustes.
+	CleanHud = true,
 	TechniqueProgressDuration = 2, -- [P-06] progreso de técnica durante 2 s
 	ScoreboardIconsPerTeam = 4,
 	Brand = { -- [DOC 03 §3.4]
