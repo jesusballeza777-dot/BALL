@@ -2233,6 +2233,100 @@ Config.Animation = {
 	IdleBelow = 0.6,
 	WalkBelow = 9,
 	HardLandingSpeed = 40, -- velocidad vertical a partir de la que el aterrizaje es duro (A-27)
+
+	-- ── [U-14] «Anima un juguete con lastre» (Biblia Master Visual & 4D: «El peso llega antes que el hilo») ──────
+	-- Todo es visual y del cliente: la raíz física, la hitbox y los tiempos del servidor no cambian.
+	-- Una única fuente de pose por articulación y estado (AnimationRules.poseSource). Order = prioridad: manda la
+	-- primera fuente que reclame la articulación y esté permitida en el estado; su peso la mezcla sobre la siguiente.
+	-- Catalogo = celebración, gesto, pose, victoria y derrota · Postura = catapulta y muralla · Agarre = palmas al
+	-- contacto que marca el servidor · Lanzar = pase en dos tiempos · Accion = clip sellado (Act/ActAt) · Gesto =
+	-- rueda · Zancada = piernas con apoyos · Manos = llevar y tender · Locomocion = el resto.
+	Sources = {
+		-- [U-14]
+		Order = { "Catalogo", "Postura", "Agarre", "Lanzar", "Accion", "Gesto", "Zancada", "Manos", "Locomocion" },
+		Ragdoll = { Caido = true }, -- [U-14] la animación pesa 0: manda el ragdoll
+		Exclusive = { Levantandose = "Accion" }, -- [U-14] fuente única del estado mientras esté activa
+		States = { -- [U-14] estados en los que puede escribir cada fuente (si falta, en todos menos los de ragdoll)
+			Catalogo = { Erguido = true },
+			Gesto = { Erguido = true, Aire = true },
+			Lanzar = { Erguido = true, Aire = true, Tambaleo = true },
+			Zancada = { Erguido = true },
+		},
+		Joints = { -- [U-14] articulaciones que puede reclamar cada fuente (si falta, todas las que defina su pose)
+			Agarre = {
+				LeftShoulder = true,
+				LeftElbow = true,
+				LeftWrist = true,
+				RightShoulder = true,
+				RightElbow = true,
+				RightWrist = true,
+			},
+			Zancada = {
+				LeftHip = true,
+				LeftKnee = true,
+				LeftAnkle = true,
+				RightHip = true,
+				RightKnee = true,
+				RightAnkle = true,
+			},
+		},
+		-- [U-14] Fuentes rígidas: sin el retardo de extremidad blanda y sin capas aditivas encima (la palma no se
+		-- despega del contacto y el pie de apoyo no patina).
+		Rigid = { Agarre = true, Zancada = true },
+		-- [U-14] Capas aditivas (se suman a la fuente; nunca la sustituyen) y articulaciones que pueden tocar.
+		Additive = {
+			Golpe = true, -- A-10, A-28 y A-29
+			Mirada = { Neck = true }, -- A-40
+			CabezaRetraso = { Neck = true },
+			Lastre = { Root = true },
+			Pulso = { Root = true, LeftShoulder = true, RightShoulder = true }, -- realce local §2.21
+		},
+	},
+	Recover = { Blend = 0.3 }, -- [U-14][PROTO] s de mezcla desde la pose visible del ragdoll al levantarse
+	-- [U-14][PROTO] La cabeza llega después: muelle amortiguado sobre el cuello (rad). PerAccel = rad por stud/s² de
+	-- aceleración del cuerpo, PerSpeed = rad por stud/s de velocidad (el aire), PerTurn = rad por rad/s de giro.
+	HeadLag = { Freq = 2.4, Damping = 0.4, PerAccel = 0.004, PerSpeed = 0.004, PerTurn = 0.03, Max = 0.3 },
+	-- [U-14][PROTO] Lastre (centro de masas a Body.CenterOfMassHeight): el cuerpo se balancea alrededor del lastre y
+	-- se asienta al frenar y al aterrizar. Drop en studs, Tilt en rad; solo mueve la articulación Root (visual).
+	Ballast = {
+		Freq = 3.2,
+		Damping = 0.38,
+		DropPerAccel = 0.004, -- studs por stud/s² de frenada vertical (aterrizaje)
+		MaxDrop = 0.4,
+		TiltPerAccel = 0.0035, -- rad por stud/s² de aceleración horizontal
+		MaxTilt = 0.16,
+	},
+	-- [U-14][PROTO] Zancada con apoyos: el pie de apoyo retrocede a la velocidad del cuerpo. duty = fracción del
+	-- ciclo con el pie en el suelo; step = paso (studs) de la velocidad más baja a la más alta del clip.
+	Stride = {
+		RateMin = 0.5,
+		RateMax = 2.6,
+		MaxStep = 1.9, -- lo que da de sí una pierna de 1,5 studs sin hundir la cadera más de la cuenta
+		Lift = 0.38, -- altura del pie en el vuelo (studs)
+		Match = 1.0, -- cuánto iguala el pie la velocidad del suelo antes de pisar (más = adelanta más la pierna)
+		Extend = 0.96, -- la pierna de apoyo nunca se estira del todo (evita el latigazo de rodilla al despegar)
+		Clips = {
+			["A-02"] = { duty = 0.5, step = { 0.7, 1.5 }, speed = { 0.6, 9 }, bob = 0.06, arm = 0.3, lean = 0.06 },
+			["A-03"] = { duty = 0.26, step = { 1.3, 1.6 }, speed = { 9, 16 }, bob = 0.09, arm = 0.55, lean = 0.16 },
+			["A-04"] = { duty = 0.2, step = { 1.55, 1.7 }, speed = { 16, 22 }, bob = 0.1, arm = 0.75, lean = 0.3 },
+		},
+	},
+	-- [U-14][PROTO] Pase en dos tiempos sobre A-17: el torso gira antes de la marca «Suelta» (= ActAt del servidor,
+	-- instante de liberación) y el codo completa el arco después. Tiempos en s del clip. Hold = punto en el que
+	-- espera la carga (atributo PassCharge) con el torso girado hacia atrás.
+	Throw = {
+		Clip = "A-17",
+		Mark = "Suelta",
+		Coil = 0.12, -- el torso termina de cargar (girado hacia atrás)
+		Hold = 0.13,
+		Torso = { 0.13, 0.21 }, -- el torso gira hacia delante: empieza antes de soltar
+		Shoulder = { 0.16, 0.27 }, -- el hombro le sigue
+		Elbow = { 0.2, 0.35 }, -- el codo se estira desde la suelta y completa el arco
+	},
+	-- [U-14][PROTO] Recepción: las dos palmas van al punto de contacto del balón que sujeta el servidor.
+	-- Spread y Drop (studs) separan y bajan el punto respecto al hombro; Palm = del centro de la manopla al balón;
+	-- Present = distancia (studs, de la raíz al balón libre) a la que una mano que busca ya se presenta al balón.
+	Grip = { Spread = 0.9, Drop = 0.6, Palm = 0.45, Blend = 0.1, ElbowOut = 0.6, Present = 11 },
 }
 
 ---------------------------------------------------------------------------

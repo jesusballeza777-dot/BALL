@@ -34,8 +34,15 @@ local function root(y: number, rx: number?, ry: number?, rz: number?)
 	return CFrame.new(0, y, 0) * A(rx or 0, ry or 0, rz or 0)
 end
 
--- Ciclo de paso (A-02…A-04): `ph` en 0..1, amplitudes de pierna y brazo, inclinación y rebote.
-local function stride(ph: number, leg: number, arm: number, lean: number, bob: number, kneeLift: number)
+-- [U-14] Reglas, valores y geometría del rig (los pone RagdollVisual con `configure`; sin ellos, los clips que
+-- dependen de la zancada o del pase usan una versión simple).
+local Cfg, Rules
+local RIG = nil
+local DOWN = Vector3.new(0, -1, 0)
+local SIDES = { "Left", "Right" }
+
+-- Ciclo de paso simple (sin `configure`): `ph` en 0..1, amplitudes de pierna y brazo, inclinación y rebote.
+local function swing(ph: number, leg: number, arm: number, lean: number, bob: number, kneeLift: number)
 	local s = sin(ph * TAU)
 	local c = cos(ph * TAU)
 	return {
@@ -50,11 +57,43 @@ local function stride(ph: number, leg: number, arm: number, lean: number, bob: n
 		LeftElbow = A(0.25 + arm * 0.4, 0, 0),
 		RightElbow = A(0.25 + arm * 0.4, 0, 0),
 		Waist = A(lean, s * 0.12 * (arm + 0.2), 0),
-		-- La cabeza va un poco por detrás: compensa la inclinación y el giro de la cintura.
 		Neck = A(-lean * 0.55 + abs(c) * 0.04, -s * 0.08, 0),
-		-- Dos golpes de lastre por ciclo: la cadera baja en cada pisada.
 		Root = root(abs(c) * bob - bob * 0.5, 0, 0, s * 0.04),
 	}
+end
+
+local gaitLegs -- se define más abajo (necesita la cinemática)
+
+--[[
+	[U-14] Ciclo de paso con apoyos (A-02…A-04). `ph` 0..1 con 0 = pisada del pie izquierdo (marcas «Pisada» en 0 y
+	en medio ciclo); `stride` = AnimationRules.stride (paso y fracción de apoyo para la velocidad real).
+	· El pie de apoyo retrocede a la velocidad del cuerpo y el otro vuelve por el aire: no patina.
+	· Peso en el lastre: la cadera va hundida lo justo para que la pierna llegue y baja en mitad de cada apoyo.
+	· Manoplas en contrafase con los pies y con el codo doblado; la cabeza compensa la inclinación del torso.
+]]
+local function stride(id: string, ph: number, st)
+	local g = Cfg.Animation.Stride.Clips[id]
+	local L = RIG.leg.upper + RIG.leg.lower
+	local reach = L * Cfg.Animation.Stride.Extend
+	local half = st.step / 2
+	local crouch = L - math.sqrt(math.max(reach * reach - half * half, 0.01)) + g.bob + 0.02
+	local beat = -cos(2 * TAU * (ph - st.duty / 2)) -- −1 en mitad de cada apoyo, +1 en el vuelo
+	-- Manoplas en contrafase con la pierna de su lado: con poco apoyo (carrera) la pierna no es una onda simétrica,
+	-- así que el brazo sigue a su componente principal (desfase de un cuarto de ciclo menos medio apoyo).
+	local c = cos(TAU * (ph + 0.25 - st.duty / 2)) -- +1 = manopla derecha delante
+	local sway = cos(TAU * (ph - st.duty / 2)) -- +1 = peso sobre el pie izquierdo
+	local arm = g.arm
+	local pose = {
+		Root = root(-crouch + beat * g.bob, 0, 0, sway * 0.035),
+		Waist = A(-g.lean, c * 0.12 * (arm + 0.2), -sway * 0.02),
+		Neck = A(g.lean * 0.55, -c * 0.08 * (arm + 0.2), 0),
+		LeftShoulder = A(-c * arm, 0, -0.16 - arm * 0.15),
+		RightShoulder = A(c * arm, 0, 0.16 + arm * 0.15),
+		LeftElbow = A(0.85 + arm * 0.3 + math.max(0, -c) * 0.3, 0, 0),
+		RightElbow = A(0.85 + arm * 0.3 + math.max(0, c) * 0.3, 0, 0),
+	}
+	gaitLegs(ph, st, pose, pose)
+	return pose
 end
 
 local C = {}
@@ -77,21 +116,22 @@ C["A-01"] = function(t, dur)
 	}
 end
 
--- A-02 Andar (0,9 s; pisadas en 0,0 y 0,45).
-C["A-02"] = function(t, dur)
-	return stride(t / dur, 0.45, 0.35, -0.06, 0.16, 1.0)
+-- A-02 Andar (0,9 s; pisadas en 0,0 y 0,45) · A-03 Correr (0,6 s) · A-04 Sprint (0,45 s): `info.stride` es la
+-- zancada de AnimationRules.stride para la velocidad real (sin ella, la de la velocidad media del clip).
+local function gait(id: string, leg: number, arm: number, lean: number, bob: number, knee: number)
+	return function(t, dur, info)
+		if not RIG then
+			return swing(t / dur, leg, arm, lean, bob, knee)
+		end
+		local g = Cfg.Animation.Stride.Clips[id]
+		local st = (info and info.stride) or Rules.stride(id, (g.speed[1] + g.speed[2]) / 2, Cfg)
+		return stride(id, t / dur, st)
+	end
 end
--- A-03 Correr (0,6 s).
-C["A-03"] = function(t, dur)
-	return stride(t / dur, 0.75, 0.75, -0.16, 0.3, 1.2)
-end
--- A-04 Sprint (0,45 s): torso muy inclinado y brazos que bombean.
-C["A-04"] = function(t, dur)
-	local pose = stride(t / dur, 0.95, 1.05, -0.32, 0.38, 1.35)
-	pose.LeftElbow = A(1.0, 0, 0)
-	pose.RightElbow = A(1.0, 0, 0)
-	return pose
-end
+C["A-02"] = gait("A-02", 0.45, 0.35, -0.06, 0.16, 1.0)
+C["A-03"] = gait("A-03", 0.75, 0.75, -0.16, 0.3, 1.2)
+-- Sprint: torso muy inclinado y brazos que bombean.
+C["A-04"] = gait("A-04", 0.95, 1.05, -0.32, 0.38, 1.35)
 -- A-05 Tambaleo (0,6 s): molinillo de brazos, la cintura busca el equilibrio y vuelve con rebote.
 C["A-05"] = function(t, dur)
 	local p = t / dur
@@ -246,18 +286,35 @@ C["A-16"] = function(t, dur)
 		RightKnee = A(-0.9 - s * 0.4, 0, 0),
 	}
 end
--- A-17 Pase (0,35 s; «Suelta» en 0,2): carga atrás, empuja con los dos brazos y acompaña.
-C["A-17"] = function(t, dur)
-	local p = t / dur
-	local wind = ease(p / 0.45)
-	local fling = back((p - 0.45) / 0.55)
-	local arm = -rad(30) * wind * (1 - fling) + rad(110) * fling
+--[[
+	A-17 Pase (0,35 s; «Suelta» en 0,2) en dos tiempos [U-14]. `info` = AnimationRules.throwChain(t):
+	· Carga: el torso gira hacia atrás (hombro derecho atrás), el lastre baja y el codo se arma.
+	· Suelta: el torso gira hacia delante ANTES de la marca, el hombro le sigue y el codo se estira el último y
+	  completa el arco después de soltar; el brazo izquierdo hace de contrapeso y la cabeza mira al objetivo.
+]]
+C["A-17"] = function(t, dur, info)
+	local k = info
+	if not k then
+		local p = t / dur
+		k = {
+			coil = ease(p / 0.34),
+			torso = ease((p - 0.37) / 0.29),
+			shoulder = ease((p - 0.46) / 0.31),
+			elbow = ease((p - 0.57) / 0.43),
+		}
+	end
+	local held = k.coil * (1 - k.torso)
+	local cocked = k.coil * (1 - k.shoulder)
+	local yaw = -rad(38) * held + rad(30) * k.torso
+	local lean = 0.12 * held - 0.3 * k.torso
 	return {
-		LeftShoulder = A(arm, 0, -0.2),
-		RightShoulder = A(arm, 0, 0.2),
-		LeftElbow = A(0.6 * (1 - fling), 0, 0),
-		RightElbow = A(0.6 * (1 - fling), 0, 0),
-		Waist = A(0.15 * wind * (1 - fling) - 0.25 * fling, 0, 0),
+		Root = root(-0.2 * held - 0.08 * k.torso * (1 - k.elbow), 0, 0, 0),
+		Waist = A(lean, yaw, 0),
+		Neck = A(-lean * 0.5, -yaw * 0.6, 0),
+		RightShoulder = A(-rad(55) * cocked + rad(105) * k.shoulder, 0, 0.1 + rad(25) * cocked),
+		RightElbow = A(rad(105) * k.coil * (1 - k.elbow), 0, 0),
+		LeftShoulder = A(rad(50) * cocked - rad(35) * k.shoulder, 0, -0.25 - 0.3 * k.shoulder),
+		LeftElbow = A(0.2 + rad(55) * cocked, 0, 0),
 	}
 end
 -- A-18 Carga de catapulta (bucle 0,4 s): brazos arriba que tiemblan, rodillas flexionadas.
@@ -484,17 +541,189 @@ end)
 GameplayAnimations.Clips = C
 
 -- Pose de un clip (nil si no existe o es procedural: A-39 parpadeo y A-40 mirar el balón).
-function GameplayAnimations.pose(id: string, t: number, dur: number)
+function GameplayAnimations.pose(id: string, t: number, dur: number, info: any?)
 	local f = C[id]
 	if not f then
 		return nil
 	end
-	return f(t, dur)
+	return f(t, dur, info)
 end
 
 -- A-40 Mirar el balón: giro del cuello (yaw) ya acotado por AnimationRules.lookAt.
 function GameplayAnimations.look(yaw: number, pitch: number): CFrame
 	return A(pitch, yaw, 0)
+end
+
+---------------------------------------------------------------------------
+-- [U-14] Cinemática del rig: palma al contacto, pie al apoyo, lastre y captura de la pose visible.
+-- Marco de trabajo: el de la raíz física (HumanoidRootPart). Nada de esto la mueve.
+---------------------------------------------------------------------------
+local PARENT = {
+	Waist = "Root",
+	Neck = "Waist",
+	LeftShoulder = "Waist",
+	RightShoulder = "Waist",
+	LeftElbow = "LeftShoulder",
+	LeftWrist = "LeftElbow",
+	RightElbow = "RightShoulder",
+	RightWrist = "RightElbow",
+	LeftHip = "Root",
+	RightHip = "Root",
+	LeftKnee = "LeftHip",
+	LeftAnkle = "LeftKnee",
+	RightKnee = "RightHip",
+	RightAnkle = "RightKnee",
+}
+
+-- `rig` = BlanditoRig (Parts y Joints): de ahí salen C0/C1 y las longitudes; ninguna medida se repite aquí.
+function GameplayAnimations.configure(cfg, rules, rig)
+	Cfg, Rules = cfg, rules
+	local at, c0, c1 = {}, {}, {}
+	for _, j in rig.Joints do
+		at[j[1]] = j[4]
+		c0[j[1]] = CFrame.new(j[4] - rig.Parts[j[2]].pos)
+		c1[j[1]] = CFrame.new(j[4] - rig.Parts[j[3]].pos)
+	end
+	local rootPos = rig.Parts.HumanoidRootPart.pos
+	RIG = {
+		at = at,
+		c0 = c0,
+		c1 = c1,
+		rootPos = rootPos,
+		arm = {
+			upper = (at.LeftShoulder - at.LeftElbow).Magnitude,
+			lower = (at.LeftElbow - rig.Parts.LeftHand.pos).Magnitude, -- hasta el centro de la manopla
+		},
+		leg = {
+			upper = (at.LeftHip - at.LeftKnee).Magnitude,
+			lower = (at.LeftKnee - at.LeftAnkle).Magnitude,
+		},
+		hand = {
+			Left = CFrame.new(rig.Parts.LeftHand.pos - at.LeftWrist),
+			Right = CFrame.new(rig.Parts.RightHand.pos - at.RightWrist),
+		},
+		foot = {
+			Left = CFrame.new(rig.Parts.LeftFoot.pos - at.LeftAnkle),
+			Right = CFrame.new(rig.Parts.RightFoot.pos - at.RightAnkle),
+		},
+	}
+end
+
+function GameplayAnimations.rig()
+	return RIG
+end
+
+-- CFrame de una articulación antes de su propio giro, con los giros `pose` de las que tiene por encima.
+local function jointFrame(name: string, pose): CFrame
+	local parent = PARENT[name]
+	local base = CFrame.identity
+	if parent then
+		base = jointFrame(parent, pose) * (pose[parent] or CFrame.identity) * RIG.c1[parent]:Inverse()
+	end
+	return base * RIG.c0[name]
+end
+GameplayAnimations.jointFrame = jointFrame
+
+-- Centro de la manopla y del pie con una pose (para medir: palma al contacto, patinaje del pie).
+function GameplayAnimations.handPosition(side: string, pose): Vector3
+	local wrist = side .. "Wrist"
+	return (jointFrame(wrist, pose) * (pose[wrist] or CFrame.identity) * RIG.hand[side]).Position
+end
+function GameplayAnimations.footPosition(side: string, pose): Vector3
+	local ankle = side .. "Ankle"
+	return (jointFrame(ankle, pose) * (pose[ankle] or CFrame.identity) * RIG.foot[side]).Position
+end
+function GameplayAnimations.anklePosition(side: string, pose): Vector3
+	return jointFrame(side .. "Ankle", pose).Position
+end
+
+--[[
+	Extremidad de dos huesos desde `frame` hasta `target`. `bend` = +1 dobla hacia delante (codo), −1 hacia atrás
+	(rodilla); `twist` gira el plano de flexión alrededor de la línea al objetivo (codos hacia fuera).
+	Devuelve el giro de la primera articulación, el de la media y lo que falta si no llega.
+]]
+local function limb(frame: CFrame, target: Vector3, upper: number, lower: number, bend: number, twist: number)
+	local v = frame:PointToObjectSpace(target)
+	local lean, flex, miss = Rules.twoBone(v.Magnitude, upper, lower)
+	local aim = CFrame.identity
+	if v.Magnitude > 1e-4 and v.Unit:Dot(DOWN) > -0.9999 then
+		aim = CFrame.fromRotationBetweenVectors(DOWN, v.Unit)
+	elseif v.Magnitude > 1e-4 then
+		aim = A(pi, 0, 0)
+	end
+	return aim * A(0, twist, 0) * A(-bend * lean, 0, 0), A(bend * flex, 0, 0), miss
+end
+
+-- Recepción: punto de contacto de la palma de un lado con un balón (centro y radio en el marco de la raíz).
+function GameplayAnimations.gripPoint(side: string, center: Vector3, radius: number, pose): (Vector3, number)
+	local frame = jointFrame(side .. "Shoulder", pose)
+	local c = frame:PointToObjectSpace(center)
+	local s = if side == "Left" then -1 else 1
+	local x, y, z, miss = Rules.gripContact(c.X, c.Y, c.Z, radius, s, RIG.arm.upper + RIG.arm.lower, Cfg)
+	return frame:PointToWorldSpace(Vector3.new(x, y, z)), miss
+end
+
+-- Lleva el centro de la manopla de un lado a `target` (marco de la raíz). Escribe hombro, codo y muñeca en `out`.
+function GameplayAnimations.reach(side: string, target: Vector3, pose, out): number
+	local s = if side == "Left" then -1 else 1
+	local frame = jointFrame(side .. "Shoulder", pose)
+	local shoulder, elbow, miss = limb(frame, target, RIG.arm.upper, RIG.arm.lower, 1, s * Cfg.Animation.Grip.ElbowOut)
+	out[side .. "Shoulder"] = shoulder
+	out[side .. "Elbow"] = elbow
+	out[side .. "Wrist"] = CFrame.identity
+	return miss
+end
+
+-- Piernas con apoyos: cada tobillo va a su sitio del ciclo con el Root de `pose` (ya con el lastre y su retardo);
+-- el pie queda plano en el apoyo. Escribe cadera, rodilla y tobillo en `out`.
+function gaitLegs(ph: number, st, pose, out)
+	local S = Cfg.Animation.Stride
+	local lift = S.Lift * math.clamp(st.step / 1.2, 0.3, 1)
+	for i, side in SIDES do
+		local x, h = Rules.gaitFoot(ph + (i - 1) * 0.5, st.duty, S.Match)
+		local frame = jointFrame(side .. "Hip", pose)
+		local rest = RIG.at[side .. "Ankle"] - RIG.rootPos
+		local target = rest + Vector3.new(0, h * lift, -x * st.step)
+		local hip, knee = limb(frame, target, RIG.leg.upper, RIG.leg.lower, -1, 0)
+		out[side .. "Hip"] = hip
+		out[side .. "Knee"] = knee
+		local shin = (frame * hip * knee).Rotation
+		out[side .. "Ankle"] = shin:Inverse() * A(-0.35 * h, 0, 0)
+	end
+	return out
+end
+GameplayAnimations.gaitLegs = gaitLegs
+
+-- Lastre: giro del Root alrededor del centro de masas (hundir en studs; atrás y lado en rad).
+function GameplayAnimations.ballast(drop: number, back: number, side: number): CFrame
+	local py = Rules.ballastPivot(RIG.at.Root.Y, Cfg)
+	return CFrame.new(0, py - drop, 0) * A(back, 0, side) * CFrame.new(0, -py, 0)
+end
+
+-- Retraso de cabeza: giro extra del cuello (atrás, guiñada y lado en rad).
+function GameplayAnimations.headLag(back: number, yaw: number, side: number): CFrame
+	return A(back, yaw, side)
+end
+
+-- Pose visible de una articulación a partir de sus dos partes (lo que deja el ragdoll): el giro que tendría su
+-- Motor6D para dibujar eso mismo.
+function GameplayAnimations.capture(c0: CFrame, c1: CFrame, part0: CFrame, part1: CFrame): CFrame
+	return c0:Inverse() * part0:ToObjectSpace(part1) * c1
+end
+
+-- Espejo izquierda ↔ derecha de una pose (A-11 y A-12 están dibujados para la mano derecha).
+function GameplayAnimations.mirror(pose)
+	local out = {}
+	for name, cf in pose do
+		local other = if string.sub(name, 1, 4) == "Left"
+			then "Right" .. string.sub(name, 5)
+			elseif string.sub(name, 1, 5) == "Right" then "Left" .. string.sub(name, 6)
+			else name
+		local x, y, z = cf:ToEulerAnglesXYZ()
+		local p = cf.Position
+		out[other] = CFrame.new(-p.X, p.Y, p.Z) * CFrame.fromEulerAnglesXYZ(x, -y, -z)
+	end
+	return out
 end
 
 return GameplayAnimations

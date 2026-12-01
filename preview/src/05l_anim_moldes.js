@@ -13,6 +13,9 @@
 //   masa; visibles solo durante su animación firma o en el escaparate, nunca en el juego activo.
 // Parámetros [PROTO] (blocking de la vista previa): al pasar a Roblox irán a Config.Animation (Secondary / Signature).
 // · A-16 Escalar: clip común que faltaba en la vista previa (se registra aquí si 05b_anim.js no lo trae).
+// · [U-14] «Anima un juguete con lastre»: una fuente de pose por articulación (regla de Logic/AnimationRules), zancada con
+//   apoyos, retraso de cabeza, lastre, palmas al agarre, pase en dos tiempos, ragdoll y recuperación desde la pose visible,
+//   y retraso de la punta de orejas (M-03), branquias (M-06) y del pliegue de alas (M-11). Medidas: tools/animtest_lastre.js.
 // Paridad A-01…A-40, envolvente, salientes, firmas, utilería y reacciones: preview/tools/moldtest_anim.js (QA-45).
 // ═══════════════════════════════════════════════════════════════════════════
 const MOLD_ANIM = (() => {
@@ -502,13 +505,14 @@ const MOLD_ANIM = (() => {
 			pr.g.visible = mode === 'escaparate' || (mode === 'firma' && u >= win[0] && u <= win[1]);
 		}
 	}
-	function driveAppendix(m, S, target, dt) {
+	function driveAppendix(m, S, target, dt, active, springs) {
 		const A = m.appendix;
 		if (!A) return;
-		if (S.appRef !== A) { S.appRef = A; S.open = 0; S.openShown = -1; }
+		if (S.appRef !== A) { S.appRef = A; S.open = 0; S.openShown = -1; S.wing = null; }
 		const step = dt / APPENDIX_TIME;
 		S.open = target > S.open ? Math.min(target, S.open + step) : Math.max(target, S.open - step);
-		const k = clamp(ease(S.open) + (S.open > 0.5 ? S.appFlap : 0), 0, 1);
+		let k = clamp(ease(S.open) + (S.open > 0.5 ? S.appFlap : 0), 0, 1);
+		if (LASTRE.on) k = wingLag(m, S, k, dt, !!active, !!springs); // [U-14] el pliegue de las alas de Brasa llega después
 		if (Math.abs(k - S.openShown) > 1e-4) { A.setOpen(k); A.open = k; S.openShown = k; }
 	}
 	function earFade(m, S, cam) {
@@ -542,9 +546,10 @@ const MOLD_ANIM = (() => {
 			const unfold = !active && (open || playing || (a && CELE_IDS.has(a.id)));
 			S.appFlap = 0; S.enforce = !unfold; // la envolvente manda mientras el apéndice va plegado
 			if (ctx.springs) secondary(m, S, dt, this.t, 1); else restSec(S);
+			if (LASTRE.on) tipLag(m, S, dt, ctx.springs && LASTRE.tips); // [U-14] la punta de orejas y branquias llega después
 			showProps(m, S, playing && !active ? 'firma' : 'juego', u);
 			if (playing && !active) runExtras(m, S, Math.min(sigT, SIG_DUR), ctx);
-			driveAppendix(m, S, unfold ? 1 : 0, dt);
+			driveAppendix(m, S, unfold ? 1 : 0, dt, active, ctx.springs);
 			if (p === sim.human) earFade(m, S, this.camera);
 		}
 	};
@@ -581,8 +586,471 @@ const MOLD_ANIM = (() => {
 			showProps(m, S, playing ? 'firma' : 'escaparate', playing ? it.cele / SIG_DUR : 0);
 			for (const pr of S.props) if (!pr.fx) pr.g.visible = !mv; // en el escaparate la utilería de mano se ve (no en la vista de partido)
 			if (playing) runExtras(m, S, it.cele, ctx);
-			driveAppendix(m, S, mv ? 0 : 1, dt);
+			driveAppendix(m, S, mv ? 0 : 1, dt, false, ctx.springs);
 		}
+	}
+
+	// ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+	// [U-14] «Anima un juguete con lastre» (Biblia Master Visual & 4D: «El peso llega antes que el hilo»).
+	// La vista (05_render.js, syncActors) calcula la pose base; esta capa va DESPUÉS, en el mismo cuadro, y es la que
+	// deja escrita cada articulación según la misma regla que el juego (Logic/AnimationRules.poseStack con
+	// Config.Animation.Sources): una única fuente por articulación y estado.
+	// · Carrera: zancada con apoyos (el pie de apoyo retrocede a la velocidad del cuerpo; cadencia y paso de
+	//   AnimationRules.stride), cabeza con retraso (muelle del cuello) y lastre (la cadera se hunde y se balancea).
+	// · Recepción: la manopla visible va al punto de agarre del balón que lleva el simulador (dos huesos).
+	// · Lanzamiento: el torso gira con la carga y la suelta alinea A-17 con su marca; el codo completa el arco.
+	// · Caída: cede a un ragdoll de muelles que parte de la pose visible; al levantarse se mezcla desde ella.
+	// · Retraso extra: punta de las orejas de Turbo (M-03), de las branquias de Axo (M-06) y pliegue de las alas de
+	//   Brasa (M-11).
+	// Todo es visual: no toca p.x/p.y/p.z, la hitbox ni los tiempos del simulador. Medidas: tools/animtest_lastre.js.
+	// ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+	const LC = ANIM, LS = LC.Sources;
+	const LASTRE = { on: !!(LS && LC.Stride && LC.Throw && LC.Grip), tips: true };
+	const J_NAME = { hips: 'Root', waist: 'Waist', neck: 'Neck', shL: 'LeftShoulder', shR: 'RightShoulder', elL: 'LeftElbow', elR: 'RightElbow', hipL: 'LeftHip', hipR: 'RightHip', knL: 'LeftKnee', knR: 'RightKnee', anL: 'LeftAnkle', anR: 'RightAnkle' };
+	const LEGS = ['hipL', 'knL', 'anL', 'hipR', 'knR', 'anR'], ARMS = { L: ['shL', 'elL'], R: ['shR', 'elR'] };
+	const SOFT_SENSE = 0.08, SENSE_MAX = 160, GAIT_IN = 0.12, GAIT_MIX = 0.14, LIE = { f: 2.2, fUp: 4.5, z: 0.9 }; // … · mezcla al cambiar de clip · muelle del cuerpo al tumbarse (f) y al levantarse (fUp) // [PROTO] suavizado y tope de la aceleración leída · entrada de la zancada (s)
+	const RAG = { f: 1.6, z: 0.4, kick: 1.2, vmax: 30 }; // [PROTO] ragdoll de la vista previa (no hay física de trapo en el simulador)
+	const TIP = { f: 1.7, z: 0.22, gain: 0.5, max: 0.3 }; // [PROTO] retraso de la punta (orejas, branquias): muelle más lento que el de la pieza
+	const WING = { f: 1.6, z: 0.3, kick: 0.004, maxPlay: 0.05 }; // [PROTO] retraso del pliegue de las alas; maxPlay = abertura máx. en juego
+	const TIP_KIND = { M03: 'oreja', M06: 'branquia' }, WING_MOLD = { M11: true };
+
+	// ── Reglas: las mismas fórmulas que Logic/AnimationRules.luau (probadas en tests/specs/u14_lastre.spec) ──
+	const AR = {
+		smooth: (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); },
+		spring(s, i, target, dt, f, z) { if (dt <= 0) return; const w = TWO_PI * f, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; let x = s[i], v = s[i + 1]; for (let k = 0; k < n; k++) { v += (w * w * (target - x) - 2 * z * w * v) * h; x += v * h; } s[i] = x; s[i + 1] = v; },
+		headLagTarget(aF, aR, vF, turn) { const H = LC.HeadLag; return [clamp(H.PerAccel * aF + H.PerSpeed * vF, -H.Max, H.Max), clamp(H.PerAccel * aR, -H.Max, H.Max), clamp(-H.PerTurn * turn, -H.Max, H.Max)]; },
+		ballastTarget(aU, aF, aR) { const B = LC.Ballast; return [clamp(B.DropPerAccel * aU, -B.MaxDrop * 0.5, B.MaxDrop), clamp(B.TiltPerAccel * aF, -B.MaxTilt, B.MaxTilt), clamp(B.TiltPerAccel * aR, -B.MaxTilt, B.MaxTilt)]; },
+		stride(id, speed) {
+			const S = LC.Stride, g = S.Clips[id], c = ANIM.Clips[id];
+			if (!g || !c) return { rate: 1, step: 0, skate: 0, duty: 0.5 };
+			const stance = g.duty * c.duration, k = clamp((speed - g.speed[0]) / (g.speed[1] - g.speed[0]), 0, 1), want = g.step[0] + (g.step[1] - g.step[0]) * k;
+			const rate = clamp((speed * stance) / want, S.RateMin, S.RateMax), step = clamp((speed * stance) / rate, 0, S.MaxStep);
+			return { rate, step, skate: speed - (step * rate) / stance, duty: g.duty };
+		},
+		gaitFoot(ph, duty) {
+			ph = ((ph % 1) + 1) % 1;
+			if (ph < duty) return [0.5 - ph / duty, 0, true];
+			const u = (ph - duty) / (1 - duty), m = -Math.min((1 - duty) / duty, LC.Stride.Match), u2 = u * u, u3 = u2 * u;
+			return [(2 * u3 - 3 * u2 + 1) * -0.5 + (u3 - 2 * u2 + u) * m + (-2 * u3 + 3 * u2) * 0.5 + (u3 - u2) * m, Math.sin(Math.PI * u) ** 2, false];
+		},
+		twoBone(dist, a, b) { const reach = a + b, d = clamp(dist, Math.abs(a - b) + 1e-4, reach - 1e-4); return [Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), Math.PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)), Math.max(0, dist - reach)]; },
+		// Centro del balón c (marco del torso, origen en el hombro) → punto de la palma. `palm` = radio de la manopla.
+		gripContact(c, radius, palm, side, reach, out) {
+			const G = LC.Grip, R = radius + palm;
+			const on = (ax, ay, az) => { const dx = ax - c.x, dy = ay - c.y, dz = az - c.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz); return l < 1e-6 ? out.set(c.x, c.y, c.z - R) : out.set(c.x + (dx / l) * R, c.y + (dy / l) * R, c.z + (dz / l) * R); };
+			let lo = 0, hi = 1, best = 0;
+			if (on(side * G.Spread, -G.Drop, 0).length() <= reach) return 0;
+			for (let i = 0; i < 7; i++) { const k = (lo + hi) / 2; if (on(side * G.Spread * k, -G.Drop * k, 0).length() <= reach) { lo = k; best = k; } else hi = k; }
+			return Math.max(0, on(side * G.Spread * best, -G.Drop * best, 0).length() - reach);
+		},
+		throwTime(chargeFor, sinceRelease) { const T = LC.Throw, mark = ANIM.Clips[T.Clip].marks[T.Mark][0]; return sinceRelease !== null && sinceRelease !== undefined ? mark + Math.max(0, sinceRelease) : clamp(chargeFor || 0, 0, T.Hold); },
+		throwChain(t) { const T = LC.Throw, p = (w) => AR.smooth((t - w[0]) / (w[1] - w[0])); return { coil: AR.smooth(t / T.Coil), torso: p(T.Torso), shoulder: p(T.Shoulder), elbow: p(T.Elbow) }; },
+		recoverBlend(since) { const T = LC.Recover.Blend; return T <= 0 ? 1 : AR.smooth(since / T); },
+		syncedTime(id, mark, elapsed, serverAt) { const c = ANIM.Clips[id], m = c && c.marks && c.marks[mark] && c.marks[mark][0]; if (!m || serverAt <= 0) return elapsed; return elapsed < serverAt ? (elapsed * m) / serverAt : m + (elapsed - serverAt); },
+		claims(name, joint, state, layers) { const L = layers[name]; if (!L || L.w <= 0 || !L.j[joint]) return false; const st = LS.States[name]; if (st && !st[state]) return false; const js = LS.Joints[name]; return !js || js[J_NAME[joint]] === true; },
+		poseStack(joint, state, layers) {
+			if (LS.Ragdoll[state]) return ['Ragdoll'];
+			const out = [], only = LS.Exclusive[state];
+			if (only && layers[only] && layers[only].w > 0) { if (AR.claims(only, joint, state, layers)) out.push(only); return out; }
+			for (const name of LS.Order) if (AR.claims(name, joint, state, layers)) { out.push(name); if (layers[name].w >= 1) break; }
+			return out;
+		},
+		additiveAllowed(layer, joint, source) { if (source === 'Ragdoll' || LS.Rigid[source]) return false; const js = LS.Additive[layer]; return js === true || !!(js && js[J_NAME[joint]]); },
+	};
+
+	// ── Clips que cambian con el encargo (se registran aquí, como A-16; 05b_anim.js no se toca) ──────────────
+	// A-02…A-04: tronco y brazos de la zancada (las piernas las escribe la zancada con apoyos, más abajo, con la
+	// velocidad real). ph = 0 es la pisada del pie izquierdo; manoplas en contrafase y codo doblado.
+	function strideUpper(id) {
+		return (t, d) => {
+			const g = LC.Stride.Clips[id], ph = t / d, st = AR.stride(id, (g.speed[0] + g.speed[1]) / 2), c = Math.cos(TWO_PI * (ph + 0.25 - st.duty / 2)), sway = Math.cos(TWO_PI * (ph - st.duty / 2)), beat = -Math.cos(2 * TWO_PI * (ph - st.duty / 2)), a = g.arm;
+			const x = [AR.gaitFoot(ph, st.duty), AR.gaitFoot(ph + 0.5, st.duty)]; // piernas de reserva (sin apoyos): balanceo simple
+			return P({
+				hips: [0, 0, sway * 0.035], waist: [g.lean, c * 0.12 * (a + 0.2), -sway * 0.02], neck: [-g.lean * 0.55, -c * 0.08 * (a + 0.2), 0],
+				shL: [-c * a, 0, 0.16 + a * 0.15], shR: [c * a, 0, -0.16 - a * 0.15], elL: [-(0.85 + a * 0.3 + Math.max(0, -c) * 0.3), 0, 0], elR: [-(0.85 + a * 0.3 + Math.max(0, c) * 0.3), 0, 0],
+				hipL: [x[0][0] * 0.9, 0, 0], hipR: [x[1][0] * 0.9, 0, 0], knL: [x[0][1] * 0.9, 0, 0], knR: [x[1][1] * 0.9, 0, 0],
+				y: -crouchFor(st.step, 1.5, g.bob) + beat * g.bob,
+			});
+		};
+	}
+	const crouchFor = (step, leg, bob) => leg - Math.sqrt(Math.max((leg * LC.Stride.Extend) ** 2 - (step * step) / 4, 0.01)) + bob + 0.02;
+	// A-17 en dos tiempos. La vista lo dispara en la SUELTA (evento «pass»): su t = 0 es la marca «Suelta», así que
+	// aquí t es el tiempo desde la suelta y la carga previa (torso girado) la pone la capa de lanzamiento.
+	function throwPose(tl) {
+		const k = AR.throwChain(tl), held = k.coil * (1 - k.torso), cocked = k.coil * (1 - k.shoulder), yaw = -0.66 * held + 0.52 * k.torso, lean = -0.12 * held + 0.3 * k.torso;
+		return P({
+			waist: [lean, yaw, 0], neck: [-lean * 0.5, -yaw * 0.6, 0],
+			shR: [-0.96 * cocked + 1.83 * k.shoulder, 0, -0.1 - 0.44 * cocked], elR: [-1.83 * k.coil * (1 - k.elbow), 0, 0],
+			shL: [0.87 * cocked - 0.61 * k.shoulder, 0, 0.25 + 0.3 * k.shoulder], elL: [-(0.2 + 0.96 * cocked), 0, 0],
+			y: -0.2 * held - 0.08 * k.torso * (1 - k.elbow),
+		});
+	}
+	if (LASTRE.on) {
+		for (const id of ['A-02', 'A-03', 'A-04']) CLIPS[id] = strideUpper(id);
+		const mark = ANIM.Clips[LC.Throw.Clip].marks[LC.Throw.Mark][0];
+		CLIPS[LC.Throw.Clip] = (t) => throwPose(mark + t);
+	}
+
+	// ── Estado por modelo y medidas leídas del propio modelo (no hay medidas visuales fijas) ────────────────
+	const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+	const DOWN_V = new THREE.Vector3(0, -1, 0), X_AX = new THREE.Vector3(1, 0, 0), Y_AX = new THREE.Vector3(0, 1, 0);
+	function gloveOf(m, side) {
+		const el = m.j['el' + side];
+		for (const c of el.children) if (c.isMesh && c.material === m.mats.glove) { if (!c.geometry.boundingSphere) c.geometry.computeBoundingSphere(); return { y: c.position.y, r: c.geometry.boundingSphere.radius * c.scale.x }; }
+		return { y: -1.12, r: 0.5 };
+	}
+	function geoOf(m) {
+		const j = m.j, g = gloveOf(m, 'R'), thigh = j.knL.position.length(), shin = j.anL.position.length();
+		return { upper: j.elL.position.length(), lower: Math.abs(g.y), palm: g.r, gloveY: g.y, thigh, shin, leg: thigh + shin, ankleY: j.hips.position.y + j.hipL.position.y - thigh - shin, flipY: 3 };
+	}
+	function lastreOf(m) {
+		return m._la || (m._la = {
+			geo: geoOf(m), head: [0, 0, 0, 0, 0, 0], bal: [0, 0, 0, 0, 0, 0], sense: null, gaitW: 0, crouch: 0,
+			grip: { L: { w: 0, q: new THREE.Quaternion(), el: 0, miss: 0, point: null }, R: { w: 0, q: new THREE.Quaternion(), el: 0, miss: 0, point: null } },
+			throw: null, rag: null, recover: null, src: {}, act: null, actT0: 0, shown: null,
+			prev: null, prevDt: 0, lie: [0, 0], contact: { L: false, R: false }, locoRef: null, frac: 0, gaitNow: { step: 0, duty: 0.5 }, gaitFrom: null, gaitMix: 1,
+		});
+	}
+
+	// Velocidad, aceleración y giro del cuerpo en su propio marco, leídos de la posición del simulador (solo lectura).
+	function sense(S, p, m, dt) {
+		const yaw = m.root.rotation.y;
+		let s = S.sense;
+		if (!s || dt <= 0) { if (!s) S.sense = { x: p.x, y: p.y, z: p.z, v: [0, 0, 0], acc: [0, 0, 0], yaw, turn: 0 }; return S.sense; }
+		let wx = (p.x - s.x) / dt, wy = (p.y - s.y) / dt, wz = (p.z - s.z) / dt;
+		if (wx * wx + wy * wy + wz * wz > SEC_TELEPORT * SEC_TELEPORT) { wx = wy = wz = 0; s.v = [0, 0, 0]; } // saque, banquillo…
+		s.x = p.x; s.y = p.y; s.z = p.z;
+		// Marco del cuerpo: delante = (fx, fz), derecha = (−fz, fx).
+		const f = wx * p.fx + wz * p.fz, r = -wx * p.fz + wz * p.fx, k = 1 - Math.exp(-dt / SOFT_SENSE), nv = [lerp(s.v[0], f, k), lerp(s.v[1], wy, k), lerp(s.v[2], r, k)];
+		for (let i = 0; i < 3; i++) s.acc[i] = clamp((nv[i] - s.v[i]) / dt, -SENSE_MAX, SENSE_MAX);
+		s.v = nv;
+		s.turn += (angDiff(s.yaw, yaw) / dt - s.turn) * k; s.yaw = yaw;
+		return s;
+	}
+
+	// Extremidad de dos huesos: gira `first` (hombro o cadera, hijo de `parent`) y devuelve la flexión de la media.
+	// bend = +1 dobla hacia delante (codo), −1 hacia atrás (rodilla). Deja el giro de `first` en `outQ`.
+	function limb(parent, first, targetWorld, upper, lower, bend, twist, outQ) {
+		_v1.copy(targetWorld); parent.worldToLocal(_v1); _v1.sub(first.position);
+		const dist = _v1.length(), r = AR.twoBone(dist, upper, lower);
+		if (dist > 1e-4) _v1.divideScalar(dist); else _v1.set(0, -1, 0);
+		if (_v1.y > 0.9999) outQ.setFromAxisAngle(X_AX, Math.PI); else outQ.setFromUnitVectors(DOWN_V, _v1);
+		if (twist) outQ.multiply(_q3.setFromAxisAngle(Y_AX, twist));
+		outQ.multiply(_q3.setFromAxisAngle(X_AX, -bend * r[0]));
+		return { flex: r[1], miss: r[2] };
+	}
+	// Punto de agarre del balón para una mano (mundo): el del simulador (centro y radio del balón que lleva) según
+	// AnimationRules.gripContact. Es el punto al que debe ir el centro de la manopla visible.
+	function gripPoint(m, G, side, ball, radius, out) {
+		const sh = m.j['sh' + side], waist = m.j.waist;
+		_v2.set(ball.x, ball.y, ball.z); waist.worldToLocal(_v2); _v2.sub(sh.position);
+		const miss = AR.gripContact(_v2, radius, G.palm, side === 'L' ? -1 : 1, G.upper + G.lower, out);
+		out.add(sh.position); waist.localToWorld(out);
+		return miss;
+	}
+
+	// ── Capas que quieren escribir (para la regla): quién reclama qué articulación este cuadro ─────────────
+	const setOf = (list) => { const o = {}; for (const n of list) o[n] = true; return o; };
+	const ALL_J = setOf(JOINTS), LEG_J = setOf(LEGS);
+	function poseJoints(pose) { const o = {}; if (pose) { for (const n of JOINTS) if (pose[n]) o[n] = true; if (pose.y !== undefined) o.hips = true; } return o; }
+	function layersOf(view, p, m, S) {
+		const L = { Locomocion: { j: ALL_J, w: 1 } }, hL = p.hands.L.kind, hR = p.hands.R.kind, t = view.t;
+		const manos = {};
+		if (hL === 'Balon' && hR === 'Balon') Object.assign(manos, poseJoints(clipPose('A-13', 0)));
+		else if (hL === 'Balon' || hR === 'Balon') Object.assign(manos, poseJoints(clipPose('A-12', 0)));
+		for (const s of ['L', 'R']) if (p.hands[s].kind !== 'Libre' || p.hands[s].seeking) { manos['sh' + s] = true; manos['el' + s] = true; }
+		L.Manos = { j: manos, w: 1 };
+		if ((p.catapult && p.catapult.role) || p.state === 'Expulsado') L.Postura = { j: ALL_J, w: 1 };
+		const grip = {};
+		for (const s of ['L', 'R']) if (S.grip[s].want || S.grip[s].w > 0) for (const n of ARMS[s]) grip[n] = true;
+		if (Object.keys(grip).length) L.Agarre = { j: grip, w: 1 };
+		if (S.throw && S.throw.w > 0) L.Lanzar = { j: poseJoints(throwPose(0)), w: S.throw.w };
+		if (m.act && ANIM.Clips[m.act.id]) {
+			const id = m.act.id, el = t - m.act.t0, w = clipWeight(id, el);
+			if (id === LC.Throw.Clip) L.Lanzar = { j: poseJoints(throwPose(0)), w: Math.max(w, L.Lanzar ? L.Lanzar.w : 0) };
+			else if (ANIM.Clips[id].firma || CELE_IDS.has(id)) L.Catalogo = { j: poseJoints(clipPose(id, el)), w };
+			else L.Accion = { j: poseJoints(clipPose(id, el)), w };
+		}
+		if (m.gest) L.Gesto = { j: poseJoints(clipPose(m.gest.id, t - m.gest.t0)), w: clipWeight(m.gest.id, t - m.gest.t0) };
+		if (S.gaitW > 0) L.Zancada = { j: LEG_J, w: S.gaitW };
+		return L;
+	}
+	// Peso con el que una fuente rígida escribe una articulación: 0 si no está en su pila; si está, lo que dejan sin
+	// tapar las que tiene encima (las que entran o salen con peso < 1).
+	function rigidWeight(stack, layers, name) { let un = 1; for (const s of stack) { if (s === name) return un; un *= 1 - layers[s].w; } return 0; }
+
+	// ── Ragdoll de la vista previa: muelles por articulación que PARTEN de la pose visible ───────────────────
+	// (En el juego manda la física del servidor; aquí el simulador no tiene trapo, así que se imita.)
+	const LIMP = {
+		'-1': P({ shL: [2.5, 0, 0.9], shR: [2.2, 0, -0.7], elL: [-0.5, 0, 0], elR: [-0.9, 0, 0], hipL: [-0.15, 0, 0.3], hipR: [0.12, 0, -0.38], knL: [0.5, 0, 0], knR: [0.15, 0, 0], neck: [0.25, 0.5, 0], waist: [-0.1, 0.1, 0.05] }), // boca abajo
+		1: P({ shL: [0.3, 0, 1.3], shR: [-0.2, 0, -1.1], elL: [-0.4, 0, 0], elR: [-0.7, 0, 0], hipL: [0.35, 0, 0.4], hipR: [0.1, 0, -0.32], knL: [0.6, 0, 0], knR: [0.2, 0, 0], neck: [-0.15, -0.4, 0.1], waist: [0.1, -0.1, 0] }), // boca arriba
+	};
+	function eulerOf(name, c) { // la misma conversión que syncActors (05_render.js)
+		if (name === 'shL' || name === 'shR' || name === 'hipL' || name === 'hipR') return [c[0], c[1], -c[2]];
+		if (name === 'elL' || name === 'elR' || name === 'knL' || name === 'knR') return [-c[0], 0, 0];
+		if (name === 'anL' || name === 'anR') return [c[0], 0, 0];
+		return [-c[0], c[1], c[2]];
+	}
+	function ragdollStep(S, p, m, dt) {
+		let R = S.rag;
+		if (!R) { // primer cuadro caído: muelles en la pose VISIBLE, con un empujón según el golpe
+			const sp = Math.min(1.5, hyp(p.vx, p.vz) / 14 + 0.4);
+			R = S.rag = { x: {}, v: {}, tgt: {}, dir: 0 };
+			const e = new THREE.Euler(), e0 = new THREE.Euler(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+			for (const n of JOINTS) {
+				if (S.shown) e.setFromQuaternion(S.shown[n]); else e.copy(m.j[n].rotation);
+				R.x[n] = [e.x, e.y, e.z];
+				// Cada articulación sigue con la velocidad que llevaba (más un empujón del golpe): nada se para en seco.
+				const v = [0, 0, 0];
+				if (S.prev && S.prevDt > 0) { e0.setFromQuaternion(S.prev[n]); v[0] = wrap(e.x - e0.x) / S.prevDt; v[1] = wrap(e.y - e0.y) / S.prevDt; v[2] = wrap(e.z - e0.z) / S.prevDt; }
+				R.v[n] = [clamp(v[0], -RAG.vmax, RAG.vmax) + (Math.random() - 0.5) * RAG.kick * sp, clamp(v[1], -RAG.vmax, RAG.vmax) + (Math.random() - 0.5) * RAG.kick * sp * 0.5, clamp(v[2], -RAG.vmax, RAG.vmax) + (Math.random() - 0.5) * RAG.kick * sp];
+			}
+		}
+		if (R.dir !== m.lieDir) { R.dir = m.lieDir; const T = LIMP[m.lieDir < 0 ? '-1' : 1]; for (const n of JOINTS) R.tgt[n] = eulerOf(n, T[n] || [0, 0, 0]); }
+		for (const n of JOINTS) {
+			const x = R.x[n], v = R.v[n], tg = R.tgt[n], st = [0, 0];
+			for (let i = 0; i < 3; i++) { st[0] = x[i]; st[1] = v[i]; AR.spring(st, 0, tg[i], dt, RAG.f, RAG.z); x[i] = st[0]; v[i] = st[1]; }
+			m.j[n].rotation.set(x[0], x[1], x[2]);
+			// La pose base de la vista sigue a la visible: al levantarse, su mezcla también parte de aquí.
+			const c = m.cur[n] || (m.cur[n] = [0, 0, 0]);
+			if (n === 'shL' || n === 'shR' || n === 'hipL' || n === 'hipR') { c[0] = x[0]; c[1] = x[1]; c[2] = -x[2]; }
+			else if (n === 'elL' || n === 'elR' || n === 'knL' || n === 'knR') { c[0] = -x[0]; c[1] = 0; c[2] = 0; }
+			else if (n === 'anL' || n === 'anR') { c[0] = x[0]; c[1] = 0; c[2] = 0; }
+			else { c[0] = -x[0]; c[1] = x[1]; c[2] = x[2]; }
+			S.src[n] = 'Ragdoll';
+		}
+	}
+
+	// ── Antes de la pose base: cadencia de la zancada y marcas sincronizadas ────────────────────────────────
+	function before(view, p, m, dt) {
+		const S = lastreOf(m), sim = view.sim;
+		// Cadencia de AnimationRules.stride: la vista avanza la fase con su regla antigua; aquí se compensa la diferencia.
+		if (m.loco && dt > 0 && LC.Stride.Clips[m.loco.id] && p.state !== 'Aire') {
+			const id = m.loco.id, ref = id === 'A-04' ? C.Body.SprintSpeed : STRIDE_REF[id] || 0, old = ref ? clamp(p.speed / ref, 0.6, 1.6) : 1;
+			m.loco.ph += dt * (AR.stride(id, p.speed).rate - old);
+		}
+		// Levantarse: la marca «De pie» coincide con el final de Levantándose del simulador (Body.GetUpAnim).
+		if (m.act && ANIM.Clips[m.act.id] && ANIM.Clips[m.act.id].marks && ANIM.Clips[m.act.id].marks.DePie) {
+			if (S.act !== m.act) { S.act = m.act; S.actT0 = m.act.t0; }
+			m.act.t0 = view.t - AR.syncedTime(m.act.id, 'DePie', view.t - S.actT0, C.Body.GetUpAnim);
+		}
+		// Lanzamiento: la carga (pase mantenido del jugador o pase ya decidido del bot) gira el torso antes de soltar.
+		const holder = sim.ball.holder === p, T = LC.Throw, mark = ANIM.Clips[T.Clip].marks[T.Mark][0], blend = ANIM.Clips[T.Clip].blend;
+		let chargeFor = null, toRelease = null;
+		if (holder && p.passStart !== null && p.passStart !== undefined) chargeFor = sim.t - p.passStart;
+		else if (holder && p.brain && p.brain.pendingThrow) { const pt = p.brain.pendingThrow; chargeFor = sim.t - (pt.at - pt.charge); toRelease = pt.at - sim.t; }
+		const released = m.act && m.act.id === T.Clip;
+		if (chargeFor !== null && !released) {
+			const th = S.throw || (S.throw = { w: 0, tl: 0 });
+			th.tl = AR.throwTime(chargeFor, null);
+			if (toRelease !== null) th.tl = Math.max(th.tl, Math.min(mark, mark - toRelease)); // el bot sabe cuándo suelta: el torso ya gira hacia delante
+			th.w = Math.min(1, th.w + dt / Math.max(blend[0], 1e-3));
+		} else if (S.throw) {
+			// Al soltar entra el clip (peso de entrada de A-17) y la carga sale al mismo ritmo; sin pase, se deshace.
+			S.throw.w -= dt / Math.max(released ? blend[0] : blend[1], 1e-3);
+			if (S.throw.w <= 0) S.throw = null;
+		}
+	}
+
+	// ── Después de la pose base: una fuente por articulación ───────────────────────────────────────────────
+	function after(view, p, m, dt) {
+		const S = lastreOf(m);
+		resolve(view, p, m, dt, S);
+		// Pose visible de este cuadro: de aquí parten el ragdoll al caer y la mezcla al levantarse.
+		if (!S.shown) { S.shown = {}; S.prev = {}; for (const n of JOINTS) { S.shown[n] = new THREE.Quaternion().copy(m.j[n].quaternion); S.prev[n] = new THREE.Quaternion(); } }
+		if (dt > 0) { for (const n of JOINTS) { S.prev[n].copy(S.shown[n]); S.shown[n].copy(m.j[n].quaternion); } S.prevDt = dt; }
+	}
+	function resolve(view, p, m, dt, S) {
+		const G = S.geo, j = m.j, sim = view.sim, st = p.state, b = sim.ball;
+		const s = sense(S, p, m, dt);
+		// Tumbarse y levantarse: el mismo objetivo que la vista, seguido con un muelle (el cuerpo arranca despacio en vez
+		// de salir a velocidad máxima en el primer cuadro). Solo visual: la raíz del simulador no cambia.
+		AR.spring(S.lie, 0, st === 'Caido' ? 1 : st === 'Levantandose' ? Math.max(0, 1 - p.stateT / C.Body.GetUpAnim) : 0, dt, st === 'Caido' ? LIE.f : LIE.fUp, LIE.z);
+		const lie = (S.lie[0] = clamp(S.lie[0], 0, 1));
+		m.flip.rotation.x = lie * (Math.PI / 2) * m.lieDir + (st === 'Lanzado' ? -m.spin : 0);
+		m.flip.position.y = lerp(3 + (m.cur.y || 0), 0.95, lie);
+		// Caída: cede al ragdoll (peso 0 de la animación). Recuperación: captura de la pose visible.
+		if (LS.Ragdoll[st]) {
+			ragdollStep(S, p, m, dt);
+			S.gaitW = 0; S.grip.L.w = S.grip.R.w = 0; S.throw = null; S.recover = null;
+			for (let i = 0; i < 6; i++) { S.head[i] *= 0.9; S.bal[i] *= 0.9; }
+			return;
+		}
+		if (S.rag) { // acaba de levantarse: mezcla desde la pose visible
+			S.recover = { at: view.t, from: {} };
+			for (const n of JOINTS) S.recover.from[n] = S.shown[n].clone();
+			S.rag = null;
+		}
+		const onGround = p.y < 0.05 && st === 'Erguido' && lie < 0.02;
+
+		// Manos: ¿qué quiere agarrar cada una? (el balón que lleva, o el que llega si la mano lo busca)
+		const ballDist = hyp(b.x - p.x, b.z - p.z);
+		for (const sd of ['L', 'R']) {
+			const g = S.grip[sd], h = p.hands[sd];
+			g.want = (h.kind === 'Balon' && b.holder === p) ? 'hold' : (h.seeking && h.kind === 'Libre' && !b.holder && ballDist <= LC.Grip.Present + BR) ? 'seek' : null;
+		}
+		// Zancada: de pie y en el suelo. Entra y sale con su mezcla.
+		const strideId = m.loco && LC.Stride.Clips[m.loco.id] ? m.loco.id : null;
+		S.gaitW = clamp(S.gaitW + (onGround && m.loco ? 1 : -1) * (dt / GAIT_IN), 0, 1);
+
+		const layers = layersOf(view, p, m, S), stack = {}, src = S.src;
+		for (const n of JOINTS) { stack[n] = AR.poseStack(n, st, layers); src[n] = stack[n][0] || 'Reposo'; }
+
+		// Lanzar (carga): tronco girado hacia atrás mientras las palmas siguen en el balón.
+		if (S.throw && S.throw.w > 0) {
+			const pose = throwPose(S.throw.tl), w = S.throw.w;
+			for (const n of JOINTS) {
+				if (!pose[n] || !stack[n].includes('Lanzar') || src[n] === 'Agarre' || src[n] === 'Catalogo' || src[n] === 'Postura') continue;
+				const e = eulerOf(n, pose[n]); _q1.setFromEuler(new THREE.Euler(e[0], e[1], e[2])); j[n].quaternion.slerp(_q1, w);
+			}
+			if (stack.hips.includes('Lanzar')) m.flip.position.y += pose.y * w * (1 - lie);
+		}
+		// Aditivas con muelle: retraso de cabeza y lastre.
+		const H = LC.HeadLag, B = LC.Ballast, ht = AR.headLagTarget(s.acc[0], s.acc[2], s.v[0], s.turn), bt = AR.ballastTarget(s.acc[1], s.acc[0], s.acc[2]);
+		for (let i = 0; i < 3; i++) { AR.spring(S.head, i * 2, ht[i], dt, H.Freq, H.Damping); AR.spring(S.bal, i * 2, bt[i], dt, B.Freq, B.Damping); }
+		const up = 1 - lie;
+		const springsOn = !LOW_END; // movimiento secundario: apagado en gama baja, como orejas y colas
+		if (springsOn && AR.additiveAllowed('CabezaRetraso', 'neck', src.neck)) { j.neck.rotation.x += S.head[0] * up; j.neck.rotation.z += S.head[2] * up; j.neck.rotation.y += S.head[4] * up; }
+		if (springsOn && AR.additiveAllowed('Lastre', 'hips', src.hips)) {
+			// La cadera es el lastre (su articulación está a la altura del centro de masas): se hunde y el cuerpo se balancea sobre ella.
+			j.hips.rotation.x += S.bal[2] * up; j.hips.rotation.z += S.bal[4] * up; m.flip.position.y -= S.bal[0] * up;
+		}
+		// La cadera baja lo justo para el paso real (el clip trae el de la velocidad media).
+		if (strideId) { const g = LC.Stride.Clips[strideId], real = AR.stride(strideId, p.speed), mid = AR.stride(strideId, (g.speed[0] + g.speed[1]) / 2); S.crouch = lerp(S.crouch, crouchFor(real.step, G.leg, g.bob) - crouchFor(mid.step, 1.5, g.bob), 1 - Math.exp(-12 * dt)); }
+		else S.crouch = lerp(S.crouch, 0, 1 - Math.exp(-12 * dt));
+		m.flip.position.y -= S.crouch * S.gaitW;
+		m.root.updateMatrixWorld(true);
+
+		// Zancada con apoyos: cada tobillo a su sitio del ciclo, con la cadera ya escrita.
+		if (m.loco !== S.locoRef) {
+			// Clip nuevo (reposo ↔ andar ↔ correr ↔ sprint): la fase sigue donde iba y el paso y el apoyo se mezclan.
+			if (m.loco && strideId && S.locoRef && LC.Stride.Clips[S.locoRef.id]) m.loco.ph += S.frac * ANIM.Clips[strideId].duration;
+			S.gaitFrom = { step: S.gaitNow.step, duty: S.gaitNow.duty, frac: S.frac, moving: !!(S.locoRef && LC.Stride.Clips[S.locoRef.id]) }; S.gaitMix = 0; S.locoRef = m.loco;
+		}
+		if (m.loco) {
+			const real = strideId ? AR.stride(strideId, p.speed) : { step: 0, duty: 0.5 }, c = ANIM.Clips[m.loco.id];
+			S.frac = strideId ? (m.loco.ph % c.duration) / c.duration : S.frac;
+			S.gaitNow.step = real.step; S.gaitNow.duty = real.duty;
+			S.gaitMix = Math.min(1, S.gaitMix + dt / GAIT_MIX);
+		}
+		S.contact.L = S.contact.R = false;
+		if (S.gaitW > 0 && m.loco) {
+			const now = S.gaitNow, from = S.gaitMix < 1 ? S.gaitFrom : null, mix = AR.smooth(S.gaitMix), ph = S.frac;
+			const liftOf = (step) => LC.Stride.Lift * clamp(step / 1.2, 0.3, 1);
+			m.root.getWorldQuaternion(_q2); // el pie, plano: orientación del cuerpo en el mundo
+			for (const [i, sd] of [[0, 'L'], [1, 'R']]) {
+				const w = S.gaitW * Math.min(rigidWeight(stack['hip' + sd], layers, 'Zancada'), rigidWeight(stack['kn' + sd], layers, 'Zancada'));
+				if (w <= 0) continue;
+				const hip = j['hip' + sd], kn = j['kn' + sd], an = j['an' + sd], f = now.step > 0 ? AR.gaitFoot(ph + i * 0.5, now.duty) : [0, 0, true];
+				let fx = f[0] * now.step, fy = f[1] * liftOf(now.step);
+				S.contact[sd] = f[2] && !from && w >= 1; // pie de apoyo de verdad (para medir el patinaje)
+				if (from) { const g = from.step > 0 ? AR.gaitFoot((strideId && from.moving ? ph : from.frac) + i * 0.5, from.duty) : [0, 0, true]; fx = lerp(g[0] * from.step, fx, mix); fy = lerp(g[1] * liftOf(from.step), fy, mix); }
+				_v3.set(hip.position.x, G.ankleY + fy, -fx); m.root.localToWorld(_v3);
+				const r = limb(j.hips, hip, _v3, G.thigh, G.shin, -1, 0, _q1);
+				hip.quaternion.slerp(_q1, w); kn.quaternion.slerp(_q3.setFromAxisAngle(X_AX, -r.flex), w);
+				kn.getWorldQuaternion(_q1).invert().multiply(_q2).multiply(_q3.setFromAxisAngle(X_AX, -0.35 * fy / LC.Stride.Lift));
+				an.quaternion.slerp(_q1, w);
+			}
+		}
+		// Agarre: la manopla visible al punto de agarre del balón del simulador.
+		for (const sd of ['L', 'R']) {
+			const g = S.grip[sd], sh = j['sh' + sd], el = j['el' + sd];
+			g.w = clamp(g.w + (g.want ? 1 : -1) * (dt / LC.Grip.Blend), 0, 1);
+			const w = g.w * Math.min(rigidWeight(stack['sh' + sd], layers, 'Agarre'), rigidWeight(stack['el' + sd], layers, 'Agarre'));
+			if (g.want) {
+				g.point = g.point || new THREE.Vector3();
+				g.miss = gripPoint(m, G, sd, b, BR, g.point);
+				const r = limb(j.waist, sh, g.point, G.upper, G.lower, 1, (sd === 'L' ? -1 : 1) * LC.Grip.ElbowOut, g.q);
+				g.el = r.flex; g.miss = Math.max(g.miss, r.miss); g.kind = g.want;
+			}
+			if (w > 0) { sh.quaternion.slerp(g.q, w); el.quaternion.slerp(_q3.setFromAxisAngle(X_AX, g.el), w); }
+			if (!g.want && g.w <= 0) g.point = null;
+		}
+		// Recuperación: de la pose visible del ragdoll a la animada, en Recover.Blend s.
+		if (S.recover) {
+			const w = AR.recoverBlend(view.t - S.recover.at);
+			if (w >= 1) S.recover = null;
+			else for (const n of JOINTS) { _q1.copy(j[n].quaternion); j[n].quaternion.copy(S.recover.from[n]).slerp(_q1, w); }
+		}
+	}
+
+	const _syncBase = View.prototype.syncActors;
+	View.prototype.syncActors = function (dt) {
+		if (!LASTRE.on || !this.sim) return _syncBase.call(this, dt);
+		for (const p of this.sim.players) { const m = this.models.get(p); if (m) before(this, p, m, dt); }
+		_syncBase.call(this, dt);
+		for (const p of this.sim.players) { const m = this.models.get(p); if (m) after(this, p, m, dt); }
+	};
+
+	// ── Retraso extra: la punta llega después (dos articulaciones más en la lámina; aquí, la pieza se comba) ──
+	// Orejas de Turbo y branquias de Axo: un segundo muelle, más lento, sigue al de la pieza; lo que le falta por
+	// llegar dobla la malla hacia la punta (cizalla ∝ u², sin alargarla ni sacarla de la altura de la envolvente).
+	function buildTips(m, S) {
+		S.tips = [];
+		const kind = TIP_KIND[m.moldId];
+		if (!kind) return;
+		for (const E of S.entries) {
+			if (E.kind !== kind) continue;
+			m.root.updateMatrixWorld(true);
+			const inv = new THREE.Matrix4().copy(E.rot.matrixWorld).invert(), parts = [];
+			let len = 0;
+			E.rot.traverse((o) => {
+				if (!o.isMesh) return;
+				o.geometry = o.geometry.clone(); // la geometría puede estar compartida con la otra oreja o con otro muñeco
+				const pos = o.geometry.attributes.position, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), N = new THREE.Matrix3().setFromMatrix4(M).invert(), base = new Float32Array(pos.array), h = new Float32Array(pos.count);
+				for (let i = 0; i < pos.count; i++) { _v1.fromBufferAttribute(pos, i).applyMatrix4(M); h[i] = Math.max(0, _v1.y); len = Math.max(len, h[i]); }
+				parts.push({ pos, base, h, N });
+			});
+			for (const pt of parts) for (let i = 0; i < pt.h.length; i++) { const u = len > 1e-6 ? pt.h[i] / len : 0; pt.h[i] = u * u * len; }
+			S.tips.push({ E, parts, q: [0, 0, 0, 0], shown: [0, 0], len });
+		}
+	}
+	function tipLag(m, S, dt, on) {
+		if (!S.tips) buildTips(m, S);
+		for (const T of S.tips) {
+			// El muelle de la punta sigue al giro de la pieza (cabeceo y alabeo); la diferencia es su retraso.
+			AR.spring(T.q, 0, T.E.o.x, dt, TIP.f, TIP.z); AR.spring(T.q, 2, T.E.o.z, dt, TIP.f, TIP.z);
+			const dx = on ? clamp((T.q[0] - T.E.o.x) * TIP.gain, -TIP.max, TIP.max) : 0, dz = on && T.E.kind !== 'branquia' ? clamp((T.q[2] - T.E.o.z) * TIP.gain, -TIP.max, TIP.max) : 0;
+			if (Math.abs(dx - T.shown[0]) < 1e-4 && Math.abs(dz - T.shown[1]) < 1e-4) continue;
+			T.shown[0] = dx; T.shown[1] = dz;
+			for (const pt of T.parts) {
+				// Girar la punta dx alrededor de X la lleva a +Z; dz alrededor de Z, a −X (en el marco de la pieza).
+				_v1.set(-dz, 0, dx).applyMatrix3(pt.N);
+				const a = pt.pos.array, bs = pt.base;
+				for (let i = 0, k = 0; i < pt.h.length; i++, k += 3) { const u = pt.h[i]; a[k] = bs[k] + _v1.x * u; a[k + 1] = bs[k + 1] + _v1.y * u; a[k + 2] = bs[k + 2] + _v1.z * u; }
+				pt.pos.needsUpdate = true;
+			}
+		}
+	}
+	// Alas de Brasa: el pliegue llega después. La abertura visible sigue a la pedida con un muelle (al desplegarse
+	// rebota y se asienta) y, plegadas en el juego activo, los cambios de velocidad las entreabren un instante.
+	function wingLag(m, S, k, dt, active, springs) {
+		if (!WING_MOLD[m.moldId] || !springs) return k;
+		const W = S.wing || (S.wing = [k, 0]), L = m._la;
+		if (L && L.sense && dt > 0) W[1] += WING.kick * Math.min(SENSE_MAX, Math.abs(L.sense.acc[0]) + Math.abs(L.sense.acc[1]) + Math.abs(L.sense.acc[2])) * dt * 60 * (active ? 1 : 0.3);
+		AR.spring(W, 0, k, dt, WING.f, WING.z);
+		if (active) { if (W[0] > WING.maxPlay) { W[0] = WING.maxPlay; W[1] = Math.min(0, W[1]); } if (W[0] < 0) { W[0] = 0; W[1] = Math.max(0, W[1]); } }
+		return clamp(W[0], 0, 1);
+	}
+
+	// Sonda para las pruebas (tools/animtest_lastre.js): lo que se VE de un jugador este cuadro, en el mundo.
+	const _pv = new THREE.Vector3();
+	function probe(view, p) {
+		const m = view.models.get(p), S = lastreOf(m), G = S.geo, j = m.j, out = { src: Object.assign({}, S.src), q: {}, glove: {}, grip: {}, ankle: {}, state: p.state, lie: m.lie };
+		m.root.updateMatrixWorld(true);
+		const pt = (o, x, y, z) => { _pv.set(x, y, z); o.localToWorld(_pv); return [_pv.x, _pv.y, _pv.z]; };
+		for (const n of JOINTS) { const q = j[n].quaternion; out.q[n] = [q.x, q.y, q.z, q.w]; }
+		out.flip = [m.flip.rotation.x, m.flip.position.y];
+		for (const sd of ['L', 'R']) {
+			out.glove[sd] = pt(j['el' + sd], 0, G.gloveY, 0);
+			const g = S.grip[sd];
+			out.grip[sd] = g.point && g.want ? { p: [g.point.x, g.point.y, g.point.z], w: g.w, miss: g.miss, kind: g.want } : null;
+			out.ankle[sd] = pt(j['an' + sd], 0, 0, 0);
+		}
+		out.head = pt(m.headG, 0, 0, 0); out.neck = pt(j.neck, 0, 0, 0); out.hips = pt(j.hips, 0, 0, 0); out.chest = pt(j.waist, 0, 0, 0);
+		out.root = [p.x, p.y, p.z]; out.palm = G.palm; out.ankleY = G.ankleY; out.gaitW = S.gaitW; out.gaitMix = S.gaitMix; out.lieS = S.lie[0]; out.contact = { L: S.contact.L, R: S.contact.R };
+		out.headLag = S.head.slice(); out.ballast = S.bal.slice(); out.throwW = S.throw ? S.throw.w : 0;
+		return out;
 	}
 
 	// ── API para las pruebas (preview/tools/moldtest_anim.js) ─────────────────────────────────────────────
@@ -601,6 +1069,10 @@ const MOLD_ANIM = (() => {
 		secStep: (m, dt, t) => secondary(m, ensure(m), dt, t, 1),
 		earFade: (m, cam) => { const S = ensure(m); earFade(m, S, cam); return S.earMats ? S.earMats.map((mt) => mt.opacity) : []; },
 		LOW_END,
+		// [U-14] «Anima un juguete con lastre»: interruptor (para medir el antes), reglas y sonda de lo visible.
+		lastre: LASTRE, rules: AR, probe, lastreOf, throwPose, TIP_KIND, WING_MOLD, WING, TIP,
+		// Punto de agarre del simulador para la pose de este cuadro (vale con la capa apagada: es la referencia de la medida).
+		gripAt: (view, p, side) => { const m = view.models.get(p), S = lastreOf(m), o = new THREE.Vector3(); m.root.updateMatrixWorld(true); const miss = gripPoint(m, S.geo, side, view.sim.ball, BR, o); return { p: [o.x, o.y, o.z], miss }; },
 	};
 	if (typeof window !== 'undefined') window.__moldAnim = api;
 	return api;
