@@ -464,6 +464,9 @@ Config.Field = {
 	-- [U-09] «Quiero que solo exista el campo grande»: el mapa base (112 × 64, coordenadas del §3.23) se juega
 	-- siempre a escala 2 (224 × 128). Porterías, áreas, círculo central y Blanditos no se escalan.
 	PlayScale = 2,
+	-- [U-17] Separación entre estadios del mismo servidor, a lo largo de X (MatchService.allocateOrigin). La piel de
+	-- un estadio no puede pasar de la mitad de esta distancia (StadiumSkins.NeighbourMargin) o invadiría al vecino.
+	ArenaSpacing = 420,
 	-- [U-12] (30-nov) «Son muy pequeñas las canchas… el primer estadio, la mitad más de lo de ahorita; el otro, el doble
 	-- de largo y el doble de ancho. Las porterías, del mismo tamaño.» Dos canchas sobre el mismo mapa base:
 	-- Amplio = 1,5 × la actual (escala 3 → 336 × 192) y Gigante = 2 × la actual (escala 4 → 448 × 256).
@@ -3449,6 +3452,9 @@ Config.StadiumSkins = {
 	Template = { length = 112, width = 64 }, -- [PDF p. 3] tapiz de la plantilla: 112 × 64 con el pivote en su centro, y = 0
 	TriangleBudget = 45000, -- [encargo §6] por sede, contado DESPUÉS de repetir módulos
 	MaxMounted = 1, -- [PDF p. 18] un GLB activo por sede: cada cliente monta solo la piel de SU arena
+	-- [PROTO] Margen con el estadio vecino: una pieza de la plantilla que llegue a menos de 10 studs de la mitad de
+	-- Field.ArenaSpacing (un mar o una ciudad muy extensos, PDF p. 18) no se monta y se anota en los avisos.
+	NeighbourMargin = 10,
 	-- Ejes del archivo (Blender: +Z arriba, +Y = −Z del campo) → Roblox (Y arriba). Tomate queda en −X.
 	Axis = { x = { "x", 1 }, y = { "z", 1 }, z = { "y", -1 } },
 	-- Capas de la piel (PDF p. 18) y qué se hace con cada una al cambiar el tamaño de la cancha:

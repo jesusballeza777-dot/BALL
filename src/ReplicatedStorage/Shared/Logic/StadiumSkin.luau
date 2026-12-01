@@ -219,6 +219,11 @@ function StadiumSkin.budget(sede: string, L: number, W: number, cfg)
 	}
 end
 
+-- Hasta dónde puede llegar una pieza de la plantilla a lo largo de X sin invadir el estadio vecino.
+function StadiumSkin.reach(cfg): number
+	return cfg.Field.ArenaSpacing / 2 - cfg.StadiumSkins.NeighbourMargin
+end
+
 -- Operación de una capa por su nombre (nil si la capa no existe en el contrato).
 function StadiumSkin.layerOp(name: string, cfg): string?
 	for _, ly in cfg.StadiumSkins.Layers do
@@ -318,18 +323,23 @@ end
 ]]
 function StadiumSkin.phase(tl: Timeline, now: number, settle: number, cfg): (string, number, number)
 	local P = cfg.StadiumSkins.Presentation
-	if tl.fireAt >= tl.warnAt and now >= tl.fireAt then
+	local fired = tl.fireAt >= tl.warnAt -- el disparo conocido es el de este aviso (o no hubo aviso)
+	if fired and now >= tl.fireAt then
 		local t = now - tl.fireAt
 		if t <= settle then
 			return "disparo", t / settle, t
 		end
 		return "reposo", 0, 0
 	end
-	if tl.warnAt > tl.fireAt and now >= tl.warnAt then
+	if now >= tl.warnAt and tl.warnAt > -math.huge then
 		local t = now - tl.warnAt
+		local u = if tl.warnFor > 0 then clamp01(t / tl.warnFor) else 1
+		if fired then
+			return "aviso", u, t -- el disparo ya está fechado: el aviso dura hasta él
+		end
 		local limit = tl.warnFor + P.ExpireGrace
 		if t <= limit then
-			return "aviso", if tl.warnFor > 0 then clamp01(t / tl.warnFor) else 1, t
+			return "aviso", u, t
 		elseif t <= limit + P.FadeOut then
 			return "caduca", 1 - (t - limit) / P.FadeOut, t
 		end

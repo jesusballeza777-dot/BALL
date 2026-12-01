@@ -1872,6 +1872,9 @@ Config.Field = {
 	-- [U-09] «Quiero que solo exista el campo grande»: el mapa base (112 × 64, coordenadas del §3.23) se juega
 	-- siempre a escala 2 (224 × 128). Porterías, áreas, círculo central y Blanditos no se escalan.
 	PlayScale = 2,
+	-- [U-17] Separación entre estadios del mismo servidor, a lo largo de X (MatchService.allocateOrigin). La piel de
+	-- un estadio no puede pasar de la mitad de esta distancia (StadiumSkins.NeighbourMargin) o invadiría al vecino.
+	ArenaSpacing = 420,
 	-- [U-12] (30-nov) «Son muy pequeñas las canchas… el primer estadio, la mitad más de lo de ahorita; el otro, el doble
 	-- de largo y el doble de ancho. Las porterías, del mismo tamaño.» Dos canchas sobre el mismo mapa base:
 	-- Amplio = 1,5 × la actual (escala 3 → 336 × 192) y Gigante = 2 × la actual (escala 4 → 448 × 256).
@@ -4857,6 +4860,9 @@ Config.StadiumSkins = {
 	Template = { length = 112, width = 64 }, -- [PDF p. 3] tapiz de la plantilla: 112 × 64 con el pivote en su centro, y = 0
 	TriangleBudget = 45000, -- [encargo §6] por sede, contado DESPUÉS de repetir módulos
 	MaxMounted = 1, -- [PDF p. 18] un GLB activo por sede: cada cliente monta solo la piel de SU arena
+	-- [PROTO] Margen con el estadio vecino: una pieza de la plantilla que llegue a menos de 10 studs de la mitad de
+	-- Field.ArenaSpacing (un mar o una ciudad muy extensos, PDF p. 18) no se monta y se anota en los avisos.
+	NeighbourMargin = 10,
 	-- Ejes del archivo (Blender: +Z arriba, +Y = −Z del campo) → Roblox (Y arriba). Tomate queda en −X.
 	Axis = { x = { "x", 1 }, y = { "z", 1 }, z = { "y", -1 } },
 	-- Capas de la piel (PDF p. 18) y qué se hace con cada una al cambiar el tamaño de la cancha:
@@ -15241,6 +15247,11 @@ function StadiumSkin.budget(sede: string, L: number, W: number, cfg)
 	}
 end
 
+-- Hasta dónde puede llegar una pieza de la plantilla a lo largo de X sin invadir el estadio vecino.
+function StadiumSkin.reach(cfg): number
+	return cfg.Field.ArenaSpacing / 2 - cfg.StadiumSkins.NeighbourMargin
+end
+
 -- Operación de una capa por su nombre (nil si la capa no existe en el contrato).
 function StadiumSkin.layerOp(name: string, cfg): string?
 	for _, ly in cfg.StadiumSkins.Layers do
@@ -15340,18 +15351,23 @@ end
 ]]
 function StadiumSkin.phase(tl: Timeline, now: number, settle: number, cfg): (string, number, number)
 	local P = cfg.StadiumSkins.Presentation
-	if tl.fireAt >= tl.warnAt and now >= tl.fireAt then
+	local fired = tl.fireAt >= tl.warnAt -- el disparo conocido es el de este aviso (o no hubo aviso)
+	if fired and now >= tl.fireAt then
 		local t = now - tl.fireAt
 		if t <= settle then
 			return "disparo", t / settle, t
 		end
 		return "reposo", 0, 0
 	end
-	if tl.warnAt > tl.fireAt and now >= tl.warnAt then
+	if now >= tl.warnAt and tl.warnAt > -math.huge then
 		local t = now - tl.warnAt
+		local u = if tl.warnFor > 0 then clamp01(t / tl.warnFor) else 1
+		if fired then
+			return "aviso", u, t -- el disparo ya está fechado: el aviso dura hasta él
+		end
 		local limit = tl.warnFor + P.ExpireGrace
 		if t <= limit then
-			return "aviso", if tl.warnFor > 0 then clamp01(t / tl.warnFor) else 1, t
+			return "aviso", u, t
 		elseif t <= limit + P.FadeOut then
 			return "caduca", 1 - (t - limit) / P.FadeOut, t
 		end
@@ -20577,7 +20593,7 @@ local function allocateOrigin(): (Vector3, number)
 	end
 	usedOrigins[slot] = true
 	-- Estadios lejos del vestuario (que está en el origen) y separados entre sí.
-	return Vector3.new(1400 + slot * 420, 0, 0), slot
+	return Vector3.new(1400 + slot * Config.Field.ArenaSpacing, 0, 0), slot
 end
 
 --[[
@@ -31586,6 +31602,21 @@ local function axisScale(rot: CFrame, sx: number, sz: number): Vector3
 	return Vector3.new(f(rot.RightVector), f(rot.UpVector), f(rot.LookVector))
 end
 
+-- Extremos de una pieza a lo largo de X y de Z en el espacio de `pivot` (caja alineada con el campo).
+local function extents(inst: Instance, pivot: CFrame): (number, number, number, number)
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for _, p in parts(inst) do
+		local rel = pivot:ToObjectSpace(p.CFrame)
+		local s = p.Size
+		local r, u, l = rel.RightVector, rel.UpVector, rel.LookVector
+		local ex = (math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z) / 2
+		local ez = (math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z) / 2
+		minX, maxX = math.min(minX, rel.Position.X - ex), math.max(maxX, rel.Position.X + ex)
+		minZ, maxZ = math.min(minZ, rel.Position.Z - ez), math.max(maxZ, rel.Position.Z + ez)
+	end
+	return minX, maxX, minZ, maxZ
+end
+
 -- Deja una pieza como decoración pura: anclada, sin colisión, sin contacto, sin consulta y sin datos de juego.
 function SkinMount.sanitize(inst: Instance)
 	for _, d in inst:GetDescendants() do
@@ -31634,18 +31665,7 @@ function SkinMount.check(template: Instance, cfg, yaw: number?)
 		return { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, reason = "" }
 	end
 	local pivot = pivotOf(template, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw or 0), 0)
-	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
-	for _, p in parts(campo) do
-		local rel = pivot:ToObjectSpace(p.CFrame)
-		local rot = rotationOf(rel)
-		-- Media extensión de la pieza en los ejes del campo.
-		local s = p.Size
-		local r, u, l = rot.RightVector, rot.UpVector, rot.LookVector
-		local ex = (math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z) / 2
-		local ez = (math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z) / 2
-		minX, maxX = math.min(minX, rel.Position.X - ex), math.max(maxX, rel.Position.X + ex)
-		minZ, maxZ = math.min(minZ, rel.Position.Z - ez), math.max(maxZ, rel.Position.Z + ez)
-	end
+	local minX, maxX, minZ, maxZ = extents(campo, pivot)
 	if minX == math.huge then
 		return { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, reason = "" }
 	end
@@ -31831,6 +31851,13 @@ function SkinMount.mount(arena: Instance, template: Instance?, origin: CFrame, p
 			local count = 0
 			for _, piece in layer:GetChildren() do
 				if not (piece:IsA("BasePart") or piece:IsA("Model") or piece:IsA("Folder")) then
+					continue
+				end
+				-- Una pieza tan extensa que llegaría al estadio vecino no se monta (se anota para partirla o cambiarla
+				-- por un telón).
+				local x0, x1 = extents(piece, pivot)
+				if x0 ~= math.huge and math.max(math.abs(x0), math.abs(x1)) > SS.reach(cfg) then
+					table.insert(mounted.stats.warnings, "invade_vecina:" .. piece.Name)
 					continue
 				end
 				local piecePivot = pivotOf(piece)

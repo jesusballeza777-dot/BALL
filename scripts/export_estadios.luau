@@ -177,5 +177,54 @@ local manifest = {
 	sedes = sedes,
 }
 
+-- Muestras de la línea de tiempo y de las poses para comprobar que la vista previa (JS) dibuja lo mismo que Roblox
+-- (tools/arte/paridad_sedes.js). Un ciclo de ola (aviso de 3 s) y uno de fuelle (aviso de 2 s), con y sin disparo.
+local function samples(node: string, warnFor: number, fires: boolean, static: boolean)
+	local tl = SS.newTimeline()
+	SS.onWarn(tl, 100, warnFor)
+	if fires then
+		SS.onFire(tl, 100 + warnFor)
+	end
+	local settle = SS.settleOf(node, Config)
+	local out = {}
+	for i = 0, 140 do
+		local now = 99.5 + i * 0.05
+		local state, u, t = SS.phase(tl, now, settle, Config)
+		local a, b
+		if node == "Ola" then
+			a, b = SS.olaPose(state, u, t, Config, static)
+		else
+			a, b = SS.fuellePose(state, u, t, Config, static)
+		end
+		table.insert(out, { now = now, state = state, a = a, b = b })
+	end
+	return out
+end
+local flags = {}
+for i = 0, 40 do
+	table.insert(flags, { now = i * 0.05, angle = SS.banderinAngle(i * 0.05, Config) })
+end
+local poses = {
+	generado_con = "lune run scripts/export_estadios.luau",
+	nota = "a/b = cresta (studs) y espuma (0-1) para la ola; longitud (1 = reposo) y brillo (0-1) para el fuelle",
+	aviso_en = 100,
+	casos = {
+		{ nodo = "Ola", aviso_s = 3, dispara = true, quieto = false, muestras = samples("Ola", 3, true, false) },
+		{ nodo = "Ola", aviso_s = 3, dispara = false, quieto = false, muestras = samples("Ola", 3, false, false) },
+		{ nodo = "Ola", aviso_s = 3, dispara = true, quieto = true, muestras = samples("Ola", 3, true, true) },
+		{ nodo = "Fuelle", aviso_s = 2, dispara = true, quieto = false, muestras = samples("Fuelle", 2, true, false) },
+		{
+			nodo = "Fuelle",
+			aviso_s = 2,
+			dispara = false,
+			quieto = false,
+			muestras = samples("Fuelle", 2, false, false),
+		},
+		{ nodo = "Fuelle", aviso_s = 2, dispara = true, quieto = true, muestras = samples("Fuelle", 2, true, true) },
+	},
+	banderin = flags,
+}
+fs.writeFile("docs/estadios/poses_referencia.json", serde.encode("json", poses, false) .. "\n")
+
 fs.writeFile("docs/estadios/manifiesto.json", serde.encode("json", manifest, true) .. "\n")
 print("docs/estadios/manifiesto.json · " .. #S.Sedes .. " sedes · Config " .. Config.VERSION)

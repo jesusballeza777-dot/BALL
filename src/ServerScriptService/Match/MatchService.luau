@@ -206,7 +206,7 @@ local function allocateOrigin(): (Vector3, number)
 	end
 	usedOrigins[slot] = true
 	-- Estadios lejos del vestuario (que está en el origen) y separados entre sí.
-	return Vector3.new(1400 + slot * 420, 0, 0), slot
+	return Vector3.new(1400 + slot * Config.Field.ArenaSpacing, 0, 0), slot
 end
 
 --[[

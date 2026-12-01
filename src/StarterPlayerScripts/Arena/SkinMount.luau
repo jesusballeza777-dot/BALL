@@ -87,6 +87,21 @@ local function axisScale(rot: CFrame, sx: number, sz: number): Vector3
 	return Vector3.new(f(rot.RightVector), f(rot.UpVector), f(rot.LookVector))
 end
 
+-- Extremos de una pieza a lo largo de X y de Z en el espacio de `pivot` (caja alineada con el campo).
+local function extents(inst: Instance, pivot: CFrame): (number, number, number, number)
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for _, p in parts(inst) do
+		local rel = pivot:ToObjectSpace(p.CFrame)
+		local s = p.Size
+		local r, u, l = rel.RightVector, rel.UpVector, rel.LookVector
+		local ex = (math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z) / 2
+		local ez = (math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z) / 2
+		minX, maxX = math.min(minX, rel.Position.X - ex), math.max(maxX, rel.Position.X + ex)
+		minZ, maxZ = math.min(minZ, rel.Position.Z - ez), math.max(maxZ, rel.Position.Z + ez)
+	end
+	return minX, maxX, minZ, maxZ
+end
+
 -- Deja una pieza como decoración pura: anclada, sin colisión, sin contacto, sin consulta y sin datos de juego.
 function SkinMount.sanitize(inst: Instance)
 	for _, d in inst:GetDescendants() do
@@ -135,18 +150,7 @@ function SkinMount.check(template: Instance, cfg, yaw: number?)
 		return { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, reason = "" }
 	end
 	local pivot = pivotOf(template, S.PivotMarker) * CFrame.Angles(0, math.rad(yaw or 0), 0)
-	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
-	for _, p in parts(campo) do
-		local rel = pivot:ToObjectSpace(p.CFrame)
-		local rot = rotationOf(rel)
-		-- Media extensión de la pieza en los ejes del campo.
-		local s = p.Size
-		local r, u, l = rot.RightVector, rot.UpVector, rot.LookVector
-		local ex = (math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z) / 2
-		local ez = (math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z) / 2
-		minX, maxX = math.min(minX, rel.Position.X - ex), math.max(maxX, rel.Position.X + ex)
-		minZ, maxZ = math.min(minZ, rel.Position.Z - ez), math.max(maxZ, rel.Position.Z + ez)
-	end
+	local minX, maxX, minZ, maxZ = extents(campo, pivot)
 	if minX == math.huge then
 		return { ok = true, length = 0, width = 0, centerX = 0, centerZ = 0, reason = "" }
 	end
@@ -332,6 +336,13 @@ function SkinMount.mount(arena: Instance, template: Instance?, origin: CFrame, p
 			local count = 0
 			for _, piece in layer:GetChildren() do
 				if not (piece:IsA("BasePart") or piece:IsA("Model") or piece:IsA("Folder")) then
+					continue
+				end
+				-- Una pieza tan extensa que llegaría al estadio vecino no se monta (se anota para partirla o cambiarla
+				-- por un telón).
+				local x0, x1 = extents(piece, pivot)
+				if x0 ~= math.huge and math.max(math.abs(x0), math.abs(x1)) > SS.reach(cfg) then
+					table.insert(mounted.stats.warnings, "invade_vecina:" .. piece.Name)
 					continue
 				end
 				local piecePivot = pivotOf(piece)

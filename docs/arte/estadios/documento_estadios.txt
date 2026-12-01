@@ -1,0 +1,720 @@
+TRAPOBALL / DIRECCIÓN DE ARTE                                                           DOSSIER DE PRODUCCIÓN
+
+
+
+
+ESTADIOS
+Biblia de modelado y producción 3D
+
+
+
+
+ S-01 PLAYA                                               S-02 NIEVE          S-03 TEJADO
+
+
+
+Tres canchas de competición construidas como juguetes textiles. Modelos editables, vistas del modelo,
+movimiento y guía para incorporarlos al juego.
+
+
+EDICIÓN DE ESTADIOS / PARA ARTE, ANIMACIÓN Y DESARROLLO
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                           GUÍA DE LECTURA
+
+
+
+
+Qué contiene esta entrega
+Elige la vista según la decisión que tengas que tomar. El archivo fuente, la escena exportada y la prueba en el motor responden a preguntas diferentes.
+
+
+ Capítulo                                       Contenido                                                                                     Páginas
+
+ Campo común                                    Medidas reglamentarias, escalas y anclajes                                                    03
+
+
+ Playa                                          Referencia, construcción, movimiento y ficha funcional                                        04–07
+
+
+ Nieve                                          Referencia, construcción, movimiento y ficha funcional                                        08–11
+
+
+ Tejado                                         Referencia, construcción, movimiento y ficha funcional                                        12–15
+
+
+ Integración y auditoría                        Materiales, exportaciones medidas, pruebas y fuentes                                          16–19
+
+
+ Encargo para Claude Code                       Prompt completo. Copia editable en el mismo paquete                                           20–22
+
+
+
+
+Cómo leer las imágenes                                                                       Estado de producción
+Los conceptos son las tres imágenes originales del proyecto. Las demás                       Las seis exportaciones GLB se reabrieron y midieron. Las capturas en
+vistas de cada sede proceden de las escenas Blender entregadas. Los PNG                      Roblox, los tiempos de cuadro en dispositivos físicos y la aprobación
+individuales conservan sus dimensiones de salida.                                            visual dentro de una partida son verificaciones de integración
+                                                                                             pendientes.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                         ESTADIOS / 02
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                    CONTRATO DEL CAMPO
+
+
+
+
+Primero, las medidas de la jugada
+Un Blandito mide 6 studs y el balón tiene 8 de diámetro. El larguero queda a 3.5 Blanditos del suelo. Esta relación explica por qué las porterías del modelo
+se ven mayores que en los conceptos.
+
+
+   ALZADO / BOCA LIBRE                                                            SECCIÓN / DETRÁS DE LA LÍNEA DE GOL
+                                                                                  El balón entero debe cruzar el plano de gol.
+
+
+
+
+                                                                  21
+                                40 studs
+
+
+
+                                                                                                                                        marco 6
+
+      Balón de 8 studs · poste físico de 1 stud                                                                                         red 9 studs
+
+
+
+
+ Elemento                         Dimensión de la plantilla                            Decisión para la integración
+
+ Tapiz y áreas                    112 × 64. Área de 64 × 14.                           Centro del tapiz a cota cero. Tomate defiende −X.
+
+
+ Pared y techo                    6 y 40 studs de altura.                              Las consultas y los agarres dependen de la estructura nativa.
+
+
+ Escala de partido                Amplio 336 × 192 · Gigante 448 × 256.                Repetir los módulos. Conservar el tamaño de gol y jugador.
+
+
+ Colchonetas                      4 unidades de 9 × 1.2 × 7.                           En la base, centros X ±28 y Z ±18. Alinear con las físicas.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                         ESTADIOS / 03
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                  S-01 / PLAYA · DIRECCIÓN DE ARTE
+
+
+
+
+El club de las mareas
+Arena de sarga, hamacas de lona y una ola que se puede leer desde la otra banda.
+
+
+
+  CONCEPTO ORIGINAL                                                               RENDER DEL MODELO 3D
+
+
+
+
+La firma de Playa                                                               Ajustes frente al concepto
+La sombrilla marca la escala de juguete. Sus gajos alternan lona cruda,         La referencia concentra hamacas y ondas en primer plano. La versión
+mostaza, verde mar y coral. La franja arena separa esas piezas del campo y      jugable abre una portería de 40 × 21 y reserva el borde de seis studs para
+deja que la silueta del balón recorte sobre un plano tranquilo.                 los agarres. La espuma está construida con cordones que proyectan su
+                                                                                propia sombra.
+
+
+
+     Arena #DDB887                     Menta #53B9AA              Mar #318A97                      Coral #B95346                    Sol #D5A54F
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                ESTADIOS / 04
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                 S-01 / PLAYA · ARQUITECTURA
+
+
+
+
+La cancha y su entorno
+Vista de conjunto y planta del modelo. Los módulos de las gradas, el suelo, las porterías y el fondo se pueden seleccionar por separado.
+
+
+
+   GENERAL                                                                                           CENITAL
+
+
+
+
+                                                                                                   Mapa (x,z): torres en (4,4), (108,4), (4,60), (108,60), radio
+                                                                                                   3. Bandas z = 0–8 y 56–64. La respuesta del balón y el
+                                                                                                   estado Tambaleo proceden del servidor.
+
+
+
+
+La hilera de hamacas se organiza en módulos de 16 studs. Una segunda grada rodea los fondos de la portería. El mar, las
+palmeras y las casetas ocupan el último plano.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                ESTADIOS / 05
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                 S-01 / PLAYA · DESPIECE
+
+
+
+
+Lo que se ve a altura de jugador
+Tres cámaras del modelo muestran la boca de gol, la pieza que distingue la sede y la construcción de sus gradas o su fachada.
+
+
+
+
+Portería de entrenamiento                           Cuatro torres con flotador                           Cómo se sostiene una hamaca
+
+
+Postes acolchados, anillas en relieve, paños de     Cuerpo cilíndrico, dos bandas cosidas, salvavidas    Dos patas cruzadas de madera forman una X. La
+red y travesaño. Las franjas identifican el lado    con relieve y pérgola. En las cuatro esquinas la     lona tiene dos pendientes y franjas paralelas al
+del equipo. Comprueba el agarre desde el suelo      estructura se conserva como referencia de            asiento. Los gajos de la sombrilla convergen en
+y colgado del poste.                                agarre. Comprueba la orientación del flotador a      un remate de cobre. Las figuras del fondo son
+                                                    altura de manopla.                                   palmeras de hoja textil y casetas de playa.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                             ESTADIOS / 06
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                              S-01 / PLAYA · ANIMACIÓN
+
+
+
+
+Ola de cordón
+Fotogramas tomados de la escena editable. La demostración usa 24 fotogramas por segundo y dura 2 s entre su primera y última clave.
+
+
+
+   F 01                                                  F 13                                             F 37
+
+
+
+
+Reposo de la cresta                                   Máxima elevación                                 Salida y asentamiento
+0,000 s                                               0,500 s                                          1,500 s
+
+
+
+
+Del clip al partido                                                           Sonido y lectura
+La cresta del modelo sube 0.56 studs, cede y recupera su cota inicial. El     Bocina corta en el aviso y roce grave de lona al pasar la cresta. Reserva la
+borde del campo permanece en su sitio. Durante la partida, las dos            estela y el sonido fuerte para el disparo de la arena activa.
+bandas de ocho studs comparten el aviso de 3 s y el disparo cada 30 s.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                            ESTADIOS / 07
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                       S-02 / NIEVE · DIRECCIÓN DE ARTE
+
+
+
+
+El valle de los edredones
+La cancha se lee como un edredón marfil. El círculo de hielo es la única superficie satinada del juego de materiales invernales.
+
+
+
+  CONCEPTO ORIGINAL                                                                   RENDER DEL MODELO 3D
+
+
+
+
+La firma de Nieve                                                                   Ajustes frente al concepto
+Las gradas se componen de cojines azul humo, marfil y gris. Sus costuras            El concepto muestra bordados muy densos alrededor de la cancha. El
+forman surcos que captan la luz. Las montañas repiten esos pliegues a otra          modelo concentra los copos en las gradas y simplifica las montañas en
+escala y recortan la silueta de las dos bandas.                                     paños cosidos. La línea de saque y el límite del hielo tienen radios distintos
+                                                                                    y deben distinguirse desde arriba.
+
+
+
+     Nieve #E8E0CF                     Hielo #9ECFDB                Denim #557799                       Humo #A3B1C4                     Borrega #FEF0DE
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                     ESTADIOS / 08
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                 S-02 / NIEVE · ARQUITECTURA
+
+
+
+
+La cancha y su entorno
+Vista de conjunto y planta del modelo. Los módulos de las gradas, el suelo, las porterías y el fondo se pueden seleccionar por separado.
+
+
+
+   GENERAL                                                                                           CENITAL
+
+
+
+
+                                                                                                   Mapa (x,z): centro (56,32), hielo de radio 18 y círculo de
+                                                                                                   saque de radio 14. Muñecos en (5,5), (107,5), (5,59),
+                                                                                                   (107,59). Mantén los coeficientes del servidor durante
+                                                                                                   el cambio de material visual.
+
+
+
+
+El disco satinado ocupa el centro de la cancha. Los muñecos fijan las cuatro esquinas, las gradas envuelven la pista y los dos
+cordones de montaña cierran la composición.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                              ESTADIOS / 09
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                  S-02 / NIEVE · DESPIECE
+
+
+
+
+Lo que se ve a altura de jugador
+Tres cámaras del modelo muestran la boca de gol, la pieza que distingue la sede y la construcción de sus gradas o su fachada.
+
+
+
+
+Portería de entrenamiento                           El guardián de la esquina                             El edredón como graderío
+
+
+Postes acolchados, anillas en relieve, paños de     Dos piezas de relleno, nariz de tela ocre,            Cada grada tiene tres niveles sobre una base
+red y travesaño. Las franjas identifican el lado    bufanda de punto y gorro con pompón. El bulto         gris. Los cojines se comprimen donde se unen, y
+del equipo. Comprueba el agarre desde el suelo      mayor queda abajo. Los cuatro muñecos se              el copo se levanta sobre la cara superior. La
+y colgado del poste.                                alinean con las estructuras agarrables, cada una      línea de cumbres divide el cielo para producir
+                                                    de radio 2.                                           profundidad sin saturar la pista.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                 ESTADIOS / 10
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                              S-02 / NIEVE · ANIMACIÓN
+
+
+
+
+La señal que permanece fija
+Fotogramas tomados de la escena editable. La demostración usa 24 fotogramas por segundo y dura 2 s entre su primera y última clave.
+
+
+
+   F 01                                               F 13                                                F 37
+
+
+
+
+Banderín en reposo                                 Giro de 6.3°                                        Giro inverso de 5.2°
+0,000 s                                            0,500 s                                             1,500 s
+
+
+
+
+Del clip al partido                                                           Sonido y lectura
+El banderín de esquina mueve su extremo en un bucle de 2 s. En el centro,     Propuesta de mezcla: ambiente de viento bajo en las gradas y
+el límite del disco sigue visible durante todo el partido. El cambio de       deslizamiento de tela al entrar al hielo. Usa la transición real de zona y
+tracción se comunica con la diferencia de brillo y el contorno.               conserva el silencio del disco en reposo.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                             ESTADIOS / 11
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                       S-03 / TEJADO · DIRECCIÓN DE ARTE
+
+
+
+
+La azotea del sastre
+Un partido nocturno encima de un taller encendido. A nivel de calle se leen las ventanas. Desde la cancha se reconocen el botón marcador y los fuelles.
+
+
+
+  CONCEPTO ORIGINAL                                                                     RENDER DEL MODELO 3D
+
+
+
+
+La firma de Tejado                                                                    Ajustes frente al concepto
+El cuero teñido de los fuelles, las costillas de las marquesinas y los arcos          El concepto utiliza un contraluz nocturno intenso y mucha ornamentación
+ámbar dibujan el taller desde tres distancias. El tapiz cálido recibe más luz         de fachada. El modelo mantiene la arquería, los bancos y el fuelle de
+que los bloques de la ciudad, para que el balón mantenga una silueta                  acordeón, con bloques de ciudad escalonados. En Studio hay que calibrar
+limpia.                                                                               el brillo desde ambos fondos de portería.
+
+
+
+     Noche #34445A                     Ciruela #803D49                Cobre #B67C48                     Ámbar #EAC479                     Pizarra #665D69
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                       ESTADIOS / 12
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                 S-03 / TEJADO · ARQUITECTURA
+
+
+
+
+La cancha y su entorno
+Vista de conjunto y planta del modelo. Los módulos de las gradas, el suelo, las porterías y el fondo se pueden seleccionar por separado.
+
+
+
+   GENERAL                                                                                           CENITAL
+
+
+
+
+                                                                                                   Mapa (x,z): A sale de (28,3) hacia (80,44). B sale de
+                                                                                                   (84,61) hacia (32,20). Chorro de ancho 6 y diana de
+                                                                                                   radio 4. Los cuatro remates de bobina envuelven dos
+                                                                                                   antenas y dos chimeneas funcionales.
+
+
+
+
+Las marquesinas enmarcan las bandas largas. La fachada tiene altura por debajo de la rasante, lo que permite una toma de
+llegada desde la calle sin introducir obstáculos sobre la pista.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                              ESTADIOS / 13
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                  S-03 / TEJADO · DESPIECE
+
+
+
+
+Lo que se ve a altura de jugador
+Tres cámaras del modelo muestran la boca de gol, la pieza que distingue la sede y la construcción de sus gradas o su fachada.
+
+
+
+
+Portería de entrenamiento                           Un fuelle que apunta a su diana                       Un taller bajo las gradas
+
+
+Postes acolchados, anillas en relieve, paños de     El acordeón alterna pliegues oscuros y rojos          Los arcos llevan moldura de madera y
+red y travesaño. Las franjas identifican el lado    sobre un zócalo fijo. Su eje sigue la diagonal de     montantes radiales ante un paño ámbar. Por
+del equipo. Comprueba el agarre desde el suelo      la jugada, con la boquilla sobresaliendo hacia el     encima se apilan hileras de cojines bajo
+y colgado del poste.                                campo. El disparo se lee en la expansión del          marquesinas plegadas. La ciudad del fondo tiene
+                                                    propio objeto.                                        ventanas pequeñas, con menos contraste que
+                                                                                                          las del primer plano.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                              ESTADIOS / 14
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                             S-03 / TEJADO · ANIMACIÓN
+
+
+
+
+Los dos fuelles, un solo disparo
+Fotogramas tomados de la escena editable. La demostración usa 24 fotogramas por segundo y dura 2 s entre su primera y última clave.
+
+
+
+   F 01                                                 F 22                                            F 25
+
+
+
+
+Longitud en reposo                                    Compresión a 78 %                              Expansión a 109 %
+0,000 s                                               0,875 s                                        1,000 s
+
+
+
+
+Del clip al partido                                                           Sonido y lectura
+La base permanece inmóvil. Los pliegues se acortan sobre el eje local y       Propuesta de mezcla: silbido previo y golpe breve de acordeón de tela.
+recuperan su longitud. Los dos cañones comparten aviso de 2 s y evento        Un aro en la boquilla puede acompañar cada disparo. La trayectoria y la
+cada 20 s. El giro de 180° conserva la equivalencia de las dos diagonales.    llegada deben permanecer visibles con las partículas desactivadas.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                         ESTADIOS / 15
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                            PRODUCCIÓN / MATERIALES
+
+
+
+
+Una biblioteca de telas para tres estadios
+Las teselas incluyen albedo y normal tangente. La rugosidad cambia según el material. La madera aparece en los elementos de soporte y los tejidos ocupan
+las zonas blandas.
+
+
+
+
+Sarga de arena                             Punto de grada                              Hielo satinado                               Madera del taller
+Mezcla de hilos en dos direcciones.        Relieve suave entre lazadas azules.         Huella de hilo fina y brillo contenido.      Veta orientada a lo largo del soporte.
+
+
+
+ Familia                                        Rugosidad              Uso en Studio
+
+ Sarga y punto                                  0.87                   Albedo sRGB y normal de datos. Conserva el tamaño de hilo al repetir el tapiz.
+
+
+ Soportes de madera                             0.53                   Unifica por material y sector. Orienta la veta en el sentido de la pieza.
+
+
+ Hielo satinado                                 0.36                   Preserva el contraste del contorno y la lectura de la línea de saque.
+
+
+ Luz ámbar                                      Color miel             Compara emisión y exposición en Tejado. Perfila la fachada con luz rasante.
+
+
+Mapas maestros de 384 px, versiones móviles embebidas de 256 px y mapas constantes de rugosidad y metalicidad en Mapas/Valores_PBR.
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                              ESTADIOS / 16
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                            PRODUCCIÓN / EXPORTACIÓN
+
+
+
+
+Cuánto cuesta cada modelo
+Medición sobre los índices triangulados del GLB entregado. El presupuesto de 45 000 triángulos pertenece al código del preview de TRAPOBALL. El tiempo
+de cuadro depende también de materiales, sombras y cantidad de instancias.
+
+
+ Sede                           Versión                               Triángulos                  Mallas              Máx. por malla                  Canales
+
+ Playa                          Alta · referencia                     283 234                     477                 15 400                          4
+
+
+ Playa                          Móvil · partido                       36 679                      150                 3 740                           4
+
+
+ Nieve                          Alta · referencia                     375 568                     301                 15 400                          2
+
+
+ Nieve                          Móvil · partido                       41 684                      130                 4 264                           2
+
+
+ Tejado                         Alta · referencia                     357 280                     543                 15 400                          4
+
+
+ Tejado                         Móvil · partido                       36 701                      168                 3 356                           4
+
+
+
+
+  PLAYA / GLB MÓVIL                                          NIEVE / GLB MÓVIL                                          TEJADO / GLB MÓVIL
+
+
+
+
+En los renders inferiores se ve la malla móvil reimportada. Cada GLB conserva un clip de 2 s. El ZIP incluye tres GIF para verlo sin abrir Blender y un registro de
+mediciones y hashes en Produccion/mediciones.json.
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                             ESTADIOS / 17
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                          PRODUCCIÓN / ROBLOX
+
+
+
+
+Montaje en una arena real
+El constructor nativo ya crea suelo, límites, agarres y redes. Monta el arte alrededor de ese contrato y utiliza el objeto de arena como propietario de todas
+las instancias, efectos y conexiones.
+
+
+ Paso                        Decisión de montaje                                                     Cómo comprobarlo
+
+ 1 Importar                  Importar el GLB móvil en una copia de Studio. Revisar avisos y          Medir el tapiz, los dos postes y su separación en el motor.
+                             separar el fondo lejano del perímetro.
+
+
+
+ 2 Anclar                    Usar el centro del tapiz como pivote explícito. Reubicar submodelos     En la plantilla base, cada línea de gol está a 56 studs del centro.
+                             según Produccion/anclajes.json.
+
+
+
+ 3 Adaptar                   Colocar una piel en Deco. Estirar superficie y UV por separado.         Comparar ambas bandas. Mantener el tamaño de agarres,
+                             Repetir gradas por sectores.                                            colchonetas y porterías.
+
+
+
+ 4 Sincronizar               Escuchar los eventos de la instancia activa. Asociar por nombre Ola_,   Destruir la arena durante un aviso. La siguiente debe abrirse limpia.
+                             Fuelle_ y Banderin_.
+
+
+
+ 5 Perfilar                  Un GLB activo por sede. Combinar sólo piezas estáticas que              Recontar triángulos tras repetir módulos. Perfilar móvil durante juego
+                             compartan sector y material.                                            y evento.
+
+
+
+
+Jerarquía propuesta en Studio: Estadio > Deco > Piel > Campo, Metas, Gradas, Telón y Animados. Reserva en Grabbables las piezas originales etiquetadas. Un
+fondo oceánico o urbano muy extenso puede requerir sustitución por un telón o división en sectores.
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                              ESTADIOS / 18
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                         PRODUCCIÓN / CONTROL DE CALIDAD
+
+
+
+
+Qué se comprobó y qué falta medir
+Las pruebas de archivo reproducen el lado de producción. La validación de jugabilidad comienza al colocar el arte en una versión concreta del juego.
+
+
+
+ Estado                     Control                                             Evidencia o criterio
+
+ Comprobado                 6 GLB reabiertos en Blender                         Índices, UV, normales, mapas embebidos, canales animados y tapiz de 112 × 64.
+
+
+
+ Comprobado                 3 escenas editables con materiales                  Cámaras generales, detalles y fotogramas se renderizaron desde las tres escenas.
+
+
+
+ Comprobado                 Alineación documental                               Medidas cotejadas con Config. Se midieron los postes, las cuatro colchonetas y los
+                                                                                anclajes temáticos en Blender.
+
+
+ En Studio                  Fidelidad y colisión                                Comparar tres cámaras por sede. Probar agarre de postes, tiro al larguero, cruce
+                                                                                completo del balón y rebote.
+
+
+ En dispositivo             Partida 4 contra 4                                  Registrar p50/p95 por cuadro, memoria y picos de aviso/disparo. Repetir en ambos
+                                                                                tamaños y desde los dos equipos.
+
+
+
+Fuentes de implementación
+Repositorio entregado                                                                  Documentación oficial de Roblox
+
+Config.luau · StadiumDefinition.luau · ArenaBuilder.luau · Match.luau ·                Importer · flujo de importación
+preview/src/05m_estadios.js. Se priorizaron los valores ejecutables sobre los          PBR textures · mapas de superficie
+comentarios históricos de portería.                                                    MicroProfiler · tiempos de cuadro
+                                                                                       General specifications · geometría
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                          ESTADIOS / 19
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                       INTEGRACIÓN / CLAUDE CODE · FABLE
+
+
+
+
+Prompt de implementación · 1 de 3
+Lee este encargo con el repositorio de TRAPOBALL y el directorio ESTADIOS_TRAPOBALL disponibles. Actúa como responsable de entornos 3D y
+programador de presentación de Roblox. Implementa Playa, Nieve y Tejado sobre el flujo normal de creación de partidas del proyecto. Entrega cambios
+revisables, pruebas y capturas. El objetivo visual es que se reconozca cada estadio desde la cámara de partido y que la colisión coincida con lo que el
+jugador ve y toca.
+
+1. Abre las fuentes y fija una línea base                                           2. Integra una primera cancha completa
+Lee las instrucciones del repositorio, su proyecto de Rojo, Config.Field,           Empieza por Playa. Importa Playa_Movil.glb en una copia de trabajo con el
+Config.Stadiums, StadiumDefinition, ArenaBuilder.build y stepHazards en             Importer de Studio. Mide el tapiz y la distancia entre postes en studs. Usa la
+Match.luau. Identifica quién recibe hazardWarn y hazard, quién crea cada arena,     unidad y los ejes que reproduzcan el tapiz base de 112 × 64. Marca un pivote fijo
+quién destruye sus recursos y qué rama se usa realmente en producción.              en el centro de la superficie a cota cero. Coloca dos sondas en los centros de las
+Inspecciona también preview/src/05m_estadios.js y la selección de tamaños del       porterías y verifica su orientación con Tomate en −X y Cielo en +X. En Blender,
+preview. Anota la revisión del código y si el preview y Roblox resuelven la misma   +Z es arriba y +Y corresponde a −Z del campo. El centro de la caja que contiene
+escala. Captura el estado previo de cada pista con la misma cámara que usarás       el mar o la ciudad puede quedar muy lejos del centro de la cancha.
+después.
+                                                                                    Crea un registro de nombres de estadio, modelos y módulos con IDs reales o
+Examina cada PNG de Referencia, las vistas General, Porteria, Taller,               referencias locales verificadas. Si el entorno carece de acceso a Studio o de
+Construccion y Tribuna de Renders, y Produccion/mediciones.json. Abre los GLB       permiso para cargar activos, completa el adaptador, las pruebas disponibles y el
+y comprueba sus hashes. Usa los BLEND si necesitas separar módulos por              manifiesto con los campos pendientes explícitos. Identifica el paso manual que
+material o reajustar un pivote. Conserva una comparación con tres columnas          falta. Los assets requieren el propietario o grupo correcto. Conserva los
+por estadio: concepto, render del modelo entregado y captura real del motor.        nombres internos o un mapa de equivalencias auditado.
+Anota las diferencias que persistan.
+                                                                                    Monta una sola piel por instancia de arena. Separa el modelo físico existente de
+                                                                                    los módulos visuales en Deco. Las mallas decorativas irán ancladas y con
+                                                                                    CanCollide, CanTouch y CanQuery desactivados. Usa el mismo anclaje de Config
+                                                                                    para las piezas estáticas y el pivote local remapeado para las animadas. Mantén
+                                                                                    las etiquetas TB_Grabbable y TB_Floor, las consultas del balón, las paredes, los
+                                                                                    rebotes, el plano de gol, las redes y las cuatro colchonetas existentes. Si queda
+                                                                                    un duplicado visible, modifica solo su presentación y verifica primero sus
+                                                                                    propiedades funcionales.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                       ESTADIOS / 20
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                        INTEGRACIÓN / CLAUDE CODE · FABLE
+
+
+
+
+Prompt de implementación · 2 de 3
+Continuación del encargo. El archivo Markdown incluido reúne los seis apartados en un único texto copiable.
+
+
+
+3. Reconstruye el campo al tamaño activo                                             4. Conserva el relato de cada sede
+Lee las dimensiones efectivas de cada instancia. El paquete usa la plantilla base.   Playa requiere arena de sarga, oleaje de cordón, cuatro torres con salvavidas,
+En el código estudiado, Amplio y Gigante se definen como 336 × 192 y 448 ×           terrazas de hamacas, sombrillas por gajos y palmeras textiles en el fondo. Nieve
+256, y también existe PlayScale 2. Comprueba qué ruta lo aplica. Estira              requiere cancha marfil, hielo circular satinado, cuatro muñecos con punto azul,
+únicamente la superficie y ajusta las repeticiones UV para mantener el tamaño        gradas de edredón, copos cosidos y dos planos de montaña. Tejado requiere
+de puntada. Reposiciona porterías, repite tramos de muro y grada, y usa las          cancha de lona, banco de sastre, arquería de ventanas ámbar, marquesinas,
+reglas de la rama activa para centros, zonas y radios. Conserva el claro de gol de   marcador-botón, dos fuelles, cuatro bobinas-antena y ciudad escalonada.
+40 × 21, el marco a 6 y la red elástica a 9. Mantén el tamaño del balón, las         Protege estas siluetas al simplificar la malla y compáralas con el concepto desde
+manoplas y el cuerpo del jugador.                                                    la grada y a altura de jugador.
+
+Las áreas, líneas, colchonetas, límites y marcadores de peligro del juego deben      Respeta la trama, los normales y la rugosidad. Usa SurfaceAppearance donde
+verse desde ambos lados. Compáralos con Config y con su geometría nativa             convenga y comprueba el signo del canal verde con una luz rasante. Adapta la
+antes de ocultar cualquier elemento. Resuelve superficies coincidentes y el          iluminación en el cliente activo cuando coexistan varias sedes. Para Tejado,
+parpadeo de profundidad. En Nieve, superpón el círculo de saque al disco de          comprueba la lectura del balón y de ambos uniformes en las dos porterías.
+hielo con un fino borde contrastado. Mantén los acentos Tomate y Cielo               Conserva los brillos de las ventanas en el fondo. Carga las teselas móviles
+limitados a la identificación de equipo.                                             embebidas de 256 px cuando el presupuesto lo requiera.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                       ESTADIOS / 21
+TRAPOBALL / ESTUDIOS DE ENTORNO                                                                        INTEGRACIÓN / CLAUDE CODE · FABLE
+
+
+
+
+Prompt de implementación · 3 de 3
+Continuación del encargo. El archivo Markdown incluido reúne los seis apartados en un único texto copiable.
+
+
+
+5. Sincroniza ambiente y acción                                                      6. Demuestra la integración
+Los clips de 2 s del GLB sirven para comparar el movimiento. Separa por nodo el      Prueba las tres sedes en sus tamaños y desde ambos equipos. Comprueba
+vaivén de banderines del impulso de ola o fuelle. En los eventos de aviso y          saque, gol válido con el balón entero, rebote, agarre de poste y larguero, cuatro
+ejecución existentes, activa únicamente la presentación de la arena                  colchonetas, zonas de peligro y repetición. Repite con dos arenas simultáneas,
+correspondiente. Usa la hora del servidor cuando el evento traiga at. Un aviso       cambio de sede y un cliente que se une tarde. Compara las mismas jugadas con
+puede expirar si LiveOps cancela la ola. Cancela tweens, partículas, audio y         y sin piel. Registra las aserciones del proyecto y cualquier regresión.
+conexiones al cambiar de estado o retirar la arena. Usa una curva local si el
+importador no conserva un canal rígido. Impide acumulaciones tras reconexión.        Mide una partida 4 contra 4 en un móvil de referencia y otro de menor
+                                                                                     capacidad, con idénticas rutas de cámara. Registra modelo de dispositivo,
+En Playa avisa en las dos bandas, eleva la cresta al disparo autorizado y suaviza    calidad, resolución, tiempo de cuadro p50/p95, memoria, geometría visible y
+la salida. En Tejado comprime los dos fuelles durante el aviso, expándelos al        picos en los dos eventos. Usa MicroProfiler para atribuir picos. El presupuesto
+disparo y respeta las dos trayectorias de StadiumDefinition. En Nieve deja fijo el   de 45 000 triángulos corresponde a la piel del preview. Cuenta el resultado tras
+hielo. Las señales deben conservarse en calidad baja y con movimiento                repetir módulos en cada tamaño. Si se excede, combina módulos estáticos por
+reducido mediante silueta y contraste. El servidor ya resuelve la jugada, el         sector/material o reduce detalle del fondo, manteniendo la identidad y las
+agarre, la fricción y la trayectoria.                                                señales. Carga un solo nivel de detalle activo por sede.
+
+                                                                                     Entrega la lista de archivos cambiados, manifiesto de assets y pivotes, capturas
+                                                                                     pareadas, pruebas ejecutadas y métricas reales. Detalla las diferencias visuales
+                                                                                     que queden por resolver y cómo revertir la piel a la versión previa. Trabaja
+                                                                                     sobre una rama o copia revisable. Somete la publicación de assets y la
+                                                                                     promoción a producción al flujo de aprobación del propietario.
+
+
+
+
+TRAPOBALL · DIRECCIÓN DE ARTE Y PRODUCCIÓN 3D                                                                                                        ESTADIOS / 22
+

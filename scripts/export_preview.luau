@@ -93,6 +93,7 @@ local keep = {
 	"Arcade", -- [U-06] modo arcade
 	"Gems", -- [U-08] gemas, cofres, Copa y códigos
 	"Molds", -- [U-11] personajes del prompt 24
+	"StadiumSkins", -- [U-17] pieles de estadio: tiempos del ambiente, alturas de las marcas y aro del hielo
 	"Chests",
 	"Cup",
 	"Codes",
