@@ -392,6 +392,7 @@ function dressFigura(m, look) {
 	const earRule = fig.mold && m.ears ? m.ears.userData.rule : null; // [U-11] orejas bajo sombrero (§6.3)
 	for (const slot of ['cabeza', 'gafas', 'cuello', 'munecas', 'espalda', 'cintura']) { const id = E[slot]; if (slot === 'cabeza' && id && earRule === 'Incompatible') { m.hatBlocked = id; continue; } const a = id && buildAcc(m, id); if (a) { m.cos.push(a); hide = hide || a.hideHair; } }
 	m.hair.userData.top.visible = !hide && !fig.mold;
+	if (fig.mold && m.headFit) for (const a of m.cos) if (a.parent === m.headG) a.g.scale.set(m.headFit[0], m.headFit[1], m.headFit[2]); // [B4D] sombreros y gafas siguen a la cabeza ancha del molde (Molds.List.*.headScale)
 	if (fig.mold && m.ears) m.ears.scale.y = E.cabeza && earRule === 'Aplasta' ? 0.45 : 1;
 	if (fig.mold) m.hair.visible = false;
 	// Aura (la elegida o la de firma del personaje) y alas

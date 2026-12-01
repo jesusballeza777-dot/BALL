@@ -2950,15 +2950,36 @@ Config.Molds = {
 	-- de serie fuera del partido · matchColors / matchAcc: versión neutra de partido (C-17).
 	List = {
 		M00 = { name = "Blandito", class = "Cabeza", refs = { "REF-01" }, collection = "Clasica de Liga",
-			fur = "#D9B98A", muzzle = nil, eyes = "#1b1626", face = "boton", ears = "ninguna", hats = "Encima", tail = "ninguna",
-			jacket = nil, pants = "#C8323A", legs = "#C8323A", boots = "#B02A30", bootsToe = "#B02A30", acc = {}, sig = "salto_estrella",
-			-- [C-17] pantalón y botas rojos de REF-01 se leen como Tomate: en partido, carbón, crema y granate oscuro.
-			matchColors = { pants = MOLD_NEUTRAL.carbon, legs = MOLD_NEUTRAL.crema, boots = MOLD_NEUTRAL.granate, bootsToe = MOLD_NEUTRAL.granate } },
+			-- [PROTO · Biblia 4D P-00, láminas A–E y ficha del Blandito maestro] Lino galleta, sarga índigo e hilo oscuro son los
+			-- de la ficha; lona cruda (botas), lona miel (lastre) e hilo mostaza están muestreados de las láminas B y E. Todos
+			-- quedan a ΔE ≥ 20 de los equipos (C-17): ya no hace falta versión neutra de partido. La camiseta es la del equipo.
+			fur = "#C29460", muzzle = nil, eyes = "#1B1512", face = "cosida", ears = "ninguna", hats = "Encima", tail = "ninguna",
+			jacket = nil, pants = "#30384D", legs = "#C29460", boots = "#EBDCC0", bootsToe = "#EBDCC0", acc = {}, sig = "salto_estrella",
+			thread = "#D9A531", threadDark = "#30251F", cuff = "#30251F", pocket = "#D49A3A", -- cuff: brazalete oscuro · pocket: bolsillo del lastre
+			-- body: cuerpo de peluche de la Biblia 4D (lote 1; no se hereda: los conjuntos siguen con el cuerpo anterior hasta su
+			-- lote). cloth: tela de cada pieza. rough: rugosidad de la ficha (metalicidad 0, emisión 0).
+			body = "peluche", braceletSide = "R", -- brazalete en la muñeca derecha del personaje (láminas A, B y cenital)
+			cloth = { head = "lino", torso = "algodon", pants = "sarga", legs = "lino", boots = "lona", gloves = "felpa" },
+			rough = { lino = 0.90, sarga = 0.88, algodon = 0.83, hilo = 0.72 },
+			-- Medidas de la ficha (studs): brazo de 2,2 con manopla de 0,9; el cuello de la camiseta tapa 0,2 de la cabeza.
+			plush = { arm = 2.2, mitt = 0.9, collarCover = 0.2, hem = 2.0, shortsHem = 1.2, bootTop = 0.72 } },
 		M01 = { name = "Remiendo", species = "Oso", class = "Cabeza", refs = { "REF-02", "REF-03", "REF-04" }, collection = "Los del Estante",
-			fur = "#8A4A24", muzzle = "#E6C9A0", inner = "#E6C9A0", eyes = "#1b1626", face = "boton", ears = "redondas", hats = "Encima",
-			tail = "bola", jacket = "#C9A15A", pants = "#8C6B4A", legs = "#8A4A24", boots = "#4A2E1C", bootsToe = "#E6C9A0",
-			acc = { "bufanda:#C8323A", "bandolera:#5A3A22" }, sig = "abrazo_oso", gloves = "#8A4A24",
-			front = { kind = "estrella", base = "#C9A15A", side = "#8A5A30", detail = "#F2C14E", detail2 = "#B8323A" }, -- [C-02] estrella en el parche
+			-- [PROTO · Biblia 4D P-01, láminas A–D] Felpa cacao #77482D y bufanda #CB393D son los de la lámina A; el resto está
+			-- muestreado de las láminas B y C. [C-34] Parche de estrella de fieltro mostaza cosido sobre el ojo izquierdo del
+			-- personaje (revisa C-02), ojo derecho de fieltro negro con ceja y dos cruces en la frente. Lo heredan las variantes.
+			fur = "#77482D", muzzle = "#E3C49A", inner = "#B9855A", earTrim = "#E9D3AE", eyes = "#1B1512", face = "cosida", ears = "redondas",
+			earCut = "medias_lunas", -- cada oreja, dos medias lunas: la de fuera de felpa con ribete y la de dentro clara
+			hats = "Encima", tail = "bola", eyePatch = "estrella", starPatch = "#F2B81E", patchBack = "#2A211C", brow = true, marks = "xx",
+			headScale = { 1.38, 1.0, 1.0 }, -- cabeza ancha de la lámina B (2,9 × 2,1 × 2,1); con las orejas cabe en 3,4 (§6.3)
+			-- jacket: ya no hay chaleco amarillo; se conserva el campo (del color de la felpa) para las variantes que lo heredan.
+			jacket = "#77482D", pants = "#6B3E26", legs = "#77482D", boots = "#77482D", bootsToe = "#77482D",
+			acc = { "bufanda:#CB393D", "bandolera:#3E2616" }, sig = "abrazo_oso", gloves = "#77482D",
+			thread = "#D9A531", threadDark = "#30251F", cuff = "#E3C49A", strap = "#3E2616", pouch = "#6E5530", patch = "#8C8A3C", -- patch: remiendo verde con «x»
+			body = "peluche", braceletSide = "R",
+			cloth = { head = "felpa", torso = "felpa", pants = "felpa", legs = "felpa", boots = "felpa", gloves = "felpa" },
+			plush = { arm = 2.2, mitt = 0.9, collarCover = 0.3, hem = 2.0, shortsHem = 1.2, bootTop = 0.8 },
+			-- Frontal de serie (fuera del partido): peto rojo con la estrella y correa del arnés; en partido es del equipo.
+			front = { kind = "estrella", base = "#77482D", side = "#4A2E1C", detail = "#F2B81E", detail2 = "#B8262B" },
 			matchAcc = { bufanda = MOLD_NEUTRAL.granate } }, -- [C-17] bufanda roja → granate oscuro
 		M02 = { name = "Bafle", species = "Panda", class = "Cabeza", refs = { "REF-05", "REF-06", "REF-07" }, collection = "Los del Estante",
 			fur = "#F2EDE2", dark = "#26232A", muzzle = "#F2EDE2", inner = "#26232A", eyes = "#F2EDE2", face = "panda", ears = "redondas_oscuras",

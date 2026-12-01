@@ -1,0 +1,362 @@
+{
+	"_nota": "Vistas de la Biblia 4D (docs/arte/biblia4d) que usa tools/arte/comparar_biblia.js. Dos juegos de referencia por personaje: «B» = lámina B (render conceptual: guía volumen, material y personalidad) y «glb» = vistas calculadas del GLB entregado (blockout: escala y encaje, con las medidas de la ficha). Cajas en píxeles [x0, y0, x1, y1] elegidas a mano para dejar fuera rótulos, rejilla y figuras vecinas. camara: desde dónde se mira a la maqueta (el personaje mira a -Z; su derecha es +X). pose: A-pose de la referencia en radianes (separación lateral de brazos y piernas), la misma antes y después. coronilla / eje: marca manual en píxeles del recorte cuando la regla automática no vale (la oreja del oso tapa la coronilla en el perfil). zonas: cajas en studs [x0, y0, x1, y1] respecto al eje (x, positivo a la derecha de la imagen) y la coronilla (y, hacia abajo) de la referencia.",
+	"cabezaStuds": 2.1,
+	"personajes": {
+		"M00": {
+			"fig": "m_m00",
+			"refs": {
+				"B": {
+					"lamina": "P00_B_vistas.jpg",
+					"pose": {
+						"brazos": 0.62,
+						"piernas": 0.0
+					},
+					"vistas": {
+						"frente": {
+							"caja": [
+								14,
+								12,
+								462,
+								430
+							],
+							"camara": "frente"
+						},
+						"perfil": {
+							"caja": [
+								14,
+								474,
+								462,
+								892
+							],
+							"camara": "derecha",
+							"rotulo": "Perfil derecho"
+						},
+						"dorso": {
+							"caja": [
+								476,
+								12,
+								930,
+								430
+							],
+							"camara": "dorso"
+						}
+					},
+					"zonas": {
+						"frente": {
+							"cara": [
+								-1.0,
+								0.45,
+								1.0,
+								1.95
+							],
+							"hombros": [
+								-1.9,
+								2.05,
+								1.9,
+								2.85
+							],
+							"brazalete": [
+								-2.45,
+								2.8,
+								-1.2,
+								3.75
+							],
+							"bolsillo del lastre": [
+								-1.5,
+								3.3,
+								-0.55,
+								4.25
+							]
+						},
+						"perfil": {
+							"cara": [
+								0.0,
+								0.45,
+								1.15,
+								1.95
+							],
+							"hombros": [
+								-1.0,
+								2.05,
+								1.0,
+								2.85
+							],
+							"bolsillo del lastre": [
+								-1.1,
+								3.2,
+								0.1,
+								4.3
+							]
+						},
+						"dorso": {
+							"costura": [
+								-0.3,
+								0.0,
+								0.3,
+								2.1
+							],
+							"hombros": [
+								-1.9,
+								2.05,
+								1.9,
+								2.85
+							],
+							"etiqueta dorsal": [
+								-0.55,
+								2.2,
+								0.55,
+								3.2
+							],
+							"bolsillo del lastre": [
+								-0.1,
+								3.2,
+								1.1,
+								4.2
+							],
+							"brazalete": [
+								1.2,
+								2.8,
+								2.45,
+								3.75
+							]
+						}
+					}
+				},
+				"glb": {
+					"pose": {
+						"brazos": 0.38,
+						"piernas": 0.0
+					},
+					"vistas": {
+						"frente": {
+							"lamina": "P00_geo_frente.jpg",
+							"caja": [
+								0,
+								23,
+								357,
+								428
+							],
+							"camara": "frente"
+						},
+						"perfil": {
+							"lamina": "P00_geo_perfil.jpg",
+							"caja": [
+								0,
+								23,
+								357,
+								428
+							],
+							"camara": "izquierda",
+							"rotulo": "Perfil (mira a la izquierda)"
+						},
+						"dorso": {
+							"lamina": "P00_geo_dorso.jpg",
+							"caja": [
+								0,
+								23,
+								357,
+								428
+							],
+							"camara": "dorso"
+						}
+					},
+					"zonas": {}
+				}
+			}
+		},
+		"M01": {
+			"fig": "m_m01",
+			"refs": {
+				"B": {
+					"lamina": "P01_B_vistas.jpg",
+					"pose": {
+						"brazos": 0.75,
+						"piernas": 0.1
+					},
+					"vistas": {
+						"frente": {
+							"caja": [
+								20,
+								0,
+								425,
+								517
+							],
+							"camara": "frente"
+						},
+						"perfil": {
+							"caja": [
+								432,
+								0,
+								722,
+								517
+							],
+							"camara": "derecha",
+							"coronilla": 47,
+							"eje": 140,
+							"rotulo": "Perfil (mira a la derecha)"
+						},
+						"dorso": {
+							"caja": [
+								762,
+								0,
+								1162,
+								517
+							],
+							"camara": "dorso"
+						}
+					},
+					"zonas": {
+						"frente": {
+							"cara": [
+								-1.1,
+								0.5,
+								1.1,
+								2.0
+							],
+							"orejas": [
+								-1.5,
+								-0.35,
+								1.5,
+								0.75
+							],
+							"bufanda": [
+								-2.6,
+								1.85,
+								1.2,
+								3.0
+							],
+							"hombros": [
+								-2.2,
+								2.2,
+								2.2,
+								3.1
+							],
+							"peto con estrella": [
+								-0.3,
+								2.45,
+								0.85,
+								3.75
+							],
+							"riñoneras": [
+								-1.6,
+								3.45,
+								1.6,
+								4.5
+							],
+							"remiendo verde": [
+								0.2,
+								4.0,
+								1.1,
+								4.8
+							]
+						},
+						"perfil": {
+							"cara": [
+								0.0,
+								0.5,
+								1.5,
+								2.0
+							],
+							"orejas": [
+								-0.6,
+								-0.35,
+								0.6,
+								0.75
+							],
+							"bufanda": [
+								-2.3,
+								1.85,
+								1.2,
+								3.3
+							],
+							"riñoneras": [
+								-0.5,
+								3.3,
+								1.3,
+								4.6
+							]
+						},
+						"dorso": {
+							"costura": [
+								-0.3,
+								0.0,
+								0.3,
+								2.0
+							],
+							"orejas": [
+								-1.5,
+								-0.35,
+								1.5,
+								0.75
+							],
+							"bufanda": [
+								-1.2,
+								1.85,
+								2.6,
+								3.4
+							],
+							"hombros": [
+								-2.2,
+								2.2,
+								2.2,
+								3.1
+							],
+							"etiqueta dorsal": [
+								-0.55,
+								2.4,
+								0.55,
+								3.4
+							],
+							"riñoneras": [
+								-1.6,
+								3.4,
+								1.6,
+								4.4
+							]
+						}
+					}
+				},
+				"glb": {
+					"pose": {
+						"brazos": 0.38,
+						"piernas": 0.0
+					},
+					"vistas": {
+						"frente": {
+							"lamina": "P01_geo_frente.jpg",
+							"caja": [
+								0,
+								23,
+								357,
+								428
+							],
+							"camara": "frente"
+						},
+						"perfil": {
+							"lamina": "P01_geo_perfil.jpg",
+							"caja": [
+								0,
+								23,
+								357,
+								428
+							],
+							"camara": "izquierda",
+							"rotulo": "Perfil (mira a la izquierda)"
+						},
+						"dorso": {
+							"lamina": "P01_geo_dorso.jpg",
+							"caja": [
+								0,
+								23,
+								357,
+								428
+							],
+							"camara": "dorso"
+						}
+					},
+					"zonas": {}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,1894 @@
+{
+ "tag": "despues",
+ "fecha": "2026-12-01T03:40:22.036Z",
+ "html": "preview/trapoball_preview.html",
+ "cabezaStuds": 2.1,
+ "metodo": "tools/arte/comparar_biblia.js (cabecera)",
+ "personajes": {
+  "M00": {
+   "B": {
+    "frente": {
+     "vista": "frente",
+     "escalaDe": "propia",
+     "cabezaPx": 161,
+     "cabezaMaquetaPx": 161,
+     "pxPorStud": 76.67,
+     "escalaMaqueta": 81.43,
+     "cabezaVisibleMaquetaStuds": 1.977,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0,
+      "alto": 0
+     },
+     "iou": {
+      "total": 0.6227,
+      "cabeza": 0.9607,
+      "cuerpo": 0.5259
+     },
+     "deltaE": {
+      "figura": 41.6,
+      "cabeza": 21.3
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 2.35,
+       "maqueta": 2.24,
+       "dif": -0.11
+      },
+      "cuello": {
+       "lamina": 1.23,
+       "maqueta": 1.29,
+       "dif": 0.06
+      },
+      "hombros": {
+       "lamina": 2.41,
+       "maqueta": 1.87,
+       "dif": -0.54
+      },
+      "torso": {
+       "lamina": 1.8,
+       "maqueta": 2.19,
+       "dif": 0.39
+      },
+      "cadera": {
+       "lamina": 2.07,
+       "maqueta": 2.28,
+       "dif": 0.21
+      },
+      "envergadura": {
+       "lamina": 4.3,
+       "maqueta": 5.95,
+       "dif": 1.65
+      },
+      "manoplas": {
+       "lamina": 0.85,
+       "maqueta": 1.03,
+       "dif": 0.18
+      },
+      "piernas": {
+       "lamina": 0.85,
+       "maqueta": 0.9,
+       "dif": 0.05
+      },
+      "piernas_total": {
+       "lamina": 2.07,
+       "maqueta": 1.96,
+       "dif": -0.11
+      },
+      "pies": {
+       "lamina": 1.08,
+       "maqueta": 1.11,
+       "dif": 0.03
+      },
+      "pies_total": {
+       "lamina": 2.49,
+       "maqueta": 2.37,
+       "dif": -0.12
+      },
+      "alto_total": {
+       "lamina": 5.26,
+       "maqueta": 6.35,
+       "dif": 1.09
+      },
+      "alto_cuerpo": {
+       "lamina": 3.14,
+       "maqueta": 4.24,
+       "dif": 1.1
+      }
+     },
+     "zonas": {
+      "cara": {
+       "xor": 0.008,
+       "deltaE": 21.3,
+       "diverge": false,
+       "caja": [
+        231,
+        67,
+        384,
+        181
+       ]
+      },
+      "hombros": {
+       "xor": 0.301,
+       "deltaE": 40.6,
+       "diverge": true,
+       "caja": [
+        162,
+        189,
+        453,
+        250
+       ]
+      },
+      "brazalete": {
+       "xor": 0.499,
+       "deltaE": 45.2,
+       "diverge": true,
+       "caja": [
+        120,
+        247,
+        216,
+        319
+       ]
+      },
+      "bolsillo del lastre": {
+       "xor": 0.299,
+       "deltaE": 65.6,
+       "diverge": true,
+       "caja": [
+        193,
+        285,
+        265,
+        358
+       ]
+      }
+     },
+     "marcasReferencia": {
+      "coronilla": 8,
+      "barbilla": 169,
+      "eje": 226.5,
+      "pies": 410,
+      "w": 448,
+      "h": 418,
+      "fondo": [
+       211,
+       211,
+       211
+      ],
+      "area": 71710,
+      "manual": []
+     },
+     "archivo": "B4D_M00_frente_despues.png"
+    },
+    "perfil": {
+     "vista": "perfil",
+     "escalaDe": "frente",
+     "cabezaPx": 154,
+     "cabezaMaquetaPx": 157,
+     "pxPorStud": 76.67,
+     "escalaMaqueta": 81.43,
+     "cabezaVisibleMaquetaStuds": 1.891,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0,
+      "alto": null
+     },
+     "iou": {
+      "total": 0.7548,
+      "cabeza": 0.9704,
+      "cuerpo": 0.6284
+     },
+     "deltaE": {
+      "figura": 34.7,
+      "cabeza": 17
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 2.24,
+       "maqueta": 2.27,
+       "dif": 0.03
+      },
+      "cuello": {
+       "lamina": 0.97,
+       "maqueta": 1.2,
+       "dif": 0.23
+      },
+      "hombros": {
+       "lamina": 1.21,
+       "maqueta": 1.36,
+       "dif": 0.15
+      },
+      "torso": {
+       "lamina": 1.55,
+       "maqueta": 1.73,
+       "dif": 0.18
+      },
+      "cadera": {
+       "lamina": 1.58,
+       "maqueta": 1.75,
+       "dif": 0.17
+      },
+      "envergadura": {
+       "lamina": null,
+       "maqueta": null,
+       "dif": null
+      },
+      "manoplas": {
+       "lamina": null,
+       "maqueta": null,
+       "dif": null
+      },
+      "piernas": {
+       "lamina": 0.98,
+       "maqueta": 0.86,
+       "dif": -0.12
+      },
+      "piernas_total": {
+       "lamina": 0.98,
+       "maqueta": 0.86,
+       "dif": -0.12
+      },
+      "pies": {
+       "lamina": 1.38,
+       "maqueta": 1.45,
+       "dif": 0.07
+      },
+      "pies_total": {
+       "lamina": 1.4,
+       "maqueta": 1.53,
+       "dif": 0.13
+      },
+      "alto_total": {
+       "lamina": 5.23,
+       "maqueta": 6.33,
+       "dif": 1.1
+      },
+      "alto_cuerpo": {
+       "lamina": 3.21,
+       "maqueta": 4.27,
+       "dif": 1.06
+      }
+     },
+     "zonas": {
+      "cara": {
+       "xor": 0.032,
+       "deltaE": 20.2,
+       "diverge": false,
+       "caja": [
+        310,
+        64,
+        398,
+        178
+       ]
+      },
+      "hombros": {
+       "xor": 0.143,
+       "deltaE": 44.6,
+       "diverge": true,
+       "caja": [
+        233,
+        186,
+        386,
+        247
+       ]
+      },
+      "bolsillo del lastre": {
+       "xor": 0.219,
+       "deltaE": 61.3,
+       "diverge": true,
+       "caja": [
+        225,
+        274,
+        317,
+        359
+       ]
+      }
+     },
+     "marcasReferencia": {
+      "coronilla": 5,
+      "barbilla": 159,
+      "eje": 228.5,
+      "pies": 405,
+      "w": 448,
+      "h": 418,
+      "fondo": [
+       209,
+       209,
+       209
+      ],
+      "area": 47266,
+      "manual": []
+     },
+     "archivo": "B4D_M00_perfil_despues.png"
+    },
+    "dorso": {
+     "vista": "dorso",
+     "escalaDe": "frente",
+     "cabezaPx": 158,
+     "cabezaMaquetaPx": 161,
+     "pxPorStud": 76.67,
+     "escalaMaqueta": 81.43,
+     "cabezaVisibleMaquetaStuds": 1.94,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0.5,
+      "alto": null
+     },
+     "iou": {
+      "total": 0.6253,
+      "cabeza": 0.9572,
+      "cuerpo": 0.5312
+     },
+     "deltaE": {
+      "figura": 40.1,
+      "cabeza": 16.3
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 2.36,
+       "maqueta": 2.26,
+       "dif": -0.1
+      },
+      "cuello": {
+       "lamina": 1.23,
+       "maqueta": 1.29,
+       "dif": 0.06
+      },
+      "hombros": {
+       "lamina": 2.36,
+       "maqueta": 1.87,
+       "dif": -0.49
+      },
+      "torso": {
+       "lamina": 1.79,
+       "maqueta": 2.19,
+       "dif": 0.4
+      },
+      "cadera": {
+       "lamina": 2.02,
+       "maqueta": 2.3,
+       "dif": 0.28
+      },
+      "envergadura": {
+       "lamina": 4.34,
+       "maqueta": 5.93,
+       "dif": 1.59
+      },
+      "manoplas": {
+       "lamina": 0.83,
+       "maqueta": 1.03,
+       "dif": 0.2
+      },
+      "piernas": {
+       "lamina": 0.86,
+       "maqueta": 0.9,
+       "dif": 0.04
+      },
+      "piernas_total": {
+       "lamina": 2.09,
+       "maqueta": 1.97,
+       "dif": -0.12
+      },
+      "pies": {
+       "lamina": 1.1,
+       "maqueta": 1.12,
+       "dif": 0.02
+      },
+      "pies_total": {
+       "lamina": 2.52,
+       "maqueta": 2.39,
+       "dif": -0.13
+      },
+      "alto_total": {
+       "lamina": 5.26,
+       "maqueta": 6.35,
+       "dif": 1.09
+      },
+      "alto_cuerpo": {
+       "lamina": 3.18,
+       "maqueta": 4.24,
+       "dif": 1.06
+      }
+     },
+     "zonas": {
+      "costura": {
+       "xor": 0.014,
+       "deltaE": 16.9,
+       "diverge": false,
+       "caja": [
+        281,
+        32,
+        327,
+        193
+       ]
+      },
+      "hombros": {
+       "xor": 0.3,
+       "deltaE": 39.3,
+       "diverge": true,
+       "caja": [
+        158,
+        189,
+        450,
+        250
+       ]
+      },
+      "etiqueta dorsal": {
+       "xor": 0,
+       "deltaE": 41.5,
+       "diverge": true,
+       "caja": [
+        262,
+        201,
+        346,
+        277
+       ]
+      },
+      "bolsillo del lastre": {
+       "xor": 0.081,
+       "deltaE": 66.2,
+       "diverge": true,
+       "caja": [
+        296,
+        277,
+        388,
+        354
+       ]
+      },
+      "brazalete": {
+       "xor": 0.488,
+       "deltaE": 45.6,
+       "diverge": true,
+       "caja": [
+        396,
+        247,
+        492,
+        319
+       ]
+      }
+     },
+     "marcasReferencia": {
+      "coronilla": 8,
+      "barbilla": 166,
+      "eje": 222,
+      "pies": 410,
+      "w": 454,
+      "h": 418,
+      "fondo": [
+       211,
+       211,
+       211
+      ],
+      "area": 71925,
+      "manual": []
+     },
+     "archivo": "B4D_M00_dorso_despues.png"
+    }
+   },
+   "glb": {
+    "frente": {
+     "vista": "frente",
+     "escalaDe": "propia",
+     "cabezaPx": 130,
+     "cabezaMaquetaPx": 130,
+     "pxPorStud": 61.9,
+     "escalaMaqueta": 65.34,
+     "cabezaVisibleMaquetaStuds": 1.989,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0,
+      "alto": 0
+     },
+     "iou": {
+      "total": 0.584,
+      "cabeza": 0.8951,
+      "cuerpo": 0.4978
+     },
+     "deltaE": {
+      "figura": 32.4,
+      "cabeza": 17.9
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 2.07,
+       "maqueta": 2.25,
+       "dif": 0.18
+      },
+      "cuello": {
+       "lamina": 0.71,
+       "maqueta": 1.28,
+       "dif": 0.57
+      },
+      "hombros": {
+       "lamina": 2.33,
+       "maqueta": 1.89,
+       "dif": -0.44
+      },
+      "torso": {
+       "lamina": 2.92,
+       "maqueta": 2.18,
+       "dif": -0.74
+      },
+      "cadera": {
+       "lamina": 1.57,
+       "maqueta": 2.28,
+       "dif": 0.71
+      },
+      "envergadura": {
+       "lamina": 3.51,
+       "maqueta": 5.12,
+       "dif": 1.61
+      },
+      "manoplas": {
+       "lamina": 0.81,
+       "maqueta": 1.05,
+       "dif": 0.24
+      },
+      "piernas": {
+       "lamina": 0.61,
+       "maqueta": 0.89,
+       "dif": 0.28
+      },
+      "piernas_total": {
+       "lamina": 1.49,
+       "maqueta": 1.95,
+       "dif": 0.46
+      },
+      "pies": {
+       "lamina": 0.76,
+       "maqueta": 1.1,
+       "dif": 0.34
+      },
+      "pies_total": {
+       "lamina": 1.66,
+       "maqueta": 2.37,
+       "dif": 0.71
+      },
+      "alto_total": {
+       "lamina": 5.96,
+       "maqueta": 6.33,
+       "dif": 0.37
+      },
+      "alto_cuerpo": {
+       "lamina": 3.84,
+       "maqueta": 4.22,
+       "dif": 0.38
+      }
+     },
+     "zonas": {},
+     "marcasReferencia": {
+      "coronilla": 4,
+      "barbilla": 134,
+      "eje": 178,
+      "pies": 372,
+      "w": 357,
+      "h": 405,
+      "fondo": [
+       238,
+       235,
+       226
+      ],
+      "area": 43622,
+      "manual": []
+     },
+     "archivo": "B4D_M00_glb_frente_despues.png"
+    },
+    "perfil": {
+     "vista": "perfil",
+     "escalaDe": "frente",
+     "cabezaPx": 130,
+     "cabezaMaquetaPx": 126,
+     "pxPorStud": 61.9,
+     "escalaMaqueta": 65.34,
+     "cabezaVisibleMaquetaStuds": 1.989,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0.5,
+      "alto": null
+     },
+     "iou": {
+      "total": 0.6891,
+      "cabeza": 0.7927,
+      "cuerpo": 0.6227
+     },
+     "deltaE": {
+      "figura": 31.7,
+      "cabeza": 24
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 1.87,
+       "maqueta": 2.26,
+       "dif": 0.39
+      },
+      "cuello": {
+       "lamina": 0.58,
+       "maqueta": 1.2,
+       "dif": 0.62
+      },
+      "hombros": {
+       "lamina": 1.18,
+       "maqueta": 1.36,
+       "dif": 0.18
+      },
+      "torso": {
+       "lamina": 1.32,
+       "maqueta": 1.73,
+       "dif": 0.41
+      },
+      "cadera": {
+       "lamina": 1.23,
+       "maqueta": 1.73,
+       "dif": 0.5
+      },
+      "envergadura": {
+       "lamina": null,
+       "maqueta": null,
+       "dif": null
+      },
+      "manoplas": {
+       "lamina": null,
+       "maqueta": null,
+       "dif": null
+      },
+      "piernas": {
+       "lamina": 0.58,
+       "maqueta": 0.86,
+       "dif": 0.28
+      },
+      "piernas_total": {
+       "lamina": 0.58,
+       "maqueta": 0.86,
+       "dif": 0.28
+      },
+      "pies": {
+       "lamina": 0.92,
+       "maqueta": 1.44,
+       "dif": 0.52
+      },
+      "pies_total": {
+       "lamina": 0.99,
+       "maqueta": 1.53,
+       "dif": 0.54
+      },
+      "alto_total": {
+       "lamina": 5.96,
+       "maqueta": 6.3,
+       "dif": 0.34
+      },
+      "alto_cuerpo": {
+       "lamina": 3.84,
+       "maqueta": 4.25,
+       "dif": 0.41
+      }
+     },
+     "zonas": {},
+     "marcasReferencia": {
+      "coronilla": 3,
+      "barbilla": 133,
+      "eje": 179,
+      "pies": 371,
+      "w": 357,
+      "h": 405,
+      "fondo": [
+       238,
+       235,
+       226
+      ],
+      "area": 26164,
+      "manual": []
+     },
+     "archivo": "B4D_M00_glb_perfil_despues.png"
+    },
+    "dorso": {
+     "vista": "dorso",
+     "escalaDe": "frente",
+     "cabezaPx": 130,
+     "cabezaMaquetaPx": 130,
+     "pxPorStud": 61.9,
+     "escalaMaqueta": 65.34,
+     "cabezaVisibleMaquetaStuds": 1.989,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0,
+      "alto": null
+     },
+     "iou": {
+      "total": 0.5839,
+      "cabeza": 0.8935,
+      "cuerpo": 0.4981
+     },
+     "deltaE": {
+      "figura": 35.7,
+      "cabeza": 23.3
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 2.07,
+       "maqueta": 2.25,
+       "dif": 0.18
+      },
+      "cuello": {
+       "lamina": 0.73,
+       "maqueta": 1.28,
+       "dif": 0.55
+      },
+      "hombros": {
+       "lamina": 2.33,
+       "maqueta": 1.89,
+       "dif": -0.44
+      },
+      "torso": {
+       "lamina": 2.86,
+       "maqueta": 2.18,
+       "dif": -0.68
+      },
+      "cadera": {
+       "lamina": 1.55,
+       "maqueta": 2.28,
+       "dif": 0.73
+      },
+      "envergadura": {
+       "lamina": 3.51,
+       "maqueta": 5.12,
+       "dif": 1.61
+      },
+      "manoplas": {
+       "lamina": 0.81,
+       "maqueta": 1.05,
+       "dif": 0.24
+      },
+      "piernas": {
+       "lamina": 0.61,
+       "maqueta": 0.89,
+       "dif": 0.28
+      },
+      "piernas_total": {
+       "lamina": 1.49,
+       "maqueta": 1.95,
+       "dif": 0.46
+      },
+      "pies": {
+       "lamina": 0.72,
+       "maqueta": 1.1,
+       "dif": 0.38
+      },
+      "pies_total": {
+       "lamina": 1.65,
+       "maqueta": 2.37,
+       "dif": 0.72
+      },
+      "alto_total": {
+       "lamina": 5.96,
+       "maqueta": 6.33,
+       "dif": 0.37
+      },
+      "alto_cuerpo": {
+       "lamina": 3.84,
+       "maqueta": 4.22,
+       "dif": 0.38
+      }
+     },
+     "zonas": {},
+     "marcasReferencia": {
+      "coronilla": 4,
+      "barbilla": 134,
+      "eje": 178,
+      "pies": 372,
+      "w": 357,
+      "h": 405,
+      "fondo": [
+       238,
+       235,
+       226
+      ],
+      "area": 43574,
+      "manual": []
+     },
+     "archivo": "B4D_M00_glb_dorso_despues.png"
+    }
+   },
+   "triangulos": {
+    "serie": {
+     "total": 3184,
+     "accesorios": {}
+    },
+    "partido": {
+     "total": 3184,
+     "accesorios": {}
+    }
+   }
+  },
+  "M01": {
+   "B": {
+    "frente": {
+     "vista": "frente",
+     "escalaDe": "propia",
+     "cabezaPx": 151,
+     "cabezaMaquetaPx": 151,
+     "pxPorStud": 71.9,
+     "escalaMaqueta": 79.87,
+     "cabezaVisibleMaquetaStuds": 1.89,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0,
+      "alto": 0
+     },
+     "iou": {
+      "total": 0.7292,
+      "cabeza": 0.8378,
+      "cuerpo": 0.686
+     },
+     "deltaE": {
+      "figura": 26,
+      "cabeza": 26
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 3.1,
+       "maqueta": 3.24,
+       "dif": 0.14
+      },
+      "cuello": {
+       "lamina": 2.03,
+       "maqueta": 2.13,
+       "dif": 0.1
+      },
+      "hombros": {
+       "lamina": 3.74,
+       "maqueta": 3.8,
+       "dif": 0.06
+      },
+      "torso": {
+       "lamina": 2.48,
+       "maqueta": 2.5,
+       "dif": 0.02
+      },
+      "cadera": {
+       "lamina": 2.66,
+       "maqueta": 2.77,
+       "dif": 0.11
+      },
+      "envergadura": {
+       "lamina": 4.96,
+       "maqueta": 6.66,
+       "dif": 1.7
+      },
+      "manoplas": {
+       "lamina": 0.99,
+       "maqueta": 1.24,
+       "dif": 0.25
+      },
+      "piernas": {
+       "lamina": 1.18,
+       "maqueta": 1.17,
+       "dif": -0.01
+      },
+      "piernas_total": {
+       "lamina": 2.82,
+       "maqueta": 2.49,
+       "dif": -0.33
+      },
+      "pies": {
+       "lamina": 1.42,
+       "maqueta": 1.36,
+       "dif": -0.06
+      },
+      "pies_total": {
+       "lamina": 3.41,
+       "maqueta": 3.1,
+       "dif": -0.31
+      },
+      "alto_total": {
+       "lamina": 6.23,
+       "maqueta": 6.66,
+       "dif": 0.43
+      },
+      "alto_cuerpo": {
+       "lamina": 4.12,
+       "maqueta": 4.55,
+       "dif": 0.43
+      }
+     },
+     "zonas": {
+      "cara": {
+       "xor": 0.007,
+       "deltaE": 26.3,
+       "diverge": true,
+       "caja": [
+        198,
+        103,
+        356,
+        211
+       ]
+      },
+      "orejas": {
+       "xor": 0.128,
+       "deltaE": 23.5,
+       "diverge": false,
+       "caja": [
+        169,
+        42,
+        385,
+        121
+       ]
+      },
+      "bufanda": {
+       "xor": 0.145,
+       "deltaE": 32.2,
+       "diverge": true,
+       "caja": [
+        90,
+        200,
+        363,
+        283
+       ]
+      },
+      "hombros": {
+       "xor": 0.146,
+       "deltaE": 31.2,
+       "diverge": true,
+       "caja": [
+        119,
+        225,
+        435,
+        290
+       ]
+      },
+      "peto con estrella": {
+       "xor": 0,
+       "deltaE": 33.1,
+       "diverge": true,
+       "caja": [
+        255,
+        243,
+        338,
+        337
+       ]
+      },
+      "riñoneras": {
+       "xor": 0.09,
+       "deltaE": 26.4,
+       "diverge": true,
+       "caja": [
+        162,
+        315,
+        392,
+        391
+       ]
+      },
+      "remiendo verde": {
+       "xor": 0,
+       "deltaE": 26.5,
+       "diverge": true,
+       "caja": [
+        291,
+        355,
+        356,
+        412
+       ]
+      }
+     },
+     "marcasReferencia": {
+      "coronilla": 43,
+      "barbilla": 194,
+      "eje": 204,
+      "pies": 490,
+      "w": 405,
+      "h": 517,
+      "fondo": [
+       204,
+       187,
+       179
+      ],
+      "area": 100422,
+      "manual": []
+     },
+     "archivo": "B4D_M01_frente_despues.png"
+    },
+    "perfil": {
+     "vista": "perfil",
+     "escalaDe": "frente",
+     "cabezaPx": 135,
+     "cabezaMaquetaPx": 120,
+     "pxPorStud": 71.9,
+     "escalaMaqueta": 79.87,
+     "cabezaVisibleMaquetaStuds": 1.69,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0,
+      "alto": null
+     },
+     "iou": {
+      "total": 0.8018,
+      "cabeza": 0.8105,
+      "cuerpo": 0.7968
+     },
+     "deltaE": {
+      "figura": 23.8,
+      "cabeza": 25.7
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 2.57,
+       "maqueta": 2.63,
+       "dif": 0.06
+      },
+      "cuello": {
+       "lamina": 1.72,
+       "maqueta": 1.84,
+       "dif": 0.12
+      },
+      "hombros": {
+       "lamina": 2.16,
+       "maqueta": 2.16,
+       "dif": 0
+      },
+      "torso": {
+       "lamina": 1.84,
+       "maqueta": 1.99,
+       "dif": 0.15
+      },
+      "cadera": {
+       "lamina": 1.91,
+       "maqueta": 2.45,
+       "dif": 0.54
+      },
+      "envergadura": {
+       "lamina": null,
+       "maqueta": null,
+       "dif": null
+      },
+      "manoplas": {
+       "lamina": null,
+       "maqueta": null,
+       "dif": null
+      },
+      "piernas": {
+       "lamina": 1.39,
+       "maqueta": 1.1,
+       "dif": -0.29
+      },
+      "piernas_total": {
+       "lamina": 1.39,
+       "maqueta": 1.1,
+       "dif": -0.29
+      },
+      "pies": {
+       "lamina": 1.74,
+       "maqueta": 1.65,
+       "dif": -0.09
+      },
+      "pies_total": {
+       "lamina": 1.78,
+       "maqueta": 1.77,
+       "dif": -0.01
+      },
+      "alto_total": {
+       "lamina": 6.19,
+       "maqueta": 6.23,
+       "dif": 0.04
+      },
+      "alto_cuerpo": {
+       "lamina": 4.3,
+       "maqueta": 4.55,
+       "dif": 0.25
+      }
+     },
+     "zonas": {
+      "cara": {
+       "xor": 0.109,
+       "deltaE": 29.7,
+       "diverge": true,
+       "caja": [
+        192,
+        107,
+        300,
+        215
+       ]
+      },
+      "orejas": {
+       "xor": 0.12,
+       "deltaE": 21.3,
+       "diverge": false,
+       "caja": [
+        149,
+        46,
+        235,
+        125
+       ]
+      },
+      "bufanda": {
+       "xor": 0.247,
+       "deltaE": 31.1,
+       "diverge": true,
+       "caja": [
+        27,
+        204,
+        278,
+        308
+       ]
+      },
+      "riñoneras": {
+       "xor": 0.029,
+       "deltaE": 17.6,
+       "diverge": false,
+       "caja": [
+        156,
+        308,
+        285,
+        402
+       ]
+      }
+     },
+     "marcasReferencia": {
+      "coronilla": 47,
+      "barbilla": 182,
+      "eje": 140,
+      "pies": 491,
+      "w": 290,
+      "h": 517,
+      "fondo": [
+       203,
+       189,
+       182
+      ],
+      "area": 63862,
+      "manual": [
+       "coronilla",
+       "eje"
+      ]
+     },
+     "archivo": "B4D_M01_perfil_despues.png"
+    },
+    "dorso": {
+     "vista": "dorso",
+     "escalaDe": "frente",
+     "cabezaPx": 143,
+     "cabezaMaquetaPx": 148,
+     "pxPorStud": 71.9,
+     "escalaMaqueta": 79.87,
+     "cabezaVisibleMaquetaStuds": 1.79,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0.5,
+      "alto": null
+     },
+     "iou": {
+      "total": 0.7458,
+      "cabeza": 0.8308,
+      "cuerpo": 0.7137
+     },
+     "deltaE": {
+      "figura": 24.8,
+      "cabeza": 17.5
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 3.14,
+       "maqueta": 3.24,
+       "dif": 0.1
+      },
+      "cuello": {
+       "lamina": 1.95,
+       "maqueta": 2.13,
+       "dif": 0.18
+      },
+      "hombros": {
+       "lamina": 3.35,
+       "maqueta": 3.73,
+       "dif": 0.38
+      },
+      "torso": {
+       "lamina": 3.25,
+       "maqueta": 2.5,
+       "dif": -0.75
+      },
+      "cadera": {
+       "lamina": 2.74,
+       "maqueta": 2.77,
+       "dif": 0.03
+      },
+      "envergadura": {
+       "lamina": 4.98,
+       "maqueta": 6.66,
+       "dif": 1.68
+      },
+      "manoplas": {
+       "lamina": 1.04,
+       "maqueta": 1.24,
+       "dif": 0.2
+      },
+      "piernas": {
+       "lamina": 1.4,
+       "maqueta": 1.17,
+       "dif": -0.23
+      },
+      "piernas_total": {
+       "lamina": 2.8,
+       "maqueta": 2.49,
+       "dif": -0.31
+      },
+      "pies": {
+       "lamina": 1.68,
+       "maqueta": 1.36,
+       "dif": -0.32
+      },
+      "pies_total": {
+       "lamina": 3.41,
+       "maqueta": 3.1,
+       "dif": -0.31
+      },
+      "alto_total": {
+       "lamina": 6.22,
+       "maqueta": 6.66,
+       "dif": 0.44
+      },
+      "alto_cuerpo": {
+       "lamina": 4.21,
+       "maqueta": 4.59,
+       "dif": 0.38
+      }
+     },
+     "zonas": {
+      "costura": {
+       "xor": 0.009,
+       "deltaE": 18.2,
+       "diverge": false,
+       "caja": [
+        254,
+        67,
+        298,
+        211
+       ]
+      },
+      "orejas": {
+       "xor": 0.118,
+       "deltaE": 18.9,
+       "diverge": false,
+       "caja": [
+        168,
+        42,
+        384,
+        121
+       ]
+      },
+      "bufanda": {
+       "xor": 0.115,
+       "deltaE": 33.5,
+       "diverge": true,
+       "caja": [
+        190,
+        200,
+        463,
+        311
+       ]
+      },
+      "hombros": {
+       "xor": 0.109,
+       "deltaE": 32.1,
+       "diverge": true,
+       "caja": [
+        118,
+        225,
+        434,
+        290
+       ]
+      },
+      "etiqueta dorsal": {
+       "xor": 0,
+       "deltaE": 49.1,
+       "diverge": true,
+       "caja": [
+        236,
+        240,
+        316,
+        311
+       ]
+      },
+      "riñoneras": {
+       "xor": 0.106,
+       "deltaE": 33.3,
+       "diverge": true,
+       "caja": [
+        161,
+        311,
+        391,
+        383
+       ]
+      }
+     },
+     "marcasReferencia": {
+      "coronilla": 43,
+      "barbilla": 186,
+      "eje": 204,
+      "pies": 489,
+      "w": 400,
+      "h": 517,
+      "fondo": [
+       203,
+       188,
+       181
+      ],
+      "area": 103848,
+      "manual": []
+     },
+     "archivo": "B4D_M01_dorso_despues.png"
+    }
+   },
+   "glb": {
+    "frente": {
+     "vista": "frente",
+     "escalaDe": "propia",
+     "cabezaPx": 121,
+     "cabezaMaquetaPx": 121,
+     "pxPorStud": 57.62,
+     "escalaMaqueta": 63.78,
+     "cabezaVisibleMaquetaStuds": 1.897,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0,
+      "alto": 0
+     },
+     "iou": {
+      "total": 0.5858,
+      "cabeza": 0.6409,
+      "cuerpo": 0.5634
+     },
+     "deltaE": {
+      "figura": 24.5,
+      "cabeza": 20.4
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 2.2,
+       "maqueta": 3.25,
+       "dif": 1.05
+      },
+      "cuello": {
+       "lamina": 1.32,
+       "maqueta": 2.1,
+       "dif": 0.78
+      },
+      "hombros": {
+       "lamina": 2.27,
+       "maqueta": 3.8,
+       "dif": 1.53
+      },
+      "torso": {
+       "lamina": 3.05,
+       "maqueta": 2.52,
+       "dif": -0.53
+      },
+      "cadera": {
+       "lamina": 1.67,
+       "maqueta": 2.74,
+       "dif": 1.07
+      },
+      "envergadura": {
+       "lamina": 3.75,
+       "maqueta": 5.43,
+       "dif": 1.68
+      },
+      "manoplas": {
+       "lamina": 0.86,
+       "maqueta": 1.15,
+       "dif": 0.29
+      },
+      "piernas": {
+       "lamina": 0.79,
+       "maqueta": 1.14,
+       "dif": 0.35
+      },
+      "piernas_total": {
+       "lamina": 1.58,
+       "maqueta": 2.27,
+       "dif": 0.69
+      },
+      "pies": {
+       "lamina": 0.89,
+       "maqueta": 1.35,
+       "dif": 0.46
+      },
+      "pies_total": {
+       "lamina": 1.86,
+       "maqueta": 2.79,
+       "dif": 0.93
+      },
+      "alto_total": {
+       "lamina": 6.4,
+       "maqueta": 6.63,
+       "dif": 0.23
+      },
+      "alto_cuerpo": {
+       "lamina": 4.29,
+       "maqueta": 4.51,
+       "dif": 0.22
+      }
+     },
+     "zonas": {},
+     "marcasReferencia": {
+      "coronilla": 5,
+      "barbilla": 126,
+      "eje": 178,
+      "pies": 373,
+      "w": 357,
+      "h": 405,
+      "fondo": [
+       238,
+       235,
+       226
+      ],
+      "area": 46965,
+      "manual": []
+     },
+     "archivo": "B4D_M01_glb_frente_despues.png"
+    },
+    "perfil": {
+     "vista": "perfil",
+     "escalaDe": "frente",
+     "cabezaPx": 123,
+     "cabezaMaquetaPx": 96,
+     "pxPorStud": 57.62,
+     "escalaMaqueta": 63.78,
+     "cabezaVisibleMaquetaStuds": 1.929,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0,
+      "alto": null
+     },
+     "iou": {
+      "total": 0.6155,
+      "cabeza": 0.6459,
+      "cuerpo": 0.5939
+     },
+     "deltaE": {
+      "figura": 19.9,
+      "cabeza": 21.1
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 2.07,
+       "maqueta": 2.6,
+       "dif": 0.53
+      },
+      "cuello": {
+       "lamina": 1.15,
+       "maqueta": 1.84,
+       "dif": 0.69
+      },
+      "hombros": {
+       "lamina": 1.28,
+       "maqueta": 2.15,
+       "dif": 0.87
+      },
+      "torso": {
+       "lamina": 1.46,
+       "maqueta": 2.03,
+       "dif": 0.57
+      },
+      "cadera": {
+       "lamina": 1.3,
+       "maqueta": 2.45,
+       "dif": 1.15
+      },
+      "envergadura": {
+       "lamina": null,
+       "maqueta": null,
+       "dif": null
+      },
+      "manoplas": {
+       "lamina": null,
+       "maqueta": null,
+       "dif": null
+      },
+      "piernas": {
+       "lamina": 0.64,
+       "maqueta": 1.11,
+       "dif": 0.47
+      },
+      "piernas_total": {
+       "lamina": 0.64,
+       "maqueta": 1.11,
+       "dif": 0.47
+      },
+      "pies": {
+       "lamina": 1.11,
+       "maqueta": 1.67,
+       "dif": 0.56
+      },
+      "pies_total": {
+       "lamina": 1.16,
+       "maqueta": 1.77,
+       "dif": 0.61
+      },
+      "alto_total": {
+       "lamina": 6.44,
+       "maqueta": 6.2,
+       "dif": -0.24
+      },
+      "alto_cuerpo": {
+       "lamina": 4.29,
+       "maqueta": 4.51,
+       "dif": 0.22
+      }
+     },
+     "zonas": {},
+     "marcasReferencia": {
+      "coronilla": 3,
+      "barbilla": 126,
+      "eje": 184,
+      "pies": 373,
+      "w": 357,
+      "h": 405,
+      "fondo": [
+       238,
+       235,
+       226
+      ],
+      "area": 27303,
+      "manual": []
+     },
+     "archivo": "B4D_M01_glb_perfil_despues.png"
+    },
+    "dorso": {
+     "vista": "dorso",
+     "escalaDe": "frente",
+     "cabezaPx": 121,
+     "cabezaMaquetaPx": 119,
+     "pxPorStud": 57.62,
+     "escalaMaqueta": 63.78,
+     "cabezaVisibleMaquetaStuds": 1.897,
+     "errorAlineacionPx": {
+      "coronilla": 0,
+      "eje": 0,
+      "alto": null
+     },
+     "iou": {
+      "total": 0.585,
+      "cabeza": 0.6379,
+      "cuerpo": 0.5635
+     },
+     "deltaE": {
+      "figura": 22.9,
+      "cabeza": 13.6
+     },
+     "bandas": {
+      "cabeza": {
+       "lamina": 2.2,
+       "maqueta": 3.25,
+       "dif": 1.05
+      },
+      "cuello": {
+       "lamina": 1.32,
+       "maqueta": 2.1,
+       "dif": 0.78
+      },
+      "hombros": {
+       "lamina": 2.26,
+       "maqueta": 3.77,
+       "dif": 1.51
+      },
+      "torso": {
+       "lamina": 3.04,
+       "maqueta": 2.5,
+       "dif": -0.54
+      },
+      "cadera": {
+       "lamina": 1.67,
+       "maqueta": 2.74,
+       "dif": 1.07
+      },
+      "envergadura": {
+       "lamina": 3.73,
+       "maqueta": 5.43,
+       "dif": 1.7
+      },
+      "manoplas": {
+       "lamina": 0.86,
+       "maqueta": 1.15,
+       "dif": 0.29
+      },
+      "piernas": {
+       "lamina": 0.79,
+       "maqueta": 1.14,
+       "dif": 0.35
+      },
+      "piernas_total": {
+       "lamina": 1.58,
+       "maqueta": 2.27,
+       "dif": 0.69
+      },
+      "pies": {
+       "lamina": 0.89,
+       "maqueta": 1.35,
+       "dif": 0.46
+      },
+      "pies_total": {
+       "lamina": 1.84,
+       "maqueta": 2.79,
+       "dif": 0.95
+      },
+      "alto_total": {
+       "lamina": 6.4,
+       "maqueta": 6.63,
+       "dif": 0.23
+      },
+      "alto_cuerpo": {
+       "lamina": 4.29,
+       "maqueta": 4.55,
+       "dif": 0.26
+      }
+     },
+     "zonas": {},
+     "marcasReferencia": {
+      "coronilla": 5,
+      "barbilla": 126,
+      "eje": 178,
+      "pies": 373,
+      "w": 357,
+      "h": 405,
+      "fondo": [
+       238,
+       235,
+       226
+      ],
+      "area": 46901,
+      "manual": []
+     },
+     "archivo": "B4D_M01_glb_dorso_despues.png"
+    }
+   },
+   "triangulos": {
+    "serie": {
+     "total": 3642,
+     "accesorios": {
+      "bufanda": 532,
+      "bandolera": 396
+     }
+    },
+    "partido": {
+     "total": 3746,
+     "accesorios": {
+      "bufanda": 532,
+      "bandolera": 364
+     }
+    }
+   }
+  }
+ },
+ "cara": [
+  {
+   "id": "M00",
+   "donde": "Vestidor",
+   "pantalla": "1280",
+   "archivo": "B4D_M00_cara_vestidor_1280_despues.png",
+   "medidas": {
+    "escaparate": {
+     "cabezaPx": 66.9,
+     "lienzo": [
+      360,
+      331
+     ]
+    },
+    "tarjeta": {
+     "cabezaPx": 29.3,
+     "img": [
+      137,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "id": "M00",
+   "donde": "partido · cancha Amplio",
+   "pantalla": "1280",
+   "archivo": "B4D_M00_cara_partido_1280_despues.png",
+   "medidas": {
+    "lienzo": [
+     1280,
+     720
+    ],
+    "cancha": "Amplio",
+    "cabezas": [
+     {
+      "quien": "tú",
+      "equipo": "A",
+      "molde": "M00",
+      "cabezaPx": 38.5,
+      "dist": 26.3
+     },
+     {
+      "quien": "de frente",
+      "molde": "M00",
+      "cabezaPx": 38.6,
+      "dist": 26.5
+     }
+    ],
+    "todas": {
+     "n": 6,
+     "min": 4.9,
+     "mediana": 8.6,
+     "max": 38.5
+    }
+   }
+  },
+  {
+   "id": "M00",
+   "donde": "Vestidor",
+   "pantalla": "390",
+   "archivo": "B4D_M00_cara_vestidor_390_despues.png",
+   "medidas": {
+    "escaparate": {
+     "cabezaPx": 56.7,
+     "lienzo": [
+      366,
+      295
+     ]
+    },
+    "tarjeta": {
+     "cabezaPx": 24.6,
+     "img": [
+      150,
+      84
+     ]
+    }
+   }
+  },
+  {
+   "id": "M00",
+   "donde": "partido · cancha Amplio",
+   "pantalla": "390",
+   "archivo": "B4D_M00_cara_partido_390_despues.png",
+   "medidas": {
+    "lienzo": [
+     390,
+     844
+    ],
+    "cancha": "Amplio",
+    "cabezas": [
+     {
+      "quien": "tú",
+      "equipo": "A",
+      "molde": "M00",
+      "cabezaPx": 28.5,
+      "dist": 26.2
+     },
+     {
+      "quien": "de frente",
+      "molde": "M00",
+      "cabezaPx": 28.5,
+      "dist": 26.5
+     }
+    ],
+    "todas": {
+     "n": 6,
+     "min": 3.5,
+     "mediana": 7.2,
+     "max": 28.5
+    }
+   }
+  },
+  {
+   "id": "M00",
+   "recortes": "B4D_M00_cara_recortes_despues.png"
+  },
+  {
+   "id": "M01",
+   "donde": "Vestidor",
+   "pantalla": "1280",
+   "archivo": "B4D_M01_cara_vestidor_1280_despues.png",
+   "medidas": {
+    "escaparate": {
+     "cabezaPx": 66.9,
+     "lienzo": [
+      360,
+      331
+     ]
+    },
+    "tarjeta": {
+     "cabezaPx": 29.3,
+     "img": [
+      137,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "id": "M01",
+   "donde": "partido · cancha Amplio",
+   "pantalla": "1280",
+   "archivo": "B4D_M01_cara_partido_1280_despues.png",
+   "medidas": {
+    "lienzo": [
+     1280,
+     720
+    ],
+    "cancha": "Amplio",
+    "cabezas": [
+     {
+      "quien": "tú",
+      "equipo": "A",
+      "molde": "M01",
+      "cabezaPx": 38.6,
+      "dist": 26.3
+     },
+     {
+      "quien": "de frente",
+      "molde": "M01",
+      "cabezaPx": 38.6,
+      "dist": 26.5
+     }
+    ],
+    "todas": {
+     "n": 6,
+     "min": 4.9,
+     "mediana": 7.4,
+     "max": 38.6
+    }
+   }
+  },
+  {
+   "id": "M01",
+   "donde": "Vestidor",
+   "pantalla": "390",
+   "archivo": "B4D_M01_cara_vestidor_390_despues.png",
+   "medidas": {
+    "escaparate": {
+     "cabezaPx": 56.8,
+     "lienzo": [
+      366,
+      295
+     ]
+    },
+    "tarjeta": {
+     "cabezaPx": 24.6,
+     "img": [
+      150,
+      84
+     ]
+    }
+   }
+  },
+  {
+   "id": "M01",
+   "donde": "partido · cancha Amplio",
+   "pantalla": "390",
+   "archivo": "B4D_M01_cara_partido_390_despues.png",
+   "medidas": {
+    "lienzo": [
+     390,
+     844
+    ],
+    "cancha": "Amplio",
+    "cabezas": [
+     {
+      "quien": "tú",
+      "equipo": "A",
+      "molde": "M01",
+      "cabezaPx": 28.5,
+      "dist": 26.3
+     },
+     {
+      "quien": "de frente",
+      "molde": "M01",
+      "cabezaPx": 28.5,
+      "dist": 26.5
+     }
+    ],
+    "todas": {
+     "n": 6,
+     "min": 3.6,
+     "mediana": 6.3,
+     "max": 28.5
+    }
+   }
+  },
+  {
+   "id": "M01",
+   "recortes": "B4D_M01_cara_recortes_despues.png"
+  }
+ ],
+ "erroresConsola": []
+}
