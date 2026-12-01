@@ -338,3 +338,48 @@ que las barritas de energía que tienen los jugadores duren un 50 % más».
 | P-122 | Artefactos donde se juega | Como salen menos veces, aparecen a ≤ 34 studs del balón y duran 20 s | `Artifacts.NearBall`, `Life` |
 | P-123 | Energía un 50 % más larga | Todo gasto ÷ 1,5: sprint continuo de 7,5 s (antes 5 s), manos y placajes; la barra (100) y la recuperación no cambian. Vale en Roblox y en la vista previa | `Body.Stamina` |
 | P-124 | Peligros de estadio intactos | Las acciones con hora fija de cada estadio (§3.23) siguen igual: son la identidad del estadio | — |
+
+## 18. Decisiones de U-16: disparos altos, peligros de cada estadio y ritmo medido (pendientes de validar)
+
+Petición del propietario (1-12-2026): los tiros fuertes y altos pegaban en la barrera invisible de arriba y acababan en gol
+(«que haya como unas bandas de goma»); diseños más vivos y efectos más llamativos; dos o tres cosas nuevas **propias de cada
+estadio**, «muy estructurado»; y un estudio con agentes por especialidad (visual, jugabilidad, controles, estadística del
+aleatorio y un jugador de prueba). Plan y reparto: `docs/estudio/PLAN_ESTUDIO.md`.
+
+| ID | Decisión | Valor | Config / dónde |
+|---|---|---|---|
+| P-125 | Techo y pared sobre el larguero, de goma | El balón que llega al techo (40) o a la pared del fondo por encima del larguero rebota y vuelve al campo; ya no cae dentro de la portería | `Arcade.BallFeel.Rubber`, `ArcadeRules.ceilingBounce/bandBounce`, `ArenaBuilder` (`BandaGoma`) |
+| P-126 | Gol solo sin rebote previo arriba | Un balón que ha tocado el techo o la banda no puede ser gol hasta que toque el suelo o a un jugador | `Match:checkGoal` (`ball.upperTouch`) |
+| P-127 | Larguero cilíndrico | El balón rebota en el larguero según dónde le da (antes se colaba por debajo) | `Rubber.crossbarRestitution`, `ArcadeRules.crossbarBounce` |
+| P-128 | Supertiro raso | El Supertiro sale con menos elevación para que siga pudiendo ser gol con el techo de goma | `Arcade.Abilities.Supertiro.pitchMult` = 0,45 |
+| P-129 | Dos peligros propios por estadio | Biblioteca de seis (ola, fauna, rayos, meteoros, cañones, láser) con la piel de cada estadio; simétricos, anunciados ≥ 2 s, moderados y neutrales con la portería (D-40) | `Arcade.StadiumHazards`, `ArcadeRules.hazard*`, `preview/src/04f_peligros.js`, `docs/estudio/JUGABILIDAD_peligros.md` |
+| P-130 | Cañones que cambian de sitio | Las parejas de cañones de banda saltan a sitios nuevos, siempre en espejo y fuera de las áreas | `Arcade.FieldFeatures.Cannons.Hop`, `ArcadeRules.cannonPick` |
+| P-131 | El director lleva toda la agenda | Los peligros de estadio son un turno más («Estadio»); inicio tranquilo, calma tras cada dinámica y nunca más de dos cosas a la vez | `Arcade.Director` (`SecondHalfQuiet`, `HazardGap`, `MinGap`, `HazardWeight`) |
+| P-132 | Ritmo medido, no estimado | De 7,2 a 3,4 interrupciones aleatorias por minuto y del 50 % al 61 % de juego limpio (128 partidos por configuración); el azar decide el 1,5 % de los goles | `preview/tools/ritmo.js`, `docs/estudio/ESTADISTICA_ritmo.md` |
+| P-133 | Solo en la vista previa | Los peligros por turno y el director no tienen aún sistema de servidor en Roblox; las bandas de goma y el Supertiro sí están en los dos motores | pendiente |
+
+## 19. Decisiones de U-17: integración de estadios (Playa, Nieve y Tejado) (pendientes de validar)
+
+Encargo del propietario (1-12-2026) con el documento «TRAPOBALL · Estadios: modelado y producción» (22 pp.). En la sesión no
+había Roblox Studio, ni Blender, ni el directorio `ESTADIOS_TRAPOBALL` (GLB, escenas, `mediciones.json`, `anclajes.json`): se
+entrega el adaptador completo, las pruebas disponibles, el manifiesto con lo pendiente a la vista y el paso manual que falta
+(`docs/estadios/IMPORTAR_ESTADIOS.md`). Informe: `docs/estadios/INFORME_U17.md`.
+
+| ID | Decisión | Valor | Config / dónde |
+|---|---|---|---|
+| P-135 | La piel es solo presentación y vive en el cliente | Una por arena, la del partido del jugador, en `Estadio > Deco > Piel`; la física, los agarres, las redes, el plano de gol y las colchonetas siguen siendo los del constructor | `Arena/SkinMount`, `Arena/StadiumPresenter`, `StadiumSkins.MaxMounted` |
+| P-136 | Interruptor apagado = estadio clásico | `pieles_estadio` nace apagado; apagado no se monta nada ni se dibuja el ambiente | `LiveOps.Switches.pieles_estadio` |
+| P-137 | Cinco capas, una operación cada una | Campo se estira (la tela se repite), Metas se recolocan sin cambiar de tamaño, Gradas se repiten por sectores, Telón se aleja, Animados siguen a su punto | `StadiumSkins.Layers`, `StadiumSkin.place` |
+| P-138 | Duplicados visibles: solo cambia la presentación | La pieza nativa tapada se oculta en ese cliente (`LocalTransparencyModifier`) y se restaura al desmontar; líneas, círculo, colchonetas, límites y marcadores de peligro no se ocultan nunca | `StadiumSkins.HideNative`, `KeepNative`, `Signature` |
+| P-139 | Una plantilla fuera de medida no se monta | El tapiz debe medir 112 × 64 centrado en el pivote (± 0,5); si no, queda el estadio nativo y el motivo escrito | `StadiumSkins.FitTolerance`, `SkinMount.check` |
+| P-140 | Presupuesto contado tras repetir | 45 000 triángulos; sin el reparto por capas de `mediciones.json`, repetir da una cota superior que **no** se da por buena | `StadiumSkins.TriangleBudget`, `StadiumSkin.budget` |
+| P-141 | El ambiente es función de la hora del servidor | El aviso lleva su hora (`at`) y queda en atributos de la arena; la pose sale de (marcas de tiempo, ahora): sin tweens que cancelar, igual para quien entra tarde, y un aviso sin disparo caduca solo (0,6 s + 0,5 s de salida) | `Match.stepHazards`, `StadiumSkin.phase`, `Presentation.ExpireGrace/FadeOut` |
+| P-142 | Tiempos del documento | Ola: cresta de 0,56 studs, máximo a 0,5 s, asentada a 1,5 s. Fuelle: 78 % en el aviso, 109 % en 0,125 s. Banderín: +6,3° / −5,2° en 2 s | `StadiumSkins.Presentation` |
+| P-143 | Movimiento reducido y calidad baja | Sin movimiento la señal se lee por contraste (franja fija, boquilla encendida); en calidad baja no se monta el telón ni se mueven los banderines | `Presentation.Static`, `LowQualitySkip` |
+| P-144 | Con piel y sin ella | Si la piel no trae la ola o los fuelles, el cliente dibuja su maqueta con el mismo nombre de nodo; el cañón nativo solo se oculta a la vista | `SkinMount.standIns`, `HideForNode` |
+| P-145 | Con la ola apagada tampoco se avisa | Antes sonaba un aviso que no llegaba a nada | `Match.stepHazards` |
+| P-146 | Nieve: el saque se lee sobre el hielo | Círculo y línea de medio campo dibujados encima del disco y aro fino #557799 en su borde | `StadiumSkins.Lift`, `IceRim`, `ArenaBuilder` |
+| P-147 | La piel no invade al estadio vecino | Una pieza que llegue a menos de 10 studs de la mitad de la separación entre estadios (420) no se monta | `Field.ArenaSpacing`, `StadiumSkins.NeighbourMargin` |
+| P-148 | Los dos motores no juegan a la misma escala | Roblox construye el campo base de 112 × 64 (`Field.PlayScale` no lo lee nadie); la vista previa juega a 336 × 192 o 448 × 256. El adaptador sirve para cualquier tamaño (lee `FieldLength`/`FieldWidth` de la arena), pero agrandar el campo de Roblox es una decisión de juego que no se toma en este encargo | `ArenaBuilder`, `Field.PlaySizes` |
+| P-149 | Registro sin IDs | Plantillas `<Sede>_Movil` con lo pendiente escrito; los nombres de archivo de Nieve y Tejado no aparecen en el documento y se ponen por analogía con el de Playa | `Shared/AssetRegistry`, `docs/estadios/manifiesto.json` |
+| P-150 | Arreglo | El HUD y el audio comparaban `"ola"` con `"Ola"`: la ola salía siempre con el texto y el sonido del cañón | `HUD`, `AudioController` |
