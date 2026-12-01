@@ -32,7 +32,9 @@ export type Layout = {
 	exact: boolean,
 }
 
-export type Timeline = { warnAt: number, warnFor: number, fireAt: number }
+-- fromA / fromB: la pose que había en el instante del disparo (cresta y espuma, o longitud y brillo): el disparo
+-- arranca desde ella, así que un disparo que llega tarde o un aviso recortado no dan saltos.
+export type Timeline = { warnAt: number, warnFor: number, fireAt: number, fromA: number?, fromB: number? }
 
 local function clamp01(x: number): number
 	return math.clamp(x, 0, 1)
@@ -113,7 +115,8 @@ end
 -- Sector de una pieza según su posición en la plantilla: "campo", "banda", "fondo" o "esquina".
 function StadiumSkin.sector(x: number, z: number, cfg): string
 	local T = cfg.StadiumSkins.Template
-	local outX, outZ = math.abs(x) > T.length / 2, math.abs(z) > T.width / 2
+	-- Una pieza con el pivote justo en el borde ya es de fuera (va con su banda o con su fondo).
+	local outX, outZ = math.abs(x) >= T.length / 2 - 1e-6, math.abs(z) >= T.width / 2 - 1e-6
 	if outX and outZ then
 		return "esquina"
 	elseif outX then
@@ -182,6 +185,29 @@ function StadiumSkin.place(op: string, x: number, z: number, plan: Layout, cfg, 
 end
 
 --[[
+	Dónde va un nodo animado. La ola pertenece a su banda: conserva su distancia a la línea de banda (no se escala
+	hacia el centro) y se repite por sectores a lo largo, como la grada. El resto sigue a su punto ("anclar").
+]]
+function StadiumSkin.placeNode(kind: string, x: number, z: number, plan: Layout, cfg)
+	if kind ~= "Ola" then
+		return StadiumSkin.place("anclar", x, z, plan, cfg)
+	end
+	local T = cfg.StadiumSkins.Template
+	local edge = sign(z) * (plan.width / 2 - (T.width / 2 - math.abs(z)))
+	local out = {}
+	for _, off in plan.bands.offsets do
+		table.insert(out, { x = x * plan.bands.stretch + off, z = edge, scaleX = plan.bands.stretch, scaleZ = 1 })
+	end
+	return out
+end
+
+-- Banda a la que pertenece un punto: "Norte" (z negativa) o "Sur" (Config.StadiumSkins.NodeSides).
+function StadiumSkin.sideOf(z: number, cfg): string
+	local sides = cfg.StadiumSkins.NodeSides
+	return if z < 0 then sides[1] else sides[2]
+end
+
+--[[
 	Triángulos de la piel de una sede después de repetir módulos, contra el presupuesto.
 	`model` = fila de Config.StadiumSkins.Models[sede][tier]: { triangles, layers? }.
 	Con `layers` ({ Campo, Metas, Telon, Animados, GradasBanda, GradasFondo, GradasFijas }) el recuento es exacto.
@@ -219,9 +245,38 @@ function StadiumSkin.budget(sede: string, L: number, W: number, cfg)
 	}
 end
 
--- Hasta dónde puede llegar una pieza de la plantilla a lo largo de X sin invadir el estadio vecino.
+-- Hasta dónde puede llegar una pieza YA COLOCADA a lo largo de X sin invadir el estadio vecino.
 function StadiumSkin.reach(cfg): number
 	return cfg.Field.ArenaSpacing / 2 - cfg.StadiumSkins.NeighbourMargin
+end
+
+-- Cuántas mallas puede traer la plantilla de una sede antes de sospechar que se importó el GLB de referencia.
+function StadiumSkin.meshLimit(sede: string, cfg): number
+	local S = cfg.StadiumSkins
+	local models = S.Models[sede]
+	local model = models and models[S.Tier]
+	return if model then math.floor(model.meshes * S.MeshSlack) else 0
+end
+
+-- Contraste (WCAG) entre dos colores y mezcla de una señal semitransparente sobre su fondo.
+local function linear(c: number): number
+	return if c <= 0.03928 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+end
+
+function StadiumSkin.luminance(c: Color3): number
+	return 0.2126 * linear(c.R) + 0.7152 * linear(c.G) + 0.0722 * linear(c.B)
+end
+
+function StadiumSkin.contrast(a: Color3, b: Color3): number
+	local la, lb = StadiumSkin.luminance(a), StadiumSkin.luminance(b)
+	if la < lb then
+		la, lb = lb, la
+	end
+	return (la + 0.05) / (lb + 0.05)
+end
+
+function StadiumSkin.blend(signal: Color3, background: Color3, opacity: number): Color3
+	return background:Lerp(signal, math.clamp(opacity, 0, 1))
 end
 
 -- Operación de una capa por su nombre (nil si la capa no existe en el contrato).
@@ -248,8 +303,11 @@ end
 ]]
 function StadiumSkin.hidesNative(partName: string, layers: { [string]: boolean }, signatures: boolean, cfg): boolean
 	local S = cfg.StadiumSkins
-	for _, keep in S.KeepNative do
-		if string.sub(partName, 1, #keep) == keep then
+	if table.find(S.KeepNative, partName) then
+		return false
+	end
+	for _, prefix in S.KeepNativePrefix do
+		if string.sub(partName, 1, #prefix) == prefix then
 			return false
 		end
 	end
@@ -294,21 +352,43 @@ function StadiumSkin.onWarn(tl: Timeline, at: number, inSeconds: number)
 	end
 end
 
--- Disparo autorizado por el servidor.
-function StadiumSkin.onFire(tl: Timeline, at: number)
-	if at > tl.fireAt then
-		tl.fireAt = at
+--[[
+	Disparo autorizado por el servidor. Con `cfg` y `node` ("Ola" o "Fuelle") se apunta la pose que había en ese
+	instante (la del aviso, a medias o ya caducado): el disparo arranca desde ella y no hay saltos aunque llegue
+	tarde o el aviso fuera corto. Sin ellos, el disparo parte de la pose del aviso completo.
+]]
+function StadiumSkin.onFire(tl: Timeline, at: number, cfg: any?, node: string?)
+	if at <= tl.fireAt then
+		return
 	end
+	tl.fromA, tl.fromB = nil, nil
+	if cfg and node then
+		local state, u, t = StadiumSkin.phase(tl, at, StadiumSkin.settleOf(node, cfg), cfg)
+		if state == "disparo" then
+			state, u, t = "reposo", 0, 0 -- el disparo anterior aún se asentaba: se parte del reposo
+		end
+		if node == "Fuelle" then
+			tl.fromA, tl.fromB = StadiumSkin.fuellePose(state, u, t, cfg, false)
+		else
+			tl.fromA, tl.fromB = StadiumSkin.olaPose(state, u, t, cfg, false)
+		end
+	end
+	tl.fireAt = at
 end
 
 -- Línea de tiempo a partir de los atributos de la arena (jugador que entra tarde o se reconecta).
-function StadiumSkin.fromAttributes(warnAt: any, warnFor: any, fireAt: any): Timeline
+function StadiumSkin.fromAttributes(warnAt: any, warnFor: any, fireAt: any, cfg: any?, node: string?): Timeline
 	local tl = StadiumSkin.newTimeline()
 	if type(warnAt) == "number" and warnAt > 0 then
 		StadiumSkin.onWarn(tl, warnAt, if type(warnFor) == "number" then warnFor else 0)
 	end
 	if type(fireAt) == "number" and fireAt > 0 then
-		StadiumSkin.onFire(tl, fireAt)
+		if type(warnAt) == "number" and warnAt > fireAt then
+			-- El aviso es del ciclo siguiente: el disparo guardado es viejo y no tiene pose de partida que calcular.
+			tl.fireAt = fireAt
+		else
+			StadiumSkin.onFire(tl, fireAt, cfg, node)
+		end
 	end
 	return tl
 end
@@ -352,7 +432,16 @@ end
 ---------------------------------------------------------------------------
 
 -- Ola de Playa: altura de la cresta (studs) y opacidad de la espuma (0…1), iguales en las dos bandas.
-function StadiumSkin.olaPose(state: string, u: number, t: number, cfg, static: boolean?): (number, number)
+-- fromA / fromB = cresta y espuma en el instante del disparo (Timeline); sin ellas, las del aviso completo.
+function StadiumSkin.olaPose(
+	state: string,
+	u: number,
+	t: number,
+	cfg,
+	static: boolean?,
+	fromA: number?,
+	fromB: number?
+): (number, number)
 	local P = cfg.StadiumSkins.Presentation
 	local O = P.Ola
 	if state == "reposo" then
@@ -373,14 +462,24 @@ function StadiumSkin.olaPose(state: string, u: number, t: number, cfg, static: b
 	end
 	-- Disparo: sube hasta el máximo a `rise` y se asienta, suave, a `settle`.
 	if t <= O.rise then
-		return swell + (O.crest - swell) * easeOut(t / O.rise), 0.75 + 0.25 * easeOut(t / O.rise)
+		local c0, f0 = fromA or swell, fromB or 0.75
+		return c0 + (O.crest - c0) * easeOut(t / O.rise), f0 + (1 - f0) * easeOut(t / O.rise)
 	end
 	local k = 1 - smooth((t - O.rise) / (O.settle - O.rise))
 	return O.crest * k, k
 end
 
 -- Fuelle del Tejado: longitud (1 = reposo) y brillo de la boquilla (0…1). Los dos fuelles comparten pose.
-function StadiumSkin.fuellePose(state: string, u: number, t: number, cfg, static: boolean?): (number, number)
+-- fromA = longitud en el instante del disparo (Timeline); sin ella, la del aviso completo (78 %).
+function StadiumSkin.fuellePose(
+	state: string,
+	u: number,
+	t: number,
+	cfg,
+	static: boolean?,
+	fromA: number?,
+	_fromB: number?
+): (number, number)
 	local P = cfg.StadiumSkins.Presentation
 	local F = P.Fuelle
 	if state == "reposo" then
@@ -398,7 +497,8 @@ function StadiumSkin.fuellePose(state: string, u: number, t: number, cfg, static
 		return 1 - (1 - F.compress) * u, u
 	end
 	if t <= F.expandTime then
-		return F.compress + (F.expand - F.compress) * (t / F.expandTime), 1
+		local s0 = fromA or F.compress
+		return s0 + (F.expand - s0) * (t / F.expandTime), 1
 	end
 	local k = smooth((t - F.expandTime) / (F.settle - F.expandTime))
 	return F.expand + (1 - F.expand) * k, 1 - k

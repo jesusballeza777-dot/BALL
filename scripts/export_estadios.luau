@@ -41,8 +41,10 @@ local function sizes(sede: string)
 			sectores_banda = plan.bands.count,
 			sectores_fondo = plan.ends.count,
 			sectores_casan = plan.exact,
-			repeticiones_tela_largo = plan.surface.tilesU,
-			repeticiones_tela_ancho = plan.surface.tilesV,
+			-- Informativo: repeticiones que salen con la tesela [PROTO] de StitchTile; el adaptador no las fija (la tela
+			-- se repite sola si el tapiz es Part + Texture o MaterialVariant).
+			repeticiones_tela_largo_proto = plan.surface.tilesU,
+			repeticiones_tela_ancho_proto = plan.surface.tilesV,
 			triangulos = b.triangles,
 			triangulos_exactos = b.known,
 			presupuesto = b.budget,
@@ -102,7 +104,9 @@ for _, sede in S.Sedes do
 	end
 	sedes[sede] = {
 		biblia = reg.bible,
-		documento = "TRAPOBALL_Estadios_Modelado_y_Produccion.pdf, " .. reg.doc,
+		documento = "«TRAPOBALL · Estadios: modelado y producción», "
+			.. reg.doc
+			.. " (el PDF no está en el repositorio; su texto, en docs/arte/estadios/documento_estadios.txt)",
 		plantilla = {
 			nombre = reg.template,
 			ruta_en_el_lugar = string.format(
@@ -178,49 +182,66 @@ local manifest = {
 }
 
 -- Muestras de la línea de tiempo y de las poses para comprobar que la vista previa (JS) dibuja lo mismo que Roblox
--- (tools/arte/paridad_sedes.js). Un ciclo de ola (aviso de 3 s) y uno de fuelle (aviso de 2 s), con y sin disparo.
-local function samples(node: string, warnFor: number, fires: boolean, static: boolean)
+-- (tools/arte/paridad_sedes.js). Cada caso es una secuencia de eventos del servidor (aviso en t = 100 con `aviso_s`
+-- por delante y, si lo hay, disparo en `disparo_en`) que se entregan cuando el reloj llega a ellos, como en el juego.
+local function samples(node: string, warnFor: number, fireAt: number?, static: boolean)
 	local tl = SS.newTimeline()
-	SS.onWarn(tl, 100, warnFor)
-	if fires then
-		SS.onFire(tl, 100 + warnFor)
-	end
 	local settle = SS.settleOf(node, Config)
+	local warned, fired = false, false
 	local out = {}
 	for i = 0, 140 do
 		local now = 99.5 + i * 0.05
+		if not warned and now >= 100 then
+			warned = true
+			SS.onWarn(tl, 100, warnFor)
+		end
+		if fireAt and not fired and now >= fireAt then
+			fired = true
+			SS.onFire(tl, fireAt, Config, node) -- apunta la pose de partida del disparo
+		end
 		local state, u, t = SS.phase(tl, now, settle, Config)
 		local a, b
 		if node == "Ola" then
-			a, b = SS.olaPose(state, u, t, Config, static)
+			a, b = SS.olaPose(state, u, t, Config, static, tl.fromA, tl.fromB)
 		else
-			a, b = SS.fuellePose(state, u, t, Config, static)
+			a, b = SS.fuellePose(state, u, t, Config, static, tl.fromA, tl.fromB)
 		end
 		table.insert(out, { now = now, state = state, a = a, b = b })
 	end
 	return out
 end
+local function case(name: string, node: string, warnFor: number, fireAt: number?, static: boolean)
+	return {
+		caso = name,
+		nodo = node,
+		aviso_s = warnFor,
+		dispara = fireAt ~= nil,
+		disparo_en = fireAt or NULL,
+		quieto = static,
+		muestras = samples(node, warnFor, fireAt, static),
+	}
+end
 local flags = {}
 for i = 0, 40 do
 	table.insert(flags, { now = i * 0.05, angle = SS.banderinAngle(i * 0.05, Config) })
 end
+local P = S.Presentation
 local poses = {
 	generado_con = "lune run scripts/export_estadios.luau",
-	nota = "a/b = cresta (studs) y espuma (0-1) para la ola; longitud (1 = reposo) y brillo (0-1) para el fuelle",
+	nota = "a/b = cresta (studs) y espuma (0-1) para la ola; longitud (1 = reposo) y brillo (0-1) para el fuelle. "
+		.. "El disparo arranca desde la pose que había en su instante (onFire con cfg y nodo).",
 	aviso_en = 100,
 	casos = {
-		{ nodo = "Ola", aviso_s = 3, dispara = true, quieto = false, muestras = samples("Ola", 3, true, false) },
-		{ nodo = "Ola", aviso_s = 3, dispara = false, quieto = false, muestras = samples("Ola", 3, false, false) },
-		{ nodo = "Ola", aviso_s = 3, dispara = true, quieto = true, muestras = samples("Ola", 3, true, true) },
-		{ nodo = "Fuelle", aviso_s = 2, dispara = true, quieto = false, muestras = samples("Fuelle", 2, true, false) },
-		{
-			nodo = "Fuelle",
-			aviso_s = 2,
-			dispara = false,
-			quieto = false,
-			muestras = samples("Fuelle", 2, false, false),
-		},
-		{ nodo = "Fuelle", aviso_s = 2, dispara = true, quieto = true, muestras = samples("Fuelle", 2, true, true) },
+		case("ola: aviso y disparo a su hora", "Ola", 3, 103, false),
+		case("ola: aviso sin disparo (caduca)", "Ola", 3, nil, false),
+		case("ola: movimiento reducido", "Ola", 3, 103, true),
+		case("ola: disparo tardío, con el aviso ya caducado", "Ola", 3, 103 + P.ExpireGrace + P.FadeOut + 0.5, false),
+		case("ola: aviso repetido tras una parada (quedaban 1,2 s)", "Ola", 1.2, 101.2, false),
+		case("fuelle: aviso y disparo a su hora", "Fuelle", 2, 102, false),
+		case("fuelle: aviso sin disparo (caduca)", "Fuelle", 2, nil, false),
+		case("fuelle: movimiento reducido", "Fuelle", 2, 102, true),
+		case("fuelle: disparo adelantado (aviso recortado a 0,5 s)", "Fuelle", 2, 100.5, false),
+		case("fuelle: aviso repetido tras una parada (quedaban 0,4 s)", "Fuelle", 0.4, 100.4, false),
 	},
 	banderin = flags,
 }

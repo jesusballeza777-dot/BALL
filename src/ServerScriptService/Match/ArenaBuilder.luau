@@ -112,7 +112,7 @@ local function line(parent, origin: Vector3, center: Vector3, size: Vector3, col
 	return part(parent, {
 		name = "Linea",
 		size = size,
-		cframe = CFrame.new(origin + center + Vector3.new(0, 0.03, 0)),
+		cframe = CFrame.new(origin + center + Vector3.new(0, Config.StadiumSkins.Lift.line, 0)),
 		color = color,
 		material = Enum.Material.SmoothPlastic,
 		collide = false,
@@ -559,7 +559,7 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 			part(deco, {
 				name = "BandaArena",
 				size = Vector3.new(L, 0.05, b.z1 - b.z0),
-				cframe = CFrame.new(origin + Vector3.new(0, 0.02, (b.z0 + b.z1) / 2 - hz)),
+				cframe = CFrame.new(origin + Vector3.new(0, Lift.band, (b.z0 + b.z1) / 2 - hz)),
 				color = skin.band,
 				material = floorMat,
 				collide = false,
@@ -634,7 +634,7 @@ function ArenaBuilder.build(stadium: string, origin: Vector3, id: string)
 				class = "Part",
 				shape = Enum.PartType.Cylinder,
 				size = Vector3.new(0.06, cn.landingRadius * 2, cn.landingRadius * 2),
-				cframe = CFrame.new(origin + Vector3.new(cn.target.x, 0.04, cn.target.z)) * vertical,
+				cframe = CFrame.new(origin + Vector3.new(cn.target.x, Lift.marker, cn.target.z)) * vertical,
 				color = Config.Stadiums.Tejado.colors.amber,
 				material = Enum.Material.Neon,
 				transparency = 0.6,

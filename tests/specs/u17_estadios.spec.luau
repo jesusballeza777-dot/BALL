@@ -10,6 +10,7 @@ return function(H)
 	local Registry = H.shared("AssetRegistry")
 	local StadiumDefinition = H.shared("Logic/StadiumDefinition")
 	local SkinMount = H.client("Arena/SkinMount")
+	local SkinController = H.client("Arena/SkinController")
 	local S = Config.StadiumSkins
 	local P = S.Presentation
 	local deps = { StadiumSkin = SS, Config = Config }
@@ -59,6 +60,8 @@ return function(H)
 		part(deco, "Grada", V3.new(112, 3, 4), origin + V3.new(0, 0.5, -54))
 		part(model, "Limite", V3.new(170, 60, 2), origin + V3.new(0, 30, 49))
 		part(grab, "FlotadorTorre", V3.new(1.4, 8, 8), origin + V3.new(-52, 3.2, -28))
+		part(grab, "ParedHinchable", V3.new(8, 6, 1.5), origin + V3.new(-52, 3, -32.75))
+		part(model, "SueloPorteria", V3.new(9, 2, 42), origin + V3.new(-60.5, -1, 0))
 		if sede == "Playa" then
 			part(deco, "BandaArena", V3.new(112, 0.05, 8), origin + V3.new(0, 0.02, -28))
 		elseif sede == "Nieve" then
@@ -87,7 +90,13 @@ return function(H)
 		local pivot = part(tpl, "Pivote", V3.new(0.2, 0.2, 0.2), base)
 		pivot.Transparency = 1
 		local campo = layer("Campo")
-		local tapiz = part(campo, "Tapiz", V3.new(opts.length or 112, 0.2, 64), base + (opts.offset or V3.new(0, 0, 0)))
+		-- La cara superior del tapiz queda a cota cero (el pivote está en el centro del tapiz, y = 0).
+		local tapiz = part(
+			campo,
+			"Tapiz",
+			V3.new(opts.length or 112, 0.2, 64),
+			base + (opts.offset or V3.new(0, 0, 0)) + V3.new(0, -0.1, 0)
+		)
 		if opts.bakedUv then
 			local sa = Instance.new("SurfaceAppearance")
 			sa.Parent = tapiz
@@ -619,7 +628,7 @@ return function(H)
 			local tapiz = child(piel, "Campo", "Tapiz")
 			expect(near(tapiz.CFrame.Position.X, 1000)).toBeTruthy()
 			expect(near(tapiz.CFrame.Position.Z, 500)).toBeTruthy()
-			expect(near(tapiz.CFrame.Position.Y, 0)).toBeTruthy()
+			expect(near(tapiz.CFrame.Position.Y + tapiz.Size.Y / 2, 0)).toBeTruthy() -- cara superior a cota cero
 			local meta = child(piel, "Metas", "Meta_Tomate")
 			expect(near(meta.CFrame.Position.X, 1000 - 59)).toBeTruthy()
 			expect(near(meta.Size.Y, 21)).toBeTruthy()
@@ -673,13 +682,13 @@ return function(H)
 			expect(#named(a, "Colchoneta")).toBe(4)
 			-- Las piezas firma agarrables solo se ocultan si la plantilla lo declara.
 			expect(child(a, "Grabbables", "FlotadorTorre").LocalTransparencyModifier).toBe(0)
-			SkinMount.unmount(m)
+			SkinMount.unmount(m, Config)
 			expect(floor.LocalTransparencyModifier).toBe(0)
 			expect(child(a, "Deco", "Piel")).toBe(nil)
-			SkinMount.unmount(m) -- dos veces: no pasa nada
+			SkinMount.unmount(m, Config) -- dos veces: no pasa nada
 			local m2 = SkinMount.mount(a, template({ signatures = true }), CF.new(origin), base, {}, deps)
 			expect(child(a, "Grabbables", "FlotadorTorre").LocalTransparencyModifier).toBe(1)
-			SkinMount.unmount(m2)
+			SkinMount.unmount(m2, Config)
 			expect(child(a, "Grabbables", "FlotadorTorre").LocalTransparencyModifier).toBe(0)
 		end)
 
@@ -707,21 +716,37 @@ return function(H)
 				end
 				expect(#named(piel:FindFirstChild("Gradas"), "Fondo")).toBe(3)
 				expect(#named(piel:FindFirstChild("Gradas"), "Marcador")).toBe(1) -- NoRepetir
-				expect(m.stats.copies).toBe(14 * 2 + 2)
-				expect(#m.stats.warnings).toBe(0)
-				-- La ola de la piel sigue a su banda: de z = ±28 a z = ±84 (escala con el campo).
-				local ola = m.nodes.Ola[1]
-				expect(near(math.abs(ola.rest.Position.Z - 500), 84)).toBeTruthy()
+				expect(m.stats.copies).toBe(14 * 2 + 2 + 2 * 2) -- gradas, fondo y las dos olas (tres sectores cada una)
+				for _, w in m.stats.warnings do
+					expect(string.find(w, "tela_estirada", 1, true)).toBe(nil)
+					expect(string.find(w, "invade_vecina", 1, true)).toBe(nil)
+					expect(w ~= "sectores_ajustados").toBeTruthy() -- 336 × 192 es múltiplo exacto
+				end
+				-- La ola pertenece a su banda: sigue a 4 studs de la línea (z = ±92, no ±84) y se repite por
+				-- sectores a lo largo, como la grada.
+				expect(#m.nodes.Ola).toBe(6)
+				local xs = {}
+				for _, ola in m.nodes.Ola do
+					expect(near(math.abs(ola.rest.Position.Z - 500), 96 - 4)).toBeTruthy()
+					expect(ola.id).toBe(if ola.rest.Position.Z < 500 then "Norte" else "Sur")
+					if ola.id == "Norte" then
+						table.insert(xs, ola.rest.Position.X - 1000)
+					end
+				end
+				table.sort(xs)
+				expect(near(xs[1], -112)).toBeTruthy()
+				expect(near(xs[2], 0)).toBeTruthy()
+				expect(near(xs[3], 112)).toBeTruthy()
 			end
 		)
 
 		it("una superficie con UV fija que se estira se declara (la puntada se deformaría)", function()
 			local a = arena("Playa", origin)
 			local ok1 = SkinMount.mount(a, template({ bakedUv = true }), CF.new(origin), base, {}, deps)
-			expect(#ok1.stats.warnings).toBe(0) -- a tamaño de plantilla no hay nada que estirar
+			expect(table.find(ok1.stats.warnings, "tela_estirada:Tapiz")).toBe(nil) -- a tamaño de plantilla no se estira
 			local m =
 				SkinMount.mount(a, template({ bakedUv = true }), CF.new(origin), SS.layout(336, 192, Config), {}, deps)
-			expect(m.stats.warnings[1]).toBe("tela_estirada:Tapiz")
+			expect(table.find(m.stats.warnings, "tela_estirada:Tapiz") ~= nil).toBeTruthy()
 		end)
 
 		it("una pieza que llegaría al estadio vecino no se monta y se declara", function()
@@ -776,7 +801,7 @@ return function(H)
 		it("Playa sin piel: una maqueta de ola en cada banda de ocho studs, invisible en reposo", function()
 			local a = arena("Playa", origin)
 			local m = SkinMount.mount(a, nil, CF.new(origin), base, {}, deps)
-			SkinMount.standIns(m, "Playa", { bandWidth = 8 }, Config)
+			SkinMount.standIns(m, "Playa", { bandWidth = 8 }, deps)
 			expect(m.stats.source).toBe("maqueta")
 			expect(#m.nodes.Ola).toBe(2)
 			expect(child(m.folder, "Animados", "Ola_Norte") ~= nil).toBeTruthy()
@@ -804,7 +829,7 @@ return function(H)
 				SkinMount.mount(a, nil, CF.new(origin), base, {}, deps),
 				"Playa",
 				{ bandWidth = 8 },
-				Config
+				deps
 			)
 			local n1, n2 = m.nodes.Ola[1], m.nodes.Ola[2]
 			local y0 = n1.parts[1].part.CFrame.Position.Y
@@ -830,7 +855,7 @@ return function(H)
 		it("con piel que trae la ola no se dibuja la maqueta (un solo juego de nodos)", function()
 			local a = arena("Playa", origin)
 			local m = SkinMount.mount(a, template(), CF.new(origin), base, {}, deps)
-			SkinMount.standIns(m, "Playa", { bandWidth = 8 }, Config)
+			SkinMount.standIns(m, "Playa", { bandWidth = 8 }, deps)
 			expect(#m.nodes.Ola).toBe(2)
 			expect(m.nodes.Ola[1].standIn).toBe(false)
 			expect(#named(m.folder, "Ola_Norte")).toBe(1)
@@ -841,7 +866,7 @@ return function(H)
 			expect(espuma.Transparency).toBe(0)
 			-- Sin la ola en la piel, la maqueta la suple.
 			local m2 = SkinMount.mount(a, template({ noWave = true }), CF.new(origin), base, {}, deps)
-			SkinMount.standIns(m2, "Playa", { bandWidth = 8 }, Config)
+			SkinMount.standIns(m2, "Playa", { bandWidth = 8 }, deps)
 			expect(#m2.nodes.Ola).toBe(2)
 			expect(m2.nodes.Ola[1].standIn).toBe(true)
 		end)
@@ -851,14 +876,26 @@ return function(H)
 			function()
 				local a = arena("Tejado", origin)
 				local m = SkinMount.mount(a, nil, CF.new(origin), base, {}, deps)
-				SkinMount.standIns(m, "Tejado", tejadoData(base), Config)
+				SkinMount.standIns(m, "Tejado", tejadoData(base), deps)
 				expect(#m.nodes.Fuelle).toBe(2)
 				local cannons = StadiumDefinition.cannons("Tejado")
 				for i, n in m.nodes.Fuelle do
 					local cn = cannons[i]
 					expect(n.inst.Name).toBe("Fuelle_" .. cn.id)
-					expect(near(n.rest.Position.X - -2000, cn.origin.x)).toBeTruthy()
-					expect(near(n.rest.Position.Z - 800, cn.origin.z)).toBeTruthy()
+					expect(n.id).toBe(cn.id)
+					-- El zócalo queda centrado en su cañón y el fuelle no ocupa más que el cañón nativo (5 studs):
+					-- no entra más en el campo.
+					local far = 0
+					for _, e in n.parts do
+						local c = e.part.CFrame.Position
+						local dx, dz = c.X - -2000 - cn.origin.x, c.Z - 800 - cn.origin.z
+						if e.fixed then
+							expect(near(dx, 0, 1e-3)).toBeTruthy()
+							expect(near(dz, 0, 1e-3)).toBeTruthy()
+						end
+						far = math.max(far, math.sqrt(dx * dx + dz * dz) + e.part.Size.Z / 2)
+					end
+					expect(far <= P.Fuelle.size / 2 + 0.01).toBeTruthy()
 					-- El eje del fuelle sigue la diagonal de su jugada.
 					local look = n.rest.LookVector
 					expect(near(look.X, cn.dir.x, 1e-3)).toBeTruthy()
@@ -872,7 +909,7 @@ return function(H)
 				expect(nativo.LocalTransparencyModifier).toBe(1)
 				expect(nativo.Size.X).toBe(5) -- intacto
 				expect(named(a, "AterrizajeA")[1].LocalTransparencyModifier).toBe(0) -- la diana sigue visible
-				SkinMount.unmount(m)
+				SkinMount.unmount(m, Config)
 				expect(nativo.LocalTransparencyModifier).toBe(0)
 			end
 		)
@@ -883,14 +920,16 @@ return function(H)
 				SkinMount.mount(a, nil, CF.new(origin), base, {}, deps),
 				"Tejado",
 				tejadoData(base),
-				Config
+				deps
 			)
 			local warn = P.Fuelle.warn
 			local function length(n): number
 				local far = 0
 				for _, e in n.parts do
-					local rel = n.rest:ToObjectSpace(e.part.CFrame)
-					far = math.max(far, -rel.Position.Z + e.part.Size.Z / 2)
+					if not e.fixed then -- el zócalo no se mueve: se mide lo que se pliega
+						local rel = n.rest:ToObjectSpace(e.part.CFrame)
+						far = math.max(far, -rel.Position.Z + e.part.Size.Z / 2)
+					end
 				end
 				return far
 			end
@@ -927,9 +966,9 @@ return function(H)
 				SkinMount.mount(playa, template(), CF.new(origin), base, {}, deps),
 				"Playa",
 				{ bandWidth = 8 },
-				Config
+				deps
 			)
-			SkinMount.unmount(m)
+			SkinMount.unmount(m, Config)
 			expect(child(playa, "Deco", "Piel")).toBe(nil)
 			expect(next(m.nodes)).toBe(nil)
 			expect(#m.hidden).toBe(0)
@@ -943,7 +982,7 @@ return function(H)
 				SkinMount.mount(tejado, nil, CF.new(origin + V3.new(0, 0, 3000)), base, {}, deps),
 				"Tejado",
 				tejadoData(base),
-				Config
+				deps
 			)
 			expect(m2.nodes.Ola).toBe(nil)
 			expect(#m2.nodes.Fuelle).toBe(2)
@@ -954,7 +993,7 @@ return function(H)
 			function()
 				local a = arena("Nieve", origin)
 				local m = SkinMount.mount(a, template({ noWave = true }), CF.new(origin), base, {}, deps)
-				SkinMount.standIns(m, "Nieve", {}, Config)
+				SkinMount.standIns(m, "Nieve", {}, deps)
 				expect(m.nodes.Ola).toBe(nil)
 				expect(m.nodes.Fuelle).toBe(nil)
 				expect(named(a, "PistaHielo")[1].LocalTransparencyModifier).toBe(0)
@@ -974,5 +1013,634 @@ return function(H)
 				expect(near(tela.CFrame.Position.Z, z0, 1e-4)).toBeTruthy()
 			end
 		)
+	end)
+	-----------------------------------------------------------------------
+	-- Correcciones de la auditoría de U-17
+	-----------------------------------------------------------------------
+	describe("Estadios [U-17] · reloj de los peligros y compuerta de LiveOps (servidor, reglas puras)", function()
+		local ola = Config.Stadiums.Playa.elements[1]
+		local min = Config.Stadiums.MinWarning
+		it("un aviso y un disparo por ciclo, con lo que falta de verdad", function()
+			local c = StadiumDefinition.newClock()
+			expect((StadiumDefinition.periodicStep(c, "Ola1", ola, 10, min))).toBe(nil)
+			local what, left = StadiumDefinition.periodicStep(c, "Ola1", ola, 27.2, min)
+			expect(what).toBe("warn")
+			expect(near(left, 2.8)).toBeTruthy()
+			expect((StadiumDefinition.periodicStep(c, "Ola1", ola, 27.3, min))).toBe(nil) -- no se repite
+			expect((StadiumDefinition.periodicStep(c, "Ola1", ola, 30.02, min))).toBe("fire")
+			expect((StadiumDefinition.periodicStep(c, "Ola1", ola, 30.1, min))).toBe(nil)
+			expect((StadiumDefinition.periodicStep(c, "Ola1", ola, 57.5, min))).toBe("warn")
+			-- El hielo de Nieve no tiene reloj.
+			expect((StadiumDefinition.periodicStep(c, "Hielo1", Config.Stadiums.Nieve.elements[1], 30, min))).toBe(nil)
+		end)
+		it("nunca hay disparo sin su aviso, aunque LiveOps encienda la ola entre medias (D-40)", function()
+			local c = StadiumDefinition.newClock()
+			-- Ola apagada al avisar: ni aviso…
+			expect(StadiumDefinition.gate(c, "Ola1", "warn", false)).toBe(false)
+			-- … ni el disparo de ese ciclo, aunque el interruptor ya esté encendido.
+			expect(StadiumDefinition.gate(c, "Ola1", "fire", true)).toBe(false)
+			-- El ciclo siguiente va completo.
+			expect(StadiumDefinition.gate(c, "Ola1", "warn", true)).toBe(true)
+			expect(StadiumDefinition.gate(c, "Ola1", "fire", true)).toBe(true)
+			-- Apagada durante el aviso: el disparo no sale (y el aviso del cliente caduca solo).
+			expect(StadiumDefinition.gate(c, "Ola1", "warn", true)).toBe(true)
+			expect(StadiumDefinition.gate(c, "Ola1", "fire", false)).toBe(false)
+			-- Los cañones del Tejado no dependen de ese interruptor.
+			expect(StadiumDefinition.gate(c, "Canon1", "warn", true)).toBe(true)
+			expect(StadiumDefinition.gate(c, "Canon1", "fire", true)).toBe(true)
+		end)
+		it("tras una parada (gol, falta) el aviso pendiente se repite con lo que falta", function()
+			local c = StadiumDefinition.newClock()
+			expect(StadiumDefinition.pendingWarn(c, "Ola1", ola, 28, min)).toBe(nil) -- aún no se avisó
+			StadiumDefinition.periodicStep(c, "Ola1", ola, 27.5, min)
+			StadiumDefinition.gate(c, "Ola1", "warn", true)
+			expect(near(StadiumDefinition.pendingWarn(c, "Ola1", ola, 28.5, min) :: number, 1.5)).toBeTruthy()
+			StadiumDefinition.periodicStep(c, "Ola1", ola, 30.01, min) -- dispara
+			expect(StadiumDefinition.pendingWarn(c, "Ola1", ola, 30.5, min)).toBe(nil)
+			-- Un aviso suprimido no se repite.
+			local c2 = StadiumDefinition.newClock()
+			StadiumDefinition.periodicStep(c2, "Ola1", ola, 27.5, min)
+			StadiumDefinition.gate(c2, "Ola1", "warn", false)
+			expect(StadiumDefinition.pendingWarn(c2, "Ola1", ola, 28.5, min)).toBe(nil)
+		end)
+	end)
+
+	describe("Estadios [U-17] · correcciones de las reglas puras", function()
+		it("la ola pertenece a su banda: conserva su distancia a la línea y se repite por sectores", function()
+			local base = SS.layout(112, 64, Config)
+			local b = SS.placeNode("Ola", 0, -28, base, Config)
+			expect(#b).toBe(1)
+			expect(b[1].z).toBe(-28)
+			local a = SS.placeNode("Ola", 0, 28, SS.layout(336, 192, Config), Config)
+			expect(#a).toBe(3)
+			expect(a[1].z).toBe(92) -- a 4 studs de la línea de banda (96), como en la plantilla (32 − 28)
+			expect(a[1].x).toBe(-112)
+			expect(a[3].x).toBe(112)
+			expect(a[1].scaleX).toBe(1)
+			-- Los demás nodos siguen a su punto.
+			local f = SS.placeNode("Fuelle", -28, -29, SS.layout(336, 192, Config), Config)
+			expect(#f).toBe(1)
+			expect(f[1].x).toBe(-84)
+			expect(SS.sideOf(-28, Config)).toBe("Norte")
+			expect(SS.sideOf(28, Config)).toBe("Sur")
+		end)
+		it("una pieza con el pivote justo en el borde va con su banda o con su fondo", function()
+			expect(SS.sector(0, 32, Config)).toBe("banda")
+			expect(SS.sector(-56, 0, Config)).toBe("fondo")
+			expect(SS.sector(0, 31.9, Config)).toBe("campo")
+		end)
+		it(
+			"el suelo de la portería y el banquillo no se ocultan; el respaldo del banquillo, con las gradas",
+			function()
+				local todas = { Campo = true, Metas = true, Gradas = true, Telon = true }
+				expect(SS.hidesNative("SueloPorteria", todas, true, Config)).toBe(false)
+				expect(SS.hidesNative("Banquillo", todas, true, Config)).toBe(false)
+				expect(SS.hidesNative("BanquilloRespaldo", todas, false, Config)).toBe(true)
+				expect(SS.hidesNative("LineaHielo", todas, true, Config)).toBe(false)
+				expect(SS.hidesNative("AterrizajeB", todas, true, Config)).toBe(false)
+			end
+		)
+		it("huella del modelo: más mallas que el GLB móvil × 1,5 delata al GLB de referencia", function()
+			for sede, n in { Playa = 225, Nieve = 195, Tejado = 252 } do
+				expect(SS.meshLimit(sede, Config)).toBe(n)
+				expect(S.Models[sede].Alta.meshes > n).toBeTruthy() -- el «Alta» siempre lo supera
+				expect(S.Models[sede].Movil.meshes <= n).toBeTruthy()
+			end
+			expect(SS.meshLimit("Luna", Config)).toBe(0)
+		end)
+		it("movimiento reducido: la franja se lee sobre la arena (contraste ≥ 3:1 ya mezclada)", function()
+			local C = Config.Stadiums.Playa.colors
+			local banda = C.sand:Lerp(C.coral, 0.12) -- color de BandaArena (ArenaBuilder)
+			for _, fondo in { banda, C.sand } do
+				local aviso = SS.blend(P.Static.color, fondo, P.Static.warnOpacity)
+				local disparo = SS.blend(P.Static.color, fondo, P.Static.fireOpacity)
+				expect(SS.contrast(aviso, fondo) >= P.Static.minContrast).toBeTruthy()
+				expect(SS.contrast(disparo, fondo) >= SS.contrast(aviso, fondo)).toBeTruthy()
+			end
+			-- La espuma clara de la versión con movimiento NO llegaría: por eso la versión quieta usa otro color.
+			expect(SS.contrast(SS.blend(P.Ola.foam, banda, 0.35), banda) < P.Static.minContrast).toBeTruthy()
+			expect(SS.contrast(R.Color3.new(1, 1, 1), R.Color3.new(0, 0, 0)) > 20).toBeTruthy()
+		end)
+		it("el disparo arranca desde la pose que había: ni saltos si llega tarde ni si el aviso fue corto", function()
+			local settle = P.Ola.settle
+			-- Ola: el disparo llega cuando el aviso ya había caducado del todo.
+			local tl = SS.newTimeline()
+			SS.onWarn(tl, 100, 3)
+			local tarde = 100 + 3 + P.ExpireGrace + P.FadeOut + 0.4
+			local st0, u0, t0 = SS.phase(tl, tarde - 0.001, settle, Config)
+			local antes = SS.olaPose(st0, u0, t0, Config)
+			SS.onFire(tl, tarde, Config, "Ola")
+			local st1, u1, t1 = SS.phase(tl, tarde, settle, Config)
+			expect(st1).toBe("disparo")
+			local despues = SS.olaPose(st1, u1, t1, Config, false, tl.fromA, tl.fromB)
+			expect(near(antes, despues, 1e-3)).toBeTruthy()
+			expect(near(despues, 0)).toBeTruthy() -- parte del reposo, no del 15 % de la cresta
+			expect(near((SS.olaPose("disparo", 0, P.Ola.rise, Config, false, tl.fromA, tl.fromB)), P.Ola.crest)).toBeTruthy()
+			-- Fuelle: aviso de 2 s recortado por un disparo a los 0,5 s.
+			local f = SS.newTimeline()
+			SS.onWarn(f, 200, 2)
+			local fs, fu, ft = SS.phase(f, 200.5, P.Fuelle.settle, Config)
+			local medio = SS.fuellePose(fs, fu, ft, Config)
+			expect(medio > P.Fuelle.compress + 0.05).toBeTruthy() -- aún no había llegado al 78 %
+			SS.onFire(f, 200.5, Config, "Fuelle")
+			local arranque = SS.fuellePose("disparo", 0, 0, Config, false, f.fromA, f.fromB)
+			expect(near(arranque, medio, 1e-6)).toBeTruthy()
+			expect(
+				near(
+					(SS.fuellePose("disparo", 0, P.Fuelle.expandTime, Config, false, f.fromA, f.fromB)),
+					P.Fuelle.expand
+				)
+			).toBeTruthy()
+			-- El caso normal (aviso completo) no cambia: parte del 15 % y del 78 %.
+			local n = SS.newTimeline()
+			SS.onWarn(n, 300, 3)
+			SS.onFire(n, 303, Config, "Ola")
+			expect(near(n.fromA :: number, P.Ola.crest * P.Ola.warnSwell)).toBeTruthy()
+			-- Quien entra tarde calcula la misma pose de partida que quien estaba.
+			local late = SS.fromAttributes(300, 3, 303, Config, "Ola")
+			expect(near(late.fromA :: number, n.fromA :: number, 1e-9)).toBeTruthy()
+			-- Un disparo viejo con un aviso más nuevo no inventa pose de partida.
+			local old = SS.fromAttributes(330, 3, 303, Config, "Ola")
+			expect(old.fromA).toBe(nil)
+			expect((SS.phase(old, 331, settle, Config))).toBe("aviso")
+		end)
+	end)
+
+	describe("Estadios [U-17] · correcciones del montaje", function()
+		local origin = V3.new(500, 0, -900)
+		local base = SS.layout(112, 64, Config)
+		local function tejadoData()
+			local data = { cannons = {} }
+			for _, cn in StadiumDefinition.cannons("Tejado") do
+				table.insert(data.cannons, { id = cn.id, origin = cn.origin, dir = cn.dir })
+			end
+			return data
+		end
+
+		it(
+			"la plantilla se rechaza si el tapiz no está a cota cero, si no hay con qué alinearla o si parece el GLB «Alta»",
+			function()
+				local alto = SkinMount.check(template({ offset = V3.new(0, 0.6, 0) }), Config)
+				expect(alto.reason).toBe("tapiz_fuera_de_cota")
+				local sinCampo = template()
+				sinCampo:FindFirstChild("Campo"):Destroy()
+				expect(SkinMount.check(sinCampo, Config).ok).toBe(true) -- trae la pieza Pivote: se puede alinear
+				sinCampo:FindFirstChild("Pivote"):Destroy()
+				expect(SkinMount.check(sinCampo, Config).reason).toBe("sin_pivote")
+				local gorda = template()
+				for i = 1, SS.meshLimit("Playa", Config) + 1 do
+					local mp = Instance.new("MeshPart")
+					mp.Name = "Malla" .. i
+					mp.Parent = gorda:FindFirstChild("Telon")
+				end
+				local fit = SkinMount.check(gorda, Config, 0, "Playa", deps)
+				expect(fit.reason).toBe("demasiadas_mallas")
+				expect(fit.meshes).toBe(226)
+				expect(SkinMount.check(template(), Config, 0, "Playa", deps).ok).toBe(true)
+			end
+		)
+
+		it("la escala se aplica antes de medir; si el motor no puede escalar, no se monta nada", function()
+			local a = arena("Playa", origin)
+			local tpl = template()
+			-- En Lune no existe Model:ScaleTo: el montaje lo declara en vez de montar algo a medias.
+			local m = SkinMount.mount(a, tpl, CF.new(origin), base, { scale = 2 }, deps)
+			expect(m.stats.reason).toBe("no_se_puede_escalar")
+			expect(m.stats.source).toBe("maqueta")
+			expect(next(m.layers)).toBe(nil)
+			expect(near(child(tpl, "Campo", "Tapiz").Size.X, 112)).toBeTruthy() -- la plantilla original, intacta
+		end)
+
+		it(
+			"una pieza nativa solo se oculta si la piel la cubre de verdad; si no, se queda a la vista y se anota",
+			function()
+				local a = arena("Playa", origin)
+				local m = SkinMount.mount(a, template(), CF.new(origin), base, {}, deps)
+				-- El poste cae dentro de la meta de la piel: se oculta. La red del fondo queda fuera: se queda.
+				expect(child(a, "Grabbables", "Poste").LocalTransparencyModifier).toBe(1)
+				expect(a:FindFirstChild("RedFondoElastica").LocalTransparencyModifier).toBe(0)
+				expect(table.find(m.stats.warnings, "sin_cobertura:RedFondoElastica") ~= nil).toBeTruthy()
+				-- Una hilera de hamacas no tapa la pared hinchable: sigue viéndose (y sigue rebotando).
+				expect(child(a, "Grabbables", "ParedHinchable").LocalTransparencyModifier).toBe(0)
+				expect(table.find(m.stats.warnings, "sin_cobertura:ParedHinchable") ~= nil).toBeTruthy()
+				-- El tapiz de 112 × 64 no llega al suelo de la portería: nunca se oculta.
+				expect(a:FindFirstChild("SueloPorteria").LocalTransparencyModifier).toBe(0)
+				expect(a:FindFirstChild("CampoBase").LocalTransparencyModifier).toBe(1)
+				-- Cada oculta lleva su marca local y su colisión intacta.
+				expect(a:FindFirstChild("CampoBase"):GetAttribute(S.HiddenAttribute)).toBe(true)
+				expect(a:FindFirstChild("CampoBase").CanCollide).toBe(true)
+			end
+		)
+
+		it("montar otra vez sin desmontar no deja ninguna pieza oculta para siempre", function()
+			local a = arena("Playa", origin)
+			SkinMount.mount(a, template(), CF.new(origin), base, {}, deps) -- se pierde su registro
+			local m2 = SkinMount.mount(a, nil, CF.new(origin), base, {}, deps) -- ahora sin piel
+			expect(a:FindFirstChild("CampoBase").LocalTransparencyModifier).toBe(0)
+			expect(a:FindFirstChild("CampoBase"):GetAttribute(S.HiddenAttribute)).toBe(nil)
+			expect(#m2.hidden).toBe(0)
+			for _, d in a:GetDescendants() do
+				if d:IsA("BasePart") and not d:IsDescendantOf(m2.folder) then
+					expect(d.LocalTransparencyModifier).toBe(0)
+				end
+			end
+		end)
+
+		it("una pieza nativa que replica tarde recibe la misma regla", function()
+			local a = arena("Playa", origin)
+			local m = SkinMount.mount(a, template(), CF.new(origin), base, {}, deps)
+			local tarde = part(a.Grabbables, "Poste", V3.new(1, 21, 1), origin + V3.new(-56, 10.5, -20.5))
+			expect(tarde.LocalTransparencyModifier).toBe(0)
+			SkinMount.considerNative(m, tarde, deps)
+			expect(tarde.LocalTransparencyModifier).toBe(1)
+			local linea = part(a, "Linea", V3.new(0.5, 0.06, 20), origin + V3.new(20, 0.03, 0))
+			SkinMount.considerNative(m, linea, deps)
+			expect(linea.LocalTransparencyModifier).toBe(0)
+			SkinMount.unmount(m, Config)
+			expect(tarde.LocalTransparencyModifier).toBe(0)
+		end)
+
+		it(
+			"lo montado no trae sonidos, restricciones ni avisos de proximidad, y en calidad baja no emite partículas",
+			function()
+				local a = arena("Playa", origin)
+				local tpl = template()
+				local meta = child(tpl, "Metas", "Meta_Cielo")
+				for _, class in { "Sound", "ProximityPrompt", "ClickDetector", "ParticleEmitter" } do
+					local x = Instance.new(class)
+					x.Parent = meta
+				end
+				local m = SkinMount.mount(a, tpl, CF.new(origin), base, { lowQuality = true }, deps)
+				local emitters = 0
+				for _, d in m.folder:GetDescendants() do
+					expect(d:IsA("Sound")).toBe(false)
+					expect(d:IsA("ProximityPrompt")).toBe(false)
+					expect(d:IsA("ClickDetector")).toBe(false)
+					if d:IsA("ParticleEmitter") then
+						emitters += 1
+						expect(d.Enabled).toBe(false)
+					end
+				end
+				expect(emitters).toBe(1)
+			end
+		)
+
+		it("Tejado: cada fuelle se empareja con su cañón; el que falta lleva maqueta y se avisa", function()
+			local a = arena("Tejado", origin)
+			local tpl = template({ noWave = true })
+			local cannons = StadiumDefinition.cannons("Tejado")
+			local cA = cannons[1]
+			local nodo = Instance.new("Model")
+			nodo.Name = "Fuelle_" .. cA.id
+			local basePos = V3.new(cA.origin.x, 0, cA.origin.z)
+			local zoc = part(nodo, "Zocalo", V3.new(5, 1, 5), basePos + V3.new(0, 0.5, 0))
+			zoc.CFrame = CF.lookAt(basePos + V3.new(0, 0.5, 0), basePos + V3.new(cA.dir.x, 0.5, cA.dir.z))
+			part(nodo, "Boquilla", V3.new(2, 2, 1), basePos + V3.new(cA.dir.x * 3, 2, cA.dir.z * 3))
+			nodo.PrimaryPart = zoc
+			nodo.Parent = tpl:FindFirstChild("Animados")
+			local raro = Instance.new("Model")
+			raro.Name = "Fuelle_X"
+			raro.PrimaryPart = part(raro, "Zocalo", V3.new(2, 1, 2), V3.new(0, 0.5, 40))
+			raro.Parent = tpl:FindFirstChild("Animados")
+			local m = SkinMount.mount(a, tpl, CF.new(origin), base, {}, deps)
+			SkinMount.standIns(m, "Tejado", tejadoData(), deps)
+			local byId = {}
+			for _, n in m.nodes.Fuelle do
+				byId[n.id] = n
+			end
+			expect(byId.A.standIn).toBe(false) -- el de la piel
+			expect(byId.B.standIn).toBe(true) -- el que faltaba: maqueta
+			expect(table.find(m.stats.warnings, "falta_nodo:Fuelle_B") ~= nil).toBeTruthy()
+			expect(table.find(m.stats.warnings, "nodo_sin_sitio:Fuelle_X") ~= nil).toBeTruthy()
+			expect(table.find(m.stats.warnings, "eje_fuelle:Fuelle_A")).toBe(nil) -- apunta a su diana
+			-- Los dos cañones nativos tienen fuelle: los dos se ocultan a la vista.
+			expect(a:FindFirstChild("CanonAireA").LocalTransparencyModifier).toBe(1)
+			expect(a:FindFirstChild("CanonAireB").LocalTransparencyModifier).toBe(1)
+		end)
+
+		it("un fuelle de la piel que no apunta a su diana o no trae boquilla se declara", function()
+			local a = arena("Tejado", origin)
+			local tpl = template({ noWave = true })
+			local cA = StadiumDefinition.cannons("Tejado")[1]
+			local nodo = Instance.new("Model")
+			nodo.Name = "Fuelle_A"
+			-- Sin girar: su frente mira a −Z del mundo, no a la diagonal del cañón; y no trae Boquilla.
+			nodo.PrimaryPart = part(nodo, "Zocalo", V3.new(5, 1, 5), V3.new(cA.origin.x, 0.5, cA.origin.z))
+			nodo.Parent = tpl:FindFirstChild("Animados")
+			local m = SkinMount.mount(a, tpl, CF.new(origin), base, {}, deps)
+			SkinMount.standIns(m, "Tejado", tejadoData(), deps)
+			expect(table.find(m.stats.warnings, "eje_fuelle:Fuelle_A") ~= nil).toBeTruthy()
+			expect(table.find(m.stats.warnings, "nodo_sin_senal:Fuelle_A") ~= nil).toBeTruthy()
+		end)
+
+		it("Playa: una ola por banda; la que falta lleva maqueta y la que no trae franja de aviso la recibe", function()
+			local a = arena("Playa", origin)
+			local tpl = template()
+			tpl.Animados:FindFirstChild("Ola_Sur"):Destroy()
+			tpl.Animados.Ola_Norte:FindFirstChild("Espuma"):Destroy() -- la cresta sola no avisa
+			local m = SkinMount.mount(a, tpl, CF.new(origin), base, {}, deps)
+			SkinMount.standIns(m, "Playa", { bandWidth = 8 }, deps)
+			expect(table.find(m.stats.warnings, "falta_nodo:Ola_Sur") ~= nil).toBeTruthy()
+			expect(table.find(m.stats.warnings, "nodo_sin_senal:Ola_Norte") ~= nil).toBeTruthy()
+			local norte, sur, aviso = 0, 0, nil
+			for _, n in m.nodes.Ola do
+				if n.id == "Norte" then
+					norte += 1
+					aviso = if n.standIn then n else aviso
+				else
+					sur += 1
+					expect(n.standIn).toBe(true)
+				end
+			end
+			expect(norte).toBe(2) -- la cresta de la piel y la franja de aviso añadida
+			expect(sur).toBe(1)
+			expect(aviso.inst.Name).toBe("Ola_Norte_Aviso")
+			expect(#aviso.parts).toBe(1) -- solo la franja: la cresta ya la trae la piel
+		end)
+
+		it(
+			"la maqueta de la ola: franja en el suelo de la banda y cordón de la cresta sobre la pared del perímetro",
+			function()
+				local a = arena("Playa", origin)
+				local m = SkinMount.standIns(
+					SkinMount.mount(a, nil, CF.new(origin), base, {}, deps),
+					"Playa",
+					{ bandWidth = 8 },
+					deps
+				)
+				for _, n in m.nodes.Ola do
+					local sgn = if n.id == "Norte" then -1 else 1
+					for _, e in n.parts do
+						local c = e.part.CFrame.Position
+						if e.part.Name == "Espuma" then
+							expect(near(c.Z - -900, sgn * 28)).toBeTruthy() -- centro de la banda
+							expect(c.Y < 0.2).toBeTruthy()
+						else
+							expect(near(c.Z - -900, sgn * (32 + 0.75))).toBeTruthy() -- sobre la pared (1,5 de grosor)
+							expect(c.Y > Config.Field.WallHeight).toBeTruthy() -- por encima de los 6 studs de pared
+						end
+					end
+				end
+				-- Movimiento reducido: la franja se pinta del color oscuro; al volver, recupera el suyo.
+				local n = m.nodes.Ola[1]
+				SkinMount.applyOla(n, 0, P.Static.warnOpacity, P.Static.color)
+				expect(near(n.parts[1].part.Color.R, P.Static.color.R, 0.01)).toBeTruthy()
+				expect(n.parts[1].part.CFrame.Position.Y < 0.2).toBeTruthy() -- no se ha movido
+				SkinMount.applyOla(n, 0, 0)
+				expect(near(n.parts[1].part.Color.R, P.Ola.foam.R, 0.01)).toBeTruthy()
+			end
+		)
+
+		it("una pieza que solo invade al vecino al repetirse en una cancha grande tampoco se monta", function()
+			local a = arena("Playa", origin)
+			local tpl = template()
+			part(tpl:FindFirstChild("Gradas"), "Torreta", V3.new(4, 10, 4), V3.new(-150, 5, 0)) -- fondo: cabe en la base…
+			local m1 = SkinMount.mount(a, tpl, CF.new(origin), base, {}, deps)
+			expect(#named(m1.folder, "Torreta")).toBe(1)
+			-- … pero en Amplio se va a x = −262, más allá de la mitad de la separación entre estadios.
+			local m2 = SkinMount.mount(a, tpl, CF.new(origin), SS.layout(336, 192, Config), {}, deps)
+			expect(#named(m2.folder, "Torreta")).toBe(0)
+			expect(table.find(m2.stats.warnings, "invade_vecina:Torreta") ~= nil).toBeTruthy()
+		end)
+
+		it("una cancha que no es múltiplo de la plantilla se declara", function()
+			local a = arena("Playa", origin)
+			local m = SkinMount.mount(a, template(), CF.new(origin), SS.layout(300, 64, Config), {}, deps)
+			expect(table.find(m.stats.warnings, "sectores_ajustados") ~= nil).toBeTruthy()
+		end)
+	end)
+
+	describe("Estadios [U-17] · controlador del presentador (sin servicios)", function()
+		local origin = V3.new(3000, 0, 0)
+		local mundo = Instance.new("Folder")
+		mundo.Name = "Workspace"
+
+		local function nuevo(opts)
+			opts = opts or {}
+			local st = { now = 0, buscadas = 0 }
+			local ctl = SkinController.new({
+				Config = Config,
+				StadiumSkin = SS,
+				SkinMount = SkinMount,
+				StadiumDefinition = StadiumDefinition,
+				Registry = Registry,
+				findTemplate = function(_sede)
+					st.buscadas += 1
+					return opts.template
+				end,
+				now = function()
+					return st.now
+				end,
+			})
+			return ctl, st
+		end
+		local function arenaEn(sede: string, at)
+			local a = arena(sede, at)
+			a:SetAttribute("Origin", at)
+			a:SetAttribute("FieldLength", 112)
+			a:SetAttribute("FieldWidth", 64)
+			a.Parent = mundo
+			return a
+		end
+		local ON = { on = true, low = false }
+
+		it("refresh es idempotente y el interruptor apagado deja el estadio como estaba", function()
+			local ctl = nuevo({ template = template() })
+			local a = arenaEn("Playa", origin)
+			expect(ctl:refresh(a, "M1", ON)).toBe(true)
+			local piel = child(a, "Deco", "Piel")
+			expect(piel ~= nil).toBeTruthy()
+			expect(ctl:refresh(a, "M1", ON)).toBe(false) -- nada que cambiar
+			expect(child(a, "Deco", "Piel")).toBe(piel) -- la misma piel: no se ha vuelto a montar
+			expect(#named(a.Deco, S.Folder)).toBe(1)
+			expect(piel:GetAttribute("Fuente")).toBe("malla")
+			expect(piel:GetAttribute("Sede")).toBe("Playa")
+			expect(piel:GetAttribute("TriangulosDeclarados")).toBe(36679)
+			expect(piel:GetAttribute("Cancha")).toBe("112 x 64")
+			expect(a:FindFirstChild("CampoBase").LocalTransparencyModifier).toBe(1)
+			-- Apagar: se desmonta y se restaura todo.
+			expect(ctl:refresh(a, "M1", { on = false, low = false })).toBe(true)
+			expect(child(a, "Deco", "Piel")).toBe(nil)
+			expect(ctl:describe()).toBe(nil)
+			for _, d in a:GetDescendants() do
+				if d:IsA("BasePart") then
+					expect(d.LocalTransparencyModifier).toBe(0)
+				end
+			end
+			-- Sin partido tampoco hay nada.
+			expect(ctl:refresh(nil, "", ON)).toBe(false)
+		end)
+
+		it("sin plantilla queda el estadio nativo con las maquetas del ambiente", function()
+			local ctl = nuevo()
+			local a = arenaEn("Playa", origin)
+			ctl:refresh(a, "M1", ON)
+			local piel = child(a, "Deco", "Piel")
+			expect(piel:GetAttribute("Fuente")).toBe("maqueta")
+			expect(piel:GetAttribute("TriangulosDeclarados")).toBe(0)
+			expect(a:FindFirstChild("CampoBase").LocalTransparencyModifier).toBe(0)
+			expect(child(piel, "Animados", "Ola_Norte") ~= nil).toBeTruthy()
+			-- Una sede sin piel (estadios del modo arcade) no monta nada.
+			local luna = arenaEn("Luna", origin + V3.new(0, 0, 900))
+			local c2 = nuevo()
+			expect(c2:refresh(luna, "M2", ON)).toBe(false)
+			expect(child(luna, "Deco", "Piel")).toBe(nil)
+		end)
+
+		it("cambio de arena y de calidad: se desmonta la anterior y no queda nada suyo", function()
+			local ctl = nuevo({ template = template() })
+			local a = arenaEn("Playa", origin)
+			local b = arenaEn("Playa", origin + V3.new(420, 0, 0))
+			ctl:refresh(a, "M1", ON)
+			ctl:refresh(b, "M2", ON)
+			expect(child(a, "Deco", "Piel")).toBe(nil)
+			expect(a:FindFirstChild("CampoBase").LocalTransparencyModifier).toBe(0)
+			expect(child(b, "Deco", "Piel") ~= nil).toBeTruthy()
+			expect(ctl:describe().matchId).toBe("M2")
+			expect(child(b, "Deco", "Piel", "Telon") ~= nil).toBeTruthy()
+			-- El jugador elige calidad Baja: se vuelve a montar sin el telón.
+			expect(ctl:refresh(b, "M2", { on = true, low = true })).toBe(true)
+			expect(child(b, "Deco", "Piel", "Telon")).toBe(nil)
+			expect(child(b, "Deco", "Piel", "Animados") ~= nil).toBeTruthy()
+		end)
+
+		it("si montar falla, el estadio queda nativo, el fallo se recuerda y no se reintenta en bucle", function()
+			local ctl, st = nuevo({ template = { rota = true } }) -- no es una Instance: clonar fallará
+			local a = arenaEn("Playa", origin)
+			expect(ctl:refresh(a, "M1", ON)).toBe(false)
+			expect(ctl:describe()).toBe(nil)
+			expect(type(ctl.lastError)).toBe("string")
+			expect(type(a:GetAttribute("PielError"))).toBe("string") -- rastro en la arena para verlo en Studio
+			expect(child(a, "Deco", "Piel")).toBe(nil)
+			for _, d in a:GetDescendants() do
+				if d:IsA("BasePart") then
+					expect(d.LocalTransparencyModifier).toBe(0)
+				end
+			end
+			local n = st.buscadas
+			ctl:refresh(a, "M1", ON)
+			ctl:refresh(a, "M1", ON)
+			expect(st.buscadas).toBe(n) -- el bucle de medio segundo no vuelve a intentarlo
+			expect(ctl:step(false)).toBe(false)
+		end)
+
+		it("solo cuentan los avisos del partido de la arena montada", function()
+			local ctl, st = nuevo()
+			local a = arenaEn("Playa", origin)
+			ctl:refresh(a, "M1", ON)
+			st.now = 100
+			expect(ctl:event("hazardWarn", { kind = "Ola", inSeconds = 3, at = 100 }, "M9")).toBe(false) -- otro partido
+			expect(ctl:event("goal", { kind = "Ola" }, "M1")).toBe(false)
+			expect(ctl:event("hazardWarn", { kind = "Hielo", at = 100 }, "M1")).toBe(false) -- el hielo es fijo
+			st.now = 101.5
+			ctl:step(false)
+			local espuma = child(a, "Deco", "Piel", "Animados", "Ola_Norte", "Espuma")
+			expect(espuma.Transparency).toBe(1) -- nada: el aviso era de otro partido
+			expect(ctl:event("hazardWarn", { kind = "Ola", inSeconds = 3, at = 100 }, "M1")).toBe(true)
+			ctl:step(false)
+			expect(espuma.Transparency < 1).toBeTruthy() -- ahora sí asoma la espuma
+		end)
+
+		it("aviso → disparo → reposo con la hora del servidor, en las dos bandas a la vez", function()
+			local ctl, st = nuevo()
+			local a = arenaEn("Playa", origin)
+			ctl:refresh(a, "M1", ON)
+			local norte = child(a, "Deco", "Piel", "Animados", "Ola_Norte", "EspumaCordon")
+			local sur = child(a, "Deco", "Piel", "Animados", "Ola_Sur", "EspumaCordon")
+			local y0 = norte.CFrame.Position.Y
+			ctl:event("hazardWarn", { kind = "Ola", inSeconds = 3, at = 100 }, "M1")
+			ctl:event("hazard", { kind = "Ola", at = 103 }, "M1")
+			local top = 0
+			for i = 0, 70 do
+				st.now = 99 + i * 0.1
+				expect(ctl:step(false)).toBe(true)
+				expect(near(norte.CFrame.Position.Y, sur.CFrame.Position.Y, 1e-4)).toBeTruthy()
+				top = math.max(top, norte.CFrame.Position.Y - y0)
+			end
+			expect(near(top, P.Ola.crest, 0.01)).toBeTruthy()
+			expect(near(norte.CFrame.Position.Y, y0, 1e-4)).toBeTruthy()
+			expect(norte.Transparency).toBe(1)
+		end)
+
+		it("movimiento reducido: nada se mueve y la franja contrasta; el aviso sin disparo caduca solo", function()
+			local ctl, st = nuevo()
+			local a = arenaEn("Playa", origin)
+			ctl:refresh(a, "M1", ON)
+			local cordon = child(a, "Deco", "Piel", "Animados", "Ola_Norte", "EspumaCordon")
+			local franja = child(a, "Deco", "Piel", "Animados", "Ola_Norte", "Espuma")
+			local y0 = cordon.CFrame.Position.Y
+			ctl:event("hazardWarn", { kind = "Ola", inSeconds = 3, at = 100 }, "M1")
+			st.now = 101
+			ctl:step(true)
+			expect(near(cordon.CFrame.Position.Y, y0, 1e-5)).toBeTruthy()
+			expect(near(franja.Color.R, P.Static.color.R, 0.01)).toBeTruthy()
+			expect(franja.Transparency < 0.3).toBeTruthy()
+			-- El servidor no dispara (LiveOps apagó la ola): la señal se retira sola.
+			st.now = 100 + 3 + P.ExpireGrace + P.FadeOut + 0.1
+			ctl:step(true)
+			expect(franja.Transparency).toBe(1)
+			expect(near(franja.Color.R, P.Ola.foam.R, 0.01)).toBeTruthy()
+		end)
+
+		it("quien entra tarde lee las marcas de la arena y cae en la misma pose", function()
+			local a = arenaEn("Tejado", origin)
+			a:SetAttribute("HzKind", "Canon")
+			a:SetAttribute("HzWarnAt", 500)
+			a:SetAttribute("HzWarnFor", 2)
+			local ctl, st = nuevo()
+			st.now = 501.9
+			ctl:refresh(a, "M7", ON)
+			ctl:step(false)
+			local function largo(nombre: string): number
+				local z = 0
+				for _, d in child(a, "Deco", "Piel", "Animados", nombre):GetChildren() do
+					if string.sub(d.Name, 1, 7) == "Pliegue" then
+						z += d.Size.Z
+					end
+				end
+				return z
+			end
+			local reposo = 3 * ((P.Fuelle.size - 0.8) / 3 - 0.1)
+			expect(largo("Fuelle_A") < reposo * 0.82).toBeTruthy() -- ya comprimido
+			expect(near(largo("Fuelle_A"), largo("Fuelle_B"), 1e-4)).toBeTruthy() -- los dos igual
+			ctl:event("hazard", { kind = "Canon", at = 502 }, "M7")
+			st.now = 502 + P.Fuelle.expandTime
+			ctl:step(false)
+			expect(near(largo("Fuelle_A") / reposo, P.Fuelle.expand, 0.01)).toBeTruthy()
+		end)
+
+		it(
+			"el servidor destruye la arena durante un aviso: no queda nada vivo y la siguiente se abre limpia",
+			function()
+				local ctl, st = nuevo()
+				local a = arenaEn("Playa", origin)
+				ctl:refresh(a, "M1", ON)
+				ctl:event("hazardWarn", { kind = "Ola", inSeconds = 3, at = 100 }, "M1")
+				st.now = 101
+				expect(ctl:step(false)).toBe(true)
+				a.Parent = nil -- Match:close → ArenaBuilder.destroy
+				expect(ctl:step(false)).toBe(false)
+				expect(ctl:describe()).toBe(nil)
+				local b = arenaEn("Playa", origin + V3.new(420, 0, 0))
+				ctl:refresh(b, "M2", ON)
+				st.now = 101.2
+				ctl:step(false)
+				-- El aviso de la arena anterior no se hereda.
+				expect(child(b, "Deco", "Piel", "Animados", "Ola_Norte", "Espuma").Transparency).toBe(1)
+			end
+		)
+
+		it("una pieza nativa que llega tarde pasa por el controlador", function()
+			local ctl = nuevo({ template = template() })
+			local a = arenaEn("Playa", origin)
+			ctl:refresh(a, "M1", ON)
+			local tarde = part(a.Grabbables, "Larguero", V3.new(1, 1, 42), origin + V3.new(-56, 21.5, 0))
+			ctl:nativeAdded(tarde)
+			expect(tarde.LocalTransparencyModifier).toBe(1)
+			ctl:unmount()
+			expect(tarde.LocalTransparencyModifier).toBe(0)
+			ctl:nativeAdded(tarde) -- sin nada montado no hace nada
+			expect(tarde.LocalTransparencyModifier).toBe(0)
+		end)
 	end)
 end

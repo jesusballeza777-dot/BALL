@@ -15,12 +15,23 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local LiveOps = {}
 
 local ctx, Config, LiveSwitches
 local switches
 local published: Folder? = nil
+
+-- [U-17] Solo en Studio: Workspace.TB_Switch_<nombre> (booleano) manda sobre el almacén. Fuera de Studio, nil.
+local function studioOverride(name: string): boolean?
+	if not RunService:IsStudio() then
+		return nil
+	end
+	local v = Workspace:GetAttribute(Config.LiveOps.StudioOverridePrefix .. name)
+	return if type(v) == "boolean" then v else nil
+end
 
 local function publish()
 	if not published then
@@ -32,8 +43,10 @@ local function publish()
 		end
 		published = f
 	end
+	local folder = published :: Folder
 	for name, value in switches.values do
-		(published :: Folder):SetAttribute(name, value)
+		local forced = studioOverride(name)
+		folder:SetAttribute(name, if forced ~= nil then forced else value)
 	end
 end
 
@@ -41,6 +54,10 @@ end
 function LiveOps.switchOn(name: string): boolean
 	if not switches then
 		return true
+	end
+	local forced = studioOverride(name)
+	if forced ~= nil then
+		return forced
 	end
 	return LiveSwitches.isOn(switches, name)
 end
@@ -102,6 +119,22 @@ function LiveOps.init(c)
 end
 
 function LiveOps.start()
+	-- [U-17] En Studio, cambiar un atributo TB_Switch_… en Workspace se publica al momento (no espera a la lectura).
+	if RunService:IsStudio() then
+		Workspace.AttributeChanged:Connect(function(attr)
+			local prefix = Config.LiveOps.StudioOverridePrefix
+			if string.sub(attr, 1, #prefix) == prefix then
+				publish()
+				if
+					string.sub(attr, #prefix + 1) == Config.Molds.Switch
+					and ctx.Cosmetics
+					and ctx.Cosmetics.refreshMolds
+				then
+					ctx.Cosmetics.refreshMolds()
+				end
+			end
+		end)
+	end
 	task.spawn(function()
 		while true do
 			pcall(LiveOps.pollSwitches)

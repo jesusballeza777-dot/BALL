@@ -1461,6 +1461,10 @@ Config.LiveOps = {
 	-- interruptor cambia (se queda el último valor bueno; al arrancar, estos valores por defecto).
 	SwitchPollSeconds = 60,
 	SwitchStore = "TRAPOBALL_LiveConfig_v1", -- [PROTO] DataStore con la clave «switches»
+	-- [U-17] Solo en Studio: un atributo booleano en Workspace con este prefijo y el nombre del interruptor
+	-- (p. ej. TB_Switch_pieles_estadio) manda sobre el almacén. Sirve para probar una función apagada en una copia de
+	-- trabajo sin tocar el almacén de producción. Fuera de Studio no se lee.
+	StudioOverridePrefix = "TB_Switch_",
 	Switches = {
 		Tienda = { default = true, off = "No se puede comprar; lo comprado sigue equipado", notice = "N-21" },
 		Ranked = {
@@ -3451,12 +3455,13 @@ Config.StadiumSkins = {
 	Tier = "Movil", -- [PDF p. 17] el GLB «Móvil · partido» es el único que se monta en un partido; «Alta» es de referencia
 	Template = { length = 112, width = 64 }, -- [PDF p. 3] tapiz de la plantilla: 112 × 64 con el pivote en su centro, y = 0
 	TriangleBudget = 45000, -- [encargo §6] por sede, contado DESPUÉS de repetir módulos
-	MaxMounted = 1, -- [PDF p. 18] un GLB activo por sede: cada cliente monta solo la piel de SU arena
-	-- [PROTO] Margen con el estadio vecino: una pieza de la plantilla que llegue a menos de 10 studs de la mitad de
+	-- [PDF p. 18] Un GLB activo por sede: cada cliente monta solo la piel de SU arena (Arena/SkinController).
+	-- [PROTO] Margen con el estadio vecino: una pieza que, YA COLOCADA, llegue a menos de 10 studs de la mitad de
 	-- Field.ArenaSpacing (un mar o una ciudad muy extensos, PDF p. 18) no se monta y se anota en los avisos.
 	NeighbourMargin = 10,
-	-- Ejes del archivo (Blender: +Z arriba, +Y = −Z del campo) → Roblox (Y arriba). Tomate queda en −X.
-	Axis = { x = { "x", 1 }, y = { "z", 1 }, z = { "y", -1 } },
+	-- [PROTO] Huella del modelo: si la plantilla trae más de 1,5 veces las mallas del GLB móvil (p. 17) es que se
+	-- ha importado el GLB «Alta» (283 000–375 000 triángulos) y no se monta.
+	MeshSlack = 1.5,
 	-- Capas de la piel (PDF p. 18) y qué se hace con cada una al cambiar el tamaño de la cancha:
 	--   estirar   → solo la superficie; la tela se repite (la puntada mide lo mismo)
 	--   recolocar → se mueve con su línea de gol; no cambia de tamaño (portería 40 × 21, marco 6, red 9)
@@ -3476,17 +3481,26 @@ Config.StadiumSkins = {
 	StitchTile = 4, -- [PROTO] studs por repetición de la tela del tapiz (se confirma con Mapas/Valores_PBR)
 	EndGap = 1e-3, -- tolerancia al comprobar que los sectores repetidos casan sin hueco
 	FitTolerance = 0.5, -- [PROTO] studs: si el tapiz importado no mide 112 × 64 centrado en el pivote, la piel no se monta
+	-- [PROTO] Cota de la cara superior del tapiz respecto al pivote: «centro del tapiz a cota cero» (PDF p. 3). Más
+	-- alto taparía las líneas nativas (que suben 0,06); más bajo dejaría ver el suelo nativo.
+	TopRange = { -0.05, 0.02 },
+	AxisTolerance = 10, -- [PROTO] grados que puede desviarse el eje de un fuelle de la diagonal de su cañón
 	PivotMarker = "Pivote", -- pieza o Attachment opcional que marca el centro del tapiz en la plantilla
 	NoRepeatAttribute = "NoRepetir", -- sector de grada que no se repite (solo se aleja con su lado)
 	-- Nombres de las piezas dentro de un nodo animado: la base no se mueve, la espuma cambia de opacidad y la
 	-- boquilla se enciende. El resto del nodo sigue la pose.
 	NodeParts = { fixed = "Zocalo", foam = "Espuma", glow = "Boquilla" },
-	-- Si la piel (o su maqueta) trae el nodo animado, la pieza nativa que ocupa su sitio se oculta en el cliente.
-	HideForNode = { Fuelle = { "CanonAireA", "CanonAireB" } },
+	-- Cada nodo animado se empareja con su sitio: la ola por banda y el fuelle por cañón. La pieza nativa que
+	-- ocupa el sitio de un fuelle (prefijo + id del cañón) se oculta en el cliente solo si ese fuelle existe.
+	NodeSides = { "Norte", "Sur" }, -- Norte = banda de z negativa
+	NodeNative = { Fuelle = "CanonAire" },
+	HiddenAttribute = "TB_PielOculta", -- marca local de una pieza nativa oculta por la piel (para restaurarla siempre)
 	-- Piezas nativas que la piel puede tapar (solo se ocultan EN EL CLIENTE con LocalTransparencyModifier: la
-	-- colisión, las consultas, TB_Grabbable y TB_Floor no cambian). Solo se ocultan si la piel trae esa capa.
+	-- colisión, las consultas, TB_Grabbable y TB_Floor no cambian). Una pieza solo se oculta si la piel trae esa capa
+	-- Y una pieza de esa capa la cubre de verdad (su centro cae dentro, ± FitTolerance): si no, se queda a la vista y
+	-- se anota `sin_cobertura`. El suelo de la portería no está: el tapiz mide 112 × 64 y no llega a él.
 	HideNative = {
-		Campo = { "CampoBase", "SueloPorteria" },
+		Campo = { "CampoBase" },
 		Metas = { "Poste", "Larguero", "RedLateral", "RedTecho", "RedFondoElastica", "MarcoFondo" },
 		Gradas = { "Grada", "Peluche", "BanquilloRespaldo", "ParedHinchable", "ParedFondo" },
 		Telon = { "Edificio", "Ventanas", "Exterior", "ExteriorFondo" },
@@ -3496,9 +3510,10 @@ Config.StadiumSkins = {
 	-- que la pieza de la piel coincide con el agarre).
 	SignatureAttribute = "OcultaFirmas",
 	Signature = { "TorreHinchable", "FlotadorTorre", "MunecoNieve", "MunecoNieveCabeza", "Antena", "Chimenea" },
-	-- Nunca se ocultan: líneas, círculo, colchonetas, límites y marcadores de peligro (encargo §3).
+	-- Nunca se ocultan: líneas, círculo, colchonetas, límites, suelos de juego y marcadores de peligro (encargo §3).
 	KeepNative = {
 		"Linea",
+		"LineaHielo",
 		"Circulo",
 		"Colchoneta",
 		"Limite",
@@ -3507,9 +3522,10 @@ Config.StadiumSkins = {
 		"BandaArena",
 		"PistaHielo",
 		"AroHielo",
-		"Aterrizaje",
+		"SueloPorteria",
 		"Banquillo",
 	},
+	KeepNativePrefix = { "Aterrizaje" }, -- las dianas de los cañones llevan el id detrás (AterrizajeA, AterrizajeB)
 	-- Alturas de las marcas sobre el tapiz para que nada parpadee (z-fighting): cada capa, 0,01 por encima de la anterior.
 	Lift = { band = 0.02, line = 0.03, marker = 0.04, overIce = 0.22, rim = 0.23 }, -- [PROTO]
 	-- Nieve (encargo §3): círculo de saque dibujado SOBRE el disco de hielo y aro fino contrastado en su borde.
@@ -3517,13 +3533,14 @@ Config.StadiumSkins = {
 	-- Ambiente sincronizado con los avisos y disparos del servidor (encargo §5). Tiempos del clip de 2 s a 24 fps.
 	Presentation = {
 		ExpireGrace = 0.6, -- [PROTO] un aviso sin disparo (LiveOps apagó la ola) caduca a los 0,6 s de la hora prevista
+		ResumeGap = 1, -- [PROTO] s sin juego (gol, falta) tras los que el servidor repite el aviso pendiente con lo que falta de verdad
 		FadeOut = 0.5, -- [PROTO] salida suave de un aviso caducado
 		Ola = {
 			crest = 0.56, -- [PDF p. 7] la cresta sube 0,56 studs…
 			rise = 0.5, -- … con el máximo a 0,5 s del disparo…
 			settle = 1.5, -- … y se asienta a 1,5 s
 			warnSwell = 0.15, -- [PROTO] durante el aviso la espuma asoma el 15 % de la cresta
-			foam = Color3.fromRGB(254, 240, 222), -- espuma: Borrega #FEF0DE [PDF p. 8]
+			foam = Color3.fromRGB(203, 234, 229), -- [PROTO] espuma: Menta #53B9AA aclarada al 70 % (paleta de Playa)
 			water = Color3.fromRGB(83, 185, 170), -- Menta #53B9AA [PDF p. 4]
 			deep = Color3.fromRGB(49, 138, 151), -- Mar #318A97 [PDF p. 4]
 		},
@@ -3538,8 +3555,15 @@ Config.StadiumSkins = {
 			size = 5, -- [PROTO] maqueta del fuelle: como el cañón nativo (5 studs)
 		},
 		Banderin = { period = 2, forward = 6.3, back = 5.2 }, -- [PDF p. 11] +6,3° a 0,5 s y −5,2° a 1,5 s
-		-- Movimiento reducido y calidad Baja: la señal se conserva con silueta y contraste, sin movimiento.
-		Static = { warnOpacity = 0.35, fireOpacity = 0.9, hold = 0.6 }, -- [PROTO]
+		-- Movimiento reducido: la señal se conserva con silueta y contraste, sin movimiento. La franja usa un color
+		-- oscuro para leerse sobre la arena (contraste ≥ 3:1 ya mezclada; lo comprueba u17_estadios.spec).
+		Static = {
+			color = Color3.fromRGB(31, 78, 90), -- [PROTO] #1F4E5A: «Mar» #318A97 oscurecido
+			warnOpacity = 0.85,
+			fireOpacity = 1,
+			hold = 0.6,
+			minContrast = 3,
+		}, -- [PROTO]
 	},
 	-- Medidas de los GLB entregadas en el documento (p. 17). No se han podido volver a medir: el directorio
 	-- ESTADIOS_TRAPOBALL no estaba en la sesión. `layers` (triángulos por capa) queda pendiente de mediciones.json.
