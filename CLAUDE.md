@@ -87,7 +87,7 @@ Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
   (`StadiumDefinition.periodicStep/gate/pendingWarn`). Interruptor `pieles_estadio` (apagado por defecto; en Studio se
   fuerza con el atributo `TB_Switch_pieles_estadio` en `Workspace`). Plantillas en `ReplicatedStorage/TB_Assets/Estadios` (Rojo no las gestiona; **ningún ID
   inventado**). Paso manual: `docs/estadios/IMPORTAR_ESTADIOS.md`; manifiesto: `docs/estadios/manifiesto.json`; láminas del
-  documento en `docs/arte/estadios/`; pruebas en `u17_estadios.spec`; P-135…P-156 (§19).
+  documento en `docs/arte/estadios/`; pruebas en `u17_estadios.spec`; P-135…P-163 (§19); vista previa de las sedes en `preview/src/05p_sedes.js`, informe en `docs/estadios/VISTA_PREVIA_U17.md`.
 - U-10 (cámara al balón, ayudas para leer el balón, controles más finos): `Config.Arcade.Feel` y `Config.Arcade.Camera`;
   `View.autoYaw` (05_render), `buildReadability`/`updateReadability` (05i), joystick flotante (06_ui); P-85…P-88 (§12).
 

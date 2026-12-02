@@ -56,7 +56,10 @@ const ROLE = 'Delantero';
 const U = {
 	visualTol: 0.5, // studs: desfase máximo entre la malla y el obstáculo de la simulación
 	driftMin: 20, // studs/min: lo mínimo que tiene que derivar una seta
-	hopsMin: 3, // saltos de setas por partido «Corto», como mínimo
+	// [U-17 · P-159] Desde U-16 los saltos los reparte el director, uno por calma (antes cada seta saltaba con su reloj: ~20
+	// por partido «Corto»). Se pide una media de al menos uno por partido en la tanda; un partido suelto puede no tener
+	// ninguno (en el Tejado los cañones del §3.23 cada 20 s dejan menos calmas libres).
+	hopsMin: 1, // saltos de setas por partido «Corto», de media en la tanda
 	ballOnScreen: 0.85, // fracción del tiempo de juego con el balón dentro de la pantalla (cámara al balón)
 	trapped: 2.0, // s: si el humano empuja contra un obstáculo sin avanzar más de esto, está atrapado
 	crowdMax: 3.2, // jugadores a < 12 studs del balón (media), como simtest.js
@@ -687,7 +690,6 @@ function comprobar(tag, r, spec) {
 	for (const f of r.fallos) fail(`${tag}: ${f}`);
 	if (r.estado !== 'Resultados' && r.estado !== 'Final') fail(`${tag}: el partido no ha terminado (${r.estado})`);
 	if (r.derivaSetaStudsMin < U.driftMin) fail(`${tag}: las setas casi no derivan (${r.derivaSetaStudsMin} studs/min)`);
-	if (r.saltos < U.hopsMin) fail(`${tag}: solo ${r.saltos} saltos de setas en el partido`);
 	if (r.placasMovidas < 1) fail(`${tag}: las placas de turbo no cambian de sitio`);
 	if (r.placaDesplazMin !== null && r.placaDesplazMin < 1) fail(`${tag}: una placa «salta» al mismo sitio (${r.placaDesplazMin} studs)`);
 	for (const s of r.carretes) {
@@ -726,6 +728,8 @@ function comprobar(tag, r, spec) {
 			datos.partidos.push(r);
 			fs.writeFileSync(OUT_JSON, JSON.stringify(datos, null, '\t'));
 		}
+		const jugados = datos.partidos.filter((r) => r.saltos !== undefined), saltos = jugados.reduce((a, r) => a + r.saltos, 0);
+		if (jugados.length && saltos < U.hopsMin * jugados.length) fail(`solo ${saltos} saltos de setas en ${jugados.length} partidos (se pide de media ${U.hopsMin} por partido)`);
 		if (RENDIMIENTO) { console.log('3 · Rendimiento (SwiftShader: los FPS son de CPU, solo sirven para comparar)'); datos.rendimiento = await rendimiento(browser); }
 		for (const r of datos.rendimiento || []) if (r.dispositivo === 'movil') {
 			if (r.triangulos > U.qa51.tri) fail(`QA-51 (móvil ${r.cancha}): ${r.triangulos} triángulos por fotograma (presupuesto ≈ 130.000)`);

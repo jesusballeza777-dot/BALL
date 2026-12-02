@@ -131,7 +131,9 @@ function traza(arg) {
 		check(w.ok && parados.length > 30 && enParada.length === 1 && enParada[0] === 'aviso', `${sede} · ${parada.toLowerCase()} en mitad del aviso: sigue en «aviso» durante los ${dur.toFixed(1)} s de parada (${enParada.join(', ')})`);
 		check(iFire > 0 && antes.estado === 'aviso', `${sede} · ${parada.toLowerCase()}: el disparo llega con el aviso a la vista (antes: «${antes ? antes.estado : '—'}», a los ${iFire > 0 ? (tr[iFire].t - w.t).toFixed(2) : '—'} s del aviso)`);
 		// Parada corta: al reanudar, el aviso se reajusta para acabar justo cuando dispara la simulación (llega completo).
-		if (parada === 'Saque') { const fin = nodo === 'Ola' ? antes.b : antes.a, pleno = nodo === 'Ola' ? 0.75 : P.Fuelle.compress; check(Math.abs(fin - pleno) < 0.03, `${sede} · ${parada.toLowerCase()}: el aviso reanudado llega completo al disparo (${nodo === 'Ola' ? 'espuma' : 'longitud'} ${fin.toFixed(3)}, completo ${pleno})`); }
+		// En modo ligero (como LOW_END: táctil o ≤ 4 núcleos) la franja de la ola es la de Static (P-160): llega a warnOpacity.
+		const ligero = await page.evaluate(() => 'ontouchstart' in window || (navigator.hardwareConcurrency || 8) <= 4);
+		if (parada === 'Saque') { const fin = nodo === 'Ola' ? antes.b : antes.a, pleno = nodo === 'Ola' ? (ligero ? P.Static.warnOpacity : 0.75) : P.Fuelle.compress; check(Math.abs(fin - pleno) < 0.03, `${sede} · ${parada.toLowerCase()}: el aviso reanudado llega completo al disparo (${nodo === 'Ola' ? 'espuma' : 'longitud'} ${fin.toFixed(3)}, completo ${pleno})`); }
 		check(salto <= tope, `${sede} · ${parada.toLowerCase()}: sin saltos de pose (cambio máximo por paso ${salto.toFixed(4)}, tope ${tope.toFixed(4)})`);
 	}
 

@@ -1,7 +1,7 @@
 {
  "herramienta": "tools/arte/capturar_sedes.js",
  "etiqueta": "despues_alta",
- "revision": "8b1954c",
+ "revision": "849e6a1",
  "motor": "three.js r128 (vista previa)",
  "cancha": "Amplio",
  "semilla": null,
@@ -9,12 +9,12 @@
   "Playa": {
    "por_vista": {
     "general": {
-     "triangulos": 228751,
-     "llamadas": 968
+     "triangulos": 221429,
+     "llamadas": 957
     },
     "lateral": {
-     "triangulos": 225178,
-     "llamadas": 925
+     "triangulos": 217856,
+     "llamadas": 914
     },
     "porteria": {
      "triangulos": 137810,
@@ -25,8 +25,8 @@
      "llamadas": 75
     },
     "grada": {
-     "triangulos": 212431,
-     "llamadas": 797
+     "triangulos": 196665,
+     "llamadas": 714
     }
    },
    "piel": {
@@ -65,12 +65,12 @@
   "Nieve": {
    "por_vista": {
     "general": {
-     "triangulos": 224919,
-     "llamadas": 953
+     "triangulos": 228911,
+     "llamadas": 1053
     },
     "lateral": {
-     "triangulos": 221346,
-     "llamadas": 910
+     "triangulos": 225338,
+     "llamadas": 1010
     },
     "porteria": {
      "triangulos": 135696,
@@ -81,8 +81,8 @@
      "llamadas": 70
     },
     "grada": {
-     "triangulos": 197183,
-     "llamadas": 710
+     "triangulos": 209403,
+     "llamadas": 846
     }
    },
    "piel": {
@@ -121,12 +121,12 @@
   "Tejado": {
    "por_vista": {
     "general": {
-     "triangulos": 226023,
-     "llamadas": 1023
+     "triangulos": 229083,
+     "llamadas": 977
     },
     "lateral": {
-     "triangulos": 222538,
-     "llamadas": 981
+     "triangulos": 225598,
+     "llamadas": 935
     },
     "porteria": {
      "triangulos": 138762,
@@ -137,8 +137,8 @@
      "llamadas": 80
     },
     "grada": {
-     "triangulos": 209233,
-     "llamadas": 845
+     "triangulos": 209589,
+     "llamadas": 752
     }
    },
    "piel": {

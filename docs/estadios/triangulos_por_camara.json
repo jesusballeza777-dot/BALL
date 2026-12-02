@@ -1,0 +1,617 @@
+{
+ "que": "Triángulos y llamadas de dibujo por fotograma en las cinco cámaras fijas de tools/arte/capturar_sedes.js, con el reparto de jugadores fijado (SEMILLA=7). Incluye la pasada de sombras. Vista previa three.js r128 con SwiftShader, modo ligero (4 núcleos).",
+ "como": "SEMILLA=7 node tools/arte/capturar_sedes.js sem <Amplio|Gigante> Playa,Nieve,Tejado <carpeta>  (la línea base, con HTML=<carpeta de ac10760>/preview/trapoball_preview.html REV=ac10760)",
+ "limite": "No más de +10 % frente a la línea base: límite puesto en el encargo interno de la vista previa (no está en el documento de estadios del propietario, que solo fija 45 000 triángulos por piel).",
+ "antes": {
+  "revision": "ac10760",
+  "semilla": 7,
+  "filas": [
+   {
+    "sede": "Playa",
+    "cancha": "Amplio",
+    "largo": 336,
+    "ancho": 192,
+    "triangulos_fotograma": 117215,
+    "llamadas": 475,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 147952,
+      "llamadas": 912
+     },
+     "lateral": {
+      "triangulos": 146025,
+      "llamadas": 863
+     },
+     "porteria": {
+      "triangulos": 83483,
+      "llamadas": 178
+     },
+     "jugador": {
+      "triangulos": 78799,
+      "llamadas": 117
+     },
+     "grada": {
+      "triangulos": 134950,
+      "llamadas": 677
+     }
+    },
+    "piel": {
+     "name": "Playa",
+     "tris": 7112,
+     "meshes": 60,
+     "invaders": []
+    }
+   },
+   {
+    "sede": "Nieve",
+    "cancha": "Amplio",
+    "largo": 336,
+    "ancho": 192,
+    "triangulos_fotograma": 118537,
+    "llamadas": 461,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 157690,
+      "llamadas": 864
+     },
+     "lateral": {
+      "triangulos": 154171,
+      "llamadas": 830
+     },
+     "porteria": {
+      "triangulos": 84188,
+      "llamadas": 180
+     },
+     "jugador": {
+      "triangulos": 79985,
+      "llamadas": 103
+     },
+     "grada": {
+      "triangulos": 139398,
+      "llamadas": 663
+     }
+    },
+    "piel": {
+     "name": "Nieve",
+     "tris": 6024,
+     "meshes": 68,
+     "invaders": []
+    }
+   },
+   {
+    "sede": "Tejado",
+    "cancha": "Amplio",
+    "largo": 336,
+    "ancho": 192,
+    "triangulos_fotograma": 118448,
+    "llamadas": 466,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 149640,
+      "llamadas": 1451
+     },
+     "lateral": {
+      "triangulos": 147571,
+      "llamadas": 1258
+     },
+     "porteria": {
+      "triangulos": 86712,
+      "llamadas": 480
+     },
+     "jugador": {
+      "triangulos": 81191,
+      "llamadas": 510
+     },
+     "grada": {
+      "triangulos": 135806,
+      "llamadas": 657
+     }
+    },
+    "piel": {
+     "name": "Tejado",
+     "tris": 8966,
+     "meshes": 57,
+     "invaders": []
+    }
+   },
+   {
+    "sede": "Playa",
+    "cancha": "Gigante",
+    "largo": 448,
+    "ancho": 256,
+    "triangulos_fotograma": 99015,
+    "llamadas": 256,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 152957,
+      "llamadas": 973
+     },
+     "lateral": {
+      "triangulos": 150993,
+      "llamadas": 919
+     },
+     "porteria": {
+      "triangulos": 85631,
+      "llamadas": 186
+     },
+     "jugador": {
+      "triangulos": 80273,
+      "llamadas": 118
+     },
+     "grada": {
+      "triangulos": 137958,
+      "llamadas": 700
+     }
+    },
+    "piel": {
+     "name": "Playa",
+     "tris": 8232,
+     "meshes": 60,
+     "invaders": []
+    }
+   },
+   {
+    "sede": "Nieve",
+    "cancha": "Gigante",
+    "largo": 448,
+    "ancho": 256,
+    "triangulos_fotograma": 100569,
+    "llamadas": 270,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 165205,
+      "llamadas": 916
+     },
+     "lateral": {
+      "triangulos": 160467,
+      "llamadas": 877
+     },
+     "porteria": {
+      "triangulos": 85292,
+      "llamadas": 180
+     },
+     "jugador": {
+      "triangulos": 81567,
+      "llamadas": 108
+     },
+     "grada": {
+      "triangulos": 143084,
+      "llamadas": 680
+     }
+    },
+    "piel": {
+     "name": "Nieve",
+     "tris": 6024,
+     "meshes": 68,
+     "invaders": []
+    }
+   },
+   {
+    "sede": "Tejado",
+    "cancha": "Gigante",
+    "largo": 448,
+    "ancho": 256,
+    "triangulos_fotograma": 101251,
+    "llamadas": 255,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 155177,
+      "llamadas": 1704
+     },
+     "lateral": {
+      "triangulos": 152839,
+      "llamadas": 1416
+     },
+     "porteria": {
+      "triangulos": 89592,
+      "llamadas": 598
+     },
+     "jugador": {
+      "triangulos": 83589,
+      "llamadas": 648
+     },
+     "grada": {
+      "triangulos": 138858,
+      "llamadas": 670
+     }
+    },
+    "piel": {
+     "name": "Tejado",
+     "tris": 10366,
+     "meshes": 57,
+     "invaders": []
+    }
+   }
+  ]
+ },
+ "despues": {
+  "revision": "849e6a1",
+  "semilla": 7,
+  "filas": [
+   {
+    "sede": "Playa",
+    "cancha": "Amplio",
+    "largo": 336,
+    "ancho": 192,
+    "triangulos_fotograma": 121627,
+    "llamadas": 386,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 152988,
+      "llamadas": 777
+     },
+     "lateral": {
+      "triangulos": 150321,
+      "llamadas": 734
+     },
+     "porteria": {
+      "triangulos": 88166,
+      "llamadas": 124
+     },
+     "jugador": {
+      "triangulos": 83229,
+      "llamadas": 75
+     },
+     "grada": {
+      "triangulos": 139738,
+      "llamadas": 592
+     }
+    },
+    "piel": {
+     "name": "Playa",
+     "tris": 10760,
+     "meshes": 39,
+     "invaders": [],
+     "capas": {
+      "Entorno": 892,
+      "Gradas": 6380,
+      "Firmas": 1820,
+      "Telon": 396,
+      "Animados": 1272
+     },
+     "modulos": [
+      {
+       "sector": "banda",
+       "modulo": 16,
+       "copias": 23,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 368
+      },
+      {
+       "sector": "fondo",
+       "modulo": 16,
+       "copias": 12,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 192
+      }
+     ],
+     "nativasOcultas": 26
+    }
+   },
+   {
+    "sede": "Nieve",
+    "cancha": "Amplio",
+    "largo": 336,
+    "ancho": 192,
+    "triangulos_fotograma": 118246,
+    "llamadas": 377,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 149616,
+      "llamadas": 770
+     },
+     "lateral": {
+      "triangulos": 146949,
+      "llamadas": 727
+     },
+     "porteria": {
+      "triangulos": 86052,
+      "llamadas": 122
+     },
+     "jugador": {
+      "triangulos": 80651,
+      "llamadas": 70
+     },
+     "grada": {
+      "triangulos": 136576,
+      "llamadas": 586
+     }
+    },
+    "piel": {
+     "name": "Nieve",
+     "tris": 7124,
+     "meshes": 24,
+     "invaders": [],
+     "capas": {
+      "Entorno": 1500,
+      "Gradas": 2016,
+      "Firmas": 3416,
+      "Telon": 192,
+      "Animados": 0
+     },
+     "modulos": [
+      {
+       "sector": "banda",
+       "modulo": 16,
+       "copias": 23,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 368
+      },
+      {
+       "sector": "fondo",
+       "modulo": 16,
+       "copias": 12,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 192
+      }
+     ],
+     "nativasOcultas": 26
+    }
+   },
+   {
+    "sede": "Tejado",
+    "cancha": "Amplio",
+    "largo": 336,
+    "ancho": 192,
+    "triangulos_fotograma": 121532,
+    "llamadas": 392,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 153912,
+      "llamadas": 797
+     },
+     "lateral": {
+      "triangulos": 151333,
+      "llamadas": 755
+     },
+     "porteria": {
+      "triangulos": 89118,
+      "llamadas": 131
+     },
+     "jugador": {
+      "triangulos": 83719,
+      "llamadas": 80
+     },
+     "grada": {
+      "triangulos": 140192,
+      "llamadas": 605
+     }
+    },
+    "piel": {
+     "name": "Tejado",
+     "tris": 11760,
+     "meshes": 54,
+     "invaders": [],
+     "capas": {
+      "Entorno": 7076,
+      "Gradas": 1812,
+      "Firmas": 1192,
+      "Telon": 668,
+      "Animados": 1012
+     },
+     "modulos": [
+      {
+       "sector": "banda",
+       "modulo": 16,
+       "copias": 23,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 368
+      },
+      {
+       "sector": "fondo",
+       "modulo": 16,
+       "copias": 12,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 192
+      }
+     ],
+     "nativasOcultas": 26
+    }
+   },
+   {
+    "sede": "Playa",
+    "cancha": "Gigante",
+    "largo": 448,
+    "ancho": 256,
+    "triangulos_fotograma": 106691,
+    "llamadas": 220,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 160127,
+      "llamadas": 812
+     },
+     "lateral": {
+      "triangulos": 157621,
+      "llamadas": 774
+     },
+     "porteria": {
+      "triangulos": 92474,
+      "llamadas": 126
+     },
+     "jugador": {
+      "triangulos": 86985,
+      "llamadas": 77
+     },
+     "grada": {
+      "triangulos": 144860,
+      "llamadas": 603
+     }
+    },
+    "piel": {
+     "name": "Playa",
+     "tris": 13332,
+     "meshes": 43,
+     "invaders": [],
+     "capas": {
+      "Entorno": 1052,
+      "Gradas": 8344,
+      "Firmas": 1820,
+      "Telon": 420,
+      "Animados": 1696
+     },
+     "modulos": [
+      {
+       "sector": "banda",
+       "modulo": 16,
+       "copias": 30,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 480
+      },
+      {
+       "sector": "fondo",
+       "modulo": 16,
+       "copias": 16,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 256
+      }
+     ],
+     "nativasOcultas": 26
+    }
+   },
+   {
+    "sede": "Nieve",
+    "cancha": "Gigante",
+    "largo": 448,
+    "ancho": 256,
+    "triangulos_fotograma": 101779,
+    "llamadas": 213,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 154795,
+      "llamadas": 803
+     },
+     "lateral": {
+      "triangulos": 152289,
+      "llamadas": 765
+     },
+     "porteria": {
+      "triangulos": 88820,
+      "llamadas": 124
+     },
+     "jugador": {
+      "triangulos": 82867,
+      "llamadas": 71
+     },
+     "grada": {
+      "triangulos": 139948,
+      "llamadas": 596
+     }
+    },
+    "piel": {
+     "name": "Nieve",
+     "tris": 7732,
+     "meshes": 24,
+     "invaders": [],
+     "capas": {
+      "Entorno": 1500,
+      "Gradas": 2624,
+      "Firmas": 3416,
+      "Telon": 192,
+      "Animados": 0
+     },
+     "modulos": [
+      {
+       "sector": "banda",
+       "modulo": 16,
+       "copias": 30,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 480
+      },
+      {
+       "sector": "fondo",
+       "modulo": 16,
+       "copias": 16,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 256
+      }
+     ],
+     "nativasOcultas": 26
+    }
+   },
+   {
+    "sede": "Tejado",
+    "cancha": "Gigante",
+    "largo": 448,
+    "ancho": 256,
+    "triangulos_fotograma": 106777,
+    "llamadas": 228,
+    "modo_ligero": true,
+    "por_vista": {
+     "general": {
+      "triangulos": 161007,
+      "llamadas": 831
+     },
+     "lateral": {
+      "triangulos": 158501,
+      "llamadas": 793
+     },
+     "porteria": {
+      "triangulos": 93660,
+      "llamadas": 133
+     },
+     "jugador": {
+      "triangulos": 87709,
+      "llamadas": 82
+     },
+     "grada": {
+      "triangulos": 145338,
+      "llamadas": 615
+     }
+    },
+    "piel": {
+     "name": "Tejado",
+     "tris": 14196,
+     "meshes": 54,
+     "invaders": [],
+     "capas": {
+      "Entorno": 8852,
+      "Gradas": 2344,
+      "Firmas": 1192,
+      "Telon": 796,
+      "Animados": 1012
+     },
+     "modulos": [
+      {
+       "sector": "banda",
+       "modulo": 16,
+       "copias": 30,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 480
+      },
+      {
+       "sector": "fondo",
+       "modulo": 16,
+       "copias": 16,
+       "paso": 16,
+       "estirado": 1,
+       "largo": 256
+      }
+     ],
+     "nativasOcultas": 26
+    }
+   }
+  ]
+ }
+}

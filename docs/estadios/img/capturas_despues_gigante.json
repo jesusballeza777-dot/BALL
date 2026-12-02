@@ -1,7 +1,7 @@
 {
  "herramienta": "tools/arte/capturar_sedes.js",
  "etiqueta": "despues_gigante",
- "revision": "8b1954c",
+ "revision": "849e6a1",
  "motor": "three.js r128 (vista previa)",
  "cancha": "Gigante",
  "semilla": null,
@@ -9,36 +9,36 @@
   "Playa": {
    "por_vista": {
     "general": {
-     "triangulos": 160489,
-     "llamadas": 826
+     "triangulos": 158285,
+     "llamadas": 796
     },
     "lateral": {
-     "triangulos": 157983,
-     "llamadas": 788
+     "triangulos": 155779,
+     "llamadas": 758
     },
     "porteria": {
-     "triangulos": 92306,
-     "llamadas": 124
+     "triangulos": 92474,
+     "llamadas": 126
     },
     "jugador": {
-     "triangulos": 86565,
-     "llamadas": 74
+     "triangulos": 86985,
+     "llamadas": 77
     },
     "grada": {
-     "triangulos": 138850,
-     "llamadas": 554
+     "triangulos": 130129,
+     "llamadas": 496
     }
    },
    "piel": {
     "name": "Playa",
-    "tris": 12912,
-    "meshes": 40,
+    "tris": 13332,
+    "meshes": 43,
     "invaders": [],
     "capas": {
      "Entorno": 1052,
      "Gradas": 8344,
      "Firmas": 1820,
-     "Telon": 0,
+     "Telon": 420,
      "Animados": 1696
     },
     "modulos": [
@@ -65,36 +65,36 @@
   "Nieve": {
    "por_vista": {
     "general": {
-     "triangulos": 148877,
-     "llamadas": 757
+     "triangulos": 152748,
+     "llamadas": 779
     },
     "lateral": {
-     "triangulos": 146371,
-     "llamadas": 719
+     "triangulos": 150242,
+     "llamadas": 741
     },
     "porteria": {
-     "triangulos": 88628,
-     "llamadas": 123
+     "triangulos": 88820,
+     "llamadas": 124
     },
     "jugador": {
-     "triangulos": 82675,
-     "llamadas": 70
+     "triangulos": 82867,
+     "llamadas": 71
     },
     "grada": {
-     "triangulos": 127138,
-     "llamadas": 498
+     "triangulos": 136403,
+     "llamadas": 582
     }
    },
    "piel": {
     "name": "Nieve",
-    "tris": 7540,
-    "meshes": 23,
+    "tris": 7732,
+    "meshes": 24,
     "invaders": [],
     "capas": {
      "Entorno": 1500,
      "Gradas": 2624,
      "Firmas": 3416,
-     "Telon": 0,
+     "Telon": 192,
      "Animados": 0
     },
     "modulos": [
@@ -121,36 +121,36 @@
   "Tejado": {
    "por_vista": {
     "general": {
-     "triangulos": 156248,
-     "llamadas": 800
+     "triangulos": 155086,
+     "llamadas": 801
     },
     "lateral": {
-     "triangulos": 153742,
-     "llamadas": 762
+     "triangulos": 152580,
+     "llamadas": 763
     },
     "porteria": {
-     "triangulos": 92826,
-     "llamadas": 130
+     "triangulos": 93660,
+     "llamadas": 133
     },
     "jugador": {
-     "triangulos": 86875,
-     "llamadas": 79
+     "triangulos": 87709,
+     "llamadas": 82
     },
     "grada": {
-     "triangulos": 134019,
-     "llamadas": 537
+     "triangulos": 133263,
+     "llamadas": 542
     }
    },
    "piel": {
     "name": "Tejado",
-    "tris": 12990,
-    "meshes": 49,
+    "tris": 14196,
+    "meshes": 54,
     "invaders": [],
     "capas": {
-     "Entorno": 8442,
+     "Entorno": 8852,
      "Gradas": 2344,
      "Firmas": 1192,
-     "Telon": 0,
+     "Telon": 796,
      "Animados": 1012
     },
     "modulos": [
