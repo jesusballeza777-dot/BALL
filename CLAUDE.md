@@ -55,6 +55,9 @@ node preview/tools/ritmo.js        # estadística del aleatorio: interrupciones 
 lune run scripts/export_estadios.luau   # manifiesto de las pieles de estadio y poses de referencia (U-17)
 ```
 Herramientas en `/root/.cargo/bin` (lune, rojo, selene, stylua).
+Roblox Studio por MCP: `.mcp.json` declara el servidor `Roblox_Studio` (`%LOCALAPPDATA%\Roblox\mcp.bat`, lo instala Studio).
+Solo arranca en Claude Code en el PC con Windows donde está Studio (hay que aprobarlo la primera vez); en la nube no existe.
+Sirve para el paso manual de `docs/estadios/IMPORTAR_ESTADIOS.md`; publicar sigue pendiente de la aprobación del propietario.
 
 ## Vista previa en el navegador (`preview/`)
 - `preview/trapoball_preview.html` es un solo archivo generado (three.js r128 desde cdnjs). Se edita en `preview/src/*.js`
